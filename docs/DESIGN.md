@@ -1330,3 +1330,16 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 5. **The rest of the room is dark and out of reach** meanwhile, and the other hand is out of the picture.
 6. **From near a line is a third as wide, and a snip takes a lock or two.** The brush and the comb still work on a whole patch of hair.
 7. **Step back** (a button, or Esc) goes back with the tool still in the hand. It comes near again when the tool leaves him and comes back. A switch in the rendering menu puts all of it off.
+
+## 59. The bar on a phone, and the tasks out of the way, 2026-12-24
+
+The owner's words:
+
+> quick fixes: When on mobile, all the buttons take up too much space. reorganize the toolbar to only take the top of the screen. And the tasks to do should collapse back into a smaller footpring or in the toolbar when interacting with the scene to prevent blocking the view
+
+Decisions taken (all provisional):
+
+1. **One row at the top**: the hand that is on, the place, the two arrows to look aside, "Think aloud", the tasks, and "More" ("Plus"). The rest is in a drawer under "More". A larger window keeps the bar it had.
+2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the rendering, starting over and the views.
+3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
+4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.

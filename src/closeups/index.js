@@ -213,11 +213,11 @@ export function createCloseups(game) {
     if (columns) open.hands.step(-way * columns);
     else if (!open.hands.nudge(way * KEY_TURN) && !repeat) open.hands.act();
   };
-  /** The arrows and Escape, while one is open. An open menu of the bar takes Escape first. */
+  /** The arrows and Escape, while one is open. An open menu or drawer of the bar takes Escape first. */
   addEventListener('keydown', (e) => {
     if (!open || open.closing || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea')) return;
     const run = {
-      Escape: () => !game.hud?.menu && closeups.close(),
+      Escape: () => !game.hud?.menu && !game.hud?.shelf && closeups.close(),
       ArrowRight: () => open.hands.step(1),
       ArrowLeft: () => open.hands.step(-1),
       ArrowUp: () => upDown(1, e.repeat),

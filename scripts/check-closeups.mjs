@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -133,7 +134,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const o = await g((game) => game.closeups.opening);
       await click(o.left + o.width / 2, o.top + 12);
       assert.equal(await current(), 'radio');
-      await ui('sound').click();
+      await pressBar(page, 'sound');
       await page.keyboard.press('Escape');
       await wait(0.5);
       assert.deepEqual([await ui('sound-menu').isVisible(), await current()], [false, 'radio']);

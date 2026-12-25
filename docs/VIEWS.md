@@ -390,7 +390,7 @@ answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
 (`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and the loaded one always, since it starts over, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew.
-In the 3D it is the ☰ at the end of the bar (`src/views/three/menu.css`: 36 px at least).
+In the 3D it is the ☰ at the end of the bar, on a phone at the end of its drawer (`src/views/three/menu.css`: 36 px at least).
 
 | Shared, in every view | The 3D's own |
 | --- | --- |

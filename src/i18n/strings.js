@@ -310,6 +310,8 @@ export const STRINGS = {
     'near.closer': 'Closer',
     'near.left': 'Around him to the left',
     'near.right': 'Around him to the right',
+    'tools.label': 'More',
+    'story.tasks': '{name}: {n} of {total} done',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -618,5 +620,7 @@ export const STRINGS = {
     'near.closer': 'Plus près',
     'near.left': 'Autour de lui, vers la gauche',
     'near.right': 'Autour de lui, vers la droite',
+    'tools.label': 'Plus',
+    'story.tasks': '{name}\u00a0: {n} sur {total} de fait',
   },
 };

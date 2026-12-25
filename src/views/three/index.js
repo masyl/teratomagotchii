@@ -11,18 +11,23 @@ import './menu.css';
 const SHARED = ['lang', 'vision', 'volume', 'radiovolume', 'skin'];
 
 const waits = (game) => (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
+/** What is unfolded of the story over a point of the picture is folded first, as a player does it. */
+function uncover(x, y) {
+  const over = document.elementFromPoint(x, y);
+  return [...(over?.closest('.story-act') ? ['story-act-toggle'] : []), ...(over?.closest('.story-window') ? ['story'] : [])].map((name) => ({ click: `[data-ui="${name}"]` }));
+}
 /** A press on a thing of the room, or on a point of it, where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
 function press(game, target, seconds = 0.12) {
   const { x, y } = game.debug.screenOf(target);
   const wait = waits(game);
-  return [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
+  return [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
 }
 /** Round and round over a point of him for so many seconds, `reach` cm to each side; first the hand gets there and lies still for `rests`. */
 function rub(game, target, seconds, { reach = 1.7, high = 0.5, rests = 0.4 } = {}) {
   const { x, y } = game.debug.screenOf(target);
   const wide = reach * Math.abs(game.debug.screenOf([target[0] + 1, target[1], target[2]]).x - x);
   const wait = waits(game);
-  const steps = [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
+  const steps = [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
   for (let t = 1 / 60; t <= seconds + 1e-6; t += 1 / 60) steps.push({ pointer: 'move', x: x + Math.sin(t * 14) * wide, y: y + (Math.cos(t * 14) - 1) * wide * high }, wait(1 / 60));
   return [...steps, { pointer: 'up' }, wait(0.8), { wait: 'settled' }];
 }
@@ -58,11 +63,17 @@ export async function mount({ root, link, page, settings, ...own }) {
     /** For what is the game's in it already (docs/VIEWS.md part 14.2): the lamp, the radio, what is done to Gotchii, the lines, where a story wants him, the end of an act. */
     plan(sentence) {
       const click = (name) => [{ click: `[data-ui="${name}"]` }, { wait: 'settled' }];
+      // The list of the act may be folded.
+      const ofAct = (name) => [...(isShown(ui('story-act')) ? [] : [{ click: '[data-ui="story-act-toggle"]' }]), ...click(name)];
       const line = /^Toma says (.+)\.$/.exec(sentence)?.[1];
       if (line) return [...(ui('story').getAttribute('aria-expanded') === 'true' ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
       if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return press(game, 'lamp');
-      if (/^Toma pokes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-radio"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
-      if (/^Toma tunes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-station"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
+      const dial = /^Toma (pokes|tunes) (?:the )?Radio\.$/.exec(sentence)?.[1];
+      if (dial) {
+        // In a compact window the sounds are in the bar's drawer.
+        const [open, shut] = !isShown(ui('tools')) ? [[], 'sound'] : [isShown(ui('sound')) ? [] : ['tools'], 'tools'];
+        return [...[...open, 'sound', dial === 'pokes' ? 'sound-radio' : 'sound-station', shut].map((name) => ({ click: `[data-ui="${name}"]` })), { wait: 'settled' }];
+      }
       const deed = /^Toma (washes|dries|brushes|feeds|pokes|presses|strokes) Gotchii\.$/.exec(sentence)?.[1];
       if (deed) {
         const { gotchii, objects } = game;
@@ -77,8 +88,8 @@ export async function mount({ root, link, page, settings, ...own }) {
         // A little over a second of it is one deed, with what the hand moves by itself as it gets there.
         return deed === 'brushes' ? rub(game, [x - 2.1, y + 6.4, z + 1.8], 0.8, { high: 0.1 }) : rub(game, [x, y, z], 0.84);
       }
-      if (/^Toma ends (the )?Act\.$/.test(sentence)) return click('story-end-act');
-      if (/^Toma gives up\.$/.test(sentence)) return click('story-give-up');
+      if (/^Toma ends (the )?Act\.$/.test(sentence)) return ofAct('story-end-act');
+      if (/^Toma gives up\.$/.test(sentence)) return ofAct('story-give-up');
       if (/^Toma stays\.$/.test(sentence)) return click('story-stay');
       const place = /^Toma goes to (?:the )?(.+)\.$/.exec(sentence)?.[1];
       const id = place && game.scenes.list().find((each) => nameOf(each) === place);
@@ -94,7 +105,8 @@ export async function mount({ root, link, page, settings, ...own }) {
     shown() {
       const { gotchii, scenes, sound } = game;
       const act = ui('story-act');
-      const phase = !isShown(act) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
+      // Folded, the act is one press away, and its button says how far it is.
+      const phase = !isShown(ui('story-act-toggle')) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
       const beats = phase === 'open' ? [] : [...act.querySelectorAll('[data-beat][aria-checked="true"]')].map((node) => `${node.dataset.beat} is Done.`);
       const bands = [['Hunger', 'hunger'], ['Dirt', 'dirt'], ['Tangle', 'tangle'], ['Fatigue', 'fatigue']].map(([what, key]) => `Gotchii has ${what} "${bandOf(Math.round(gotchii.care[key] * 100) / 100)}".`);
       return [

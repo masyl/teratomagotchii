@@ -315,6 +315,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `scene:leave` | `{ id, to }`: in the dark of a cut to another place, before anything there changes; the hands hold only what goes along (§10) | scenes |
 | `scene` | `{ id }`: the place is shown from here on (also after a cut to the same one) | scenes |
 | `mode` | `{ mode, forced, reason }` | controls |
+| `bar` | none: a menu of the bar, or its drawer in a compact window, opens | hud |
 | `grab`, `release` | `{ id, sides }` (`sides`: `['left']`, `['right']` or both) | controls |
 | `land` | `{ id, speed }`: let go before, now on the table; `speed` in cm/s, 0 when Gotchii was let go right on it | objects, gotchii |
 | `dip` | `{ id, into, dipped, speed }`: the tip of the tool `id` went into the content of the container `into`, or came out of it; its speed in cm/s | objects |
@@ -1376,7 +1377,7 @@ Scene lights are ordinary three.js lights inside the group; world materials come
 posterises brightness to 9 steps with an ordered dither on pixels (near black it is raised with grey, so
 that a trace of hue does not become a vivid pixel), then each channel to 14
 without, plus a little static grain and darkening with depth. `look` turns the head: the
-player does it with the two buttons in the lower corners and `←` `→` (`src/ui/sides.js`, §11), and scripts may. The package may tune the numbers of the definition;
+player does it with the two buttons for it and `←` `→` (`src/ui/sides.js`, §11), and scripts may. The package may tune the numbers of the definition;
 the ids and the spawn keys are fixed.
 
 ### 10.1 The bedroom (`src/room/`)
@@ -1588,7 +1589,7 @@ Seen from the pillow, over the foot board to the desk at the other end of the ro
   eye. Nothing of the room stands in `bounds`, so `surface.props` is empty: 18 × 11 squares.
 - **Its objects** (§9.7) each have a spot in `spawns`, on both layouts. The squares before Gotchii stay free, for what is laid down, and for objects that come later with `home: 'bed'`:
   these need no change here (§9.4). They come to lie before him; give them a spot when they are to lie elsewhere.
-- **Its looks**: `left` the window, seen along its wall, with the desk; `right` the nightstand beside the pillow. The player turns with the buttons in the lower corners (§11).
+- **Its looks**: `left` the window, seen along its wall, with the desk; `right` the nightstand beside the pillow. The player turns with the two buttons for it (§11).
 - **Light**: the room's own (§10.1). The bulb is more than twice as far as from the desk, so `eyes` draws the world 1.9 times brighter at night and 1.1 by full day. Night with the lights off is the dark bedroom; there is no other night state.
 - **The lamp on the nightstand** is the fixture `nightstand`, in the look to the right: a touch puts the room's light `nightstand` on or off, with the clicks of the desk lamp. It is lit at the start and after Reset › Scene. Checked by `scripts/check-nightlamp.mjs`.
 
@@ -1842,7 +1843,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `plate.*`, `look.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `tools.label` (the drawer), `story.*` (its window and its tasks), `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `plate.*`, `look.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1859,10 +1860,10 @@ The **notice** (`updating`) shows low in the middle, above the action button, be
 In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
 
 **Where a thing is** (`src/ui/whereabouts.js`): in the place menu each place names, under its own name, what lies there and does not belong there (`things-<id>`, from `objects.away()`); nothing when all are at home. When a thing went home for want of
-room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. On a narrow screen it is under the text of a locked mode.
+room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. In a compact window it is under the text of a locked mode.
 
-**Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner, go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
-nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved. In a window wider than 560 px the button of the story stands to the right of `turn-left`'s corner, on a narrower one above it.
+**Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner (in a compact window side by side in the row), go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
+nothing further on its side, both while a close-up is open and in a place without `looks`. The look is not saved. The button of the story stands to the right of `turn-left`'s corner.
 
 The names in brackets are `data-ui` attributes; the checks find each control by them. Six buttons open a
 **popover** under the bar, one at a time; the button, `Esc` or a press elsewhere closes it (that press, left or right, does not reach the scene).
@@ -1872,16 +1873,24 @@ one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its stati
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the six pixel sizes
 (`render-density-1` … `-6`, `-6` first), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
 `render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing); its heading has a button that closes it (`render-close`). `reset-menu`: `reset-gotchii` and
-`reset-scene`; a choice acts at once and closes it. On a narrow screen (up to 720 px) the right side of the bar takes two rows, the time stands under them (the other menus open over it), and
-the text of a locked mode goes under all three; the debug panel ends above the lower row with the action button and the arrows. In between, the right side wraps when the window is too narrow for one row, and the panel starts under
+`reset-scene`; a choice acts at once and closes it. The right side wraps when the window is too narrow for one row, and the panel starts under
 what the bar takes (`--bar`, its height, kept by `Hud.js`).
 
-**A phone held sideways** (at most 480 px high, at least 640 wide): the bar is one row, 66 px with its margins, of icons without words (each menu says in its first line what is chosen), so that the lamp, the calendar and the
-radio show and can be touched. The sound and rendering menus have two columns, the action button stands at the lower right, beside the arrow, and the debug panel leaves that row free. Everywhere, a menu is at most as high as what is left under
+**A compact window** (`src/ui/compact.js`, `compact.css`: at most 720 px wide or 480 px high, one media query in both): only one row at the upper edge stays, 66 px with its margins, and the room under it is free. From left to right: the
+hand that is on (a press unfolds the other two over their neighbours, a choice folds them; locked as in the wide bar), `place`, `turn-left` and `turn-right` (a hidden one keeps its room), a gap, `story`, `story-act-toggle` (§16) and `tools`. The last one
+opens the **drawer** under the row, `.tools`, with all the rest of the bar; its popovers open under it. The drawer, the unfolded hands and a popover are shut by their button, by `Esc` or by a press elsewhere, which does not reach the scene; all are shut at every start.
+The buttons of the near view (§10.7) are under the row at the right, and away while the drawer or the tasks lie there.
+Nothing is built twice: `twoHomes(node, small)` puts a node in `small` while the window is compact and back where it was after that; `compact.watch(fn)` tells of a change.
+A new button of the bar goes into a `.group` in `.tools`, in `Hud._bar`: it is then in the bar of a wide window and in the drawer of a compact one, without anything else. A check presses it with `pressBar(page, name)` (`scripts/lib/bar.mjs`), which opens the drawer where there is one.
+
+What is said stays low there, 12 px from the edge, and above the action button only while that shows; the debug panel ends above the action button. **Held sideways** (at most 480 px high, at least 640 wide) the sound and rendering menus have two
+columns, the period menu three, and the action button stands at the lower right. Everywhere, a menu is at most as high as what is left under
 its button, and scrolls (`dvh`: without the browser's own bars; `--from`, its top, written when it opens and when the window changes).
 
 ```js
 hud.debugOpen, hud.setDebug(open), hud.menu, hud.setMenu('place' | 'time' | 'sound' | 'skin' | 'render' | 'reset' | null), hud.refresh()
+hud.shelf, hud.setShelf('tools' | 'modes' | null)   // compact window only: the drawer, the unfolded hands. A menu whose button is in the drawer opens it too
+hud.close()                                          // the menu and the shelf
 ```
 
 ## 12. Module map
@@ -1964,7 +1973,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs` | radio | the stations as text, the dial of the 3D (§11, VIEWS.md part 16) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
-| `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
+| `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`, `compact.js`, `compact.css`); `scripts/lib/bar.mjs` presses its buttons in the checks |
 | `src/host/**`, `src/views/index.js`, `src/views/shared/**`, `src/views/told/**`, `src/views/three/**`, `scripts/check-view-told.mjs` | core | the host, the views and what they share (VIEWS.md parts 7 and 8) |
 | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | lcd | the device: its dots, its shell and its bubbles (VIEWS.md part 12) |
 | `src/views/top/**`, `src/core/squares.js`, `scripts/check-view-top.mjs`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs` | top | the view from above: one place close by, Toma's two hands, squares (VIEWS.md part 11; what is built of it: part 16). `squares.js`: the rules of the squares, for it and for `src/world/placement.js` (§8.1) |
@@ -2250,7 +2259,7 @@ its pattern in `src/game/legacy.js` (VIEWS.md part 6.2). What a story sets or ha
 click, or `accept()`, does `scenes.goTo`, which says `Toma goes to Bed.`; a second button (`story-stay`, "Stay"), or `decline()`, says no. Meanwhile the world says `Toma is asked to Bed.`, after a reload too. A newer place replaces it; going anywhere, a reset, another
 story loaded or the story taken away takes it away. With the story what was said last goes too.
 
-**The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner (`story`) and the key `T` open and close it (not from a text field, an open popover or a
+**The window** (`window.js`): the last 6 sentences and a button for each line on offer. The button in the lower left corner, in a compact window in the row at the top (`story`), and the key `T` open and close it (not from a text field, an open popover or a
 close-up). Both are there only while the story has a Line. Anything said while it is closed shows for 6 s in its place. `data-ui`: `story`, `story-window`, `story-said`, `story-lines` (each button with `data-line`), `story-caption`, `story-go`, `story-stay`.
 
 | Event | Payload |
@@ -2290,9 +2299,10 @@ story.texts               // { example, bedtime }: the stories that come with th
   plant, the calendar) waits as well; the frame's time (`game.time`) goes on. Only the player and the story change Gotchii's condition then.
 - **What a story can ask for** is what the text world or a report says: a beat is only a `when`.
 - **On the screen** (`act.js`): `story-act`, with `story-act-title`, `story-give-up`, `story-beats` (each with `data-beat` and `aria-checked`), `story-ending`, `story-end-act`. It is the first child of
-  `#hud`, so everything else that opens in that corner is over it. On the stage it is clear of the desk lamp: to the right of it from 360 to 480 px wide and on
-  an upright screen from 721 px.
-- **Toma's window and its button** (`story.css`) are in the lower left corner; up to 560 px wide they stand above the action button, whose longest labels reach that corner.
+  `#hud`, so everything else that opens in that corner is over it. It is unfolded when a story begins. The first press on the scene folds it into its button `story-act-toggle` (title, and the beats done of all; in a compact window
+  in the row, without the title), and so does the drawer or a menu in a compact window (event `bar`). The button unfolds and folds it. A beat done while it is folded lights the button for 1.5 s of game time and leaves it folded; the ending unfolds it once,
+  and folded again the button stays lit. This is kept through a redraw and another language, not over a reload. In a wide window the button is the head of the list, in the upper left corner (on an upright screen from 721 px to the right of the desk lamp); in a compact one the list is right under the row.
+- **Toma's window and its button** (`story.css`) are in the lower left corner; in a compact window the button is in the row, and a press on the scene shuts the window, so that what is said next comes alone.
 - **For a screen reader and the keyboard** (`access.js`): `story-live`, a live region that is not seen, says what happens; while a button of the story has the focus, Tab, Space and Enter are its own and not
   the hands' (Escape gives them back). STORY.md part 9.8.
 - **The test panel** (`panel.js`) puts itself last in the debug panel, `story-panel`, from outside `Hud.js`; it uses the door and `game.clock` only. It is looked at again at each event of the story and every 0.25 s while open.

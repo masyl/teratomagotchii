@@ -6,6 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const SIZES = { wide: [1280, 800], narrow: [390, 844] };
 
@@ -167,8 +168,71 @@ for (const [name, size] of Object.entries(SIZES)) {
       assert.equal(await g((game) => game.story.lines()), '', 'it was played');
     });
 
+    await check(`${name}: a press on the scene folds the list into its button, which counts and lights up; the ending unfolds it, once`, async () => {
+      const page = h.page;
+      const list = () => ui('story-act').isVisible();
+      const button = () => ui('story-act-toggle').evaluate((node) => ({ count: node.querySelector('.count').textContent, open: node.getAttribute('aria-expanded'), lit: node.classList.contains('lit'), name: node.getAttribute('aria-label'), title: node.querySelector('.label').checkVisibility() }));
+      const free = name === 'wide' ? [640, 790] : [370, 610];
+      const press = async () => (await page.mouse.click(...free), await advance(0.1));
+      await pressBar(page, 'reset');
+      await ui('reset-scene').click();
+      await g((game) => (game.scenes.goTo('desk', { fade: 0 }), game.time.advance(0.5), game.story.say('Good Night'), game.time.advance(0.1), null));
+      assert.deepEqual([await list(), await button()], [true, { count: '0/3', open: 'true', lit: false, name: 'Tuck him in: 0 of 3 done', title: name === 'wide' }]);
+      const [head, mine] = [await ui('story-act').boundingBox(), await ui('story-act-toggle').boundingBox()];
+      if (name === 'wide') assert.deepEqual([mine.x, mine.y], [head.x, head.y], 'the button is the head of the list');
+      else assert(mine.y + mine.height <= head.y && mine.y < 20, 'the button is in the row, the list under it');
+      await press();
+      assert.deepEqual([await list(), (await button()).open], [false, 'false'], 'the first press folds it');
+      assert.deepEqual(await ui('story-act-toggle').boundingBox().then(({ x, y }) => [x, y]), [mine.x, mine.y], 'and the button stays where it was');
+      if (name === 'narrow') for (const target of ['lamp', 'calendar', 'gotchii', 'sponge', 'basin', 'bowl', 'towel', 'brush', 'spoon', 'jar']) {
+        assert.equal(await g((game, id) => (({ x, y }) => document.elementFromPoint(x, y)?.id)(game.debug.screenOf(id)), target), 'view', `${target} is free`);
+      }
+      await h.shot(`story-act-folded-${name}`);
+      await press();
+      assert.equal(await list(), false, 'the next press leaves it folded');
+      await g((game) => (game.scenes.setLamp(false), game.time.advance(0.2)));
+      assert.deepEqual([await list(), await button()], [false, { count: '1/3', open: 'false', lit: true, name: 'Tuck him in: 1 of 3 done', title: name === 'wide' }]);
+      await h.shot(`story-act-lit-${name}`);
+      await advance(1);
+      assert.equal((await button()).lit, true);
+      await advance(0.6);
+      assert.equal((await button()).lit, false);
+      await g((game) => (game.i18n.setLang('fr'), game.time.advance(0.1)));
+      assert.deepEqual([await list(), (await button()).name], [false, 'Le border\u00a0: 1 sur 3 de fait'], 'another language leaves it folded');
+      await g((game) => (game.i18n.setLang('en'), game.time.advance(0.1)));
+      await ui('story-act-toggle').click();
+      assert.equal(await list(), true);
+      await ui('story-act-toggle').click();
+      assert.equal(await list(), false);
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'no focus is kept');
+      await g((game) => (game.closeups.open('radio'), game.time.advance(1)));
+      assert.deepEqual([await list(), await ui('story-act-toggle').isVisible()], [false, false], 'nothing of it in a close-up');
+      await g((game) => (game.closeups.close(), game.time.advance(1)));
+      assert.deepEqual([await list(), await ui('story-act-toggle').isVisible()], [false, true]);
+      await reload();
+      assert.equal(await list(), true, 'not kept over a reload');
+      await press();
+      assert.equal(await list(), false);
+      await g((game) => (game.story.resolve(), game.time.advance(0.1)));
+      assert.deepEqual([await list(), await ui('story-end-act').isVisible(), (await button()).lit], [true, true, true], 'the ending unfolds it');
+      await press();
+      await advance(3);
+      assert.deepEqual([await list(), await button()], [false, { count: '3/3', open: 'false', lit: true, name: 'Tuck him in: 3 of 3 done', title: name === 'wide' }], 'folded again it stays lit');
+      await h.shot(`story-act-folded-over-${name}`);
+      // What Toma says: in a compact window a press on the scene shuts his window, and the next words come alone, at the lower edge.
+      await ui('story').click();
+      assert.equal(await ui('story-window').isVisible(), true);
+      await press();
+      assert.equal(await ui('story-window').isVisible(), name === 'wide');
+      if (name === 'narrow') {
+        await g((game) => (game.events.emit('story:say', { who: 'Toma', text: 'A word.' }), game.time.advance(0.1)));
+        const { y, height } = await ui('story-caption').boundingBox();
+        assert.equal(y + height, 844 - 12);
+      } else await ui('story').click();
+    });
+
     await check(`${name}: given up, it is not played; Reset › Scene forgets what was played`, async () => {
-      await ui('reset').click();
+      await pressBar(h.page, 'reset');
       await ui('reset-scene').click();
       await advance(0.1);
       assert.match(await g((game) => game.story.lines()), /Good Night/);
@@ -488,7 +552,13 @@ await run({ query: 'story=bedtime' }, async ({ h, g, ui, advance, act }) => {
     assert.equal(await focus(), 'Close', 'no line is left: the focus stays in the window');
     const mode = await g((game) => game.controls.effectiveMode);
     await key('Tab');
+    assert.equal(await focus(), 'Tuck him in0/3', 'the button of the tasks');
+    await key('Space');
+    assert.deepEqual([await ui('story-act').isVisible(), await focus()], [false, 'Tuck him in0/3'], 'folded with a key, it keeps the focus');
+    await key('Space');
+    await key('Tab');
     assert.equal(await focus(), 'Give up');
+    await key('Shift+Tab');
     await key('Shift+Tab');
     assert.equal(await focus(), 'Close');
     assert.equal(await g((game) => game.controls.effectiveMode), mode, 'Tab did not reach the hands');
@@ -500,6 +570,7 @@ await run({ query: 'story=bedtime' }, async ({ h, g, ui, advance, act }) => {
     assert(nodes.length >= 3 && nodes.every(([tag, type, named]) => tag === 'BUTTON' && type === 'button' && named), JSON.stringify(nodes));
     assert.equal(await h.page.getByRole('checkbox', { name: 'Put the lamp out', checked: true }).count(), 1);
     assert.equal(await h.page.getByRole('region', { name: 'Tuck him in' }).count(), 1);
+    await key('Tab');
     await key('Tab');
     assert.equal(await focus(), 'End the act');
     await key('Space');

@@ -1,0 +1,253 @@
+/*
+ * The bar in a compact window (compact.js; ARCHITECTURE §11): one row at the top edge, and a drawer under it with the rest, which is `.tools`, the
+ * right side of the wide bar. A button that goes in there is in the drawer by itself.
+ */
+#hud :is(.near, .far) {
+  display: none;
+}
+@media (max-width: 720px), (max-height: 480px) {
+  #hud .bar {
+    justify-content: flex-start;
+  }
+  #hud .bar button {
+    gap: 6px;
+    padding: 3px 6px;
+  }
+  #hud .near {
+    display: flex;
+    gap: 9px;
+  }
+  #hud .far {
+    display: flex;
+    gap: var(--step);
+    margin-left: auto;
+  }
+
+  /* The hand that is on; the other two unfold over the neighbours. */
+  #hud .hands {
+    flex: none;
+    width: 58px;
+    height: 42px;
+  }
+  #hud .modes {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+  }
+  #hud .modes .label {
+    display: none;
+  }
+  #hud .bar .hands .modes button {
+    min-width: 58px;
+  }
+  #hud .modes:not(.open) button:not([aria-pressed='true']) {
+    display: none;
+  }
+
+  #hud .hands:has(.modes.open) + .near {
+    visibility: hidden; /* no half of an arrow sticks out from under them */
+  }
+
+  #hud [data-ui='place'] .label {
+    display: none;
+  }
+  #hud .near .pop {
+    position: static;
+  }
+  #hud .near .menu {
+    right: auto;
+    left: 0;
+  }
+
+  /* Each keeps its room while it is away. */
+  #hud .aside {
+    display: grid;
+    order: 1;
+    grid-template-columns: repeat(2, 42px);
+    gap: var(--step);
+  }
+  #hud .aside .turn {
+    position: static;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  #hud .aside .turn.right {
+    grid-column: 2;
+  }
+
+  #hud .far .story-act-toggle {
+    order: 1;
+  }
+  #hud .far [data-ui='tools'] {
+    order: 2;
+  }
+  #hud .far button[aria-expanded='true'] {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  #hud .tools {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    flex-flow: row wrap;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    background: rgb(27 22 32 / 0.92);
+    pointer-events: auto;
+  }
+  #hud .tools .group {
+    display: contents;
+  }
+  #hud .tools .group > * {
+    flex: 1 0 auto;
+  }
+  #hud .tools .pop {
+    position: static;
+  }
+  #hud .tools :is(.pop, [data-ui='page-menu']) > button {
+    width: 100%;
+  }
+  /* The drawer lies there. */
+  #hud .bar:has(.tools:not([hidden])) .lock {
+    display: none;
+  }
+  #hud:has(.lock:not([hidden])) .says {
+    margin-top: 36px;
+  }
+
+  /* So do the tasks: what goes nearer to him or back is behind both (src/near/). */
+  #hud:has(.tools:not([hidden]), .story-act:not([hidden])) :is([data-ui='near-close'], .near-closer) {
+    display: none;
+  }
+
+  /* In the lower half, so that Gotchii stays in view; the row of the action button is free while that is there. */
+  #hud .panel {
+    top: auto;
+    right: 0;
+    bottom: env(safe-area-inset-bottom);
+    left: 0;
+    width: auto;
+    max-height: 45%;
+  }
+  #hud:has(.action:not([hidden])) .panel {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    max-height: calc(45% - 72px);
+  }
+}
+@media (max-width: 380px) {
+  /* Time that passes, and why it cannot. */
+  #hud .periods > button:first-child {
+    white-space: normal;
+  }
+  #hud .near {
+    gap: var(--step);
+  }
+  #hud .bar {
+    gap: var(--step);
+  }
+  #hud .bar button:not(.menu button) {
+    min-width: 38px;
+  }
+  #hud .aside {
+    grid-template-columns: repeat(2, 38px);
+  }
+}
+@media (max-width: 340px) {
+  #hud .periods {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #hud .bar {
+    right: calc(9px + env(safe-area-inset-right));
+    left: calc(9px + env(safe-area-inset-left));
+  }
+  #hud .bar button:not(.menu button) {
+    min-width: 36px;
+    padding: 3px;
+  }
+  #hud .hands {
+    width: 52px;
+  }
+  #hud:has(.lock:not([hidden])) .says {
+    margin-top: 48px;
+  }
+  #hud .bar .hands .modes button {
+    min-width: 52px;
+  }
+  #hud .aside {
+    grid-template-columns: repeat(2, 36px);
+  }
+}
+/* Upright there is room for the word of the page's menu too. */
+@media (min-width: 341px) and (max-width: 720px) and (min-height: 481px) {
+  #hud .bar [data-ui='page-menu-open'] {
+    font-size: inherit;
+  }
+  #hud .bar [data-ui='page-menu-open']::before {
+    content: none;
+  }
+}
+/* A phone held sideways: the drawer is as wide as it needs, the long menus have two columns, the action button is under the right thumb, not before Gotchii. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .tools {
+    width: auto;
+    max-width: 100%;
+  }
+  #hud .menu {
+    gap: 6px 9px;
+  }
+  #hud .menu button {
+    min-height: 36px;
+  }
+  #hud .menu[data-ui='sound-menu'],
+  #hud .menu[data-ui='render-menu'] {
+    grid-template-columns: 1fr 1fr;
+    width: 474px;
+  }
+  #hud .menu[data-ui='time-menu'] {
+    width: 570px;
+  }
+  #hud .periods {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 9px;
+  }
+  #hud .periods > button:last-child {
+    grid-column: span 2;
+  }
+  #hud .menu > :is(h2, .choices, .tuner, .row, .note) {
+    grid-column: 1 / -1;
+  }
+  #hud .menu > .apart {
+    margin-top: 0;
+  }
+  #hud .action {
+    right: calc(12px + env(safe-area-inset-right));
+    left: auto;
+    translate: none;
+    min-height: 42px;
+  }
+  #hud .panel {
+    top: calc(66px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    bottom: auto;
+    left: auto;
+    width: 348px;
+    max-height: calc(100% - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  #hud:has(.action:not([hidden])) .panel {
+    bottom: auto;
+    max-height: calc(100% - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+/* Its words only where one row has room for them. */
+@media (max-height: 480px) and (min-width: 640px) and (max-width: 820px) {
+  #hud .tools :is(.time, .group) button > .label {
+    display: none;
+  }
+  #hud .tools .menu button > .label {
+    display: inline;
+  }
+}

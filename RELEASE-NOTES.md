@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Room to play on a phone
+
+- On a phone the buttons take one row at the top of the screen, and the rest is free: the lamp, the calendar, the plate on the wall and the whole desk can be seen and touched.
+- In the row: the hand you use (press it for the other one, or for both), the place, the two arrows to look aside, "Think aloud" as a little cloud, the tasks, and "More". Everything else is behind "More": the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the rendering, starting over and the views. A press on the room shuts it again and does nothing else.
+- The tasks of a story step aside, on a phone and on a computer. They are shown when the story begins; the first time you touch the room they fold into a small button that counts them ("1/3"). Press it to read them again. It lights up when a task is done, and opens by itself, once, when the story is resolved.
+- On a phone, what Toma says is at the very bottom, and above the button for what you hold only while there is one. If his window is open, touching the room shuts it.
+- On a computer the bar is as it was.
+
+Known rough edges: the first touch on the room both folds the tasks and does what you touched. On the smallest phones (320 px wide) the unfolded tasks lie over the lamp until you fold them, and on a phone on its side they cover a little of Gotchii's right side. On a phone on its side the drawer has icons without words; there, and on phones under 390 px wide, long menus scroll. The tasks are unfolded again after a reload. Not verified: a real phone (checked with touch in a desktop Chrome at eight sizes), any browser but Chrome, a real screen reader. No new sound.
 ## 2026-12-24 · The stations in every view
 
 - The radio can be tuned in every view: "Tune the radio" goes to the next of the five stations, and tells what comes out of the crackle. Look at the radio, and you are told what it plays.

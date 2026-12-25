@@ -372,43 +372,6 @@
   background: var(--dim);
 }
 
-/* Narrow screens: icons only for the hands, the panel in the lower half so Gotchii stays in view. */
-@media (max-width: 720px) {
-  #hud .modes .label {
-    display: none;
-  }
-  #hud button {
-    padding: 3px 6px;
-  }
-  #hud .bar button {
-    gap: 6px;
-  }
-  /* Three rows on the right, the time in the last; the lock's text goes under them. */
-  #hud .tools {
-    flex-direction: column;
-    align-items: flex-end;
-    min-width: 0;
-  }
-  /* The second row may go under the hands' buttons. */
-  #hud .tools .group:last-child {
-    width: max-content;
-  }
-  #hud .lock {
-    margin-top: 111px;
-  }
-  #hud .pop {
-    position: static;
-  }
-  #hud .panel {
-    top: auto;
-    bottom: env(safe-area-inset-bottom);
-    left: 0;
-    right: 0;
-    width: auto;
-    max-height: 45%;
-  }
-}
-
 /* The debug panel's list of objects to try. */
 #hud .choices.many {
   flex-wrap: wrap;
@@ -463,27 +426,7 @@
 #hud .periods > button:disabled .at {
   opacity: 1; /* it says why */
 }
-@media (max-width: 720px) {
-  #hud .tools {
-    flex-wrap: nowrap;
-  }
-  /* A row of its own that moves nothing: the other menus open over it. */
-  #hud .tools .time {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 9px;
-  }
-}
-
-/* The place: beside the time. */
-@media (max-width: 360px) {
-  #hud [data-ui='place'] .label {
-    display: none; /* its icon says enough where there is no room */
-  }
-}
-
-/* Looking to the sides: in the lower corners. */
+/* Looking to the sides: in the lower corners; in a compact window in the bar's row (compact.css). */
 #hud .turn {
   position: absolute;
   bottom: calc(24px + env(safe-area-inset-bottom));
@@ -519,80 +462,6 @@
   top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
   max-height: calc(100% - 39px - var(--bar, 45px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-/* On a narrow screen it leaves the lower row to the action button and the two to look aside. */
-@media (max-width: 720px) {
-  #hud .panel {
-    top: auto;
-    bottom: calc(84px + env(safe-area-inset-bottom));
-    max-height: calc(45% - 72px);
-  }
-}
-@media (max-width: 340px) {
-  #hud [data-ui='vision'] .label {
-    display: none;
-  }
-}
-/*
- * A phone held sideways (closeups/stage.js has the same numbers): the bar is one row of icons, so that the lamp, the calendar and the
- * radio show under it; the long menus have two columns; the action button is under the right thumb, not before Gotchii.
- */
-@media (max-height: 480px) and (min-width: 640px) {
-  #hud .modes .label,
-  #hud .time .pop > button > .label,
-  #hud [data-ui='vision'] .label,
-  #hud [data-ui='density'] .label {
-    display: none;
-  }
-  #hud .bar button {
-    padding: 3px 6px;
-  }
-  #hud .tools {
-    flex-flow: row nowrap;
-    align-items: flex-start;
-  }
-  #hud .tools .time {
-    position: static;
-    margin-top: 0;
-  }
-  #hud .pop {
-    position: static;
-  }
-  #hud .lock {
-    margin-top: 9px;
-  }
-  #hud .menu {
-    gap: 6px 9px;
-  }
-  #hud .menu button {
-    min-height: 36px;
-  }
-  #hud .menu[data-ui='sound-menu'],
-  #hud .menu[data-ui='render-menu'] {
-    grid-template-columns: 1fr 1fr;
-    width: 474px;
-  }
-  #hud .menu > :is(h2, .choices, .tuner, .row, .note) {
-    grid-column: 1 / -1;
-  }
-  #hud .menu > .apart {
-    margin-top: 0;
-  }
-  #hud .action {
-    left: auto;
-    right: calc(66px + env(safe-area-inset-right));
-    translate: none;
-    min-height: 42px;
-  }
-  #hud .panel {
-    top: calc(66px + env(safe-area-inset-top));
-    bottom: auto;
-    left: auto;
-    right: calc(12px + env(safe-area-inset-right));
-    width: 348px;
-    max-height: calc(100% - 144px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-}
-
 /* What was left at a place, under its name in the place menu. */
 #hud .things {
   flex: 1 0 100%;
@@ -605,7 +474,7 @@
 #hud .things:empty {
   display: none;
 }
-/* The line in the corner, as a close-up has it: under the bar on the left, and on a narrow screen under the text of a locked mode. */
+/* The line in the corner, as a close-up has it: under the bar on the left. */
 #hud .says {
   position: absolute;
   top: calc(27px + var(--bar, 45px) + env(safe-area-inset-top));
@@ -617,9 +486,4 @@
 }
 #hud .says:empty {
   display: none;
-}
-@media (max-width: 720px) {
-  #hud .says {
-    top: calc(219px + env(safe-area-inset-top));
-  }
 }

@@ -156,6 +156,13 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 39
         const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-ui]')?.dataset.ui, [(left + right) / 2, (top + bottom) / 2]);
         assert.equal(hit, ui);
       }
+      if (phone) {
+        // The drawer of the bar lies there while it is open; Escape shuts that first.
+        await button('tools').tap();
+        assert.deepEqual([await button('sound').isVisible(), await button('near-close').isVisible()], [true, false]);
+        await page.keyboard.press('Escape');
+        assert.deepEqual([await button('sound').isVisible(), await button('near-close').isVisible(), await g((game) => game.near.on)], [false, true, true]);
+      }
       await (phone ? button('near-close').tap() : button('near-close').click());
       const out = await g((game) => { const now = [game.near.on, document.activeElement?.dataset?.ui ?? null]; game.time.advance(1); return [...now, play.wide(), game.controls.holding('right')?.id]; });
       assert.deepEqual(out, [false, null, true, 'brush']);

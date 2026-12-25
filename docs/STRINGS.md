@@ -306,6 +306,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `panel.layer` | {name}: {n} | {name} : {n} |
 | `story.done` | Done: {name} | Fait : {name} |
 | `story.stay` | Stay | Rester |
+| `tools.label` | More | Plus |
+| `story.tasks` | {name}: {n} of {total} done | {name} : {n} sur {total} de fait |
 
 ## The views
 

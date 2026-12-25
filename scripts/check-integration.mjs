@@ -8,6 +8,7 @@ import { installOverlap } from './lib/overlap.mjs';
 import { act as actIn, agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
+import { pressBar, showDrawer } from './lib/bar.mjs';
 
 const failed = [];
 let count = 0;
@@ -367,7 +368,7 @@ async function suite(h, size, narrow) {
     assert(s.pinch < 0.75 && s.held === 'gotchii', JSON.stringify(s));
     const hit = await g(() => {
       const top = (x, y) => document.elementFromPoint(x, y);
-      const button = document.querySelector('[data-ui=mode-left]').getBoundingClientRect();
+      const button = document.querySelector('.modes [aria-pressed=true]').getBoundingClientRect();
       return [top(innerWidth / 2, innerHeight / 2).id, !!top(button.x + button.width / 2, button.y + button.height / 2).closest('button')];
     });
     assert.deepEqual(hit, ['view', true]);
@@ -385,7 +386,7 @@ async function suite(h, size, narrow) {
     };
     assert.deepEqual(await read(), at(0));
     for (const step of [1, 2, 3, 4, 5, 0, 1]) {
-      await h.page.click(ui('density'));
+      await pressBar(h.page, 'density');
       assert.deepEqual(await read(), at(step));
       assert.equal(parseInt(await h.page.textContent(ui('density')), 10), STEPS[step]);
       assert(await unfocused(), 'no focus left');
@@ -398,7 +399,7 @@ async function suite(h, size, narrow) {
   await check(`12 each ambience, on and off from its menu${tag}`, async () => {
     const level = () => g((game) => game.sound.state().level);
     const loud = {};
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     await silent();
     for (const id of AMBIENCES) {
       assert.equal(await level(), 0, `silence before ${id}`);
@@ -411,7 +412,7 @@ async function suite(h, size, narrow) {
       await h.page.waitForFunction(() => window.__game.sound.state().level === 0, null, { timeout: 5000 });
     }
     assert.deepEqual(await g((game) => game.sound.active), []);
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     assert(!(await isOpen('sound')));
     return loud;
   });
@@ -438,7 +439,7 @@ async function suite(h, size, narrow) {
     let before = await skins();
     assert.equal(before.hex, '#e2c4a0', 'beige by default');
     const start = before;
-    await h.page.click(ui('skin'));
+    await pressBar(h.page, 'skin');
     const moved = [];
     for (const [id, hex] of [['honey', '#c68f5f'], ['ebony', '#4a2c1e'], ['pink', '#e58f98'], ['beige', '#e2c4a0']]) {
       await h.page.click(ui(`skin-${id}`));
@@ -455,7 +456,7 @@ async function suite(h, size, narrow) {
     assert.deepEqual([own.hex, own.lit], ['#7fb08a', '#7fb08a']);
     assert(far(own.hand, before.hand) > 15 && far(own.body, before.body) > 15);
     await h.page.click(ui('skin-beige'));
-    await h.page.click(ui('skin'));
+    await pressBar(h.page, 'skin');
     return moved.map((m) => m.join(' ')).join(', ');
   });
 
@@ -468,41 +469,43 @@ async function suite(h, size, narrow) {
       await g((game, lang) => game.i18n.setLang(lang), lang);
       for (const name of ['time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'time-menu', 'sound-menu', 'skin-menu', 'render-menu', 'reset-menu']) {
         const id = name.split('-menu')[0];
-        if (name.endsWith('-menu')) await h.page.click(ui(id));
+        if (name.endsWith('-menu')) await pressBar(h.page, id);
+        else await showDrawer(h.page);
         const b = await box(name);
         assert(b.x >= 0 && b.y >= 0 && b.x + b.width <= size[0] && b.y + b.height <= size[1], `${name} on screen: ${JSON.stringify(b)}`);
-        for (const other of kept) assert(!overlap(b, await box(other)), `${name} over ${other} (${lang})`);
-        if (name.endsWith('-menu')) await h.page.click(ui(id));
+        for (const other of kept) if (!narrow || other === 'mode-both' || other === 'action') assert(!overlap(b, await box(other)), `${name} over ${other} (${lang})`);
+        if (name.endsWith('-menu')) await pressBar(h.page, id);
+        else await showDrawer(h.page, false);
       }
     }
     await g((game) => game.i18n.setLang('en'));
-    const free = [size[0] / 2, size[1] * 0.8];
+    const free = narrow ? [20, size[1] * 0.8] : [size[0] / 2, size[1] * 0.8]; // (on a phone the menus reach further down, and leave the left edge)
     const mode = () => g((game) => game.controls.mode);
     for (const [id, other] of [['sound', 'skin'], ['skin', 'render'], ['render', 'sound']]) {
       // A press on the scene, Escape, the other button.
-      await h.page.click(ui(id));
+      await pressBar(h.page, id);
       assert(await isOpen(id));
       await h.page.mouse.click(...free);
       await g((game) => game.time.advance(0.3));
       assert(!(await isOpen(id)) && (await unfocused()), 'a press outside closes it');
       assert.deepEqual(await g((game) => game.state().controls.holding), holding, 'and does not reach the scene');
-      await h.page.click(ui(id));
+      await pressBar(h.page, id);
       await h.page.keyboard.press('Escape');
       assert(!(await isOpen(id)) && (await unfocused()), 'Escape closes it');
-      await h.page.click(ui(id));
-      await h.page.click(ui(other));
+      await pressBar(h.page, id);
+      await pressBar(h.page, other);
       assert(!(await isOpen(id)) && (await isOpen(other)), 'one at a time');
       await h.page.keyboard.press('Escape');
     }
     // The slider leaves no focus either.
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     const track = await box('sound-volume');
     await h.page.mouse.click(track.x + track.width * 0.6, track.y + track.height / 2);
     assert(await unfocused(), 'the slider keeps the focus');
     await h.page.keyboard.press('Escape');
     // A colour picker that was dismissed: Tab and Space still are the hands' keys.
     await g((game) => (game.controls.drop('all'), game.time.advance(1), game.controls.setMode('right'), null));
-    await h.page.click(ui('skin'));
+    await pressBar(h.page, 'skin');
     await g(() => document.querySelector('[data-ui="skin-custom"]').focus());
     await h.page.keyboard.press('Tab');
     assert.equal(await mode(), 'both', 'Tab goes to the next mode');
@@ -535,7 +538,7 @@ async function suite(h, size, narrow) {
       await g((game, mode) => (play.fresh(mode), game.debug.moveTo([0, 0, 4]), game.time.advance(1)), mode);
       const on = await measure();
       const at = await palm();
-      await (mode === 'both' ? h.page.keyboard.press('b') : h.page.click(ui('forearms')));
+      await (mode === 'both' ? h.page.keyboard.press('b') : pressBar(h.page, 'forearms'));
       assert(await unfocused(), 'no focus left');
       assert.equal(await g((game) => (game.time.advance(1 / 60), game.state().forearms)), false);
       const off = await measure();
@@ -596,8 +599,12 @@ async function suite(h, size, narrow) {
     assert.deepEqual(await rightClick([4, 0, 10]), { mode: 'right', effectiveMode: 'both', holding: { left: 'basin', right: 'basin' }, ...quiet });
     // An open menu takes the click.
     await g(() => play.fresh('right'));
-    await h.page.click(ui('sound'));
-    assert.equal((await rightClick([0, 0, 21])).mode, 'right');
+    await pressBar(h.page, 'sound');
+    const beside = await g((game, narrow) => {
+      if (!narrow) return [0, 0, 21];
+      for (let x = 0; ; x -= 0.5) if (game.debug.screenOf([x, 0, 21]).x < 30) return [x, 0, 21]; // left of the menu
+    }, narrow);
+    assert.equal((await rightClick(beside)).mode, 'right');
     assert(!(await isOpen('sound')), 'the menu closes');
     assert.equal((await rightClick([4, 0, 10])).mode, 'both');
     const menus = await g(() => window.menus);
@@ -854,10 +861,10 @@ async function suite(h, size, narrow) {
     await heard('gotchii.land');
     await h.page.keyboard.press('2');
     // Off: the same again, in silence.
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     await h.page.click(ui('sound-effects'));
     await h.shot(`sound-menu${narrow ? '-390x844' : ''}`);
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     const before = await g((game) => (game.objects.reset(), game.sound.played.length));
     await click('sponge');
     await holds('sponge');
@@ -922,7 +929,7 @@ async function suite(h, size, narrow) {
       game.time.advance(0.1);
     });
     assert.equal(await glow(), lit);
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     assert.equal(await h.page.locator(ui('sound-radio')).getAttribute('aria-pressed'), 'true');
     await h.page.click(ui('sound-radio'));
     await heard(false);
@@ -931,7 +938,7 @@ async function suite(h, size, narrow) {
     await heard(true);
     // Around the dial, back to where it was; each station is another band.
     const kept = await g((game) => game.state().radio);
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     const around = [];
     for (let i = 0; i < 5; i++) {
       await g((game) => void (game.sound.radio.next(), game.time.advance(0.1)));
@@ -961,7 +968,7 @@ async function suite(h, size, narrow) {
     const all = ['objects', 'hands', 'gotchii'];
     const click = async (name) => (await h.page.click(ui(`render-${name}`)), assert(await unfocused(), 'no focus left'), state());
     await g(() => play.fresh('right'));
-    await h.page.click(ui('render'));
+    await pressBar(h.page, 'render');
     await h.shot(`render-menu${narrow ? '-390x844' : ''}`);
     assert.deepEqual(await click('classic'), { ...start, id: 'classic' });
     for (const id of ['dither', 'fine', 'texels']) assert(await h.page.locator(ui(`render-${id}`)).isDisabled(), `${id} belongs to the stable renderer`);
@@ -979,7 +986,7 @@ async function suite(h, size, narrow) {
     await g((game) => game.ready.then(() => null));
     await g(install);
     assert.deepEqual(await state(), now, 'after a reload');
-    await h.page.click(ui('render'));
+    await pressBar(h.page, 'render');
     for (const name of ['dither', 'fine', 'texels', 'density-2', 'forearms', start.id]) await click(name);
     assert.deepEqual(await state(), start);
     await h.page.keyboard.press('Escape');
@@ -988,12 +995,12 @@ async function suite(h, size, narrow) {
 
   await check(`15 density, forearms, sound and skin survive a reload${tag}`, async () => {
     await g((game) => game.sound.setVolume(0.5));
-    await h.page.click(ui('density')); // 3 → 4 px
-    await h.page.click(ui('forearms'));
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'density'); // 3 → 4 px
+    await pressBar(h.page, 'forearms');
+    await pressBar(h.page, 'sound');
     await h.page.click(ui('sound-rain'));
     await h.page.click(ui('sound-fan'));
-    await h.page.click(ui('skin'));
+    await pressBar(h.page, 'skin');
     await h.page.click(ui('skin-chestnut'));
     const dressed = async () => {
       await g((game) => {
@@ -1153,7 +1160,7 @@ async function suite(h, size, narrow) {
     const shot = (name) => h.shot(`reset-${name}${narrow ? '-390x844' : ''}`);
     await messy();
     assert.deepEqual(await read(), mess);
-    await h.page.click(ui('reset'));
+    await pressBar(h.page, 'reset');
     await shot('menu');
     await h.page.click(ui('reset-gotchii'));
     assert(!(await isOpen('reset')) && (await unfocused()));
@@ -1176,7 +1183,7 @@ async function suite(h, size, narrow) {
       game.controls.action();
       game.time.advance(0.5);
     });
-    await h.page.click(ui('reset'));
+    await pressBar(h.page, 'reset');
     await h.page.click(ui('reset-gotchii'));
     const s = await g((game) => (game.time.advance(1), game.state()));
     assert.deepEqual([s.gotchii.flipped, s.controls.holding, s.controls.forced], [false, NONE, null]);
@@ -1491,7 +1498,7 @@ async function suite(h, size, narrow) {
     });
     await g(() => play.fresh('right'));
     const before = await read();
-    await h.page.click(ui('time'));
+    await pressBar(h.page, 'time');
     await h.page.click(ui('time-noon'));
     assert(await unfocused());
     await h.page.keyboard.press('Escape');
@@ -1512,7 +1519,7 @@ async function suite(h, size, narrow) {
     await g((game) => game.ready.then(() => null));
     await g(install);
     const kept = await read();
-    await h.page.click(ui('reset'));
+    await pressBar(h.page, 'reset');
     await h.page.click(ui('reset-scene'));
     const reset = await read();
     assert.deepEqual([before.period, before.daylight, before.isDevice], ['night', 0, true]);
@@ -1533,7 +1540,7 @@ async function suite(h, size, narrow) {
     await g((game) => (play.fresh('right'), game.i18n.setLang('en'), game.clock.reset(), game.hud.setDebug(true)));
     const before = await read();
     await g((game) => game.hud.setDebug(false));
-    await h.page.click(ui('time'));
+    await pressBar(h.page, 'time');
     await h.page.click(ui('time-dawn'));
     await h.page.keyboard.press('Escape');
     await g((game) => game.hud.setDebug(true));
@@ -1572,7 +1579,7 @@ async function suite(h, size, narrow) {
     await g((game) => game.ready.then(() => null));
     await g(install);
     const kept = await read();
-    await h.page.click(ui('reset'));
+    await pressBar(h.page, 'reset');
     await h.page.click(ui('reset-scene'));
     const reset = await read();
     assert.deepEqual([opened, later, turned, kept].map(({ day, hour, closeup, bar }) => [day, hour, closeup, bar]), [
@@ -1611,7 +1618,7 @@ async function suite(h, size, narrow) {
     await g((game) => game.ready.then(() => null));
     await g(install);
     const kept = await read();
-    await h.page.click(ui('reset'));
+    await pressBar(h.page, 'reset');
     await h.page.click(ui('reset-scene'));
     const reset = await read();
     const lit = { bulb: true, lamp: true, daylight: true, nightstand: true };
@@ -2219,7 +2226,7 @@ async function suite(h, size, narrow) {
     await h.page.mouse.click(size[0] / 2, size[1] * 0.94);
     await silent();
     assert.deepEqual(await read(), { on: false, walking: false, next: null });
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     await h.page.click(ui('sound-footsteps'));
     assert.equal(await h.page.locator(ui('sound-footsteps')).getAttribute('aria-pressed'), 'true');
     assert(await unfocused());
@@ -2234,7 +2241,7 @@ async function suite(h, size, narrow) {
       if (id === 'sound-volume') assert(overlap(menu, box) && box.y + box.height <= menu.y + menu.height);
     }
     await h.shot(`sound-footsteps${narrow ? '-390x844' : ''}`);
-    await h.page.click(ui('sound'));
+    await pressBar(h.page, 'sound');
     const { seconds, kind } = await g((game) => game.sound.footsteps.walk());
     const max = await g(async (game, seconds) => {
       let max = 0;
@@ -2836,7 +2843,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       await go();
       s = await read();
       assert.deepEqual([s.id, s.brush], ['desk', null]);
-      await p.page.click(ui('reset'));
+      await pressBar(p.page, 'reset');
       await p.page.click(ui('reset-scene'));
       await wait(1);
       s = await read();
@@ -3189,9 +3196,9 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
       await p.game((game) => game.time.advance(1));
       const fits = (name) => p.game((_, name) => ((r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)(document.querySelector(`[data-ui="${name}"]`).getBoundingClientRect()), name);
       for (const menu of ['sound', 'render', 'time']) {
-        await p.page.click(ui(menu));
+        await pressBar(p.page, menu);
         assert(await fits(`${menu}-menu`), `${menu} is on the screen`);
-        await p.page.click(ui(menu));
+        await pressBar(p.page, menu);
       }
       await p.game(install);
       await p.game(() => play.tap('jar'));
@@ -3357,7 +3364,7 @@ try {
         await p.page.waitForFunction(() => document.querySelector('[data-ui="updating"]').textContent);
         await p.shot(`release-notice${narrow ? '-390x844' : ''}`);
         const rect = (id) => p.page.locator(ui(id)).boundingBox();
-        const [note, action, bar] = [await rect('updating'), await rect('action'), await rect('reset')];
+        const [note, action, bar] = [await rect('updating'), await rect('action'), await p.page.locator('#hud .bar').boundingBox()];
         assert(note.x >= 0 && note.x + note.width <= size[0] && note.y > bar.y + bar.height && (!action || note.y + note.height <= action.y), JSON.stringify([note, action, bar]));
         await loaded;
         await p.page.waitForFunction(() => window.__game?.ready);
@@ -3449,7 +3456,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
-      const press = async (name) => (narrow ? p.page.locator(ui(name)).tap() : p.page.locator(ui(name)).click());
+      const press = (name) => pressBar(p.page, name, (button) => (narrow ? button.tap() : button.click()));
       const look = () =>
         p.game((game) => {
           game.time.advance(3);
@@ -3739,7 +3746,6 @@ for (const size of [[1280, 800], [390, 844]]) {
     await p.close();
   }
 }
-
 // The near view, as a player has it (check-near goes through all of it).
 for (const size of [[1280, 800], [390, 844]]) {
   const narrow = size[0] < size[1];
@@ -3797,6 +3803,65 @@ for (const size of [[1280, 800], [390, 844]]) {
       await agrees(p, '3d');
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+// The row at the top of a phone, its drawer, and the tasks out of the way (DESIGN part 59), with a real mouse and a real finger.
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < 720;
+  const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1&footsteps=0&lang=en' });
+  try {
+    await check(`126 a story by hand with the room free: the tasks fold at the first touch, count what is done and come back for the ending${narrow ? ' (390x844)' : ''}`, async () => {
+      const at = (name) => p.page.locator(ui(name));
+      const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
+      const press = async (name) => (await (narrow ? at(name).tap() : at(name).click()), await wait(0.3));
+      const touch = async (id) => {
+        const { x, y } = await p.game((game, id) => game.debug.screenOf(id), id);
+        assert.equal(await p.page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [x, y]), 'view', `${id} is free`);
+        if (narrow) await p.page.touchscreen.tap(x, y);
+        else {
+          await p.page.mouse.move(x, y);
+          await wait(0.5);
+          await p.page.mouse.down();
+          await wait(0.1);
+          await p.page.mouse.up();
+        }
+        await wait(1);
+      };
+      const seen = async () => [await at('story-act').isVisible(), await at('story-act-toggle').locator('.count').textContent()];
+      await p.game((game) => (game.clock.setTime(22, 30), game.story.load(game.story.texts.bedtime), game.scenes.setLamp(true), game.time.advance(0.5), null));
+      await press('story');
+      await p.page.locator('[data-ui="story-lines"] [data-line="Good Night"]').click();
+      await wait(0.3);
+      assert.deepEqual(await seen(), [true, '0/3']);
+      if (narrow) {
+        // Nothing but the row, and low what is said, is in the way; the drawer shuts by a touch on the room that takes nothing.
+        await press('tools');
+        assert.deepEqual([await at('story-act').isVisible(), await at('sound').isVisible()], [false, true]);
+        const { x, y } = await p.game((game) => game.debug.screenOf('sponge'));
+        await p.page.touchscreen.tap(x, y);
+        await wait(1);
+        assert.deepEqual([await at('sound').isVisible(), await p.game((game) => Object.values(game.state().controls.holding).flat().filter(Boolean))], [false, []]);
+        for (const id of ['lamp', 'calendar', 'plate', 'radio', 'gotchii', 'basin', 'bowl', 'sponge', 'towel', 'brush', 'jar']) {
+          const spot = await p.game((game, id) => game.debug.screenOf(id), id);
+          if (spot && spot.x > 0 && spot.x < size[0]) assert.equal(await p.page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.id, [spot.x, spot.y]), 'view', `${id} is free`);
+        }
+      }
+      await p.shot(`bar-begun-integration${narrow ? '-390x844' : ''}`);
+      await touch('lamp');
+      assert.deepEqual([await seen(), await p.game((game) => game.scenes.lampOn)], [[false, '1/3'], false]);
+      await p.shot(`bar-folded-integration${narrow ? '-390x844' : ''}`);
+      await press('story-act-toggle');
+      assert.equal((await seen())[0], true);
+      await press('story-act-toggle');
+      await p.game((game) => (game.story.resolve(), game.time.advance(0.3), null));
+      assert.deepEqual(await seen(), [true, '3/3'], 'the ending unfolds it');
+      await p.shot(`bar-resolved-integration${narrow ? '-390x844' : ''}`);
+      await press('story-end-act');
+      assert.deepEqual([await at('story-act').isVisible(), await at('story-act-toggle').isVisible(), await p.game((game) => game.debug.errors)], [false, false, []]);
     });
   } finally {
     await p.close();
