@@ -13,7 +13,7 @@ import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
 import { widthOf } from './font.js';
-import { cornerOf, crankSays, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, treatAt, workingHand } from './reach.js';
+import { cornerOf, crankSays, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, treatAt, workingHand, WORKS } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
@@ -34,7 +34,7 @@ const STILL = 160;
 /** A finger's drag has the hand so far above it, px. */
 const ABOVE = 25;
 /** How long the pictures of a deed are, ms. */
-const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300, treat: 1500 };
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, use: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300, treat: 1500 };
 const SLIDE = 180;
 const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
@@ -61,7 +61,10 @@ function openedWith() {
 }
 
 /** What is seen of a deed, by the name of its action. */
-const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', 'Giving A Candy': 'treat', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry' };
+const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', 'Giving A Candy': 'treat', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry',
+  Combing: 'rub', 'Drawing On Him': 'rub', 'Drawing On Paper': 'dip', Misting: 'use', Fanning: 'use', Studying: 'use', Trimming: 'use', 'Cutting The Hat': 'use', 'Rolling The Ball': 'use' };
+/** What a tool goes into, where that is not his mush. */
+const INTO = { Soaking: 'Basin', 'Drawing On Paper': 'Paper' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -622,8 +625,10 @@ export async function mount({ root, link, page }) {
     if (does.kind === 'cover' && target && can(state, does.sentence)) return { id: 'cover', text: can(state, does.sentence).text, short: say(does.slot === 'gotchii.cover' ? 'do.cover.short' : 'do.wear.short'), run: () => ask(does.sentence, does.side) };
     if (does.kind === 'give' && can(state, does.sentence)) return { id: 'give', text: can(state, does.sentence).text, short: say('do.give.short'), run: () => act(does) };
     // What a held thing does by itself: the flashlight's switch under the thumb, the music box's crank by the other hand.
-    const works = held && { Flashlight: ['Toma pokes Flashlight.', side], Musicbox: [crankSays(state), other(side)] }[kindOf(held)];
-    if (works && (kindOf(held) === 'Flashlight' || !heldBy(works[1])) && can(state, works[0])) return { id: 'work', text: can(state, works[0]).text, short: say(kindOf(held) === 'Flashlight' ? 'do.switch.short' : works[0].includes('winds') ? 'do.wind.short' : is(state, 'Musicbox is On') ? 'do.stop.short' : 'do.play.short'), run: () => ask(works[0], works[1]) };
+    const own = held && WORKS[kindOf(held)];
+    if (own && can(state, own[0])) return { id: 'work', text: can(state, own[0]).text, short: say(own[1]), run: () => ask(own[0], side) };
+    const works = held && kindOf(held) === 'Musicbox' && [crankSays(state), other(side)];
+    if (works && !heldBy(works[1]) && can(state, works[0])) return { id: 'work', text: can(state, works[0]).text, short: say(works[0].includes('winds') ? 'do.wind.short' : is(state, 'Musicbox is On') ? 'do.stop.short' : 'do.play.short'), run: () => ask(works[0], works[1]) };
     const tuck = target && !held && (target.end || target.thing === 'Gotchii') ? tuckNow(target) : null;
     if (tuck) return { id: 'tuck', text: tuck.text, short: say('do.tuck.short'), run: () => ask(tuck.sentence, tuck.hand) };
     if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
@@ -1355,7 +1360,7 @@ export async function mount({ root, link, page }) {
     if (gesture?.kind === 'press' && isMine) return;
     if (!isMine) {
       // Somebody else had it done: the hand goes there.
-      const thing = kind === 'dip' ? (turn.action === 'Soaking' ? 'Basin' : 'Bowl') : 'Gotchii';
+      const thing = kind === 'dip' ? (INTO[turn.action] ?? 'Bowl') : 'Gotchii';
       const target = targets.find((one) => (['wind', 'crank'].includes(kind) ? one.id === 'crank' : one.thing === thing));
       if (target) {
         const hand = turn.hand ?? ['right', 'left'].find((one) => TOOLS[kindOf(state.hands[one] ?? '')]);

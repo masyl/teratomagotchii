@@ -291,11 +291,11 @@ async function suite(size) {
           const it = sill.of('handfan');
           const V = game.camera.position.constructor;
           const way = new V(1, 0, 0).transformDirection(it.body.matrixWorld);
-          Object.assign(out, { held: sill.held().right, way: way.toArray().map((v) => +v.toFixed(2)), own: game.pipeline.stable.state().on.handfan, on: it.own.save(), focus: document.activeElement === document.body });
+          Object.assign(out, { held: sill.held().right, way: way.toArray().map((v) => +v.toFixed(2)), own: game.pipeline.stable.state().on.handfan, on: it.setting(), focus: document.activeElement === document.body });
           return out;
         });
         await h.shot(`handfan-held${suffix}`);
-        assert.deepEqual([s.faults, s.before, s.held, s.on, s.focus], [[], 0, 'handfan', { on: true }, true], JSON.stringify(s));
+        assert.deepEqual([s.faults, s.before, s.held, s.on, s.focus], [[], 0, 'handfan', true, true], JSON.stringify(s));
         assert(s.way[0] < -0.5 && s.way[2] < 0 && s.own !== 'screen', JSON.stringify(s));
         return s.way;
       });
@@ -416,17 +416,19 @@ async function suite(size) {
       await check('handfan: classic; a reload keeps it running, ?handfan=0 wins; Reset › Scene switches it off', async () => {
         await g((game) => game.store.save());
         await open('renderer=classic');
-        const back = await g((game) => (game.time.advance(1), [sill.of('handfan').own.save().on, game.gotchii.blown > 0.4]));
+        const back = await g((game) => (game.time.advance(1), [sill.of('handfan').setting(), game.gotchii.blown > 0.4]));
         await h.shot(`handfan-classic${suffix}`);
         await open('handfan=0');
-        const asked = await g(() => sill.of('handfan').own.save().on);
+        const asked = await g(() => sill.of('handfan').setting());
         await open('handfan=1');
         const after = await g((game) => {
           game.time.advance(1);
-          const on = sill.of('handfan').own.save().on;
+          const on = sill.of('handfan').setting();
+          // (The window is not built here: the game has it there, and the desk is what starts over.)
+          game.link.control('set', 'Handfan is on Desk.');
           game.reset.scene();
           game.time.advance(1);
-          return [on, sill.of('handfan').own.save().on, game.gotchii.blown < 0.05, solid.faults(), game.debug.errors];
+          return [on, sill.of('handfan').setting(), game.gotchii.blown < 0.05, solid.faults(), game.debug.errors];
         });
         assert.deepEqual([back, asked, after], [[true, true], false, [true, false, true, [], []]]);
       });
@@ -551,7 +553,7 @@ async function suite(size) {
           game.objects.spawn('paper');
           sill.put('paper', -4, 11);
           const out = { at: sill.aim('paper', 0.5) };
-          const marks = () => sill.of('paper').own.save().marks.replaceAll('.', '').length;
+          const marks = () => sill.of('paper').setting().replaceAll('.', '').length;
           out.before = marks();
           game.time.advance(4);
           out.after = marks();

@@ -339,7 +339,8 @@ export async function mount({ root, page, settings, updater, updates }) {
     leftOut: LEFT_OUT,
     draw: () => ((sized = null), panel.draw()),
     async settled() {
-      for (let i = 0; i < 80 && !row.isStill; i++) game.time.advance(0.1);
+      // One step at least: what is in the middle after a jump is known with the next.
+      for (let i = 0; i < 80 && (i < 1 || !row.isStill); i++) game.time.advance(0.1);
       panel.draw();
     },
     shown: () => [],

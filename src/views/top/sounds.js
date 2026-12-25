@@ -60,6 +60,19 @@ export function createSounds(page) {
     'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
     // A leaf of paper, and two strokes of a pen.
     'Turning The Calendar': () => (noise({ ms: 130, gain: 0.07, band: 3000 }), [150, 250].forEach((at) => later(at, () => noise({ ms: 60, gain: 0.06, band: 4600 })))),
+    // The tools of the sill, the trunk and the rug.
+    Combing: () => rub(2800),
+    'Drawing On Him': () => rub(4200),
+    'Drawing On Paper': () => rub(5000),
+    Misting: () => noise({ ms: 260, gain: 0.07, band: 6000 }),
+    Fanning: () => noise({ ms: 700, gain: 0.05, band: 700 }),
+    'Starting The Fan': () => tone({ freq: 90, slide: 180, ms: 320, type: 'sawtooth', gain: 0.03 }),
+    'Stopping The Fan': () => tone({ freq: 180, slide: 80, ms: 380, type: 'sawtooth', gain: 0.03 }),
+    Trimming: () => [0, 170].forEach((at) => later(at, () => noise({ ms: 40, gain: 0.1, band: 5200 }))),
+    'Cutting The Hat': () => [0, 190, 380].forEach((at) => later(at, () => noise({ ms: 70, gain: 0.1, band: 3600 }))),
+    'Shaking The Globe': () => [0, 120, 240].forEach((at) => later(at, () => noise({ ms: 60, gain: 0.05, band: 1500 }))),
+    'Rolling The Ball': () => (noise({ ms: 420, gain: 0.06, band: 300 }), later(480, () => tone({ freq: 220, slide: 140, ms: 80, type: 'triangle', gain: 0.1 }))),
+    'Changing The Sheet': () => noise({ ms: 160, gain: 0.07, band: 3000 }),
     Waiting: () => run([523, 494, 440, 392, 330], 110, { type: 'triangle', gain: 0.09 }),
   };
   /** What each place sounds like under a thing that is put there; the desk as `Putting Down`. */

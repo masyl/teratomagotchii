@@ -2,6 +2,7 @@
  * What lies at the window, on the trunk and on the rug, seen from above (docs/VIEWS.md part 11): each as those of things.js, { squares, draw(screen, x, y, how) }, and
  * the shade under each.
  */
+import { BLANK, SHEET } from '../../game/sheet.js';
 import { INKS } from '../../util/inks.js';
 import { shadow, slab, solid } from './solid.js';
 
@@ -202,12 +203,15 @@ export const TOYS = {
   },
   Paper: {
     squares: [3, 3],
-    draw(s, x, y, { isHeld = false } = {}) {
+    // marks: what is drawn on it (src/game/sheet.js), or null.
+    draw(s, x, y, { marks = null, isHeld = false } = {}) {
       if (!isHeld) shadow(s, x + 27, y + 40, 24, 8);
       s.box(x + 4, y + 5, 40, 41, 6, 0);
       s.box(x + 1, y + 2, 41, 41, 7, 0);
       for (let j = 7; j < 38; j += 6) s.rect(x + 4, y + 2 + j, 35, 1, 15);
       s.rect(x + 8, y + 4, 1, 37, 6);
+      const [wide, high] = [38 / SHEET[0], 38 / SHEET[1]];
+      if (marks && marks !== BLANK) [...marks].forEach((one, i) => one !== '.' && (([c, r]) => s.rect(Math.round(x + 3 + c * wide), Math.round(y + 4 + r * high), 2, 2, PENS[one][1]))([i % SHEET[0], Math.floor(i / SHEET[0])]));
     },
   },
   Controller: { squares: [3, 2], draw: controller },

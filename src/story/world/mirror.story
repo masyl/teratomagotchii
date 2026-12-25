@@ -112,6 +112,40 @@ Mirror World {
         has Words "instant camera, photo camera",
         has Description "An instant camera. The photo comes out of its top, and has to be shaken.",
         has Refusal "It stays where it is."
+
+    // The comb: one way at a time. What it does to his hair is done by the code (src/game/hair.js); so is what the scissors take off.
+    Comb has Style "part".
+    Combing is an Action, has Text "Comb Gotchii", has Words "comb",
+        has Telling "The comb goes through, and his hair stays where you put it.",
+        has Refusal "You need the comb in your hand, and his hair without knots: brush him first."
+        when { Toma combs Gotchii. Toma holds the Comb. Gotchii has Tangle less than 0.35. Gotchii is not Inside Out. Gotchii is not Wrapped. Hat is not on Gotchii. }
+        then { Gotchii loses Tangle 0.05. }
+    Combing To The Sides is an Action, has Text "Comb his hair to both sides from now on", has Words "comb to sides, part",
+        has Telling "To both sides, then, with a parting.",
+        has Refusal "Take it in your hand first."
+        when { Toma changes the Comb. Toma holds the Comb. Comb has Style "flat". }
+        then { Comb has Style "part". }
+    Combing In Spikes is an Action, has Text "Comb his hair in spikes from now on", has Words "comb in spikes, spike",
+        has Telling "Straight up, then.",
+        has Refusal "Take it in your hand first."
+        when { Toma changes the Comb. Toma holds the Comb. Comb has Style "part". }
+        then { Comb has Style "spike". }
+    Combing Flat is an Action, has Text "Comb his hair flat from now on", has Words "comb flat, flatten",
+        has Telling "Flat, then, all of it.",
+        has Refusal "Take it in your hand first."
+        when { Toma changes the Comb. Toma holds the Comb. Comb has Style "spike". }
+        then { Comb has Style "flat". }
+
+    Trimming is an Action, has Text "Cut Gotchii's hair shorter", has Words "cut, cut hair, trim, snip",
+        has Telling "Snip, snip. It falls on him and around him, and he holds his breath.",
+        has Refusal "You need the hair scissors in your hand, and his hair where they can get at it."
+        when { Toma trims Gotchii. Toma holds the Scissors. Gotchii is not Inside Out. Gotchii is not Wrapped. Gotchii is not Bald. Gotchii is not Shaved. Hat is not on Gotchii. }
+        then { Gotchii gains Dirt 0.06, loses Tangle 0.2. }
+    Cutting The Hat is an Action, has Text "Cut two holes in the wool hat", has Words "cut, cut holes in, snip",
+        has Telling "Two holes, for two eyes. One comes out larger than the other, which is right.",
+        has Refusal "You need the hair scissors in your hand, and the hat down over his eyes, still whole."
+        when { Toma cuts the Hat. Toma holds the Scissors. Hat is on Gotchii. Hat is Pulled Down. Hat is not Cut. }
+        then { Hat is Cut. }
 }
 
 Mirror World In French {
@@ -164,5 +198,24 @@ Mirror World In French {
         has Words "appareil photo, caméra",
         has Description "Un appareil photo instantané. La photo sort par le dessus, et il faut la secouer.",
         has Refusal "Il reste où il est."
+
+    Combing has Text "Peigner Gotchii", has Words "peigner, peigne",
+        has Telling "Le peigne passe, et ses cheveux restent où tu les mets.",
+        has Refusal "Il te faut le peigne en main, et ses cheveux sans nœuds : brosse-le d'abord."
+    Combing To The Sides has Text "Peigner désormais ses cheveux des deux côtés", has Words "peigner côtés, raie",
+        has Telling "Des deux côtés, donc, avec une raie.",
+        has Refusal "Prends-le d'abord en main."
+    Combing In Spikes has Text "Peigner désormais ses cheveux en pics", has Words "peigner en pics, pics",
+        has Telling "Tout droit vers le haut, donc.",
+        has Refusal "Prends-le d'abord en main."
+    Combing Flat has Text "Peigner désormais ses cheveux à plat", has Words "peigner à plat, aplatir",
+        has Telling "À plat, donc, tous.",
+        has Refusal "Prends-le d'abord en main."
+    Trimming has Text "Couper les cheveux de Gotchii", has Words "couper, coupe, tailler, taille",
+        has Telling "Clic, clic. Ça tombe sur lui et autour, et il retient son souffle.",
+        has Refusal "Il te faut les ciseaux à cheveux en main, et ses cheveux à découvert."
+    Cutting The Hat has Text "Découper deux trous dans la tuque de laine", has Words "couper, coupe, trouer, troue",
+        has Telling "Deux trous, pour deux yeux. L'un est plus grand que l'autre, et c'est bien ainsi.",
+        has Refusal "Il te faut les ciseaux à cheveux en main, et la tuque baissée sur ses yeux, encore entière."
 }
 Mirror World In French speaks "fr".
