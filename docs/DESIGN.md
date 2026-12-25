@@ -1707,7 +1707,7 @@ Decisions taken (all provisional), contract in BODY.md part 7.7:
 4. **His lids and the way his eyes move are those he had**, over the round eye of the shared model.
 5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
 6. **Inside out he is smooth and soft too**, from the same model, with the knot and the folds he had. His mouth is only a seam there.
-7. **His hair is the same as before** until its own release.
+7. **His hair is that of the realistic model with few and thick strands**: 270 at medium as he is born, darker and denser than a newborn's, in the same three tufts, so that he is the same Gotchii from across the room. The level of detail says how many. Every tool and every style works on it as on the other. Long hair falls to both sides of the larger eye, and may cover half of it.
 
 ## 84. A bare stage to edit him on, 2026-12-25
 

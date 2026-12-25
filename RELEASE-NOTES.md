@@ -10,6 +10,17 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: they can be looked at, taken, carried and put down everywhere, but only the pixel 3D makes them do something yet (the fan blows, the comb combs, the camera takes a picture). That a drawing is on the paper is seen only there too. 3D realism leaves out what was taken from its place, and shows nothing that was brought along. Nobody has tried it on a real phone.
 
+## 2026-12-25 · The shared model: hair in strands
+
+- With "Shared model" on in the menu "Rendering", Gotchii has the hair of 3D realism, in few and thick strands: the same three dark tufts, now of single hairs that stand, lie, sway and blow. In knots it is a mat, wet it lies flat in points, and combed it parts, stands in spikes or lies flat.
+- Everything in the menu "Hair", the comb, the brush and the scissors work on it as before. Shaved there are short stubs; grown long it falls down his sides and off his eyes.
+- Low, medium and high in the same menu say how many hairs there are too. At medium he has about 22,000 triangles, hair and all.
+
+Known rough edges: a shape made in the editor has its hair where the game has it, not where the editor put it. At "Low" the hairs are thicker and fewer, and look more like the old locks. He flickers a little more than the old one while he turns. Not tried on a real phone.
+
+## 2026-12-25 · 3D realism: the first visit with PlayCanvas
+
+- With PlayCanvas, 3D realism reported a fault to the browser's console on the first visit to a device, while the things of the room got their own surfaces one after the other. Nothing wrong was seen. Repaired, and the check of the first visit can now be run with either engine.
 ## 2026-12-25 · What he wears, in every view
 
 - The wool hat and the big striped sock are part of the whole game now. Put the hat on him in one view, and he has it on in all of them, wherever he goes. On the text screen: "Put the wool hat on Gotchii", "Pull the wool hat down over his eyes", "Put the big sock on Gotchii".
