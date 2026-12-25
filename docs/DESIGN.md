@@ -1463,3 +1463,15 @@ Decisions taken on the first sentence (all provisional), contract in [ARCHITECTU
 3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
 4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
 5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.
+
+## 67. The game as an app, 2026-12-24
+
+The owner's words:
+
+> Add the PWA metadata to the app. high priority. and add a relevant icon
+
+Decisions taken (all provisional):
+
+1. **The icon is Gotchii's face** as the pixel 3D has it, drawn on a grid of 64 before the violet wall of the bedroom.
+2. **On the home screen it is called Gotchii**; the whole name stays in the title and in the manifest.
+3. **Metadata only, no service worker**: nothing is kept for playing without a network, and nothing stands between an open game and the next release.

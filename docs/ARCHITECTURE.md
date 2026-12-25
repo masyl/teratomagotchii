@@ -33,6 +33,7 @@ shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The
 | --- | --- |
 | `bun run dev` | Vite on port 5210 (the owner's preview; agents do not start it) |
 | `bun run build` | production build to `dist/`, with its version in the bundle and in `dist/version.json` (`vite.config.js`) |
+| `bun scripts/icons.mjs` | draws the icon of the app, Gotchii's face, on a grid of 64, and writes it to `public/icons/` in every size that `index.html` and `public/manifest.json` name. With these two the game can be put on a home screen and runs there in a window of its own (`standalone`). There is no service worker: it needs the network, and §4 keeps it up to date |
 | `bun run publish:site` | build, and upload to https://teratomagotchii.helpinghands.dev (`scripts/publish.sh`); open games then reload themselves (§4) |
 | `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
 | `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
@@ -1991,6 +1992,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-footsteps.mjs` | sound | the footsteps: the numbers of many waits and walks, some walks measured offline, one live, the switch (§11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, also behind caches that keep the old file, a stroke that is not broken off, a press in a pane, no answer, the switch, no reload loop (§4) |
+| `scripts/check-app.mjs` | integration | the game as an app: Chrome reads the manifest and would install a real build, and every icon has the size it says (§2) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844; last, a build that is replaced by the next one |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `repaint(texture, { seed, draw })` draws another picture over it; `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |

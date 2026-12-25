@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Gotchii on your home screen
+
+- The game can be installed as an app, called **Gotchii**. On an iPhone or iPad: Safari, Share, Add to Home Screen. On Android: the menu of Chrome, Install app or Add to Home screen. On a computer: the install button in the address bar of Chrome or Edge. It opens in a window of its own, without the bars of the browser.
+- It has an icon: Gotchii himself, with his big eye and his small one, one tooth and his hair on end. The tab of the browser has it too.
+
+Known rough edges: it still needs the network. On an iPhone or iPad the app on the home screen keeps a game of its own: it does not begin where the game in Safari is. The name and the words of the app are in English only. Chrome was asked whether it would install it; nobody has done it on a real phone or in Safari.
+
 ## 2026-12-24 · Hair removal cream
 
 - A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
