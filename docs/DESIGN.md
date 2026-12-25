@@ -1692,6 +1692,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 13. **The geranium lives in the game**, by its clock, whichever view is open: dry after three days, watered with the mister, in flower after some days with water. Looking away does it no harm, as before; only the clock counts.
 14. **The small TV is on or off for the whole game**, switched with a free hand by the rug. The game against him in its console, and its score, stay in the pixel 3D: nothing of a match is kept there either once it is over.
 15. **The fog on the window and the drawing in it are one glass for all views.** It dries by the clock in about five minutes, also while nobody looks. Words and the view from above fog all of the glass at once and draw Gotchii's face; only the pixel 3D has a finger that draws anything.
+16. **The weather is one for all views.** The rain and the storm of the menu Sound in the pixel 3D make it; the other views show it and tell it, silently. Without them it is fair.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

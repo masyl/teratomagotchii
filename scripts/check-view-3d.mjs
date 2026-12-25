@@ -733,6 +733,19 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       assert(now.clear > drawn.clear + 8, JSON.stringify([drawn, now]));
       await other('Toma goes to Floor.');
     });
+    await check(`the weather: what is heard here the game knows, what a story says is heard here (${where})`, async () => {
+      const here = () => h.game((game) => { game.time.advance(1); return [game.room.weather.sky, game.sound.active.join()]; });
+      const known = async () => (await h.game((game) => game.link.state.facts.find((fact) => fact.startsWith('Window has Weather'))));
+      await h.game((game) => (game.sound.set('rain', true), game.time.advance(1), null));
+      await after(1);
+      assert.deepEqual([await here(), await known()], [['rain', 'rain'], 'Window has Weather "rain".']);
+      await h.game((game) => game.link.control('set', 'Window has Weather "storm".').then(() => null));
+      await after(1);
+      assert.deepEqual([await here(), await known()], [['storm', 'storm'], 'Window has Weather "storm".']);
+      await h.game((game) => (game.sound.set('storm', false), game.time.advance(1), null));
+      await after(1);
+      assert.deepEqual([await here(), await known()], [['fair', ''], 'Window has Weather "fair".']);
+    });
     await check(`the geranium: watered in another view it stands up here, sprayed here the game knows (${where})`, async () => {
       const here = () => h.game((game) => { game.time.advance(4); return { ...game.room.part('window').plant.state(), game: game.link.state.plant, isThirsty: game.link.state.facts.includes('Geranium is Thirsty.') }; });
       await other('Toma goes to Window.');

@@ -1,4 +1,5 @@
 /** The line of each place, behind everything (docs/VIEWS.md part 12). */
+import { value } from '../../game/read.js';
 import { WIDE } from './dots.js';
 
 const FLOWER = ['.#.', '###', '.#.'];
@@ -30,7 +31,7 @@ const PLACES = {
     p.line(3, 27, 92, 27);
     for (let y = 30; y < 54; y++) for (let x = 4; x < 92; x++) if ((x + y * 2) % 14 === 0 && y % 2 === 0) p.set(x, y);
   },
-  Window(p) {
+  Window(p, state) {
     for (const [x0, y0, x1, y1] of [[14, 1, 81, 1], [14, 2, 81, 2], [14, 1, 14, 44], [15, 1, 15, 44], [80, 1, 80, 44], [81, 1, 81, 44], [47, 1, 47, 44], [48, 1, 48, 44], [14, 22, 81, 22], [6, 44, 89, 44], [6, 45, 89, 45], [6, 45, 6, 49], [89, 45, 89, 49]]) p.line(x0, y0, x1, y1);
     // Outside: a wire with two birds on it, and the roofs over the way.
     p.line(16, 8, 46, 12);
@@ -41,6 +42,12 @@ const PLACES = {
     p.rows(['###', '#o#', '#o#', '#o#'], 73, 25);
     p.rows(['##', '##'], 21, 34);
     p.rows(['##', '##'], 69, 32);
+    // Rain, and more of it in a storm.
+    const weather = value(state, 'Window', 'Weather');
+    if (weather === 'rain' || weather === 'storm') for (let i = 0; i < (weather === 'storm' ? 60 : 34); i++) {
+      const [x, y] = [17 + ((i * 23) % 62), 3 + ((i * 17 + (i >> 2)) % 39)];
+      p.line(x + (weather === 'storm' ? 1 : 0), y, x, y + 2);
+    }
     // The curtain, drawn to the side.
     for (const x of [0, 3, 6, 9]) p.line(x, 1, x + (x > 4 ? -1 : 0), 38);
     p.line(0, 39, 9, 39);
@@ -94,4 +101,4 @@ const PLACES = {
     p.line(49, 17, 57, 17);
   },
 };
-export const drawPlace = (p, place) => (PLACES[place] ?? PLACES.Desk)(p);
+export const drawPlace = (p, state) => (PLACES[state.here] ?? PLACES.Desk)(p, state);

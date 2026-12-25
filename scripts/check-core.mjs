@@ -1083,6 +1083,17 @@ check('the small TV: on and off in words, from the rug and with a free hand, kep
   assert.equal(isOn(), false);
 });
 
+check('the weather: fair, until a view or a story says another one; told in both languages, kept', () => {
+  for (const [lang, rain] of [['en', /Rain runs down/], ['fr', /La pluie coule/]]) {
+    const core = game({ lang });
+    const around = () => core.do('Toma looks around.').telling.map(({ text }) => text).join(' ');
+    assert.doesNotMatch(around(), rain);
+    assert(core.control('set', 'Window has Weather "rain".').ok);
+    assert.match(around(), rain);
+    assert.equal(read.value(game({ lang, saved: asJson(core.save()) }).state(), 'Window', 'Weather'), 'rain');
+  }
+});
+
 check('the glass of the window: fogged and drawn on in words or by a view, it dries by the clock, is kept, and wiped with a reset', () => {
   const core = game();
   const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));

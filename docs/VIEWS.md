@@ -327,6 +327,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (done) | bindings; `pending`, `accept`, `decline`; the record `scene`; the report |
 | `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
+| `Window has Weather "rain"` (`fair`, `rain`, `storm`) | text (`room.story`) | record `game` | the same; in the pixel 3D it is what the ambient sounds say, their own setting, and that is told; one that a story says is heard there (`src/views/three/tools.js`) | done 2026-12-25 | |
 | `Pane is Fogged`, `is Drawn On`; the fog on the glass of the window and what a finger drew in it | the core (`src/game/pane.js`, `state.pane`: part 6.5) | record `game` (`pane`) | the same; the pixel 3D dries it by itself while Toma is before it, and says how it is (`src/views/three/tools.js`); its drops are its own | done 2026-12-25 | the record `pane` |
 | `Television is On` | text (`floor.story`); the game on its screen: `src/room/telly.js` | record `game` | the same; `room.telly` shows it | done 2026-12-25 | the setting `telly`, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
@@ -578,7 +579,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate and the thermostat, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -587,14 +588,13 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
 
-1. **The weather.** It has no state of its own: it is what the ambient sounds say (`weatherOf`, `src/room/weather.js`), and those are a setting of the 3D. A fact `Weather has Kind "rain"`, which the sounds follow; view 3 and realism (`weather` in `roomOf`, now always fair) show it.
-2. **The thermostat**: the setting `temperature` → a number of the room, with a deed for a degree more or less. (The switches on the plate are the lamp and the bulb: shared.) The daylight let in or kept out, the setting `daylight`, goes the same way.
-3. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-4. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
-5. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
-6. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
-7. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
-8. **The notes under the door**: which ones came, and which were read.
+1. **The thermostat**: the setting `temperature` → a number of the room, with a deed for a degree more or less. (The switches on the plate are the lamp and the bulb: shared.) The daylight let in or kept out, the setting `daylight`, goes the same way.
+2. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+3. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
+4. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
+5. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
+6. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
+7. **The notes under the door**: which ones came, and which were read.
 
 Not state, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
@@ -651,7 +651,7 @@ In the order of SCENES.md and `src/scene/defs/`. The wall strip shows only what 
 | --- | --- | --- | --- | --- |
 | Desk | boards, a cutting mat of 92 × 74 px under Gotchii | a poster (a planet with a ring, as the text says and the 3D shows), the bulb on its cord, the calendar, two notes, the story's leaf | the lamp, six books, a mug of pencils, the radio, the cactus | H1; the calendar's page H2 |
 | Bed | the patchwork duvet with the hollow he sits in, the turned-down sheet as the near edge; seen from the pillow | the curtain, the bulb, the story's leaf | the foot board, which is the back band here; the nightstand with its lamp and a glass of water | H2; its things H3 |
-| Window | the deep sill, painted wood, chipped | the lower sashes, with the sky of the period and roofs (the weather is the 3D alone); curtains left and right; the story's leaf on the frame | the geranium at the left; the handle of the sash | H2 |
+| Window | the deep sill, painted wood, chipped | the lower sashes, with the sky of the period and roofs (in rain and storm: grey, with drops on the glass, and no sun on the sill); curtains left and right; the story's leaf on the frame | the geranium at the left; the handle of the sash | H2 |
 | Mirror | the lid of the trunk, with its straps and corners | the lower part of the mirror in the wardrobe's open door, with stickers and photos **of Gotchii** along its edges; the story's leaf on the door | nothing: the foot of the frame stands on it. The wardrobe's closed door left and right; no clothes are seen | H2 |
 | Floor | the rug, its fringe as the near edge | the bottom of the door with its gap of light, the story's leaf on the door | a floor cushion at the left, the small TV at the right, dark or with the game that waits in it (a press switches it) | H2 |
 
@@ -1152,7 +1152,7 @@ Decided:
 - **It stays in the hand after a day was chosen**, as the 3D's close-up does, and shows the month of the date whenever the date becomes another one, whoever turned it. What other views do is told in the panel meanwhile.
 - **With both hands full** nothing points: the day has its outline alone, and the page is opened from the menu.
 - **The mirror shows his back**: he sits with his face to the hand. The hoops of the trunk are left out of the glass: with him between them they were two legs under a body. Toma's side of the glass is not drawn dark or empty: the fog is there, and below it the lid, which reaches to it.
-- **Not taken over from the 3D**: the avocado on the sill, its weather, the family photo's back. The game knows nothing of them (10.3).
+- **Not taken over from the 3D**: the avocado on the sill, the family photo's back. The game knows nothing of them (10.3).
 
 Left for H3: the bed's things in their slots; they have their pictures and squares, and their place in the hand.
 

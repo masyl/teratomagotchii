@@ -127,6 +127,17 @@ Room World {
         when { Toma puts Something on the Floor. It is a Prop. Toma holds It. }
         then { Toma does not hold It. It is on the Floor. Toma releases It. It lands. }
 
+    // The weather: "fair", "rain" or "storm". Nobody in here changes it; the pixel 3D says what is heard of it (src/views/three/tools.js), and a story may.
+    Window has Weather "fair".
+    Rain Heard has Telling "Rain runs down the window."
+        when { Toma looks around. Window has Weather "rain". }
+    Storm Heard has Telling "A storm shakes the window. Somewhere behind the roofs it thunders."
+        when { Toma looks around. Window has Weather "storm". }
+    Rain Seen has Telling "It is raining."
+        when { Toma looks at the Pane. Window has Weather "rain". }
+    Storm Seen has Telling "Outside there is a storm."
+        when { Toma looks at the Pane. Window has Weather "storm". }
+
     Bulb is Lit,
         has Text "the bulb",
         has Description "A bare bulb on a long cord, high over the desk. It is too far up to touch.",
@@ -233,6 +244,11 @@ Room World In French {
     Putting Down On The Floor has Text "Poser … sur le tapis", has Words "poser, pose, mettre, mets, lâcher, lâche, laisser, laisse",
         has Telling "Tu poses … sur le tapis.",
         has Refusal "Tu ne tiens pas …."
+
+    Rain Heard has Telling "La pluie coule sur la vitre."
+    Storm Heard has Telling "Un orage secoue la fenêtre. Quelque part derrière les toits, il tonne."
+    Rain Seen has Telling "Il pleut."
+    Storm Seen has Telling "Dehors, c'est l'orage."
 
     Bulb has Text "l'ampoule",
         has Description "Une ampoule nue au bout d'un long fil, haut au-dessus du bureau. Trop haut pour la toucher.",

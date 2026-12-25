@@ -24,11 +24,11 @@ const NUMBERS = ['Hunger', 'Dirt', 'Tangle', 'Fatigue'];
 
 /** The five places. wall(scene, { beats }): what is on it and where; draw(screen, scene, how, his middle): its ground and its wall. */
 const PLACES = {
-  Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.period), drawMat(s, x - 32, y - 32)) },
-  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.period, 'Bed')) },
-  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.period, 'Window')) },
-  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.period, 'Mirror')) },
-  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.period, 'Floor')) },
+  Desk: { wall: deskWall, draw: (s, scene, how, [x, y]) => (drawDesk(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period), drawMat(s, x - 32, y - 32)) },
+  Bed: { wall: bedWall, draw: (s, scene, how, [x, y]) => (drawBed(s, scene, how, [x, y + 4]), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Bed')) },
+  Window: { wall: windowWall, draw: (s, scene, how) => (drawWindow(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Window')) },
+  Mirror: { wall: mirrorWall, draw: (s, scene, how) => (drawMirror(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Mirror')) },
+  Floor: { wall: floorWall, draw: (s, scene, how) => (drawFloor(s, scene, how), sunOn(s, scene, how.weather ? 'evening' : how.period, 'Floor')) },
 };
 /** A place the view has no picture of is as the desk, with nothing on it. */
 const placeOf = (name) => PLACES[name] ?? PLACES.Desk;
@@ -89,7 +89,8 @@ export function createScene() {
       const facts = [];
       const { period } = state.time;
       const beats = beatsOf(state);
-      const lit = { lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On'), telly: is(state, 'Television is On') };
+      const weather = value(state, 'Window', 'Weather') ?? 'fair';
+      const lit = { weather: weather === 'fair' ? undefined : weather, lamp: is(state, 'Lamp is On'), radio: is(state, 'Radio is On'), bulb: is(state, 'Bulb is On'), night: is(state, 'Nightstand Lamp is On'), telly: is(state, 'Television is On') };
       const his = cornerOf(ctx, 'Gotchii') ?? [scene.x, scene.y];
       const middle = [his[0] + 32, his[1] + 32].map((n, i) => Math.round(n + (moved.Gotchii?.[i] ?? 0)));
       // The hollow in the duvet stays where it is, also while he is on the pillow or on his way there.

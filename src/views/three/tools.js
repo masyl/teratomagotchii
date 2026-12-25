@@ -3,6 +3,7 @@
  * it (src/story/world/, src/game/sheet.js, src/game/photos.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
  */
 import { is, value } from '../../game/read.js';
+import { weatherOf } from '../../room/weather.js';
 import { PHOTO_NAMES } from '../../game/photos.js';
 import { BLANK } from '../../game/sheet.js';
 
@@ -63,6 +64,24 @@ export function createTools(game) {
     } else if (!isLike(here, there) && (all || now - lastPlant >= EVERY)) sayPlant(here);
   }
   let lastPlant = -EVERY;
+  /** The weather is what the ambient sounds of the 3D say, which are its own setting; the game knows which one it is. One that comes from there is heard here from then on. */
+  const SOUNDS = { fair: [], rain: ['rain'], storm: ['storm'] };
+  /** What both agreed on last. When the picture comes up it is the sounds that count. */
+  let sky = null;
+  let skyWaits = 0;
+  function tellWeather() {
+    if (skyWaits) return;
+    const [here, there] = [weatherOf(game.sound?.active ?? []), value(link.state, 'Window', 'Weather') ?? 'fair'];
+    if (here === there) sky = here;
+    else if (sky !== null && there !== sky && SOUNDS[there]) {
+      sky = there;
+      for (const id of ['rain', 'storm']) game.sound.set(id, SOUNDS[there].includes(id));
+    } else {
+      sky = here;
+      skyWaits += 1;
+      set(`Window has Weather "${here}".`).then(() => (skyWaits -= 1));
+    }
+  }
   /** The glass of the window: here it dries by itself while Toma is before it, and that is told now and then; what was done to it elsewhere is shown. */
   const FOG_EVERY = 2;
   let lastGlass = -FOG_EVERY;
@@ -117,6 +136,7 @@ export function createTools(game) {
     if (!isReady) return;
     tellPlant(all);
     tellGlass(all);
+    tellWeather();
     for (const [id, { of, tell: say_, isSlow }] of Object.entries(TOOLS)) {
       const it = objects.get?.(id);
       if (!it?.setting) continue;

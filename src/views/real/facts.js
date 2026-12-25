@@ -2,7 +2,7 @@
  * What the view `real` shows of the shared game in the room (docs/REALROOM.md part 2.1), as plain values: where he is, the hour, the lamps, and what is not on its
  * mark. No three.js and no page in here.
  */
-import { can, is, where } from '../../game/read.js';
+import { can, is, value, where } from '../../game/read.js';
 
 /** The realistic places that he is shown at, by the game's names of them. At any other he is alone on the simple desk. */
 export const PLACES = { Desk: 'desk', Bed: 'bed', Window: 'window', Floor: 'floor', Mirror: 'mirror' };
@@ -15,7 +15,9 @@ export const wayTo = (state, name) => (state.here === name ? null : can(state, `
 const CARRIED = ['Basin', 'Bowl', 'Jar', 'Pillow', 'Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock',
   'Mister', 'Handfan', 'Magnifier', 'Globe', 'Comb', 'Scissors', 'Camera', 'Ball', 'Markers', 'Paper', 'Controller', 'Controller Two'];
 
-/** The game knows no weather: it is fair here. → what `set` of placed.js takes */
+/** How much of the glass is fogged, 0..1, in tenths: one veil for all of it, without what is drawn in it. */
+const fogOf = (marks) => (marks ? Math.round((10 * [...marks].reduce((sum, one) => sum + Number(one), 0)) / (4 * marks.length)) / 10 : 0);
+/** → what `set` of placed.js takes */
 export function roomOf(state) {
   const { date, hour, minute } = state.time;
   const isAway = (name) => {
@@ -23,10 +25,11 @@ export function roomOf(state) {
     return Boolean(at?.hand) || (at?.spot !== undefined && at.spot !== state.here);
   };
   return {
-    hour: hour + minute / 60, weather: 'fair', date: `${date}T12:00:00`,
+    hour: hour + minute / 60, weather: value(state, 'Window', 'Weather') ?? 'fair', date: `${date}T12:00:00`,
     lamp: is(state, 'Lamp is On'), bulb: is(state, 'Bulb is On'), nightstand: is(state, 'Nightstand Lamp is On'), radio: is(state, 'Radio is On'),
     away: [...new Set([...Object.values(state.hands).filter(Boolean), ...CARRIED.filter(isAway)])].sort(),
     flags: {
+      pane: { fog: fogOf(state.pane?.marks) },
       telly: { on: is(state, 'Television is On') },
       ...(state.plant && { plant: state.plant }),
       sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
