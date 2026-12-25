@@ -141,6 +141,19 @@ try {
   });
   check(photo[0] === photo[1] && new Set(photo[0]).size > 4, `a picture taken before the mirror: the same text of ${photo[0].length} characters`);
 
+  // What a place leaves on the card when Toma goes on: nothing that grows.
+  const vram = await g(async () => {
+    window.__engines.use('pc');
+    const out = [];
+    for (let round = 0; round < 4; round++) {
+      for (const id of ['bed', 'floor', 'mirror', 'window', 'desk']) await window.go(id), window.compare();
+      const { vb, ib, tex } = window.__engines.pc.device._vram;
+      out.push(+((vb + ib + tex) / 1e6).toFixed(2));
+    }
+    return out;
+  });
+  check(vram[3] - vram[1] < 0.5, `memory of the card after each round of the five places, MB: ${vram.join(', ')}`);
+
   // 4: by day: the sun with the window's picture, the furniture in its way.
     for (const [name, clock] of [['noon', '2026-12-31T12:20'], ['late', '2026-12-31T15:40']]) {
     await open(`clock=${clock}`);

@@ -5,7 +5,7 @@ import own from '../../vite.config.js';
 const root = resolve(import.meta.dirname, '../..');
 const gl = resolve(root, 'node_modules/three/build/three.module.js');
 /** The files that need the drawing half of three.js: its own renderer, and the view `real`. */
-const needsAll = (from) => from.endsWith('/render/threeRenderer.js') || from.includes('/src/views/real/') || from.includes('/three/examples/');
+const needsAll = (from) => from.endsWith('/render/threeRenderer.js') || from.includes('/src/views/real/');
 
 /** The game as it is, with three.js in two halves (three.js beside this), for the trial of PlayCanvas in the pixel view. */
 export default (env) => mergeConfig(own(env), {
