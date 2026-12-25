@@ -43,6 +43,27 @@ uniform vec3 uHimTone;
 uniform float uProbing;            // 1 while the cube is made: what shines by itself stays out of it
 `;
 
+/**
+ * What stands between the player's camera and him fades away, so that he is seen from every side (docs/REALROOM.md part 4.7). Only what lies in the way to him goes, never
+ * what he lies on; close to the lens everything does; and from behind a wall, or behind the back of the place, all of that side. For no other camera: `uSightHow` is 0 for them.
+ */
+export const SIGHT_GLSL = /* glsl */ `
+uniform vec4 uSight;               // where he is; w: how wide, cm
+uniform vec4 uSightRoom;           // least x and z, most x and z: once the camera is out there, all that is out there is gone
+uniform float uSightHow;           // 0: everything is there .. 1
+bool isInTheWay(vec3 p) {
+  if (uSightHow <= 0.0) return false;
+  vec3 d = p - cameraPosition, to = uSight.xyz - cameraPosition;
+  float far = length(d), t = dot(to, d) / far, whole = length(to);
+  vec3 q = d / far * t - to;
+  float gone = t > 0.0 ? 1.0 - smoothstep(1.05 * uSight.w, 1.45 * uSight.w, length(q)) : 0.0;
+  gone *= smoothstep(-0.1, 0.9, q.y + uSight.y) * (1.0 - smoothstep(t - uSight.w - 1.5, t - uSight.w, far));
+  gone = max(gone, (1.0 - smoothstep(0.18, 0.25, far / whole)) * smoothstep(0.2, 1.2, p.y));
+  vec2 out_ = max(smoothstep(vec2(0.0), vec2(12.0), uSightRoom.xy - cameraPosition.xz) * step(p.xz, uSightRoom.xy), smoothstep(vec2(0.0), vec2(12.0), cameraPosition.xz - uSightRoom.zw) * step(uSightRoom.zw, p.xz));
+  gone = uSightHow * max(gone, max(out_.x, out_.y));
+  return gone > 0.002 && gone >= 0.004 + 0.992 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}`;
+
 export const LIGHT_READ = /* glsl */ `
 ${SHAPE_GLSL}
 /** What key k throws on a white surface at p that faces it, before any shadow. to: the way to it; wide: half its width over its distance. */

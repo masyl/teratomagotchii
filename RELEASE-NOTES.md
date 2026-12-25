@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: all the way round him
+
+- At every place one can go round Gotchii and see him from all sides. Before, the camera went through the lamp and the books, and at the window and the mirror it ended up in him or behind the furniture.
+- What stands between him and the camera fades away: the lamp, the TV, a wall, the mirror. From behind the window one looks over him into the room.
+
+Known rough edges: a thing that has faded still throws its shadow; the edge of what fades is a little grainy on the lowest graphics; from outside the house what lies beside the room is black. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · 3D realism: himself in the mirror
 
 - In the wardrobe mirror Gotchii was a dull grey lump. Now one sees his back in its own colour, with its hair, down and dirt: the mirror throws the light of the lamps back on him.

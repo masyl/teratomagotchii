@@ -37,6 +37,8 @@ const WHITE = 0.5;
 const LAMP = 4;
 /** How much the eye minds the sun on him, beside what the meter reads of the light at his spot: that is the mean of all round him, and he is looked at. */
 export const ON_HIM = 0.3;
+/** The camera goes round him as far out as this share of the way that the place gives it, even where a wall stands. */
+const NEAREST = 0.8;
 
 /** What the light is worked out with before the curtain goes up: a sixth of all rays. Then as fine as the level has it, while one looks. */
 const QUICK = { rays: 10, turns: 1, patches: 20, shots: 6 };
@@ -287,9 +289,11 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
   let seconds_ = 0;
   let gone = false;
   let perCm = 1;
+  let sightHow = 0;
 
   /** The camera of the place's definition; turned round him, and nearer. */
   function frameCamera() {
+    sightHow = 0;
     if (view_.free) {
       const { position, target: to, fov } = view_.free;
       camera.fov = fov ?? 40;
@@ -313,14 +317,20 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       round.phi = THREE.MathUtils.clamp(round.phi - THREE.MathUtils.degToRad(view_.rise), 0.08, 1.52);
       round.radius *= view_.away ** 1.3;
       const out = new THREE.Vector3().setFromSpherical(round);
-      // Never through a wall: as far out on that way as the room goes.
+      // As far out on that way as the room goes, but never so near that he could not be seen: then it is behind the wall, and the wall is gone (light.glsl.js, SIGHT_GLSL).
       const inside = new THREE.Box3(box.min.clone().sub(him).addScalar(5), box.max.clone().sub(him).addScalar(-5));
       let far = 1;
       for (const a of ['x', 'y', 'z']) if (out[a]) far = Math.min(far, ((out[a] > 0 ? inside.max[a] : inside.min[a]) - aim_[a]) / out[a]);
-      camera.position.copy(aim_).addScaledVector(out, Math.max(0.05, far));
+      camera.position.copy(aim_).addScaledVector(out, Math.max(NEAREST, far));
       camera.position.y = Math.max(0.7, camera.position.y);
       camera.near = THREE.MathUtils.clamp(camera.position.distanceTo(aim_) * 0.25, 0.4, 3);
       camera.lookAt(aim_);
+      const { value: ball } = light.uSight, room = light.uSightRoom.value;
+      ball.fromArray(house.body ? house.reach() : [0, 4, 0, 0]);
+      room.set(box.min.x + 3 - him.x, (place.back ?? box.min.z + 3) - him.z, box.max.x - 3 - him.x, box.max.z - 3 - him.z);
+      // As the place was built for everything is where it belongs; from another side, or near him, it is he who is to be seen.
+      const turned = Math.abs(((view_.turn % 360) + 540) % 360 - 180);
+      sightHow = house.body ? Math.max(THREE.MathUtils.smoothstep(turned, 9, 32), THREE.MathUtils.smoothstep(k, 0.05, 0.35)) : 0;
       if (view_.look) camera.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(view_.look[0])), camera.rotateX(THREE.MathUtils.degToRad(view_.look[1]));
     }
     camera.updateProjectionMatrix();
@@ -552,7 +562,9 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
         stale.his = false;
       }
       frameCamera();
+      light.uSightHow.value = sightHow;
       draw(camera, view, target);
+      light.uSightHow.value = 0;
       const spreads = level?.spread ? kinds.find((kind) => kind.spread)?.spread : null;
       finish.show({
         picture: target, depth: view.looks.depthTexture, clip: [camera.near, camera.far], exposure: eye.white.map((v) => v * eye.exposure), seed: Math.floor(seconds_ * 24) % 64,
