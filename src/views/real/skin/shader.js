@@ -69,9 +69,9 @@ uniform vec3 uTorchAt;
 uniform vec3 uTorchColour;
 
 /** How fast light dies in flesh, a cm: red goes furthest. */
-const vec3 DIES = vec3(0.8, 2.4, 3.6);
+const vec3 DIES = vec3(0.8, 2.2, 3.0);
 /** What takes light out of the skin: blood, pigment, a vein seen through it. */
-const vec3 BLOOD = vec3(0.10, 0.92, 0.70);
+const vec3 BLOOD = vec3(0.10, 0.86, 0.60);
 /** Where it has less than elsewhere it is paler, not yellow. */
 const vec3 BLOODLESS = vec3(0.10, 0.62, 0.95);
 const vec3 PIGMENT = vec3(0.6, 1.0, 1.4);
@@ -150,19 +150,22 @@ void main() {
   // Breath alone (some 2 %) is not felt as a pull.
   float pulled = clamp(max(0.0, vPulled - 1.05) * 2.6 + smoothstep(2.0, 3.4, drawn), 0.0, 1.0);
   float taut = max(clamp((drawn - 1.05) * 1.6, 0.0, 1.0), pulled);
-  slope *= 1.0 - 0.45 * pulled;
+  slope *= 1.0 - 0.72 * pulled;
+  pit *= 1.0 - 0.6 * pulled;
   // Closer than the cube is fine: furrows of a tenth of a millimetre, and the grain in them. They go by where he is, not by the globe.
-  float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.6 * taut);
+  float near = (1.0 - smoothstep(0.004, 0.013, fine)) * (1.0 - vWall * 0.85) * (1.0 - 0.9 * taut);
   vec3 grain = vec3(0.0);
   float furrow = 0.0;
   if (near > 0.0) {
     vec4 b = waves(vRest * 61.0 + 11.0);
     float c = (texture(uFlesh, g, 1.0).a - 0.5) * 2.0;
-    // Fields of uneven size, drawn out one way here and another there; some furrows hardly show.
-    vec4 a = fields(vRest * vec3(24.0, 19.0, 24.0) + 0.035 * b.yzw);
-    float shows = clamp(0.62 + 0.7 * c + 0.3 * b.x, 0.3, 1.0) * (1.0 - 0.8 * vRim);
-    furrow = near * shows * exp(-a.x * 13.0);
-    grain = near * (0.17 * shows * a.yzw * exp(-a.x * 7.0) + 0.045 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
+    // Lines that run on and cross here and there, no closed net: one way more than the other, and in places hardly any.
+    vec4 one = waves(vRest * vec3(31.0, 11.0, 27.0) + 0.10 * b.yzw), two = waves(vRest * vec3(12.0, 29.0, 14.0) + 31.0 + 0.10 * b.yzw);
+    vec2 shows = clamp(vec2(0.42 + 0.9 * c, 0.34 - 0.8 * c) + 0.35 * b.x, 0.0, 0.9) * (1.0 - 0.8 * vRim) * (0.55 + 0.45 * smoothstep(1.1, 0.8, vStretch.y));
+    vec2 in_ = vec2(one.x, two.x) / 0.075;
+    vec2 cut = shows * exp(-in_ * in_);
+    furrow = near * max(cut.x, cut.y);
+    grain = near * (0.16 * (cut.x * in_.x * normalize(one.yzw + 1e-4) + cut.y * in_.y * normalize(two.yzw + 1e-4)) + 0.040 * b.yzw * (1.0 - smoothstep(0.003, 0.008, fine)));
     #ifdef SPREADS
     if (fine < 0.0045) grain += 0.045 * near * waves(vRest * 170.0).yzw * (1.0 - smoothstep(0.002, 0.0045, fine));
     #endif
@@ -191,13 +194,15 @@ void main() {
   float thin = exp(-vThick * 0.9);
   float pale = clamp(vPressed.x * 0.9, 0.0, 1.0);
   float red = clamp(-vPressed.x * 1.4, 0.0, 0.5) + clamp(vPressed.y, 0.0, 1.0) * 0.8;
-  float more = 0.20 + 0.20 * folded + 0.20 * thin + 0.18 * slack - 0.22 * taut - 0.24 * pulled - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
+  // Never an even blush: it comes in blotches, and leaves pale skin between them.
+  float blotch = 0.25 + 1.35 * smoothstep(0.38, 0.78, flesh.a);
+  float more = 0.20 + (0.17 * folded + 0.17 * thin + 0.15 * slack) * blotch - 0.22 * taut - 0.24 * pulled - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
   #define BLOODY(f) ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more)
-  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (3.3 - 0.6 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
   #ifndef SPREADS
   // Nothing spreads its light here: so it is drawn softer.
-  flesh.b = 0.5 * fleshSoft.b;
+  flesh.b = 0.32 * fleshSoft.b;
   #endif
   vec3 colour = COLOUR(flesh);
   vec3 colourSoft = COLOUR(fleshSoft);
@@ -218,8 +223,8 @@ void main() {
   colour = mix(colour, LINING(flesh) * (1.0 - 0.15 * pit), lined);
   colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
   // The edge of a lid, of a lip: thin, wet, more blood.
-  float lip = vRim * vRim * (1.0 - lined);
-  vec3 lipped = mix(uTone, pink, 0.45 - 0.2 * uCalm);
+  float lip = vRim * sqrt(max(0.0, vRim)) * (1.0 - 0.7 * lined);
+  vec3 lipped = mix(uTone, pink, 0.62 - 0.37 * uCalm);
   colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
   colourSoft = mix(colourSoft, lipped, lip * 0.7);
   #ifdef MARKED
@@ -254,8 +259,8 @@ void main() {
   vec3 L = lampFrom(vPoint);
   vec3 lamp = lampLight(vPoint);
   float facing = dot(N, L);
-  // Turned away it needs no look at the shadows.
-  float reach = facing > -0.12 ? lampReaches(vPoint, N) : 0.0;
+  // It dies away before the skin has turned its side to the lamp, and what is turned away needs no look at the shadows.
+  float reach = facing > -0.1 ? lampReaches(vPoint, N) * smoothstep(-0.1, 0.09, facing) : 0.0;
   #ifdef SPREADS
   vec3 reached = vec3(reach);
   #else
@@ -265,18 +270,22 @@ void main() {
   vec3 near_ = max(vec3(open), ((open * (2.04 * colourSoft - 0.33) + (-4.8 * colourSoft + 0.64)) * open + (2.76 * colourSoft + 0.69)) * open);
   // Close to the desk he keeps its light from himself.
   float down = clamp(0.5 - 0.5 * N.y, 0.0, 1.0);
-  near_ *= 1.0 - down * 0.85 * exp(-max(0.0, vPoint.y) * 0.7);
-  vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_;
+  near_ *= (1.0 - down * 0.8 * exp(-max(0.0, vPoint.y) * 0.7)) * (1.0 - 0.85 * smoothstep(0.1, 0.6, down) * exp(-max(0.0, vPoint.y) * 3.0));
+  vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_ * vec3(1.2, 1.04, 0.95);
+  // In a hole it is never black: light goes from wall to wall there, and comes out red.
+  around += lined * (1.0 - open) * 0.75 * roomLight(soft) * vec3(1.0, 0.5, 0.42);
   // Through him: from the lamp, by how much of him is in the way.
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float behind = 0.85 * smoothstep(-0.12, 0.75, -facing);
+  // It begins on the lit side: so the light goes over into the shade through red, and has no end that one could draw.
+  float behind = 0.8 * smoothstep(-0.28, 0.85, -facing);
   vec3 through = vec3(0.0);
   if (behind > 0.0) {
     vec3 side = normalize(cross(N, abs(N.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 o = (side * cos(turn) + cross(N, side) * sin(turn)) * 0.16;
     vec3 in_ = vPoint - N * 0.03;
     float deep = 0.5 * (lampDepth(in_ + o) + lampDepth(in_ - o));
-    if (deep < 7.0) through = lamp * behind * exp(-deep * DIES) * past(vPoint, L, deep);
+    // Beside what goes straight through there is what wanders in him, further and redder.
+    if (deep < 9.0) through = lamp * behind * (exp(-deep * DIES) + 0.09 * exp(-deep * vec3(0.24, 0.62, 0.86))) * past(vPoint, L, deep) * (1.0 - smoothstep(6.0, 9.0, deep)) * lampComes(vPoint + L * (deep + 0.1));
   }
   // A flashlight held against him: it fills the flesh round it with light.
   if (uTorchColour.r + uTorchColour.g + uTorchColour.b > 0.0) {

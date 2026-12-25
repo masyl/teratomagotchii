@@ -1375,6 +1375,8 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 3. **The view only looks.** What is done to him in the other views shows here: dirt, water, tangles, tiredness, inside out. A poke or a press here squeezes him and has no part in the game.
 4. **The way Toma sees is laid over it at two fifths**, so that skin keeps the colours that the view was made for. Full colour is one key away (V), as everywhere.
 5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
+6. **He lies on the desk with more than half of his width**, as a soft toy that gives way, and goes round over it. His approved outline above that is as it was.
+7. **His hair is sparse**, turns out of a whorl and lets the skin show through; on fair skin it is a light brown. **The slit has round corners and a line that is not ruled.**
 
 ## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
 
@@ -1436,7 +1438,8 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 5. **The folder lies over the picture of 3D realism**, behind the button "Tattoos" (« Tatouages »). The other views do not show it yet.
 6. **On him with water, one thing at a time**: where it goes, rub it wet, pull the paper off. Each step has a moving picture, so that nobody has to read. The sponge is the pointer. Through the paper one sees the picture the right way round, as it will be on him.
 7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
-8. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
+8. **Who does it well gets a whole one**: at nine tenths wet the paper drinks the rest. Dry holes come only to who pulls it off early, rags only to who tears it off with a jerk. A spoiled one counts too, and washes off.
+9. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 
@@ -1500,3 +1503,4 @@ Decisions taken (all provisional):
 1. **The last places stay as they were**, two of them on a computer, one on a phone.
 2. **The first picture has a quicker light**, nearly the same; in the next half minute it gets as fine as before, without anything to be seen of it.
 3. **While one waits the old picture stays, darker**, with the words over it. At the very first there is a plain warm brown.
+4. **A picture that was made simpler comes back by itself**: tried after ten seconds without a late picture, and four times later each time that it did not hold. Nothing is said about it, only when it gets simpler.

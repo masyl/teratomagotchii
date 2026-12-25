@@ -14,6 +14,7 @@ const sign = (inner) => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</s
 export const SIGNS = {
   left: sign('<path d="M15 5l-8 7 8 7"/>'), right: sign('<path d="M9 5l8 7-8 7"/>'),
   back: sign('<path d="M5 9a8 8 0 1 1-1 6"/><path d="M4 4v5.500h5.500"/>'), on: sign('<path d="M19 9a8 8 0 1 0 1 6"/><path d="M20 4v5.500h-5.500"/>'),
+  peel: sign('<path d="M19 12V5a1.500 1.500 0 0 0-1.500-1.500h-11A1.500 1.500 0 0 0 5 5v14a1.500 1.500 0 0 0 1.500 1.500H11z"/><path d="M19 12h-6.500a1.500 1.500 0 0 0-1.500 1.500v7"/>'),
   again: sign('<path d="M9 6L4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 6 6v1"/>'), stop: sign('<path d="M6 6l12 12M18 6L6 18"/>'),
   more: sign('<rect x="5" y="3.500" width="14" height="17" rx="1.500"/><path d="M12 8v8M8 12h8"/>'), done: sign('<path d="M4.500 12.500l5 5 10-11"/>'),
 };

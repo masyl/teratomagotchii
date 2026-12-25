@@ -66,26 +66,37 @@ Cap capAt(vec3 g) {
   }
   return Cap(-1, 1.0, vec2(1.0, 0.0), 0.0, 1.0);
 }
+/** How much the skin beside a scar is drawn toward it, in small folds across it. Set by scarAt(). */
+float gScarPull = 0.0;
 /** x the line of the scar, y the marks that its stitches left, z the holes of the thread, w how old, 0 … 1. */
 vec4 scarAt(vec3 g, float wander) {
   vec4 all = vec4(0.0);
+  gScarPull = 0.0;
   for (int i = 0; i < uScars; i++) {
     if (dot(g, uScarDir[i].xyz) < 0.3) continue;
-    float half_ = uScarDir[i].w;
+    float half_ = uScarDir[i].w, old = uScarOwn[i].y;
     vec2 q = ${RADIUS.toFixed(1)} * vec2(dot(g, uScarEast[i]), dot(g, uScarNorth[i]));
     float x = q.x / half_;
-    float y = q.y - uScarOwn[i].z * half_ * (x * x - 0.4) - wander * 0.05;
-    float along = 1.0 - smoothstep(0.86, 1.0, abs(x));
-    float wide = 0.075 + 0.035 * wander;
+    // It was never cut straight, and it healed wide here and to a thread there.
+    float bow = uScarOwn[i].z * half_ * (x * x - 0.4) + 0.055 * wave(vec3(q.x * 1.1, 3.0, float(i))) + 0.02 * wave(vec3(q.x * 4.0, 9.0, float(i)));
+    float y = q.y - bow;
+    if (abs(x) > 1.1 || abs(y) > 0.7) continue;
+    float along = (1.0 - smoothstep(0.55, 1.0, abs(x) + 0.12 * wander)) * smoothstep(-0.55, 0.05, wave(vec3(q.x * 2.3, 5.0, float(i))) + 0.25);
+    float wide = 0.026 + 0.026 * smoothstep(-0.2, 0.5, wave(vec3(q.x * 1.7, 21.0, float(i))));
     float line = exp(-square(y / wide)) * along;
+    float fold = (0.5 + 0.5 * wave(vec3(q.x * 9.0, y * 1.5, 40.0)) + 0.4 * wave(vec3(q.x * 19.0, y * 2.5, 50.0))) * exp(-square(y / 0.13)) * (1.0 - smoothstep(0.7, 1.05, abs(x)));
+    gScarPull = max(gScarPull, fold);
     float n = uScarOwn[i].x;
-    float s = (x * 0.5 + 0.5) * n;
-    float at = (floor(s) + 0.5 + 0.22 * sin(floor(s) * 5.1)) / max(n, 1.0) * 2.0 - 1.0;
-    float reach = 0.24 + 0.07 * sin(floor(s) * 3.7);
-    float dx = (x - at) * half_ - y * 0.12 * sin(floor(s) * 2.3);
-    float tie = n > 0.5 ? exp(-square(dx / 0.022)) * (1.0 - smoothstep(reach - 0.03, reach + 0.02, abs(y))) : 0.0;
-    float hole = n > 0.5 ? exp(-(dx * dx + square(abs(y) - reach)) / 0.0011) : 0.0;
-    all = max(all, vec4(line, tie, hole, uScarOwn[i].y * step(0.001, line + tie + hole)));
+    float s = (x * 0.5 + 0.5) * n, k = floor(s);
+    vec3 luck = random3(vec3(k, float(i), 77.0)), other = random3(vec3(k, float(i), step(0.0, y) + 88.0));
+    float at = (k + 0.5 + 0.45 * (luck.x - 0.5)) / max(n, 1.0) * 2.0 - 1.0;
+    float reach = 0.15 + 0.10 * other.x;
+    float dx = (x - at) * half_ - y * 0.5 * (luck.y - 0.5) + 0.03 * (other.y - 0.5);
+    float has = n > 0.5 ? smoothstep(0.0, 0.1, line + (1.0 - smoothstep(0.75, 0.95, abs(x)))) : 0.0;
+    // Of the thread there is a faint pull left, and of its holes small uneven dots, some of them gone.
+    float tie = has * exp(-square(dx / 0.018)) * (1.0 - smoothstep(reach - 0.06, reach, abs(y))) * mix(1.0, 0.22 * luck.z, smoothstep(0.2, 0.6, old));
+    float hole = has * exp(-(dx * dx + square(abs(y) - reach)) / mix(0.0005, 0.0016, other.z)) * mix(1.0, 0.75 * smoothstep(0.15, 0.7, other.y), smoothstep(0.2, 0.6, old));
+    all = max(all, vec4(line, tie, hole, old * step(0.001, line + tie + hole)));
   }
   return all;
 }
@@ -93,8 +104,9 @@ vec4 scarAt(vec3 g, float wander) {
 vec2 moleAt(vec3 g, float wander) {
   vec2 all = vec2(0.0);
   for (int i = 0; i < uMoles; i++) {
-    float r = ${RADIUS.toFixed(1)} * length(g - uMole[i].xyz) / uMole[i].w;
-    if (r < 2.0) all = max(all, vec2(1.0 - smoothstep(0.72, 1.12, r + 0.22 * wander), max(0.0, 1.0 - r * r * 0.8)));
+    // Round on him as he is now, however far the skin was drawn there.
+    float r = length(vRest - uMole[i].xyz) / uMole[i].w;
+    if (r < 2.0) all = max(all, vec2(1.0 - smoothstep(0.30, 1.15, r + 0.34 * wander), square(max(0.0, 1.0 - r * r * 0.7))));
   }
   return all;
 }
@@ -103,28 +115,59 @@ vec2 moleAt(vec3 g, float wander) {
 /** How high the skin stands, cm, over the smooth shape of the mesh. `q`: cm. */
 const HEIGHT = `${NOISE_GLSL}${PLACES}
 out vec4 oHeight;
+/** Which way the skin is drawn most there, on the globe, and how much more than the other way: from how the globe lies on him. */
+vec4 drawnAt() {
+  vec3 gx = dFdx(vGlobe), gy = dFdy(vGlobe), px = dFdx(vRest), py = dFdy(vRest);
+  // A sliver of a triangle knows no direction, and what is no number would go into the map.
+  if (!(dot(gx, gx) > 1e-14 && dot(px, px) > 1e-14 && dot(cross(gx, gy), cross(gx, gy)) > 1e-26)) return vec4(1.0, 0.0, 0.0, 0.0);
+  vec3 a = normalize(gx), n = normalize(cross(gx, gy)), b = cross(n, a);
+  // The two sides of the pixel, in that frame: what one step along a and one along b becomes on him.
+  float by = dot(gy, b);
+  vec3 ja = px / length(gx), jb = (py - ja * dot(gy, a)) / (abs(by) < 1e-9 ? 1e-9 : by);
+  float aa = dot(ja, ja), bb = dot(jb, jb), ab = dot(ja, jb);
+  if (!(abs(ab) + abs(aa - bb) > 1e-9 && aa + bb < 1e9)) return vec4(a, 0.0);
+  float turn = 0.5 * atan(2.0 * ab, aa - bb);
+  float root = sqrt(square((aa - bb) * 0.5) + ab * ab), mid = (aa + bb) * 0.5;
+  return vec4(a * cos(turn) + b * sin(turn), sqrt((mid + root) / max(mid - root, 1e-6)) - 1.0);
+}
+/** Furrows that run along the way that is drawn: three sets of them, each long in another way of space, and of each as much as its way counts. */
+float furrows(vec3 q, float fine, vec3 share) {
+  float sum = 0.0;
+  for (int i = 0; i < 3; i++) {
+    if (share[i] < 0.02) continue;
+    vec3 long_ = vec3(1.0);
+    long_[i] = 0.24;
+    vec3 p = points(q * fine * long_ + 13.0 * float(i));
+    sum += share[i] * (1.0 - smoothstep(0.0, 0.10 + 0.22 * p.z, p.y - p.x));
+  }
+  return sum;
+}
 float outer(vec3 q) {
   // The fat right under it lies in soft pads.
   float h = 0.011 * wave(q * 1.15) + 0.006 * wave(q * 2.7);
-  vec3 bent = q + 0.05 * vec3(wave(q * 4.0), wave(q * 4.0 + 31.0), wave(q * 4.0 + 67.0));
-  // Fine lines that cross each other and leave small fields between them; and smaller ones in those.
-  vec3 a = points(bent * 11.0);
-  vec3 b = points(bent * 25.0 + 9.0);
-  float strong = 0.65 + 0.5 * wave(q * 0.9 + 5.0);
-  h -= 0.0020 * strong * (1.0 - smoothstep(0.0, 0.22, a.y - a.x));
-  h -= 0.0011 * strong * (1.0 - smoothstep(0.0, 0.3, b.y - b.x));
+  vec3 bent = q + 0.07 * vec3(wave(q * 3.0), wave(q * 3.0 + 31.0), wave(q * 3.0 + 67.0));
+  // It is new skin: where it is drawn there is next to nothing on it; where it is slack or folds, lines come together, along the way it is drawn.
+  vec4 drawn = drawnAt();
+  vec3 wind = normalize(vec3(wave(q * 0.35), wave(q * 0.35 + 20.0), wave(q * 0.35 + 40.0)) + 1e-4);
+  vec3 way = abs(normalize(mix(wind, drawn.xyz * sign(dot(wind, drawn.xyz) + 1e-6), smoothstep(0.05, 0.3, drawn.w)) + 1e-4));
+  vec3 share = way * way * way * way;
+  share /= share.x + share.y + share.z;
+  float slack = smoothstep(1.12, 0.78, vStretch.y);
+  float some_ = smoothstep(-0.25, 0.45, wave(q * 0.55 + 5.0));
+  h -= 0.0022 * (0.12 + 0.35 * some_ + 0.7 * slack) * furrows(bent, 6.5, share);
+  h -= 0.0012 * (0.10 + 0.45 * some_ + 0.6 * slack) * furrows(bent + 3.0, 15.0, share.yzx * 0.35 + share * 0.65);
   h += 0.0012 * wave(q * 17.0) + 0.0007 * wave(q * 41.0);
-  // Pores: each of another width, some of them closed.
-  vec3 p = points(q * 7.5 + 50.0);
-  float wide = 0.06 + 0.13 * p.z * p.z;
-  h -= 0.0075 * (0.25 + 0.75 * p.z) * (1.0 - smoothstep(0.0, wide, p.x));
-  h += 0.0016 * exp(-square((p.x - wide * 1.5) / 0.09));
+  // Pores: some patches have many and others next to none, each is of another width, and most are nearly closed.
+  vec3 p = points(bent * 6.0 + 0.6 * wave(q * 1.3) + 50.0);
+  float wide = 0.03 + 0.13 * p.z * p.z * p.z;
+  float has = smoothstep(0.25, 0.75, p.z + 0.5 * wave(q * 0.8 + 15.0));
+  h -= 0.0062 * has * (0.15 + 0.85 * p.z * p.z) * (1.0 - smoothstep(0.0, wide, p.x));
   // Goose-flesh in patches, and a few small white grains under the skin.
   float cold = smoothstep(0.12, 0.42, wave(q * 0.32 + 3.0));
   vec3 e = points(q * 3.3 + 20.0);
-  h += 0.0058 * cold * (0.4 + 0.6 * e.z) * exp(-square(e.x / 0.27));
+  h += 0.0046 * cold * (0.4 + 0.6 * e.z) * exp(-square(e.x / 0.27));
   vec3 m = points(q * 1.3 + 90.0);
-  h += 0.009 * step(0.72, m.z) * exp(-square(m.x / 0.075));
+  h += 0.006 * step(0.84, m.z) * exp(-square(m.x / 0.06));
   return h;
 }
 float lining(vec3 q) {
@@ -164,9 +207,9 @@ void main() {
   vec4 scar = scarAt(g, wander);
   float shine = scar.x;
   h = mix(h, h * 0.35, shine);
-  h += scar.x * (0.010 * wave(q * 7.0) + mix(0.022, -0.020, scar.w)) - 0.012 * scar.z - 0.004 * scar.y;
+  h += scar.x * (0.005 * wave(q * 9.0) + mix(0.014, -0.010, scar.w)) - 0.007 * scar.z - 0.004 * scar.y + 0.0075 * (gScarPull - scar.x * 0.6);
   vec2 mole = moleAt(g, wander);
-  h += 0.024 * sqrt(mole.y) * mole.x * (1.0 + 0.4 * wave(q * 22.0));
+  h += 0.020 * mole.y * (1.0 + 0.2 * wave(vRest * 9.0));
   oHeight = vec4(h, 0.0, 0.0, 1.0);
 }`;
 
@@ -215,21 +258,23 @@ void main() {
   vec3 spot = points(q * 1.9 + 70.0);
   blood += 0.30 * (1.0 - uCalm) * step(0.86, spot.z) * exp(-square(spot.x / 0.11));
   // Where the skin is opened, closed or lifted, it is a little sore.
-  blood += in_ * (cap.kind == 2 ? 0.17 : cap.kind == 1 ? 0.10 : 0.12) * (0.8 + 0.8 * wave(q * 2.0)) * (1.0 - (cap.kind == 0 ? 0.3 : 0.9) * uCalm);
-  blood += 0.10 * vRim;
+  // In blotches, with pale skin between them, and grainy: never an even blush.
+  float sore = smoothstep(-0.18, 0.42, clouds(q * 1.5 + 9.0, 4)) * (0.7 + 1.1 * smoothstep(0.0, 0.5, clouds(q * 6.0 + 2.0, 3)));
+  blood += in_ * (cap.kind == 2 ? 0.20 : cap.kind == 1 ? 0.14 : 0.15) * sore * (1.0 - (cap.kind == 0 ? 0.3 : 0.9) * uCalm);
+  blood += 0.07 * vRim;
   // Pigment: slow, and in fine freckles.
   float pigment = 0.5 + 0.12 * clouds(q * 0.4 + 40.0, 4) + 0.035 * clouds(q * 9.0, 2);
   vec3 freckle = points(q * 2.6 + 33.0);
   pigment += 0.075 * step(0.7, freckle.z) * (1.0 - smoothstep(0.05, 0.17, freckle.x));
   float wander = wave(q * 3.0) + 0.5 * wave(q * 8.0);
   vec4 scar = scarAt(g, wander);
-  blood += scar.x * mix(0.35, -0.14, smoothstep(0.1, 0.8, scar.w)) + 0.16 * smoothstep(0.03, 0.25, scar.x) * (1.0 - smoothstep(0.25, 0.6, scar.x)) + (scar.y * 0.16 + scar.z * 0.26) * (1.0 - 0.5 * scar.w);
-  pigment -= 0.12 * scar.x * scar.w;
+  blood += scar.x * mix(0.35, -0.10, smoothstep(0.1, 0.8, scar.w)) + 0.10 * gScarPull * (1.0 - scar.x) * (0.5 + wave(q * 2.0)) + (scar.y * 0.16 + scar.z * 0.20) * (1.0 - 0.5 * scar.w);
+  pigment -= 0.09 * scar.x * scar.w;
   float thread = scar.y * (1.0 - smoothstep(0.15, 0.35, scar.w));
   pigment = max(pigment, thread);
   vec2 mole = moleAt(g, wander);
-  pigment = mix(pigment, 0.86 + 0.12 * wave(q * 9.0), mole.x);
-  float settle = 0.5 + 0.55 * clouds(q * 0.55 + 21.0, 5) + 0.10 * wave(q * 26.0);
+  pigment = mix(pigment, 0.775 + 0.10 * wave(vRest * 11.0) + 0.05 * wave(vRest * 27.0), mole.x);
+  float settle = 0.5 + 0.55 * clouds(q * 0.55 + 21.0, 5) + 0.10 * wave(q * 26.0) + 0.2 * scar.x;
   oFlesh = clamp(vec4(blood, pigment, 0.0, settle), 0.0, 1.0);
 }`;
 
@@ -312,7 +357,7 @@ export function createBake({ geometry, body, size }) {
       uScarNorth: { value: filled(SCARS, scars.map((s) => three(s.north)), v3) },
       uScarOwn: { value: filled(SCARS, scars.map((s) => new THREE.Vector3(s.stitches ?? 0, s.age ?? 1, s.bend ?? 0)), v3) },
       uMoles: { value: moles.length },
-      uMole: { value: filled(MOLES, moles.map(([az, el, r]) => new THREE.Vector4(...dirOf([az, el]), r)), v4) },
+      uMole: { value: filled(MOLES, moles.map(([az, el, r]) => new THREE.Vector4(...body.at([az, el]).position, r)), v4) },
     };
   }
 
@@ -363,7 +408,7 @@ export function createBake({ geometry, body, size }) {
     around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
     around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
     const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-    around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ deep, red }, wide) => [deep, red, red ? 1 : Math.min(1, wide / 0.07) ** 1.5, 0], VESSEL, most));
+    around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
     if (marks) around(marks, ...inked.map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
 
     // From many sides, all round: which spots are seen from there.

@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
- * How long the view `real` keeps one waiting (docs/REALROOM.md part 2.2). First: twenty changes of place leave nothing on the card. Then, on a build as the site has it and
+ * How long the view `real` keeps one waiting (docs/REALROOM.md part 2.2). First: twenty changes of place leave nothing on the card, and a picture that was made simpler
+ * comes back by itself. Then, on a build as the site has it and
  * with nothing kept by the browser: from the address to the first picture, from a press on a place to its picture, and back to the place just left.
- *   bun scripts/check-real-speed.mjs [desk bed …]     --changes, --times: only the one or the other
+ *   bun scripts/check-real-speed.mjs [desk bed …]     --changes: what is done with the picture; --times: only the times
  *     --first: each place as the first one too     --parts: what the time went into     --light: also until the light is as fine as it gets     --size 1280x800
  */
 import assert from 'node:assert/strict';
@@ -69,6 +70,44 @@ if (!has('times')) {
     assert.equal(told.opened, 1, `${told.opened} canvases for one view`);
     console.log(`ok   twenty changes: ${JSON.stringify(told.after[10])} after ten, ${JSON.stringify(told.after[20])} after twenty`);
     for (const [kind, n] of Object.entries(told.after[20])) assert(n <= told.after[10][kind] + 1, `${kind}: ${told.after.map((one) => one[kind])}`);
+  } finally { await h.close(); }
+}
+
+if (!has('times')) {
+  // The clock of the pictures is the check's own: a machine that is busy for a while, and then has time again.
+  const h = await launch({ view: 'told', size: [500, 400] });
+  try {
+    const told = await h.page.evaluate(async () => {
+      const { createScene } = await import('/src/views/real/scene.js');
+      const next = window.requestAnimationFrame.bind(window);
+      let [ms, time] = [16.7, 0];
+      const began = [];
+      const none = () => {};
+      let scene;
+      window.requestAnimationFrame = (call) => next(() => call((time += ms)));
+      scene = createScene({
+        box: document.body, first: 'slumps', inside: false, place: 'floor', light: 'lamp', levels: ['middle', 'light'], vision: 'toma', fast: false, isFixed: false, isUsed: () => true,
+        facts: { hour: 22.5, weather: 'fair', date: '2026-12-10T12:00:00', lamp: true, bulb: false, nightstand: true, radio: false, away: [], flags: {} },
+        look: { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, tired: 0, asleep: false },
+        on: { first: (now) => began.push(now.level), still: none, level: none, going: () => began.push('going'), bare: () => began.push('bare'), room: none, poor: () => began.push('poor'), lost: (error) => began.push(String(error?.stack ?? 'lost')) },
+      });
+      scene.size(160, 100, 1);
+      const until = async (what) => {
+        for (let i = 0; i < 9000 && !what(); i++) await new Promise(next);
+      };
+      await until(() => began.length === 1);
+      ms = 33;
+      await until(() => began.length === 2);
+      ms = 16.7;
+      let drawn = 0; // it goes on while the finer one is made
+      await until(() => ((drawn = Math.max(drawn, scene.now?.drawn ?? 0)), began.length === 3));
+      await until(() => scene.now.fine === 1);
+      const out = { began, now: { level: scene.now.level, fine: scene.now.fine, place: scene.now.place }, canvases: document.body.querySelectorAll('canvas:not(.ghost)').length };
+      scene.dispose();
+      return out;
+    });
+    assert.deepEqual(told, { began: ['middle', 'light', 'middle'], now: { level: 'middle', fine: 1, place: 'floor' }, canvases: 1 });
+    console.log('ok   made simpler while the machine was busy, it is as fine as before when there is time again');
   } finally { await h.close(); }
 }
 

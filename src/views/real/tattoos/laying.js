@@ -21,6 +21,11 @@ const RUBBED = 0.55;
 const HELD = 1.3;
 /** So much of the paper wet, and the rest drinks it. */
 const SOAKED = 0.9;
+/** From so much of it wet it can be pulled off: what is dry then stays on the paper. From here to there it lets go of the print, of 1. */
+const EARLY = 0.35;
+const LETS_GO = [0.2, 0.5];
+/** Pulled faster than this, cm a second, the print tears. With `fast=1` every move takes a tenth of a second. */
+const FAST = 26;
 /** Off when so much of the way across is peeled. */
 const OFF = 0.86;
 /** s until it shows by itself how it is done; how long the paper flies. */
@@ -60,13 +65,14 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
       left: button('laying-left', 'left', () => round(-ROUND), { class: 'side' }), right: button('laying-right', 'right', () => round(ROUND), { class: 'side' }),
       back: button('laying-turn-back', 'back', () => turn(TURN)), on: button('laying-turn', 'on', () => turn(-TURN)),
       again: button('laying-again', 'again', again), stop: button('laying-stop', 'stop', stop),
+      peel: button('laying-peel', 'peel', () => dried(), { class: 'good' }),
       more: button('laying-more', 'more', () => (stop(), more())), done: button('laying-done', 'done', finish, { class: 'good' }),
     };
-    const bar = make('div', { class: 'card-bar', 'data-ui': 'laying-bar' }, [hint, make('div', { class: 'said' }, [words, dots]), buttons.back, buttons.on, buttons.again, buttons.stop, buttons.more, buttons.done]);
+    const bar = make('div', { class: 'card-bar', 'data-ui': 'laying-bar' }, [hint, make('div', { class: 'said' }, [words, dots]), buttons.back, buttons.on, buttons.again, buttons.stop, buttons.peel, buttons.more, buttons.done]);
     const box = make('div', { class: 'laying', 'data-ui': 'laying', 'data-fast': page.fast }, [sheet, buttons.left, buttons.right, bar]);
     parts = { box, sheet, hint, words, dots, buttons, off: hands(sheet) };
   }
-  const SHOWN = { lay: ['left', 'right', 'back', 'on', 'stop'], wet: ['again', 'stop'], peel: ['stop'], there: ['more', 'done'] };
+  const SHOWN = { lay: ['left', 'right', 'back', 'on', 'stop'], wet: ['again', 'stop', 'peel'], peel: ['stop'], there: ['more', 'done'] };
   function draw() {
     if (!on) return;
     const { step } = on;
@@ -79,7 +85,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     parts.words.textContent = say(`tattoos.step.${step}`, { name });
     [...parts.dots.children].forEach((dot, i) => (dot.dataset.on = ['lay', 'wet', 'peel', 'there'].indexOf(step) >= i));
     for (const [key, node] of Object.entries(parts.buttons)) {
-      node.hidden = !SHOWN[step].includes(key);
+      node.hidden = !SHOWN[step].includes(key) || (key === 'peel' && on.soaked < EARLY);
       node.title = say(`tattoos.do.${key}`);
       node.setAttribute('aria-label', node.title);
     }
@@ -124,7 +130,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     scene()?.look(looks());
   }
   const looks = () => ({
-    paper: on?.frame && on.gone < 1 ? { design: on.design, frame: on.frame, high: on.high, size: SIZE * 1.08, wet: on.wet, corner: on.corner, front: on.front, gone: on.gone, count } : null,
+    paper: on?.frame && on.gone < 1 ? { design: on.design, frame: on.frame, high: on.high, size: SIZE * 1.08, wet: on.wet, kept: on.kept, corner: on.corner, front: on.front, gone: on.gone, count } : null,
     sponge: on?.step === 'wet' ? on.sponge : null,
     tattoos: laying.with(others.list),
   });
@@ -151,7 +157,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     if (!can()) return false;
     end();
     on = {
-      design, step: 'lay', at: null, upright: 0, own: 0, turn: 0, frame: null, high: null, wet: new Uint8Array(SPOTS * SPOTS), corner: [1, -1], front: 0, gone: 0, pointer: [0.5, 0.5], sponge: null, idle: 0, isMoved: true, fits: 0,
+      design, step: 'lay', at: null, upright: 0, own: 0, turn: 0, frame: null, high: null, wet: new Uint8Array(SPOTS * SPOTS), soaked: 0, corner: [1, -1], front: 0, ...unpeeled(), gone: 0, pointer: [0.5, 0.5], sponge: null, idle: 0, isMoved: true, fits: 0,
       id: `new${count}`,
     };
     build();
@@ -191,7 +197,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     to('wet');
   }
   function again() {
-    Object.assign(on, { wet: new Uint8Array(SPOTS * SPOTS), sponge: null, front: 0, isMoved: true });
+    Object.assign(on, { wet: new Uint8Array(SPOTS * SPOTS), soaked: 0, sponge: null, front: 0, isMoved: true });
     to('lay');
   }
   /** Of the sponge: what it wets round a point of him, cm of the paper. */
@@ -207,15 +213,49 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
         sum += on.wet[at];
       }
     }
+    const was = on.soaked;
     on.soaked = sum / 255 / on.wet.length;
     if (on.soaked >= SOAKED) {
       on.wet.fill(255);
-      on.sponge = null;
-      synth.tone({ freq: 640, ms: 110, type: 'sine', gain: 0.06, slide: 880 });
-      // The corner that lies lowest and most to the right is where it lifts by itself.
-      on.corner = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map((corner) => ({ corner, at: scene().see(cornerAt(corner)) })).sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1])[0].corner;
-      to('peel');
-    } else show();
+      dried();
+    } else {
+      if (was < EARLY !== on.soaked < EARLY) draw();
+      show();
+    }
+  }
+  /** The sponge goes away, and it can be pulled off. */
+  function dried() {
+    if (on.step !== 'wet') return;
+    on.sponge = on.hold = null;
+    synth.tone({ freq: 640, ms: 110, type: 'sine', gain: 0.06, slide: 880 });
+    // The corner that lies lowest and most to the right is where it lifts by itself.
+    on.corner = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map((corner) => ({ corner, at: scene().see(cornerAt(corner)) })).sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1])[0].corner;
+    to('peel');
+  }
+  /** What is on him, a digit for each spot from the top left as the game has it, and what is still on the paper, as `wet` is. */
+  const unpeeled = () => ({ left: Array(SPOTS * SPOTS).fill('f'), kept: new Uint8Array(SPOTS * SPOTS), lost: 0, isOff: false, torn: 0 });
+  /** The paper leaves him from one line across it to the next, so many cm a second. */
+  function leave(from, till, pace) {
+    const torn = Math.min(1, Math.max(0, pace / FAST - 1));
+    const by = (i, j) => (Math.sin(i * 12.9898 + j * 78.233 + count * 0.001) * 43758.5453) % 1;
+    for (let j = 0; j < SPOTS; j++) {
+      for (let i = 0; i < SPOTS; i++) {
+        const [x, y] = [i, j].map((k) => (((k + 0.5) / SPOTS) * 2 - 1) * SIZE);
+        const [cx, cy] = on.corner.map((v) => v * SIZE * 1.08);
+        const d = (Math.abs(x - cx) + Math.abs(y - cy)) * Math.SQRT1_2;
+        if (d <= from || d > till) continue;
+        const wet = on.wet[j * SPOTS + i] / 255;
+        // In rags: some large, some small.
+        const rag = Math.abs(by(i >> 2, j >> 2)) * 0.6 + Math.abs(by(i + 40, j)) * 0.4;
+        const goes = torn > 0 && rag < 0.24 + 0.3 * torn ? 0 : Math.min(1, Math.max(0, (wet - LETS_GO[0]) / (LETS_GO[1] - LETS_GO[0])));
+        if (goes > 0.99) continue;
+        on.left[(SPOTS - 1 - j) * SPOTS + i] = Math.round(goes * 15).toString(16);
+        on.kept[j * SPOTS + i] = 255 * (1 - goes);
+        on.lost += 1;
+      }
+    }
+    if (torn > 0 && !on.torn) synth.noise({ ms: 190, gain: 0.16, band: 3400 });
+    on.torn = Math.max(on.torn, torn);
   }
   const cornerAt = ([x, y]) => on.frame.position.map((v, a) => v + (on.frame.right[a] * x + on.frame.up[a] * y) * SIZE * 0.98);
   function sponge(at, down) {
@@ -224,24 +264,32 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     return spot;
   }
   async function off() {
+    on.isOff = true;
+    on.pull = null;
     on.front = ACROSS * SIZE * 1.1;
     on.gone = page.fast ? 1 : 0.001;
     synth.noise({ ms: 70, gain: 0.14, band: 1500 });
     const mine = on;
     const { design, at, turn: way } = on;
-    await put({ design, at, turn: way, size: SIZE });
+    const { ok } = await put({ design, at, turn: way, size: SIZE, left: on.left.join('') });
     if (on !== mine) return;
+    if (!ok) return void stop();
     on.isPut = true;
     others.all = null;
     to('there');
     synth.tone({ freq: 523, ms: 120, type: 'triangle', gain: 0.07 });
     setTimeout(() => synth.tone({ freq: 784, ms: 220, type: 'triangle', gain: 0.07 }), 130);
   }
-  function peel(front) {
+  /** pace: cm a second */
+  function peel(front, pace = 0) {
+    if (on.isOff) return;
     const next = Math.min(ACROSS * SIZE, Math.max(on.front, front));
+    const isLast = next >= ACROSS * SIZE * OFF;
+    leave(on.peeled ?? 0, isLast ? Infinity : next, pace);
+    on.peeled = next;
     if (Math.floor(next * 5) > Math.floor(on.front * 5)) synth.noise({ ms: 45, gain: 0.05 + 0.03 * Math.random(), band: 2200 + 900 * Math.random() });
     on.front = next;
-    if (on.front >= ACROSS * SIZE * OFF) off();
+    if (isLast) off();
     else show();
   }
 
@@ -328,7 +376,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
         if (!on.isPulled) Object.assign(on, { corner: [x < 0 ? -1 : 1, y < 0 ? -1 : 1], front: 0.25 * SIZE, isPulled: true });
         const [a, b] = [on.corner, on.corner.map((v) => -v)].map((corner) => scene().see(cornerAt(corner)));
         const way = [(b[0] - a[0]) * element.clientWidth, (b[1] - a[1]) * element.clientHeight];
-        on.pull = { from: on.front, way, long: Math.max(60, Math.hypot(...way)) };
+        on.pull = { from: on.front, way, long: Math.max(60, Math.hypot(...way)), time: event.timeStamp, pace: 0 };
         show();
       }
     });
@@ -380,7 +428,12 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
         const { way, long, from } = on.pull;
         // Across the paper is the way; whoever pulls another way gets there too.
         const far = Math.max((by[0] * way[0] + by[1] * way[1]) / long, 0.62 * Math.hypot(...by));
-        peel(from + (far / long) * ACROSS * SIZE * 0.95);
+        const next = from + (far / long) * ACROSS * SIZE * 0.95;
+        const seconds = page.fast ? 0.1 : Math.max(0.004, (event.timeStamp - on.pull.time) / 1000);
+        on.pull.time = event.timeStamp;
+        // One jerk of the hand is no pull: over a twentieth of a second.
+        on.pull.pace += (Math.max(0, next - on.front) / seconds - on.pull.pace) * (page.fast ? 1 : 1 - Math.exp(-seconds / 0.05));
+        peel(next, on.pull.pace);
       }
     });
     const up = (event) => {
@@ -456,8 +509,8 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     with(list) {
       others.list = list;
       if (!on?.at || on.step === 'lay' || on.isPut) return list;
-      const key = `${on.id} ${on.at} ${on.turn} ${list?.length}`;
-      if (others.key !== key || !others.all) Object.assign(others, { key, all: [...(list ?? []), { id: on.id, kind: 'tattoo', design: on.design, at: on.at, turn: on.turn, size: SIZE, wear: 0, left: 'f'.repeat(SPOTS * SPOTS) }] });
+      const key = `${on.id} ${on.at} ${on.turn} ${list?.length} ${on.lost}`;
+      if (others.key !== key || !others.all) Object.assign(others, { key, all: [...(list ?? []), { id: on.id, kind: 'tattoo', design: on.design, at: on.at, turn: on.turn, size: SIZE, wear: 0, left: on.left.join('') }] });
       return others.all;
     },
     /** → whether the key was its own */
@@ -475,7 +528,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     },
     /** For the checks: how far it is. */
     get now() {
-      return on && { step: on.step, design: on.design, at: on.at, turn: on.turn, wet: on.wet.reduce((sum, v) => sum + v, 0) / 255 / on.wet.length, front: on.front, corners: on.frame && scene()?.body ? [[-1, 1], [1, 1], [1, -1], [-1, -1]].map((corner) => scene().see(cornerAt(corner))) : null };
+      return on && { step: on.step, design: on.design, at: on.at, turn: on.turn, wet: on.wet.reduce((sum, v) => sum + v, 0) / 255 / on.wet.length, front: on.front, torn: on.torn, corners: on.frame && scene()?.body ? [[-1, 1], [1, 1], [1, -1], [-1, -1]].map((corner) => scene().see(cornerAt(corner))) : null };
     },
     dispose() {
       cancelAnimationFrame(frame);
