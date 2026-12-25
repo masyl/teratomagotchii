@@ -476,7 +476,7 @@ async function suite(size) {
             const after = lean();
             const pillow = bed.of('pillow');
             return {
-              label, hint, wall, up: pillow.own.save().up, label2: pillow.actionKey, squashed: bed.felt.slice(felt).includes('squash'), faults: solid.faults(),
+              label, hint, wall, up: pillow.isUp(), label2: pillow.actionKey, squashed: bed.felt.slice(felt).includes('squash'), faults: solid.faults(),
               // Which way he leans, his up in the world, along x and z.
               lean: [after[4] - before[4], after[6] - before[6]].map((v) => +v.toFixed(2)), found: !!bed.pointAt('pillow'),
             };
@@ -593,7 +593,7 @@ async function suite(size) {
           const off = game.events.on('refuse', ({ id, why: what }) => why.push(id, what));
           bed.act();
           game.time.advance(0.6);
-          const out = { held: bed.held().right, why, up: !!bed.of('pillow').own.save().up };
+          const out = { held: bed.held().right, why, up: bed.of('pillow').isUp() };
           bed.fresh('both');
           bed.tap('pillow');
           bed.act();
@@ -623,15 +623,15 @@ async function suite(size) {
         const kept = await g((game) => (game.time.advance(1), [!!game.gotchii.fort, solid.faults()]));
         await h.shot(`pillow-fort-classic${suffix}`);
         assert.deepEqual([fort, ...kept], [true, true, []]);
-        const after = await g((game) => (game.reset.scene(), game.time.advance(1), [!!bed.of('pillow').own.save().up, game.gotchii.wall, solid.faults()]));
+        const after = await g((game) => (game.reset.scene(), game.time.advance(1), [bed.of('pillow').isUp(), game.gotchii.wall, solid.faults()]));
         assert.deepEqual(after, [false, null, []]);
         await open('fresh=1&scene=bed&pillow=up');
         const asked = await g((game) => {
           game.time.advance(1);
-          const up = !!bed.of('pillow').own.save().up;
+          const up = bed.of('pillow').isUp();
           game.reset.scene();
           game.time.advance(1);
-          return [up, !!bed.of('pillow').own.save().up, solid.faults()];
+          return [up, bed.of('pillow').isUp(), solid.faults()];
         });
         assert.deepEqual(asked, [true, false, []]);
         await open('fresh=1&scene=bed');

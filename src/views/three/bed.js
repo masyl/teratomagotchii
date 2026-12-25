@@ -1,12 +1,13 @@
 /**
  * The bed in the 3D (docs/VIEWS.md parts 6 and 10.2), and what he wears: how those things are to Gotchii, and what they do. That the blanket is around him and which of its ends are
- * tucked in, that the bottle or the rabbit is beside him, that he sits on the pillow, that the music box plays and the flashlight is lit, that he has the hat on, or down over his eyes, or is in the sock: the game says so, whoever
+ * tucked in, that the bottle or the rabbit is beside him, that he sits on the pillow, that this stands on its edge and against him, that the music box plays and the flashlight is lit, that he has the hat on, or down over his eyes, or is in the sock: the game says so, whoever
  * did it. How it looks (over his head or over all of him, how far the spring is, where the light falls) is the picture's own.
  *
  * What a hand does with them is a sentence, said with those of the props (props.js). What the picture does by itself is said as it is: he was lifted away from
  * the rabbit, he has a hat on and the blanket finds no hold, the spring is down.
  */
 import { is, value } from '../../game/read.js';
+import { CARE } from '../../gotchii/careConfig.js';
 import { nameOf } from './names.js';
 
 /** So near, middle to middle, cm, is beside him: the same as what does him good there (gotchii/careConfig.js). */
@@ -66,6 +67,25 @@ export function createBed(game) {
     return near ? { near } : {};
   }
 
+  /** Whether the pillow, up on its edge, stands right against him where it is, or would at that spot. (As he feels it: gotchii/comfort.js.) */
+  function isWall(spot = null) {
+    const [it, his] = [objects.get('pillow'), him()];
+    if (!it?.isUp?.() || !his || his.heldBy.length || (!spot && it.heldBy.length)) return false;
+    const [a, b] = [spot ?? it.spot, his.spot];
+    if (!a || !b) return false;
+    const [dx, dz] = [a.x - b.x, a.z - b.z];
+    const [far, off] = Math.abs(Math.sin(a.yaw ?? 0)) < 0.5 ? [dz, dx] : [dx, dz];
+    return Math.abs(far) <= CARE.comfort.wall.near && Math.abs(off) <= CARE.comfort.wall.aside;
+  }
+  /** Where it can stand against him: behind him, or at a side; {}: nowhere. */
+  function againstHim() {
+    const [it, his] = [objects.get('pillow'), him()];
+    if (!it || !his?.spot) return {};
+    const { x, z } = his.spot;
+    const near = [[0, -11.4, 0], [-11.4, 0, Math.PI / 2], [11.4, 0, Math.PI / 2]].map(([dx, dz, yaw]) => game.placement.find(it, { x: x + dx, z: z + dz, yaw })).find((spot) => spot && isWall(spot));
+    return near ? { near } : {};
+  }
+
   /** A thing of the picture: the facts of the game that it shows; `now`, which of them are so in the picture; `show`, as the game has it. */
   const company = (id) => ({
     facts: [`${nameOf(id)} is at Gotchii`],
@@ -80,7 +100,7 @@ export function createBed(game) {
       now: (it) => (it.slot?.startsWith('gotchii.') ? [true, ...it.ends()] : [false, false, false]),
       show(it, [isOn, ...ends]) {
         // Over all of him there are no ends to tuck in.
-        const isAsSaid = isOn ? it.slot?.startsWith('gotchii.') && !(it.slot === 'gotchii.cover' && ends.some(Boolean)) : !it.slot?.startsWith('gotchii.');
+        const isAsSaid = isOn ? it.slot?.startsWith('gotchii.') && !(it.slot === 'gotchii.cover' && ends.some(Boolean)) && !(it.slot === 'gotchii.top' && has('Fort is Standing')) : !it.slot?.startsWith('gotchii.');
         if (!it.heldBy.length && !isAsSaid) objects.lieAt('blanket', scenes.current.id, { slot: isOn ? onHim() : null });
         it.tuck(isOn ? ends : [false, false]);
       },
@@ -88,10 +108,16 @@ export function createBed(game) {
     bottle: company('bottle'),
     rabbit: company('rabbit'),
     pillow: {
-      facts: ['Gotchii is on Pillow'],
-      now: () => [him()?.slot === 'pillow.seat'],
-      show(it, [isOnIt]) {
+      facts: ['Gotchii is on Pillow', 'Pillow is Standing', 'Pillow is at Gotchii'],
+      now: (it) => [him()?.slot === 'pillow.seat', Boolean(it.isUp?.()), isWall()],
+      show(it, [isOnIt, isUp, isAgainst]) {
         const his = him();
+        if (it.isUp && it.isUp() !== isUp && !(isUp && his?.slot === 'pillow.seat')) {
+          it.stand(isUp);
+          // It takes other squares now.
+          if (it.spot && !it.heldBy.length) objects.lieAt('pillow', scenes.current.id, { near: { ...it.spot } });
+        }
+        if (isAgainst && !it.heldBy.length && !isWall()) objects.lieAt('pillow', scenes.current.id, againstHim());
         if (!his || his.heldBy.length || isOnIt === (his.slot === 'pillow.seat')) return;
         // No room beside it (a full desk on a smaller screen): he stays on it, and the game is told (`heed`).
         if (!isOnIt) return void (game.placement.find(his, his.object3D.position) && his.stepOff());
@@ -136,8 +162,8 @@ export function createBed(game) {
   /** Those that are here, and with which nothing is being done just now. (With the stand-in of the objects there is nothing of the bed.) */
   const here = () => Object.entries(THINGS).map(([id, thing]) => [id, thing, objects.get?.(id)]).filter(([id, , it]) => it?.own && !props.isAsked(id));
 
-  /** The slot on him where the blanket goes. */
-  const onHim = () => (gotchii.flipped ? 'gotchii.cover' : 'gotchii.top');
+  /** The slot on him where the blanket goes: over all of him, too, when it goes over the pillow against him. */
+  const onHim = () => (gotchii.flipped || has('Fort is Standing') ? 'gotchii.cover' : 'gotchii.top');
 
   /** All of it as the game has it. */
   function show() {
@@ -171,6 +197,7 @@ export function createBed(game) {
     if (!isReady || say.isQuiet) return;
     if (id === 'blanket' && what === 'tuck') props.does(id, `Toma tucks Blanket at ${side === 'left' ? 'Left' : 'Right'}.`);
     if (id === 'blanket' && what === 'loose') isAsked = false;
+    if (id === 'pillow' && ['stand', 'lay'].includes(what)) props.does(id, `Toma ${what}s Pillow.`);
     if (id === 'musicbox' && what === 'wind' && !isWinding) {
       isWinding = true;
       props.does(id, 'Toma winds Musicbox.');
@@ -188,6 +215,7 @@ export function createBed(game) {
       const asked = [
         ...(query.has('flashlight') ? [`Flashlight is ${query.get('flashlight') === '1' ? 'On' : 'Off'}.`] : []),
         ...(query.get('musicbox') === 'stopped' ? ['Musicbox is Wound. Musicbox is Off. Musicbox is not Running. Musicbox has Tunes 2.'] : []),
+        ...(query.get('pillow') === 'up' && !has('Gotchii is on Pillow') ? ['Pillow is Standing.'] : []),
       ];
       if (asked.length) set(asked.join(' '));
       show();
@@ -197,12 +225,14 @@ export function createBed(game) {
     placeOf(id) {
       if (id === 'blanket') return { slot: has('Blanket is on Gotchii') ? onHim() : undefined };
       if (CLOTHES.includes(id)) return { slot: wornIn(id) ?? undefined };
+      if (id === 'pillow') return has('Pillow is at Gotchii') ? againstHim() : {};
       return id in BESIDE && has(`${nameOf(id)} is at Gotchii`) ? besideHim(id) : {};
     },
     isWorn: (id) => wornIn(id) !== null,
     /** The sentence for letting go of a thing, when it was put to use by that; or null: it is only put down. */
     letGo({ id, slot }) {
       if (['blanket', ...CLOTHES].includes(id) && slot?.startsWith('gotchii.')) return `Toma ${slot === 'gotchii.eyes' ? 'pulls' : 'puts'} ${nameOf(id)} on Gotchii.`;
+      if (id === 'pillow') return isWall() ? 'Toma puts Pillow at Gotchii.' : null;
       return id in BESIDE && isBeside(id) ? `Toma puts ${nameOf(id)} at Gotchii.` : null;
     },
     /** Every turn, whoever asked for it. */

@@ -50,7 +50,9 @@ export function slotOn(state, thing) {
 }
 /** What is around him, or null: the blanket. */
 export const covers = (state) => lying(state).find((thing) => slotOn(state, thing) === 'gotchii.cover') ?? null;
-const isCompany = (state, thing) => COMPANY.includes(kindOf(thing)) && is(state, `${thing} is at Gotchii`);
+/** The pillow too, stood up on its edge: then it is a wall. */
+export const keepsCompany = (state, thing) => COMPANY.includes(kindOf(thing)) || (kindOf(thing) === 'Pillow' && is(state, 'Pillow is Standing'));
+const isCompany = (state, thing) => keepsCompany(state, thing) && is(state, `${thing} is at Gotchii`);
 
 /**
  * What can go into what, the first one wins. host: the thing that has the slot; at: the point of it that is aimed at, px from the upper left of the host's
@@ -255,7 +257,7 @@ export function layOut(state, form, kept = {}) {
     const at = home && { c: home[0], r: home[1], quarter: 0 };
     spots[thing] = at && isFree(gridOf(form), squares(form, spots), rect(thing, at)) ? at : (freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: 0 });
   }
-  for (const thing of FIRST.flatMap((kind) => things.filter((one) => kindOf(one) === kind))) {
+  for (const thing of FIRST.flatMap((kind) => things.filter((one) => kindOf(one) === kind && !(spots.Gotchii && isCompany(state, one))))) {
     if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
     // Something lies in it, or it was put somewhere else.
     else if (kept[thing]?.near || Object.values(kept).some((spot) => spot?.slot && SLOTS[spot.slot]?.host === thing)) spots[thing] = freeAt(form, spots, thing, aimed(thing)) ?? { band: aimed(thing)[0] };

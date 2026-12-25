@@ -22,6 +22,24 @@ const PILLOW = [
   '#ooo##############ooo#',
   '.###..............###.',
 ];
+/** Up on its long edge. */
+const PILLOW_UP = [
+  '.###..............###.',
+  '#ooo##############ooo#',
+  '#oo#ooo#ooo#ooo#ooo#o#',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '.#o#ooo#ooo#ooo#ooo##.',
+  '#oo#ooo#ooo#ooo#ooo#o#',
+  '#ooo##############ooo#',
+  '.###..............###.',
+];
 const BOTTLE = [
   '...####...',
   '...#oo#...',
@@ -95,7 +113,7 @@ const LAMP_OUT = LAMP_LIT.map((row, y) => (y > 0 && y < 6 ? [...row].map((one, x
 /** By thing: (state) → rows. */
 export const BED = {
   Blanket: () => BLANKET,
-  Pillow: () => PILLOW,
+  Pillow: (state) => (is(state, 'Pillow is Standing') ? PILLOW_UP : PILLOW),
   Bottle: () => BOTTLE,
   Rabbit: () => RABBIT,
   Musicbox: () => MUSICBOX,

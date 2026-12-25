@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { byCm, group, mesh, shape } from './builders.js';
+import { is } from '../game/read.js';
 import { damp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 
@@ -83,9 +84,8 @@ function behave(game, it) {
   let up = false;
   let turn = 0;
   let raised = 0;
-  // For the checks and to show someone: ?pillow=up, until the player chooses, or a reset.
-  let asked = new URLSearchParams(location.search).get('pillow') === 'up';
-  let started = false;
+  /** The game says so (src/views/three/bed.js); on a stage of its own, whoever put it there. */
+  const isSaid = (own) => (own?.up ?? is(game.link?.state, 'Pillow is Standing')) === true;
   function stand(on) {
     up = on;
     it.footprint = on ? STANDS : LIES;
@@ -100,7 +100,6 @@ function behave(game, it) {
         game.controls.refuse(it, sides, 'busy');
         return;
       }
-      asked = false;
       stand(!up);
       game.events.emit('act', { id: it.id, what: up ? 'stand' : 'lay' });
     },
@@ -110,13 +109,13 @@ function behave(game, it) {
       pickCenter: (target) => it.object3D.getWorldPosition(target).setY(it.object3D.position.y + TALLER * raised),
       /** Under the blanket of a fort nobody finds it. */
       meets: () => !game.gotchii?.fort,
+      isUp: () => up,
+      stand,
       /** It stands somewhere, or is about to: { x, z, yaw }, or null (src/gotchii/comfort.js). */
       wall: () => (up && !it.heldBy.length && !it.falling ? it.spot : null),
     },
     ghost: () => ({ up: up ? 1 : 0 }),
-    idle: () => void (started = true),
     held(dt) {
-      started = true;
       const him = game.interactables.get('gotchii');
       const { position } = it.object3D;
       const on = !up && game.controls.working?.(it.heldBy[0]) === him && position.y - REST < him.crown() + NEAR && Math.hypot(position.x - him.object3D.position.x, position.z - him.object3D.position.z) < 4;
@@ -127,12 +126,10 @@ function behave(game, it) {
     release: () => void (time = 0),
     /** Before its place is looked for: how much it covers. */
     prepare(own) {
-      if (started && !own) asked = false;
-      stand(asked || !!own?.up);
+      stand(isSaid(own));
     },
-    save: () => ({ ...(up && { up }) }),
     lay(own) {
-      stand(asked || !!own?.up);
+      stand(isSaid(own));
       turn = raised = up ? 1 : 0;
       weight = game.slots.guest('pillow.seat') ? 1 : 0;
       pressed = time = 0;

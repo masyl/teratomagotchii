@@ -333,7 +333,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Pane is Fogged`, `is Drawn On`; the fog on the glass of the window and what a finger drew in it | the core (`src/game/pane.js`, `state.pane`: part 6.5) | record `game` (`pane`) | the same; the pixel 3D dries it by itself while Toma is before it, and says how it is (`src/views/three/tools.js`); its drops are its own | done 2026-12-25 | the record `pane` |
 | `Television is On` | text (`floor.story`); the game on its screen: `src/room/telly.js` | record `game` | the same; `room.telly` shows it | done 2026-12-25 | the setting `telly`, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
-| the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). How the pillow stands, how far the spring is and what the light falls on stay the picture's |
+| the bottle and the rabbit beside him, him on the pillow, `Pillow is Standing`, `Pillow is at Gotchii` (against him, he leans on it), `Fort is Standing` (then with the blanket over both), the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). How far the spring is and what the light falls on stay the picture's |
 | where the mister, the fan, the magnifying glass, the snow globe, the comb, the scissors, the camera, the ball, the markers, the paper and the two controllers are, and which hand holds each | text (`window.story`, `mirror.story`, `floor.story`); where on the surface: `objects` | record `game`; the spot: record `objects` | the same | done 2026-12-25 | the reports of them (`TAKEN`) |
 | `Handfan is On`; `Comb has Style "spike"`; `Markers has Colour "red"` | text (`window.story`, `mirror.story`, `floor.story`) | record `game` | the same; the 3D shows it and says what is done to it (`src/views/three/tools.js`) | done 2026-12-25 | their `own` in the record `objects` |
 | `Paper is Drawn On`; what is drawn on the paper | the core (`src/game/sheet.js`, `state.paper`: part 6.5) | record `game` (`paper`) | the same | done 2026-12-25 | its `own` in the record `objects` |
@@ -587,7 +587,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate from close by, the daylight's picture, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the shadow puppets, the wall plate from close by, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -598,10 +598,9 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 1. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
 2. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
-3. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
-4. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-5. **The notes under the door**: which ones came, and which were read.
-6. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
+3. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+4. **The notes under the door**: which ones came, and which were read.
+5. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
 Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
@@ -1404,7 +1403,7 @@ Decided:
 - **The music box has two springs.** In text it lasts for three more deeds; in the 3D by the second, as before. While the 3D has it playing it says `Musicbox is Running.`, and the text does not count. Only the winding itself, or letting it play on, gives the 0.03 of one deed on top. Left behind at another place, or in a game opened without the 3D, it counts again, from where the spring was.
 - **Everything of the bed stays where he sat** when he is taken along, and he comes off the pillow; the 3D did so already. Reset › Gotchii takes him off the pillow.
 - **He keeps his seat while the pillow is lifted** and put down again at the same place (in the 3D he rides on it); when Toma goes elsewhere he gets off.
-- **Only the picture has**: the rabbit on his head and what it says, the bottle pressed to his side or in the sock with him, the pillow stood up as a wall, the fort, the music box muffled under the pillow, the tent of light and the shadow figures.
+- **Only the picture has**: the rabbit on his head and what it says, the bottle pressed to his side or in the sock with him, the music box muffled under the pillow, the tent of light and the shadow figures.
 - **`musicbox=stopped`, `flashlight=0|1` and `nightstand`** are told to the game at the start; `pillow=up` is the picture's.
 
 Files beside those of 14.3 and of the first piece: `src/story/engine.js` (`reading`: many questions at once read the World once), `src/story/teller.js` (a thing with "on" in its name inside a longer sentence; "beside", "against", "off"), `src/game/core.js` (Reset › Gotchii).

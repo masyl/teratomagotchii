@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The pillow stands up, and the fort is there, in every view
+
+- Stand the pillow up on its edge in any view, in words too, and put it against Gotchii: he leans on it. With the blanket over him it is a fort, and every view knows it.
+- A pillow that stood in a saved game still stands.
+
+Known rough edges: from above and on the device the fort is the pillow beside him with the blanket on; the tent over both is in the pixel 3D only. The pillow may stand at another side of him there. Not tried on a real phone.
+
 ## 2026-12-25 · What you put down stays there, in every view
 
 - Put the brush somewhere in the pixel 3D, open the view from above, and it lies at that spot of the desk; and the other way round. Side by side it goes there at once.

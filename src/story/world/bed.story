@@ -153,8 +153,8 @@ Bed World {
         has Description "A small striped pillow with a hollow in the middle, just his size."
     Putting Him On The Pillow is an Action, has Text "Put Gotchii on the pillow", has Words "put, sit, lay",
         has Telling "You lift him onto the pillow. He sinks in and lets out a long breath.",
-        has Refusal "The pillow has to lie there, without him on it, and one of your hands has to be free."
-        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Toma does not hold the Pillow. Toma has Free Hands at least 1. }
+        has Refusal "The pillow has to lie there, flat, without him on it, and one of your hands has to be free."
+        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Pillow is not Standing. Toma does not hold the Pillow. Toma has Free Hands at least 1. }
         then { Gotchii is on the Pillow. }
     Taking Him Off The Pillow is an Action, has Text "Take Gotchii off the pillow", has Words "take … off the pillow, lift … off the pillow, take … off, lift … off, lift",
         has Telling "You lift him off the pillow, back into the hollow of the duvet.",
@@ -166,6 +166,47 @@ Bed World {
     Off The Pillow
         when { Toma goes to Something. Gotchii is on the Pillow. }
         then { Gotchii is not on the Pillow. }
+    // Up on its long edge it is a wall: against him he leans on it, and with the blanket over both it is a fort.
+    Standing The Pillow is an Action, has Text "Stand the pillow up", has Words "stand, stand up, raise",
+        has Telling "You stand the pillow up on its long edge. It is a wall now.",
+        has Refusal "Nothing can be on it or under it for that, and one of your hands has to be free."
+        when { Toma stands the Pillow. Pillow is not Standing. Gotchii is not on the Pillow. Musicbox is not under the Pillow. Toma has Free Hands at least 1. }
+        then { Pillow is Standing. }
+    Laying The Pillow Flat is an Action, has Text "Lay the pillow flat", has Words "lay, lay down, flatten",
+        has Telling "You tip the pillow over. It lies flat again.",
+        has Refusal "It has to stand for that, and one of your hands has to be free."
+        when { Toma lays the Pillow. Pillow is Standing. Toma has Free Hands at least 1. }
+        then { Pillow is not Standing. Pillow is not at Gotchii. }
+    Standing It Against Him is an Action, has Text "Stand the pillow against Gotchii", has Words "put, stand, lean",
+        has Telling "You stand the pillow right against him. He leans on it.",
+        has Refusal "You need the pillow in your hand, up on its edge."
+        when { Toma puts the Pillow at Gotchii. Toma holds the Pillow. Pillow is Standing. }
+        then { Toma does not hold the Pillow. Pillow is at Gotchii. Toma releases the Pillow. Pillow lands. }
+    Pillow Seen Standing has Telling "It stands on its long edge."
+        when { Toma looks at the Pillow. Pillow is Standing. Pillow is not at Gotchii. }
+    Pillow Seen Against Him has Telling "It stands on its long edge, right against Gotchii."
+        when { Toma looks at the Pillow. Pillow is Standing. Pillow is at Gotchii. }
+    Pillow Left Behind
+        when { Toma goes to Something. Pillow is at Gotchii. }
+        then { Pillow is not at Gotchii. }
+    Fort Built has Telling "The blanket hangs from him to the pillow. It is a fort now, and he is in it."
+        when { Blanket is on Gotchii. Pillow is at Gotchii. Left End is not Tucked. Right End is not Tucked. }
+        then { Fort is Standing. }
+    Fort Without Its Roof
+        when { Fort is Standing. Blanket is not on Gotchii. }
+        then { Fort is not Standing. }
+    Fort Without Its Wall
+        when { Fort is Standing. Pillow is not at Gotchii. }
+        then { Fort is not Standing. }
+    // An end that is tucked in under his chin does not reach the pillow.
+    Fort Tucked Left
+        when { Fort is Standing. Left End is Tucked. }
+        then { Fort is not Standing. }
+    Fort Tucked Right
+        when { Fort is Standing. Right End is Tucked. }
+        then { Fort is not Standing. }
+    Seen In The Fort has Telling "He is in a fort: the blanket over him, the pillow for a wall."
+        when { Toma looks at Gotchii. Fort is Standing. }
 
     // ─── The music box: wound, it plays while Toma does three more things. Running: the 3D has its spring go down by the second, and says when it is down. ───
     Musicbox is a Prop, is on the Bed,
@@ -286,11 +327,24 @@ Bed World In French {
         has Description "Un petit oreiller rayé avec un creux au milieu, juste à sa taille."
     Putting Him On The Pillow has Text "Mettre Gotchii sur l'oreiller", has Words "mettre, mets, asseoir, assieds, poser, pose",
         has Telling "Tu le soulèves et tu le poses sur l'oreiller. Il s'y enfonce avec un long soupir.",
-        has Refusal "Il faut que l'oreiller soit posé là, sans lui dessus, et qu'une de tes mains soit libre."
+        has Refusal "Il faut que l'oreiller soit posé là, à plat, sans lui dessus, et qu'une de tes mains soit libre."
     Taking Him Off The Pillow has Text "Enlever Gotchii de l'oreiller", has Words "enlever … de l'oreiller, enlève … de l'oreiller, descendre … de l'oreiller, descends … de l'oreiller, enlever, enlève, soulever, soulève, descendre, descends",
         has Telling "Tu l'enlèves de l'oreiller et tu le remets dans le creux de la couette.",
         has Refusal "Il faut qu'il soit sur l'oreiller, et qu'une de tes mains soit libre."
     Seen On The Pillow has Telling "Il est assis sur l'oreiller, enfoncé jusqu'à la taille."
+    Standing The Pillow has Text "Mettre l'oreiller debout", has Words "dresser, dresse, redresser, redresse, lever, lève",
+        has Telling "Tu mets l'oreiller debout sur son long côté. C'est un mur, maintenant.",
+        has Refusal "Rien ne doit être dessus ni dessous, et il te faut une main libre."
+    Laying The Pillow Flat has Text "Mettre l'oreiller à plat", has Words "coucher, couche, aplatir, aplatis",
+        has Telling "Tu fais basculer l'oreiller. Il est de nouveau à plat.",
+        has Refusal "Il faut qu'il soit debout, et qu'une de tes mains soit libre."
+    Standing It Against Him has Text "Mettre l'oreiller debout contre Gotchii", has Words "mettre, mets, poser, pose, appuyer, appuie",
+        has Telling "Tu mets l'oreiller debout tout contre lui. Il s'y appuie.",
+        has Refusal "Il te faut l'oreiller en main, debout sur son côté."
+    Pillow Seen Standing has Telling "Il est debout sur son long côté."
+    Pillow Seen Against Him has Telling "Il est debout sur son long côté, tout contre Gotchii."
+    Fort Built has Telling "La couverture va de lui à l'oreiller. C'est un fort, maintenant, et il est dedans."
+    Seen In The Fort has Telling "Il est dans un fort : la couverture par-dessus, l'oreiller comme mur."
 
     Musicbox has Text "la boîte à musique",
         has Words "boîte, berceuse",

@@ -82,7 +82,7 @@ export function createProps(game) {
   // Everything back by itself, and not because the game began anew: a check does that.
   events.on('objects:reset', () => {
     if (!isReady || say.isQuiet) return;
-    const wrong = [['Sponge is Wet', 'Sponge is not Wet, has Water 0.'], ['Spoon is Loaded', 'Spoon is not Loaded.']].filter(([fact]) => is(link.state, fact));
+    const wrong = [['Sponge is Wet', 'Sponge is not Wet, has Water 0.'], ['Spoon is Loaded', 'Spoon is not Loaded.'], ['Pillow is Standing', 'Pillow is not Standing. Pillow is not at Gotchii.']].filter(([fact]) => is(link.state, fact));
     if (wrong.length) set(wrong.map(([, text]) => text).join(' '));
   });
 

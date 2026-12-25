@@ -704,7 +704,8 @@ export function createObjects(game) {
       const { spot, slot, own } = data[it.id] ?? {};
       // Of a thing of the game its list says where it lies (src/views/three/lies.js), and what is kept here only of the others.
       const lies = game.lies?.of(it.id);
-      const isUnmoved = !it.def.made && isListed(it) && game.lies?.isHome(it.id);
+      // (In which way it is on him is the picture's.)
+      const isUnmoved = !it.def.made && isListed(it) && !slot?.startsWith('gotchii.') && game.lies?.isHome(it.id);
       const place = lies ? { ...lies, moved: true } : spot && !isUnmoved ? { x: spot[0], z: spot[1], yaw: spot[2], slot, moved: true } : home(it);
       return [it, { ...place, own }];
     }));

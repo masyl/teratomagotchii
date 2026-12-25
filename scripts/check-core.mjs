@@ -1260,6 +1260,7 @@ check('where things lie on their place: one list, told with the deed, forgotten 
   assert.deepEqual(Object.keys(state().lies), ['Brush']);
   control('reset', 'scene');
   assert.deepEqual(state().lies, {});
+  assert(game({ saved: { ...asJson(game().save()), owns: 3 }, before: { objects: { at: 'desk', elsewhere: { bed: { pillow: { spot: [0, 0, 0], own: { up: true } } } } } } }).state().facts.includes('Pillow is Standing.'), 'the pillow stood');
   // From before: the record of the room in 3D, and the list of the view from above; what is not where they say it is left out.
   const { lies: _, ...old } = asJson(game().save());
   const objects = { at: 'desk', spoon: { spot: null }, brush: { spot: [1.9, 5.6, Math.PI / 2], own: 1 }, towel: { spot: [0, 1, 0], slot: 'gotchii.top' }, sponge: { spot: [0, 1, 0], slot: 'cup.nowhere' }, bowl: { spot: ['a', 1, 0] }, bottle: { spot: [0, 0, 0], carried: true }, elsewhere: { bed: { pillow: { spot: [-7.6, 1.8, 0] } } } };

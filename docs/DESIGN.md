@@ -1696,6 +1696,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 17. **The thermostat is the room's in every view**, a degree at a time in words. It still does nothing to Gotchii.
 18. **What Toma puts down lies at the same point of the table in the pixel 3D and from above.** A screen without room for it there shows it on the nearest free squares and leaves the game as it is. What nobody has touched lies where each view has always had it.
 19. **What lies in what is plain to see**, in words too: the sponge in the basin, the towel on Gotchii. What is in a thing that Toma carries comes along.
+20. **The pillow stands or lies in every view**, and the fort comes of it by itself: the pillow up on its edge against him and the blanket over him. With an end of the blanket tucked in under his chin it is no fort.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 
