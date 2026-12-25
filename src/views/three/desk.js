@@ -28,8 +28,6 @@ const REST = 0.5;
 const SLIGHT = 0.15;
 /** Slower than this the hand lies on him, cm/s. */
 const SLOW = 1;
-/** So many washes are in a sponge. */
-export const WATER = 4;
 
 const theirs = (state) => Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [key, value(state, 'Gotchii', what) ?? 0]));
 
@@ -43,8 +41,8 @@ export function createDesk(game) {
   let deeds = [];
   /** meter: 0..1; paid: how much of that is in the sum already; fresh: what came since the last frame; asked: for each deed that is on its way, how much of it was paid. */
   const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step, eases }]) => [kind, { full, step: { ...step }, eases, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
-  /** How many of each were offered here, and are on their way. */
-  const offered = { feed: 0, treat: 0 };
+  /** Candies that were offered here, and are on their way. */
+  let treats = 0;
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
@@ -141,6 +139,10 @@ export function createDesk(game) {
       gotchii.lie(is(link.state, 'Gotchii is Inside Out'));
       isReady = true;
     },
+    /** How much of a wash the hand has done that the game does not know of yet: so much water is gone too (props.js). */
+    get washing() {
+      return rubs.wash.meter + rubs.wash.asked.length;
+    },
     /** Once a frame, after everything that can happen in it. */
     update(dt) {
       now += dt;
@@ -148,11 +150,13 @@ export function createDesk(game) {
       const done = deeds;
       deeds = [];
       for (const { kind, hand } of done) {
-        if (kind in offered) offered[kind] += 1;
         if (rubs[kind]) {
           rubs[kind].hand = hand;
           rub(kind);
-        } else act(kind, hand).then((ok) => !ok && kind in offered && (offered[kind] -= 1));
+        } else if (kind === 'treat') {
+          treats += 1;
+          act(kind, hand).then((ok) => !ok && (treats -= 1));
+        } else act(kind, hand);
       }
       if (stroke) {
         stroke.still = stroke.isOn ? 0 : stroke.still + dt;
@@ -190,7 +194,7 @@ export function createDesk(game) {
       if (isMoving) gotchii.ahead(ahead());
       // What another view took out of the jar is gone here; not while one is on its way to him.
       const left = value(link.state, 'Jar', 'Candies');
-      if (!offered.treat && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
+      if (!treats && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
     },
     /** What a turn made of him, whoever asked for it. */
     follow({ kind, sentence, arg }) {
@@ -198,20 +202,15 @@ export function createDesk(game) {
       const facts = theirs(state);
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;
-      const isMine = deed in offered ? offered[deed] > 0 : rubs[deed]?.asked.length > 0;
       const owe = rubs[deed] ? count(deed, facts) : {};
       const fed = had.hunger - facts.hunger;
       had = facts;
       gotchii.show(facts, { ahead: ahead(), owe, isWashed: deed === 'wash' });
-      if (deed in offered) {
-        gotchii.eat({ tool: deed === 'feed' ? 'spoon' : 'candy', amount: fed });
-        if (isMine) {
-          offered[deed] -= 1;
-          if (deed === 'feed') objects.fill?.('spoon', 0);
-        }
+      if (deed === 'feed') gotchii.eat({ tool: 'spoon', amount: fed });
+      if (deed === 'treat') {
+        gotchii.eat({ tool: 'candy', amount: fed });
+        if (treats) treats -= 1;
       }
-      // How many washes are left in it: what a hand does here. (With what is done elsewhere the things of the desk go from C5 on.)
-      if (deed === 'wash' && isMine) objects.fill?.('sponge', is(state, 'Sponge is Wet') ? Math.max(0, (value(state, 'Sponge', 'Water') ?? 0) - rubs.wash.meter) / WATER : 0);
       const inside = is(state, 'Gotchii is Inside Out');
       if (inside !== (turning ?? Boolean(gotchii.flipped))) turn(inside);
     },

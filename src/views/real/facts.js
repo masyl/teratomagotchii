@@ -1,0 +1,38 @@
+/**
+ * What the view `real` shows of the shared game in the room (docs/REALROOM.md part 2.1), as plain values: where he is, the hour, the lamps, and what is not on its
+ * mark. No three.js and no page in here.
+ */
+import { can, is, where } from '../../game/read.js';
+
+/** The realistic places that he is shown at, by the game's names of them. At any other he is alone on the simple desk. */
+export const PLACES = { Desk: 'desk', Bed: 'bed', Window: 'window', Floor: 'floor', Mirror: 'mirror' };
+
+export const placeOf = (state) => PLACES[state.here] ?? null;
+/** The sentence that brings Toma, and with him Gotchii, to a place; null: not now. */
+export const wayTo = (state, name) => (state.here === name ? null : can(state, `Toma goes to ${name}.`)?.sentence ?? null);
+
+/** What the game carries from place to place; all other things are where the place has them. */
+const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon'];
+
+/** nightstand: the setting of that lamp, which the 3D owns (VIEWS.md 6.1). The game knows no weather: it is fair here. → what `set` of placed.js takes */
+export function roomOf(state, { nightstand }) {
+  const { date, hour, minute } = state.time;
+  const isAway = (name) => {
+    const at = where(state, name);
+    return Boolean(at?.hand) || (at?.spot !== undefined && at.spot !== state.here);
+  };
+  return {
+    hour: hour + minute / 60, weather: 'fair', date: `${date}T12:00:00`,
+    lamp: is(state, 'Lamp is On'), bulb: is(state, 'Bulb is On'), nightstand: Boolean(nightstand), radio: is(state, 'Radio is On'),
+    away: [...new Set([...Object.values(state.hands).filter(Boolean), ...CARRIED.filter(isAway)])].sort(),
+    flags: {
+      sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
+      blanket: is(state, 'Gotchii is Tucked In') ? { slot: 'gotchii.top', tucked: [1, 1] } : {},
+    },
+  };
+}
+/** What light he is in, for the words: 'day', 'lamp' or 'dark'. */
+export function litBy({ hour, lamp, bulb, nightstand }) {
+  if (hour >= 8 && hour < 16.5) return 'day';
+  return lamp || bulb || nightstand ? 'lamp' : 'dark';
+}

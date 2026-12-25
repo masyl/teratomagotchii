@@ -3,7 +3,8 @@ import { REST, poseNumbers } from '../../../body/index.js';
 import { LIGHT_GLSL, createShared, setPose } from '../common.js';
 import { createFinish } from './finish.js';
 import { createGpu, makeRenderer, picture } from './gpu.js';
-import { HIS_LIGHT_GLSL } from './his.glsl.js';
+import { VERTEX_LIGHT } from '../hair/shaders.js';
+import { HAIR_LIGHT_GLSL, HIS_LIGHT_GLSL } from './his.glsl.js';
 import { createKit, clear } from './kit.js';
 import { KEYS } from './light.glsl.js';
 import { createMaterials } from './materials.js';
@@ -42,6 +43,9 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const renderer = makeRenderer(canvas);
   const gpu = createGpu(renderer);
   const shared = createShared();
+  // His hair draws what throws its shadow only while there is no picture of the shadows: here that is while castHim() is at work.
+  const isCast = new THREE.Texture();
+  shared.uShade.value = isCast;
   const now = { ...look };
   const facts = { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {}, ...state };
 
@@ -160,9 +164,11 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     const main = keyed.map((_, k) => at(k)).reduce((best, v, k, all_) => (v > all_[best] ? k : best), 0);
     his.uMain.value = main;
     const [p, c] = [light.uKeyAt.value[main], light.uKeyColour.value[main]];
-    shared.uLampAt.value = p.toArray().slice(0, 3);
-    shared.uLampColour.value = [c.x / 900, c.y / 900, c.z / 900];
-    shared.uLampWide.value = p.w;
+    // The sun has a way and no place: for who asks for one it is a lamp far out on that way.
+    const far = c.w === 4 ? 600 : 1;
+    shared.uLampAt.value = p.toArray().slice(0, 3).map((v) => v * far);
+    shared.uLampColour.value = [c.x, c.y, c.z].map((v) => (v * far * far) / 900);
+    shared.uLampWide.value = p.w * far;
   }
   /** How much of the sun comes to his spot, 0..1; asked of the rays when the sun moves. */
   const shadowed = { sun: 1 };
@@ -261,8 +267,10 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       people.add(kind.object);
       kind.object.traverse((one) => {
         for (const material of [one.material].flat()) {
-          if (!material?.fragmentShader?.includes(LIGHT_GLSL)) continue;
-          material.fragmentShader = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
+          const isLit = [material?.fragmentShader?.includes(LIGHT_GLSL), material?.vertexShader?.includes(VERTEX_LIGHT)];
+          if (!isLit.some(Boolean)) continue;
+          if (isLit[0]) material.fragmentShader = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
+          if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
           Object.assign(material.uniforms, his);
           material.needsUpdate = true;
         }
@@ -272,6 +280,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
           const copy = one.isInstancedMesh ? null : new THREE.Mesh(one.geometry, material);
           if (!copy) return;
           copy.frustumCulled = false;
+          copy.onBeforeRender = one.onBeforeRender;
           copy.matrixAutoUpdate = false;
           himself.push(copy);
           return copy;
@@ -294,19 +303,19 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     light.uHimAt.value.set(0, most[1] * 0.47, 0, 0.9 * (most[1] * 0.5 * (most[0] - least[0]) * 0.5 * (most[2] - least[2]) * 0.5) ** (1 / 3));
     light.uHimTone.value.setFromColor(new THREE.Color(now.tone ?? '#d8b89a'));
   }
+  /** Takes him out → a function that gives back what he had on the card. */
   function empty() {
-    for (const kind of kinds) {
-      people.remove(kind.object);
-      kind.dispose();
-    }
-    for (const one of himself) {
-      one.userData.own?.dispose();
-      one.removeFromParent();
-    }
+    const old = [kinds, [...himself]];
+    for (const kind of kinds) people.remove(kind.object);
+    for (const one of himself) one.removeFromParent();
     himself.length = 0;
     kinds = [];
     web = null;
     shadows.uniforms.uHim.value = light.uHimAt.value.w = 0;
+    return () => {
+      for (const kind of old[0]) kind.dispose();
+      for (const one of old[1]) one.userData.own?.dispose();
+    };
   }
   const reach = () => {
     const { least, most } = body.box;
@@ -317,17 +326,19 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const camera = new THREE.PerspectiveCamera(52, 1, 3, 9000);
   const finish = createFinish(gpu);
   let [target, view] = [null, null];
-  const view_ = { turn: 0, rise: 0, away: 1, look: null, free: null };
+  const view_ = { turn: 0, rise: 0, away: 1, spot: null, look: null, free: null };
   let narrow = false;
   let seconds_ = 0;
   let gone = false;
   let perCm = 1;
+  let [sized, fine] = [null, 1];
 
   /** The camera of the place's definition; turned round him, and nearer. */
   function frameCamera() {
     if (view_.free) {
       const { position, target: to, fov } = view_.free;
       camera.fov = fov ?? 40;
+      camera.near = 3;
       camera.position.set(...position).sub(him);
       camera.lookAt(new THREE.Vector3(...to).sub(him));
     } else {
@@ -335,18 +346,25 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       const half = Math.max(Math.tan(THREE.MathUtils.degToRad(fov / 2)), minHalfWidth / camera.aspect);
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half));
       const aim_ = new THREE.Vector3(...to).sub(him);
+      const from = new THREE.Vector3(...position).sub(him).sub(aim_);
       const heart = body ? new THREE.Vector3(0, body.box.most[1] * 0.47, 0) : new THREE.Vector3(0, 4, 0);
       const k = THREE.MathUtils.clamp(1 - view_.away, 0, 1);
-      aim_.lerp(heart, Math.min(1, k * 1.6));
-      const from = new THREE.Vector3(...position).sub(him).sub(aim_);
+      // Turned to a side it goes round him and not round what the front view looks at; nearer, it is he who is looked at, and then the spot of him that was meant.
+      const aside = Math.abs(Math.sin(THREE.MathUtils.degToRad(view_.turn) / 2));
+      aim_.lerp(heart, Math.min(1, k * 1.6 + aside * 1.4));
+      if (view_.spot) aim_.lerp(new THREE.Vector3(...view_.spot), THREE.MathUtils.smoothstep(k, 0, 0.55));
       const round = new THREE.Spherical().setFromVector3(from);
       round.theta += THREE.MathUtils.degToRad(view_.turn);
       round.phi = THREE.MathUtils.clamp(round.phi - THREE.MathUtils.degToRad(view_.rise), 0.08, 1.52);
-      round.radius *= view_.away;
-      camera.position.setFromSpherical(round).add(aim_);
-      // Never through a wall.
+      round.radius *= view_.away ** 1.3;
+      const out = new THREE.Vector3().setFromSpherical(round);
+      // Never through a wall: as far out on that way as the room goes.
       const inside = new THREE.Box3(box.min.clone().sub(him).addScalar(5), box.max.clone().sub(him).addScalar(-5));
-      camera.position.clamp(inside.min, inside.max);
+      let far = 1;
+      for (const a of ['x', 'y', 'z']) if (out[a]) far = Math.min(far, ((out[a] > 0 ? inside.max[a] : inside.min[a]) - aim_[a]) / out[a]);
+      camera.position.copy(aim_).addScaledVector(out, Math.max(0.05, far));
+      camera.position.y = Math.max(0.7, camera.position.y);
+      camera.near = THREE.MathUtils.clamp(camera.position.distanceTo(aim_) * 0.25, 0.4, 3);
       camera.lookAt(aim_);
       if (view_.look) camera.rotateOnWorldAxis(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(view_.look[0])), camera.rotateX(THREE.MathUtils.degToRad(view_.look[1]));
     }
@@ -470,8 +488,9 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       keyed.forEach((key) => stale.still.add(key)); // its shadow goes with it; what shines sees it when it lies
     },
     size(w, h, ratio = 1) {
-      const k = Math.min(ratio, level?.scale ?? 2);
-      const [x, y] = [Math.round(w * k), Math.round(h * k)];
+      sized = [w, h, ratio];
+      const k = Math.min(ratio, level?.scale ?? 2) * fine;
+      const [x, y] = [w, h].map((v) => Math.max(1, Math.round(v * k)));
       renderer.setSize(x, y, false);
       Object.assign(renderer.domElement.style, { width: `${w}px`, height: `${h}px` });
       target?.dispose();
@@ -486,6 +505,26 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
         if (tree) lay();
       }
     },
+    /** With so much of its width drawn: the page makes it as large as it was. */
+    fine(k) {
+      if (k === fine) return;
+      fine = k;
+      if (sized) world.size(...sized);
+    },
+    /** The colours as Toma sees them: { matrix, saturation } of src/vision/modes.js. */
+    vision: (to) => finish.vision(to),
+    /** Where the camera is and which way a spot of the picture lies, shares from its top left corner. */
+    aim(x, y) {
+      frameCamera();
+      const way = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+      return { from: camera.position.toArray(), way: way.toArray() };
+    },
+    /** The other way: where a point is in the picture. */
+    see(point) {
+      frameCamera();
+      const at = new THREE.Vector3(...point).project(camera);
+      return [at.x * 0.5 + 0.5, 0.5 - at.y * 0.5];
+    },
     pose(pose) {
       numbers = poseNumbers(pose, body.box.most[1]);
       setPose(shared, numbers);
@@ -496,12 +535,16 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       Object.assign(now, change);
       for (const kind of kinds) kind.update(0, { ...now });
     },
-    swap(next, mesh_ = null) {
-      empty();
+    swap(next, mesh_ = null, ready = {}) {
+      const free = empty();
       body = next;
       web = mesh_;
+      seeds = ready;
+      // The new one is there before the old one is given back: they share their shaders, which are not made again then.
       fill();
+      free();
       world.pose(REST);
+      if (tree) lay(); // what lies under or on him goes by his shape
     },
     frame(seconds = 0, { labours = 1 } = {}) {
       seconds_ += seconds;
@@ -524,7 +567,9 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
           shadows.castHim(k, { ...s, at }, ball, (from_, from) => {
             const kept = shared.uLampAt.value;
             shared.uLampAt.value = from.toArray();
+            shared.uShade.value = null;
             renderer.render(shades, from_);
+            shared.uShade.value = isCast;
             shared.uLampAt.value = kept;
           });
         });
@@ -576,7 +621,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     dispose() {
       gone = true;
       for (const { steps } of work.splice(0)) steps.return();
-      empty();
+      empty()();
       roomRoot.userData.free?.();
       clear(root);
       tree?.dispose();

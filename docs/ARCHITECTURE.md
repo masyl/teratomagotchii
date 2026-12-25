@@ -91,7 +91,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), `first=slumps|rises|spreads`, `light=lamp|day|behind`, `quality=full|middle|light` (the view `real` alone; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
+`mute`, default false), `first=slumps|rises|spreads`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `quality=full|middle|light` (the view `real` alone; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
@@ -154,6 +154,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
+| `props` | `src/views/three/props.js` | the sponge, the towel, the brush and the spoon: what a hand does with them as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
 | `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
@@ -244,7 +245,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | What | Where |
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn), `heat` (how warm his skin is, §9.7) | database |
-| `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
+| `objects`: where each one of the current place lies and its turn, or the slot it is in (wet, full and in whose hand are in the record `game`); which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
@@ -591,7 +592,10 @@ controls.workingAt(side)         // where on it the pointer is, or null
 controls.give(it, side, appears) → boolean   // puts a thing into that hand at once (§9.12); what it holds goes down first, and without room for that nothing happens. `appears()` is called when it does
 controls.touching(side)          // where this bare hand is pressed on the table now: a point or null
 controls.over(side)              // the spot of the bare table that this hand is over: a point or null
-controls.drop(side | 'all', { force = false } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
+controls.drop(side | 'all', { force = false, spot } = {})   // to the nearest free place; without one the hand keeps it, unless forced (a reset)
+controls.entrust(it, side)       // into that hand at once, as the game has it (views/three/props.js): what it held is let go, what another hand holds goes over
+controls.foresee({ x, y }, sides) // what a press of these hands at that point of the picture would do, CSS px: { kind, it, hands, places }; for `plan` (VIEWS.md part 13.2)
+controls.isBusy                  // a hand is in the middle of a press, or of a move of its own
 controls.forget()                         // off with what the hands were about to do; a button that is down is no new press (a cut)
 controls.action()                // the primary action, as the F key: of what the player's hands hold; if that has none, of what a script's hand holds. The HUD's action button names the same thing
 controls.state()                 // { mode, effectiveMode, forced, sources: { left, right }, holding: { left, right },
@@ -672,7 +676,7 @@ How the build settles what the table leaves open:
 - A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
 - A hand reaches before it takes, within 0.15 s, and goes over the place and lowers before it lets go, within 0.45 s.
 - A hand that refuses shakes for 0.45 s.
-- A click with a tool, however short, keeps the tool on its target until 0.12 s after it began, so that it arrives.
+- A click with a tool, however short, keeps the tool on its target until 0.12 s after it began, so that it arrives; one that is to wet or fill it until it is in, 0.6 s at most.
 - While a hand points at a slot with what it holds, it waits a little to its own side of it and before it, so the hint shows.
 - `Q` leaves the thing in the slot it points at, also where a press would still use it.
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
@@ -963,19 +967,19 @@ while inside-out). **Mood does not exist yet**: the `care` event of kind `play` 
 | `towel` | care | either | rubbing dries him (`dry`) |
 | `brush` | brushing | one | rubbing a hair blotch (`zone: 'hair'`) untangles (`brush`) |
 | `spoon` | feeding | one (`pinch`) | dip in the bowl to load it; the tip at his mouth feeds one spoonful (`feed`) |
-| `bowl` | feeding | either | bowl of mush; gives `food` |
+| `bowl` | feeding | either | bowl of mush; gives `food`; slots `mush`, and `rim`, where the spoon is at home on an upright screen (no press leads there) |
 
-The definitions carry a few more fields (`rest`, `yaw`, `level`, `opening`, `use.lasts`,
+The definitions carry a few more fields (`rest`, `yaw`, `level`, `opening`,
 `use.amount`, `use.reach`), described at the top of `defs.js`. An object's origin is the middle of its
-body. The spoon's flag is `loaded`; the bowl gives `food`. A dip is good for four washes, 4 s of rubbing (`use.lasts`, as the text has it), and
-the spoon stays full when he takes nothing: the game empties both (`objects.fill(id, share)`, 0..1). Tools start to work 0.25 s after they were taken.
+body. The spoon's flag is `loaded`; the bowl gives `food`. A dip is good for four washes, 4 s of rubbing, as the text has it, and
+the spoon stays full when he takes nothing. Wet and full are the game's: `objects.fill(id, share)`, 0..1, shows them, and only `views/three/props.js` calls it. Tools start to work 0.25 s after they were taken.
 
 Rubbing means the tip is in contact (`gotchii.contact`) and moving faster than a threshold.
 
 ### 9.4 `game.objects`
 
 `list` (the interactables that are here, the six, the jar and what is tried, each with `.def`, `.flags`), `get(id)`, `reset()` (back to their
-spawns; one that is missing for want of room is tried again), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
+spawns; one that is missing for want of room is tried again; the event `objects:reset`), `placeOf(id)` (the place where one is) and `lieAt(id, place)` (the game has it there: out of a hand, here at its spawn or the nearest free squares, or gone from here), `makeRoom()` (those that lie where Gotchii now sits move to the nearest free places), `state()` (`[{ id, position: [x,y,z], heldBy, slot, flags }]`), `update(dt)`. **Kinematics,
 no physics engine**: a released object goes to its place on the grid (§8.1) and falls with gravity onto
 `scenes.current.supportAt(x, z)`, turning upright. Gotchii falls the same way, in his own package.
 
@@ -986,7 +990,7 @@ the middle), after the others, and is missing when there is none. So a new objec
 - On `scene:leave` what the things of the place are like is kept (as it is saved, §4) and they are taken away, but for what the hands hold; on `scene` those of the new place appear as they were left, or as at the start. No time passes for them meanwhile.
 - Gotchii goes along: what is on him or under his blanket stays, lying where he sat. He sits down first, and the things find room around him.
 - **What the hands hold goes along** (`src/objects/travel.js`), one thing in each hand or one in both, with what sits in its slots (the sponge in the basin, the photo in the camera; Gotchii
-  gets off the pillow). It is never let go: no `grab`, no `release`, it stays in `objects.list`, keeps its flags and goes on with what it does by itself. `own.cut()` tells it that it is elsewhere at once.
+  gets off the pillow). It is never let go: no `grab`, no `release`, it stays in `objects.list` and goes on with what it does by itself. `own.cut()` tells it that it is elsewhere at once.
 - **A thing is in one place only.** Put down at another place than its own it stays there, on that place's grid (§8.1), and its saved entry says `carried: true`; until it is fetched it is not at home. Carried home it is an object of
   the place again. An entry of a place that is not the thing's own, without `carried`, is from when it was tried on the desk and counts for nothing once its place is built.
 - **`reset()` sends it home**, from either side: at the place where it lies or is held, and at its own. It is then as at the start. Where a place has no room for its things any more, what was carried there goes home by itself; the hands keep what they hold then, and what is at other places stays there.
@@ -1372,7 +1376,7 @@ A scene is a place in the one bedroom (§10.1): a view, the things to touch ther
   spawns: { gotchii: [0, 0, -2], sponge: [-32.3, 0, 1.8], basin: [-28.5, 0, -15.3], towel: [-13.3, 0, 11.3],
             brush: [13.3, 0, 13.2], spoon: [30.4, 0, 3.7], bowl: [30.4, 0, -13.4], jar: [-15.2, 0, -17.2] },   // on whole squares
   rest: [22, 3, 16],                                // the resting right hand (mirrored for the left)
-  seats: { spoon: 'bowl.mush' },                    // optional: what sits in a slot (§8.2) at the start; its `spawns` entry counts while the host is elsewhere
+  seats: { spoon: 'bowl.rim' },                     // optional: what sits in a slot (§8.2) at the start; its `spawns` entry counts while the host is elsewhere
   narrow: { aspect: 0.9, spawns, seats, rest },     // the layout of an upright screen; only this one has `seats` now
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } } }
 ```
@@ -2008,6 +2012,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/staged.js`, `src/objects/jar.js`, `src/sound/sweets.js`, `scripts/check-jar.mjs` | placement | staged physics (§8.3) and the jar of candies (§9.10) |
 | `src/vision/**`, `scripts/check-vision.mjs` | vision | `createVision(game)` §11 (`index.js`, `modes.js`, `visionLook.glsl.js`) |
 | `src/gotchii/ledger.js`, `src/views/three/desk.js`, `scripts/check-view-3d.mjs` | core | care: gestures as sentences, and his numbers under the hand (§9.1, VIEWS.md part 5.3), with a real mouse and a real finger |
+| `src/views/three/props.js`, `scripts/check-view-3d.mjs`, `scripts/check-views-save.mjs` | core | the four things of the desk in the hands of every view (VIEWS.md parts 5.3, 6.1); one story and one save from view to view |
 | `scripts/check-time.mjs` | core | time in every view: how fast it goes, what it does to him, once; "Let time pass"; a page out of sight (VIEWS.md part 5.1) |
 | `scripts/check-clock.mjs` | closeups | the clock behind a close-up, another day at the same time, its section in the debug panel (§4, §11) |
 | `src/closeups/**`, `scripts/check-closeups.mjs` | closeups | `createCloseups(game)` §10.2 (`index.js` open and closed, the two views; `stage.js` the panel; `hands.js` the hands in it; `poses.js`; `frame.js`, `closeups.css` the close button and the line; `defs/<id>.js` one file per close-up; `wallCalendar.js` the calendar in the room, `month.js` what is on its page) |
@@ -2027,8 +2032,8 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
 | `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music, the jar of candies. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
-| `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii alone, as he would look (BODY.md parts 7 and 8) |
-| `src/views/real/world/**`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on. Nothing loads it yet |
+| `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
+| `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a

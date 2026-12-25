@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'three', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -86,8 +86,7 @@ try {
         it.object3D.quaternion.setFromAxisAngle({ x: 0, y: 1, z: 0 }, 0.4 + i * 0.7);
         it.onRelease({ sides: ['right'] });
       }
-      Object.assign(objects.get('sponge'), { charge: 0.6 }).flags.wet = true;
-      Object.assign(objects.get('spoon'), { charge: 1 }).flags.loaded = true;
+      game.link.control('set', 'Sponge is Wet, has Water 2. Spoon is Loaded.');
       gotchii.flip(true);
       scenes.setLamp(false);
       game.sound.radio.set(true);
@@ -161,10 +160,32 @@ try {
     await h.shot('store-held');
   });
 
+  await check('what Toma holds is in his hand again, as wet as it was; a record from before, with the flags in it, is read for the places alone', async () => {
+    await g((game) => {
+      game.objects.reset();
+      game.gotchii.reset();
+      game.time.advance(3);
+      game.debug.click('sponge');
+      game.time.advance(0.8);
+      game.link.control('set', 'Sponge is Wet, has Water 3.');
+      game.time.advance(0.2);
+    });
+    const found = () => g((game) => [game.state().controls.holding, game.objects.get('sponge').flags.wet, game.objects.get('sponge').charge, game.objects.get('spoon').flags.loaded, game.objects.get('spoon').spot?.x]);
+    await reload();
+    assert.deepEqual((await found()).slice(0, 4), [{ left: null, right: 'sponge' }, true, 0.75, false]);
+    assert.doesNotMatch(JSON.stringify((await records()).objects.data), /flags|charge/);
+    const { data } = (await records()).objects;
+    await plant({ objects: { data: { ...data, spoon: { spot: [20, 8, 0], flags: { loaded: true }, charge: 1 } } } });
+    await reload();
+    const [holding, wet, water, full, x] = await found();
+    assert.deepEqual([holding, wet, water, full], [{ left: null, right: 'sponge' }, true, 0.75, false]);
+    assert(Math.abs(x - 20) < 1, `${x}`);
+  });
+
   const broken = {
-    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, game: { data: 7 }, three: { data: null } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, game: { data: { format: 9 } }, three: { data: { said: 'x' } } },
-    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, game: { version: 0 }, three: { version: 2 } },
+    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, game: { data: 7 } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, game: { data: { format: 9 } } },
+    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, game: { version: 0 } },
   };
   for (const [name, change] of Object.entries(broken)) {
     await check(`broken records (${name}): a clean start`, async () => {
@@ -246,6 +267,25 @@ try {
       await g((game) => (game.sound.radio.setVolume(0.6), null));
     }
   });
+  await check('of a save that had the game already, and the dial still beside it: the same, once', async () => {
+    const radio = () => g((game) => [game.state().radio, game.debug.errors]);
+    await g((game) => (game.sound.radio.reset(), game.store.save().then(() => null)));
+    const { settings, records } = await g(async () => {
+      const wait = (r) => new Promise((yes, no) => ((r.onsuccess = () => yes(r.result)), (r.onerror = () => no(r.error))));
+      const db = await wait(indexedDB.open('ttg'));
+      const records = await wait(db.transaction('state').objectStore('state').getAll());
+      db.close();
+      const { radiovolume, ...others } = JSON.parse(localStorage.getItem('ttg:settings') ?? '{}');
+      return { settings: JSON.stringify(others), records };
+    });
+    assert(records.some(({ key }) => key === 'game'));
+    await openOld({ settings, records: [...records.filter(({ key }) => key !== 'radio'), { ...before.plain.records.find(({ key }) => key === 'radio'), data: { on: false, dial: 0.72, volume: 0.4 } }] });
+    assert.deepEqual(await radio(), [{ on: false, station: 'funk', dial: 0.7, volume: 0.4 }, []]);
+    await g((game) => (game.sound.radio.tune('rock'), null));
+    await reload();
+    assert.deepEqual((await radio())[0], { on: false, station: 'rock', dial: 0.3, volume: 0.4 });
+    await g((game) => (game.sound.radio.setVolume(0.6), null));
+  });
   await check('a save from before with a story under way: the story is there and its act begins anew, at the time it stood still at', async () => {
     await openOld(before.story);
     const s = await found();
@@ -282,8 +322,7 @@ try {
     });
     const the = (key) => records.find((record) => record.key === key).data;
     delete the('gotchii').at;
-    the('three').said.push('Toma is at Bed.', 'Gotchii is on Bed.');
-    records.push({ key: 'scene', version: 1, data: { id: 'bed' } });
+    records.push({ key: 'scene', version: 1, data: { id: 'bed' } }, { key: 'three', version: 1, data: { said: ['Toma is at Bed.', 'Gotchii is on Bed.'] } });
     const warnings = [];
     h.page.on('console', (message) => message.type() === 'warning' && warnings.push(message.text()));
     await openOld({ settings: '{}', records });

@@ -42,11 +42,23 @@ world.frame(seconds);                          // draws; does one piece of waiti
 | `camera` | `{ turn, rise, away, look: [yaw, pitch], free: { position, target, fov } }`, read every frame. `turn`, `rise` in degrees round him from the camera of the definition; `away` 1 … 0.12. It never leaves the room |
 | `settle()` | everything that waits is done now |
 | `costs(median)`, `triangles()`, `bytes()` | for the bench |
+| `fine(k)`, `vision({ matrix, saturation })`, `aim(x, y)`, `see(point)` | as the stage of BODY.md 8.2 has them. `camera.spot`: the point of him that is looked at from close |
 | `dispose()` | gives everything back; `check-real-room.mjs` counts it |
 
 **The world's frame is Gotchii's** (BODY.md part 3): y = 0 is what he lies on, +Z looks to the camera, cm. `world.root` is **the place's frame**, that of its definition in `src/scene/defs/`: everything a scene builds is in it, and it is moved by −(his mark). Shaders get world points; a scene seldom needs more than `at.cm` and `at.local`.
 
-`stage.js` of track body stays as it is: Gotchii alone. The view joins the two when the first scene is there. Then `createWorld` stands where `createStage` stood; the names of BODY.md 8.2 hold.
+### 2.1 In the view
+
+`stage.js` of track body is Gotchii alone on the simple desk; `placed.js` gives the world the same names, and `scene.js` takes the one or the other.
+
+- **Which places** the view shows: `PLACES` in `facts.js`, by the game's names. A place comes in there when it works; anywhere else he is on the simple desk.
+- **Where**: `Toma is at <Place>`, whoever said so. The view's own buttons (`real-place-<id>`, from two places on) and `G` say `Toma goes to <Place>.` as every view does. The old room is given back before the next one is made: two are more than a card should hold.
+- **What of the game** (`roomOf(state, …)`): the hour and the date, Lamp, Bulb, Radio; the nightstand's lamp from its setting, which the 3D owns; what a hand holds, and those of sponge, towel, brush and spoon that are at another place, are not there; the sponge and the towel are wet, the spoon loaded, Gotchii tucked in. Everything else lies where the 3D's definition has it at the start: the link carries no coordinates.
+- **Not known to the game, so not shown**: the weather (it is fair), what the 3D moved about on the bed, the sill, the rug and the trunk, the TV, a thing that was brought from another place.
+- **The camera** begins as the front view of the place and goes round him as on the simple desk, no further out than the walls.
+- **His hair** is lit at its points: `HAIR_LIGHT_GLSL` stands in the place of its `VERTEX_LIGHT`.
+- **What a frame costs with the real Gotchii** at `full`, 1280 × 800 @2x, the least of 40, by the bench with only the desk lamp lit: desk 22.6 ms, bed 15.9, window 16.8, rug 16.0, mirror 21.3. By itself the view then draws fewer spots (BODY.md 7.5).
+- Check: `bun scripts/check-real-places.mjs` (`--shots`, `--pace`).
 
 ## 3. A place
 
@@ -226,16 +238,48 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### real-room
 
+- **In the view, 2026-12-24**: he is shown at all five places.
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
 - **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
 - **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.
 
 ### desk
 
+- **Where**: `src/views/real/places/desk/`: `top.js` the table and its own tile (one picture of the whole top, so that nothing on it comes twice), `print.js` everything printed or written, on one sheet, `books.js`, `wall.js` the wall and the bin, `props.js` what stays on the table, `things.js` what can be picked up. Check: `bun scripts/check-real-desk.mjs` (`--only full`, `--list` for the triangles of each mesh).
+- **Plan, measures, places, footprints and grips** are those of `src/scene/defs/desk.js`, `deskProps.js` and `src/objects/`. Only the bin has no place there: it stands on the floor to the right, beside the drawers. The towel lies in four layers.
+- **States it shows**: period, weather and lamps by the base; `radio` (scale and red lamp), `flags` of sponge and towel (`wet`), spoon (`loaded`), bowl and basin (`full`), each mark. The calendar shows `state.date` if there is one, else this device's date, and turns by itself.
+- **For the bench**: `flags.desk.only: ['jar', 'basin']` builds only those beside the table.
+- **The eye**: `sunny` is a getter here, by the hour: the wall takes the evening sun full in the face, at noon hardly anything does.
+- **What it adds** (full, middle, light): 174 000, 103 000, 49 000 triangles; 52, 52, 40 draws; 40, 10, 2.5 MB of tiles. At 1280 × 800 @2x a frame takes 2 to 3 ms more than with the simple desk, over the 1.5 of a place; at a quarter of the picture it is still 2, so it is not the surface that costs. What does is not found yet: a fifth fewer triangles made no difference that could be measured.
+- **Not there**: the spoon in the bowl, the sponge in the basin and the towel over the basin's edge (the base has marks, no slots); the radio's scale lights nothing; no steam over the bowl.
+
 ### bed
+
+- **The bed, 2026-12-24**: `places/bed/`, all of it by the 3D's plan, marks, footprints and colours. `duvet.js`: the patchwork (18 cm patches in the 3D's order, two yellow and two pink stars in sixteen, prints, seams, stitches, creases, lint) with its fill as shape; `press()` takes the fill out from under what lies there, by the outline of his own mesh for him. `lying.js` calls it when the last of the six is laid. `bedstead.js`, `litter.js` (comic, sock, nightstand with tissues, glass, tablets), `soft-things.js` (blanket, pillow), `worn.js` (the blanket on him), `rabbit.js`, `bottle.js`, `works.js` (music box, flashlight), `cloth.js` (skins, cushions, creases).
+- **What it reads of the flags**: `blanket { slot: 'gotchii.top' | 'gotchii.cover', tucked: [left, right], wet }`, `pillow { up, wet }` (sat down when his mark is on it, y over 1), `musicbox { playing, crank, drum, side }`, `flashlight { on }`, `rabbit`/`bottle { wet }`. A thing on or under him in another slot has no picture of its own yet: it lies where its mark says.
+- **Its size**: 195 000 triangles more than the bare room at `full`, 116 000 at `middle`, 40 000 at `light`; 48, 48 and 40 draws; 25, 6 and 2 MB of tiles. `scripts/check-real-bed.mjs` holds it to that; `--bench` puts it beside the bare bed. A frame costs about 3 ms more than the bare bed's at `full` (12.5 → 15.5, the least of 40, on a machine that was busy), twice what part 4 allows: about 1 ms of it is the shader of the duvet, 1 the things.
+- **For the base**: when he moves or the camera turns, a pale piece of him stays where he was (`finish.js`: the spread is cut to the box he is in, and what is outside it is never cleared). His hair goes through whatever is laid on his head. `check-real-room --bench` allows 260 000 triangles at `full`, part 4 of this page 377 000. The tile `quilt` has patches of 9 cm and no stars; the bed has its own. There is no lamp a thing can carry: the flashlight lights only the duvet.
 
 ### window
 
+`places/window/`, 2026-12-24: `town.js` (what lies outside), `townShapes.js` (its shapes), `birds.js`, `frame.js` (opening, sashes, board, curtains), `paint.js` (old paint that comes off in scales), `pane.js` (glass, fog, rain), `plants.js`, `things.js`. Check: `scripts/check-real-window.mjs`.
+
+- **Outside is one picture**, painted when the hour (every two minutes of the game's clock) or the weather has moved: a sky with clouds lit by the sun of `sources.js`, five houses at 20 m, seven rows down the slope, seen twelve times through an open lens, one look a frame, with a shadow map of its own that is freed at once; the old picture stays until the new one is done. In a frame it costs one look into a picture. Live before it: the wires, three birds, the rain. `LOOK_GLSL`: `townAt(way, dull)` for all that looks out (drops, fog, the globe).
+- **The simple street** of `outside.js` cannot be left out by `without`: its mesh is hidden and its picture shrunk to 4 × 4.
+- **The eye**: `exposure` is a getter that takes the sky into account, and lets the night be dark. The camera is the place's own, a little lower than the 3D's, so that sky, wires and birds are in the wide picture.
+- **Flags it reads**: `plant { water, grown }`, `pane { fog }`, `sky { flash, birds: ['sits' | 'goes' | 'away' | 'comes'] }`, `globe { snows }`, `handfan { on }`, `mister { full }`, `wet` of the four things. The 3D's drawing in the fog (its grid of digits) is not shown yet.
+- **What shines shows the empty room**, by `roomMirror`; there is no mirror of its own here.
+
 ### floor
 
+- **The rug by the door, 2026-12-24**: `places/floor/`: the knotted rug and its fringe (`rug.js`), boards, the light under the door and who breaks it (`hall.js`), the door with its frame, knob and hinges (`door.js`), the TV on its crate, the console and the leads (`telly.js`), cushion, fluff, wall plate and socket (`corner.js`), ball, markers, paper, two controllers, six notes (`toys.js`), written in a hand of our own (`writing.js`). Its check: `scripts/check-real-floor.mjs` (`--list`: what is heavy).
+- **Size**: 44 draws (39 at `light`), 36.5 / 9.1 / 2.3 MB of tiles, 82 000 / 59 000 / 42 000 triangles beside the simple room, which is all that the 260 000 / 240 000 / 220 000 of `check-real-room.mjs` leave: less than part 3.5 allows. A frame at 1280 x 800 @2x costs about 2 ms more than the simple room, and about 3 with the TV on and somebody behind the door: over the 1.5 of part 3.5, measured while other tracks used the machine.
+- **State of its own**, as the game has no words for it yet (`state.js`): `flags.telly { on }`, `flags.door { feet: [x, x] }` (cm from the door's middle, null: not there), `flags.plate { temperature }`. A note is there only while it has a mark.
+- **What the base lacks**: a light for the tube (`tubeLight` in `telly.js` adds `telly` to `world.sources.all` and to `level`; to be taken over by `sources.js`); a gap whose light can be broken (`hall.js` takes it off the floor and the rug, not off the walls or him); a daylit hallway. The blanket and the pillow are the bed's things and are not here.
+
 ### mirror
+
+- **The wardrobe mirror, 2026-12-24** (`places/mirror/`; `scripts/check-real-mirror.mjs`). `glass.js`: before the stage draws its veil, the scene is drawn once more from behind the silver, with a veil of its own, into a picture no larger than the part of the glass that is seen; so Gotchii and everything on the lid stand in it as they are at that moment. Over it lie worn silver, specks, smears, a ground edge, and the bank of fog of the 3D. Nobody is in the scene; and where the bank is whole only light scattered over 8 cm comes through, with lamps held to about white: a head put there on purpose leaves no edge (the check does it, at `full` and `light`).
+- Built with it: the leaf with its brass frame, stickers and taped cards (`door.js`), the trunk (`trunk.js`), the wardrobe with covers, boxes and toy glasses (`wardrobe.js`), the bed and nightstand beside it, nearer than the base's simple ones can bear (`bed.js`), camera, comb, scissors and photos (`things.js`), hat and sock, lying and worn (`hat.js`, `sock.js`, `worn.js`).
+- **Its cost**: at `full` about 5 ms a frame over the bare room, 2 to 3 of them the glass, where a scene should add 1.5; 187,000 triangles and 50 MB of tiles more. The picture in the glass comes on top of `bytes()`: `mirror().bytes`.
+- Not there: the glass is not in what other shining things show; worn cloth throws the shadow of the body at rest; what is drawn on a photo by hand; the holes cut in the hat are where the 3D has its eyes. The back of the wardrobe is darkened by hand, since the room's 14 cm cells bring daylight through the wall.

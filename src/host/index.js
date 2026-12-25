@@ -156,9 +156,9 @@ async function createGame(store) {
     }
   };
   const found = make(await store.peek(RECORD.key, RECORD.version));
-  // Where the volume knob of the radio stood before it was a setting.
-  const knob = (await store.peek('radio', 2))?.volume;
-  if (Number.isFinite(knob) && settings.get('radiovolume') === undefined) settings.set('radiovolume', Math.min(1, Math.max(0, knob)));
+  // Where the knobs of the radio stood before the volume was a setting and the station the game's: once.
+  const knobs = settings.get('radiovolume') === undefined && !settings.get('fresh') ? await store.peek('radio', 2) : null;
+  if (Number.isFinite(knobs?.volume)) settings.set('radiovolume', Math.min(1, Math.max(0, knobs.volume)));
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
   const left = found ? {} : await leftByRoom(store);
@@ -168,7 +168,7 @@ async function createGame(store) {
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
   const dial = settings.get('dial');
-  const station = (Number.isFinite(dial) ? stationAt(dial) : settings.get('station')) ?? left.station;
+  const station = (Number.isFinite(dial) ? stationAt(dial) : settings.get('station')) ?? left.station ?? (Number.isFinite(knobs?.dial) ? stationAt(knobs.dial) : undefined);
   if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));

@@ -131,22 +131,24 @@ for (const size of [[1280, 800], [390, 844]]) {
       await game.store.save();
       return before;
     });
-    assert.deepEqual(home, tag ? ['bowl.mush', true, []] : [null, false, []]);
+    assert.deepEqual(home, [tag ? 'bowl.rim' : null, false, []]);
     await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0&mode=right`);
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
     await g(installOverlap);
-    assert.equal(await g((game) => game.objects.get('spoon').slot), tag ? 'bowl.mush' : null, 'after a reload');
+    assert.equal(await g((game) => game.objects.get('spoon').slot), tag ? 'bowl.rim' : null, 'after a reload');
     await g(hands);
     if (tag) {
       const fed = await g((game) => {
         game.gotchii.setCare({ hunger: 0.8 });
         hand.tap('spoon');
         const out = [hand.held(), game.objects.get('spoon').flags.loaded];
+        hand.tap('bowl');
+        out.push(game.objects.get('spoon').flags.loaded);
         hand.tap(game.gotchii.mouthWorld().toArray());
         return [...out, game.gotchii.care.hunger < 0.7, game.objects.get('spoon').flags.loaded];
       });
-      assert.deepEqual(fed, ['spoon', true, true, false], 'taken out of the mush it is full, and he eats from it');
+      assert.deepEqual(fed, ['spoon', false, true, true, false], 'taken off the bowl it is empty, dipped it is full, and he eats from it');
       const away = await g(async (game) => {
         game.controls.drop('all');
         game.time.advance(1);
@@ -173,14 +175,14 @@ for (const size of [[1280, 800], [390, 844]]) {
         game.time.advance(0.5);
         return [game.objects.get('spoon').slot, game.objects.get('spoon').flags.loaded, !!game.objects.get('bowl')];
       });
-      assert.deepEqual(back, ['bowl.mush', true, true], 'the reset puts it back into the bowl');
+      assert.deepEqual(back, ['bowl.rim', false, true], 'the reset lays it across the bowl again');
     }
 
     // What was wetted and lies at home, never moved, is still wet after a reload.
     const wet = await g(async (game) => {
       game.reset.scene();
       const it = game.objects.get('sponge');
-      it.flags.wet = true;
+      game.link.control('set', 'Sponge is Wet, has Water 4.');
       const out = [it.moved];
       await game.store.save();
       return out;
@@ -188,7 +190,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await h.page.reload();
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
-    assert.deepEqual([...wet, await g((game) => game.objects.get('sponge').flags.wet)], [false, true], 'the flags of a thing at home are kept');
+    assert.deepEqual([...wet, await g((game) => game.objects.get('sponge').flags.wet)], [false, true], 'wet after a reload');
     await g(installOverlap);
     await g(hands);
     await g((game) => (game.reset.scene(), game.time.advance(0.5)));

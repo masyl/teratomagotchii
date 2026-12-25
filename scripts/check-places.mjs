@@ -197,7 +197,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const also = [{ it: brush, spot: brush.spot }]; // anywhere but there
       brush.spot = null;
       put('brush', game.placement.find(brush, { x: 12, z: -14 }, { also }));
-      Object.assign(game.objects.get('sponge'), { charge: 0.6 }).flags.wet = true;
+      game.link.control('set', 'Sponge is Wet, has Water 2.');
       game.time.advance(2);
     });
     const desk = await read();

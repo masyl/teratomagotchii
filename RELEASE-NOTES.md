@@ -14,6 +14,86 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
 Known rough edges: the nail, from very close, still looks a little set in. Skin lines on the upper edge of a bulge are strong where the lamp grazes them. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · 3D realism: Gotchii before the real mirror
+
+- The fifth and last real place: the **mirror**. Gotchii sits on the old trunk before the wardrobe with its long glass, photos and stickers taped round it, the instant camera, the comb, the scissors, the hat and the sock beside him. He is in the glass as he is at that moment, from behind; above him it is only fog, as in the 3D.
+- **Mirror** is the fifth button under the picture (or the key G). With that, Gotchii in 3D realism is wherever he is in the game.
+
+Known rough edges: the glass makes this the heaviest place after the desk: the picture may be made simpler there by itself, and it stays simpler at the other places until the view is opened again. In the glass he has no hair. A costume or drawings that he wears in the 3D are not shown. The things lie where they lie at the start of the game. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · One sponge for every view
+
+- What your hands hold is now the same in every view. Take the sponge in the room, dip it, and change to the view from above, the text or the device: it is in your hand there, and wet. The towel, the brush and the spoon too.
+- It goes the other way as well. Take the spoon in the text, and the hand in the room holds it. Leave the brush at the bed, and it lies on the bed everywhere.
+- Close the game with something in your hand, and it is still in your hand when you come back. The room used to lay it on the table.
+- A whole story can be played in the room, step by step, with another view beside it or by changing views in the middle.
+- The spoon is empty when a game begins; dip it in the bowl first. On an upright phone it lies across the bowl, where it stood in the mush before.
+- When you cannot take something, the hand shakes and does not close, and you are told why.
+- A quick tap on the bowl with the spoon, or on the basin with the sponge, dips it from wherever the hand was. Before, the hand could turn back halfway on a phone.
+- The mister wets the sponge for the whole game, enough for a wash at least.
+
+Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin, the bowl and the jar can only be carried in the room. With two views on an upright phone the room has little height; playing a whole story in it there was not tried. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+## 2026-12-24 · 3D realism: Gotchii on his real rug
+
+- The fourth real place: the **rug** by the door, with the light under the door, the old TV on its crate, the console, the ball, the markers, the paper and the cushion.
+- **Rug** is the fourth button under the picture (or the key G).
+- The hard white shine that lay on his head in daylight, where no sun came to him, is gone. When the picture is made simpler, the old one stays until the new one is there.
+
+Known rough edges: in the morning sun he is much too bright. The TV is always off here, nobody stands behind the door and no notes come: the game has no words for them yet. The things lie where they lie at the start of the game. The rug looks a little like cross-stitch. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · Slumped first in 3D realism
+
+- In 3D realism Gotchii opens as Slumped, for everybody, also if you had tried another one of the three.
+- The three buttons are gone from under him. One button, "Other shapes", opens a small menu with Slumped, Upright and Spread out. A choice closes it, and so do Esc, ✕ and a press elsewhere. The keys 1, 2 and 3 work as before.
+- What you choose from now on is kept for the next visit.
+
+Known rough edges: the Gotchii that looks like the one in the pixel room is not there yet; it will join the same menu. While the menu is open it covers a little of him from below. Not verified: a real phone, Safari, Firefox, a real screen reader.
+
+## 2026-12-24 · 3D realism: Gotchii on his real windowsill
+
+- The third real place: the **window**. The sill with its chipped paint, the geranium, the avocado, the snow globe and the magnifier, and behind the old glass the roofs, the sky of the hour, and by day three birds on the wire.
+- **Window** is the third button under the picture (or the key G).
+
+Known rough edges: at night with the lamp on, the glass shows the lit room as pale streaks, and a rippled ring stands in it. The magnifier does not magnify. The weather is always fair here, also while it rains in the 3D. The things lie where they lie at the start of the game, and fog and drawings on the pane are not shown. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · 3D realism: Gotchii on his real bed
+
+- The second real place: the **bed**. The patchwork quilt gives way under him, and beside him lie the rabbit, the pillow, the hot-water bottle, the music box, the flashlight and the folded blanket.
+- Two buttons under the picture, **Desk** and **Bed** (or the key G), take him there, in every view at once. Going to the bed in another view brings him there here too.
+- The buttons are easier to read over a bright picture.
+
+Known rough edges: each change of place takes some five seconds. In daylight a hard white shine can lie on his head at the bed. The things on the bed lie where they lie at the start of the game, wherever the 3D has put them; the nightstand's lamp is as the 3D left it when this view opened. The weather is always fair. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · The check of the plant mister, behind the scenes
+
+- Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.
+- The check asked the brush for that number, but it is the game that has it since damp hair counts in every view. It now sprays him, brushes him with the pointer, and reads in the game how much came undone.
+
+Known rough edges: none known.
+
+## 2026-12-24 · 3D realism: Gotchii on his real desk
+
+- In **3D realism** Gotchii now lies on the desk in the bedroom: worn wood, the lamp, the basin, the jar of candies, the towel, the bowl of mush, the calendar with today on it, all as real as he is.
+- It is the desk of the game: put the lamp or the bulb out in another view, change the hour, take the sponge in a hand, wet it, and it is so here.
+- Slumped, Upright and Spread out, turning and zooming are as they were. From close you see the room behind him; from behind him you see the bed and the window.
+- The button beside them says "The room" now. Press it (or K) for Gotchii alone in the three lights of before: lamp, daylight, from behind.
+- At the other four places he is still on the simple desk. They come next, one by one.
+
+Known rough edges: the room takes some five seconds to appear. The picture is a little softer than it could be on this Mac, to stay smooth: the real desk is the heaviest place. In the morning sun the shadowed side of him glows too red. Things that the 3D moved about on the desk lie at their first places here, and what is brought from elsewhere is not shown. The weather is always fair. Going round behind him, the camera can pass through the lamp or the books. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · The check of the turn inside out, behind the scenes
+
+- Nothing changes on the site with this release: with Gotchii in both hands, F, Space and the button turn him inside out and back, as they did.
+- The check of the controls looked at him in the instant of the key. Since what a hand does to him is a sentence of the game, he turns a frame later. The check now gives him that frame, and also asks whether the text says the same.
+
+Known rough edges: none known.
+
+## 2026-12-24 · The check of the skin colours, behind the scenes
+
+- Nothing changes on the site with this release: the skin menu colours the hands and Gotchii as it did.
+- The check of it looked at a spot in the shade beside his eye, where pink and beige are nearly the same, and how far he was in a breath decided. It now looks at bare skin in the light of the lamp, and he holds his breath for it.
+
+Known rough edges: none known.
+## 2026-12-24 · The radio where it was
+
+- A game that was saved before the stations came to every view finds its radio at the station it was at, not back at the first one.
+
+Known rough edges: whoever opened the game since then has the first station already; the older place is not known any more.
 
 ## 2026-12-24 · Candies in every view
 

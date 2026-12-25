@@ -1080,7 +1080,7 @@ No words of the owner for this one: a fault that every report on the objects nam
 No words of the owner for this one: a fault that every report on the objects named. Measured first, with everything at home at 390x844: two carried things found no room on the desk at all, the basin, bowl, spoon, brush and
 pillow none on the sill, and the basin and the bowl none on the bed. Decisions taken (all provisional):
 
-1. **On an upright screen the spoon is at home in the bowl**, full. That alone gives the desk its room. On a wide screen it lies on the table as before.
+1. **On an upright screen the spoon is at home on the bowl**: at first standing in the mush, full; since a new game begins with an empty spoon, lying across the rim. That alone gives the desk its room. On a wide screen it lies on the table as before.
 2. **Five things stand a little elsewhere in the upright layout**: the bowl changes sides with the jar, so that the spoon's handle does not cover the radio; the bottle on the bed; the fan and the mister on the sill. Gotchii stays where he was.
 3. **No footprint was made smaller**: each is about as large as the thing that is drawn.
 4. **What still does not fit is left so**: the pillow with the paper or the magnifying glass on the phone's desk, and the basin at several places. The hand keeps it.
@@ -1178,6 +1178,14 @@ Decisions taken for care as sentences (all provisional):
 4. **What does nothing says why**: a dry sponge, an empty spoon, a brush on him inside out. It is said once each time the tool comes to him.
 5. **Turned inside out he is much less tired at once**, and the rest comes with time. While a story holds the time, only the first.
 6. **"Start over" puts Gotchii back to how a game begins**, in every view. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
+
+Decisions taken for the hands and the things of the desk as one game (all provisional):
+
+1. **There is one sponge, one towel, one brush and one spoon.** What one view takes, the hand holds in every view; where it is put down, it lies in every view; wet and full go along.
+2. **What Toma holds he still holds** when the game is opened again, in the room too, where it used to be laid down.
+3. **The spoon is empty at the start.** On an upright phone it lies across the bowl, because the desk has no room beside it.
+4. **When the game says no, the hand does not close**: it shakes, and Toma says why.
+5. **Where exactly on the table a thing lies** stays each view's own.
 
 ## 52. From above, only his hands, 2026-12-24
 
@@ -1362,7 +1370,7 @@ No new words of the owner: it is what he asked for in part 55, on the site for t
 
 Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 
-1. **The three first days are all there**, with a button each, for the owner to choose from. The choice changes this view alone.
+1. **The three first days are all there**, for the owner to choose from (one of them first, the others in a menu: part 63). The choice changes this view alone.
 2. **Three lights**: the desk lamp, daylight, a lamp behind him. The lamp stands low on the side, so that pores and folds show.
 3. **The view only looks.** What is done to him in the other views shows here: dirt, water, tangles, tiredness, inside out. A poke or a press here squeezes him and has no part in the game.
 4. **The way Toma sees is laid over it at two fifths**, so that skin keeps the colours that the view was made for. Full colour is one key away (V), as everywhere.
@@ -1382,3 +1390,34 @@ Decisions taken (all provisional):
 2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views.
 3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
 4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.
+
+## 62. Gotchii in his realistic room, 2026-12-24
+
+The owner's words, of the scenes and of how they come to the site:
+
+> start building the 3D Realist Scenes in parallel
+
+> remember to release what you finish at every new features. Its a prototype, not a released app with users
+
+Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md) part 2.1:
+
+1. **The view opens in the room**, at the place where the game has him, in the light that is there: the hour, the lamp, the bulb. The simple desk with its three lights stays one press away, on the button that was the light's.
+2. **A place comes in when it works**, not when it is finished.
+3. **Going to another place is the same deed as in every view**, so all views go along. It is the only thing that this view does in the game.
+4. **A device for which the room is too much** gets the simple desk, and says so.
+
+## 63. One Gotchii first in 3D realism, 2026-12-24
+
+The owner's words:
+
+> I now have a kid that is starting to play with the game. I would like you to add a 3D realism gotchi configuration that is similar, or the same as the first one we have in the pixel 3d render. By default, show this one. And put the jumbled one under a menu.
+
+A few minutes later, which goes before the first:
+
+> the slumped config is a better default middle ground
+
+Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
+
+1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
+2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
+3. **The keys 1, 2 and 3 go on working** without the menu.

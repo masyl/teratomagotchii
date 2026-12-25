@@ -296,7 +296,7 @@ async function suite(h, size, narrow) {
         play.fresh(mode, worst);
         play.tap('spoon');
         out.bias = ['left', 'right'].map((side) => game.hands[side].material.uniforms.uDepthBias.value);
-        if (!game.objects.get('spoon').flags.loaded) play.tap('bowl'); // out of the bowl it is full already
+        play.tap('bowl');
         out.loaded = game.objects.get('spoon').flags.loaded;
         step('feed', () => play.tap(game.gotchii.mouthWorld()));
         out.empty = !game.objects.get('spoon').flags.loaded;
@@ -343,7 +343,7 @@ async function suite(h, size, narrow) {
       game.time.advance(0.6);
       game.controls.setMode('right');
       play.tap('spoon');
-      if (!game.objects.get('spoon').flags.loaded) play.tap('bowl');
+      play.tap('bowl');
       return { holding: game.state().controls.holding, loaded: game.objects.get('spoon').flags.loaded };
     });
     assert.deepEqual(s, { holding: { left: 'bowl', right: 'spoon' }, loaded: true });
@@ -443,20 +443,20 @@ async function suite(h, size, narrow) {
   /** The colours of the right hand and of Gotchii, what they are told and what is on the canvas. */
   const skins = () =>
     g((game) => {
-      game.time.advance(1 / 60);
+      game.time.frame(0); // paused, so it takes the new colour and no time: he has not breathed since the last picture
       const mean = (target, r) => game.debug.colorAt(target, r);
-      const cheek = game.gotchii.center();
-      cheek.x -= 4; // up in the lamp's light: in the shade below, pink and beige are close and a few dithered pixels decide
-      cheek.y += 1;
-      cheek.z += 5;
-      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek, 4) }; // wide: he breathes, and that moves a dithered pixel or two
+      const temple = game.gotchii.center(); // bare skin in the lamp's light, clear of the eye, the hair and the shade under them, where pink and beige are close
+      temple.x -= 5;
+      temple.y += 3;
+      temple.z += 3.9;
+      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(temple, 4) };
     });
   const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
   await check(`13 the skin menu changes the hands and Gotchii together${tag}`, async () => {
     await g((game) => {
       play.fresh('right');
-      game.debug.moveTo(innerWidth < 500 ? [15.2, 3, -17.2] : 'bowl'); // the hand clear of him, its palm in the lamp's light
+      game.debug.moveTo(innerWidth < 500 ? [17, 3, -9] : 'bowl'); // the hand clear of him and of the spoon, its palm in the lamp's light
       game.time.advance(0.6);
     });
     let before = await skins();
@@ -1095,7 +1095,7 @@ async function suite(h, size, narrow) {
       game.controls.setMode('right');
       play.tap('lamp');
       play.tap('spoon');
-      if (!game.objects.get('spoon').flags.loaded) play.tap('bowl');
+      play.tap('bowl');
       game.debug.moveTo([6, 0, 10]);
       game.time.advance(0.8);
     });
@@ -1112,10 +1112,11 @@ async function suite(h, size, narrow) {
     const after = await read();
     const lying = after.things.find(({ id }) => id === 'spoon');
     await shot('after');
-    assert.deepEqual([lying.heldBy, lying.flags, lying.at[1]], [[], { loaded: true }, 1], 'the spoon lies on the table, still full');
+    assert.deepEqual([lying.heldBy, lying.flags], [['right'], { loaded: true }], 'the spoon is in the hand still, and full');
     const rest = (s) => ({ ...s, things: s.things.filter(({ id }) => id !== 'spoon') });
     assert.deepEqual(rest(after), rest(before));
-    // And things can be picked up again.
+    // Put down, and things can be picked up again.
+    await g((game) => (game.controls.drop('all'), game.time.advance(1)));
     assert.equal(await g((game) => (play.tap('basin'), game.state().controls.holding.right)), 'basin');
     await g(() => play.fresh('right'));
   });
@@ -1189,7 +1190,7 @@ async function suite(h, size, narrow) {
     assert(!(await isOpen('reset')) && (await unfocused()));
     assert.deepEqual(await read(), { ...mess, gotchii: fresh.gotchii });
     await again();
-    const later = { ...mess, own: { ...own, mode: 'right' }, holding: NONE }; // the page's own address says mode=right
+    const later = { ...mess, own: { ...own, mode: 'right' } }; // the page's own address says mode=right; the sponge is in the hand still
     assert.deepEqual(await read(), { ...later, gotchii: fresh.gotchii }, 'saved');
     await messy();
     await h.page.keyboard.press('r');
@@ -1198,7 +1199,7 @@ async function suite(h, size, narrow) {
     await g((game) => (game.time.advance(1), null));
     await shot('scene');
     await again();
-    assert.deepEqual(await read(), { ...later, scene: fresh.scene }, 'saved');
+    assert.deepEqual(await read(), { ...later, scene: fresh.scene, holding: NONE }, 'saved');
     // In the middle of turning inside-out, in the hands.
     await g((game) => {
       play.fresh('both');
@@ -1269,11 +1270,6 @@ async function suite(h, size, narrow) {
     await g(installOverlap);
     await g(() => play.fresh('right'));
     assert.equal((await click('spoon')).right, 'spoon');
-    await g((game) => { // out of the bowl it is full: he eats it first
-      if (!game.objects.get('spoon').flags.loaded) return;
-      game.gotchii.setCare({ hunger: 0.8 });
-      play.tap(game.gotchii.mouthWorld());
-    });
     assert.deepEqual(await move('bowl'), { marked: ['bowl'], slot: null }, 'an empty spoon is dipped');
     await click('bowl');
     assert.deepEqual(await move('bowl'), { marked: ['ghost-spoon'], slot: 'bowl.mush' }, 'a full one is left there');
@@ -1298,7 +1294,7 @@ async function suite(h, size, narrow) {
     await g(installOverlap);
     assert.deepEqual([await lies(), await g(() => solid.faults())], [all, []], 'after a reload');
     await g((game) => (game.sound.footsteps.set(false), game.reset.scene()));
-    assert.deepEqual(await lies(), narrow ? { spoon: 'bowl.mush' } : {}, 'after a reset');
+    assert.deepEqual(await lies(), narrow ? { spoon: 'bowl.rim' } : {}, 'after a reset');
     await g(() => play.fresh('right'));
   });
 
@@ -1331,11 +1327,6 @@ async function suite(h, size, narrow) {
     const near = await at(narrow ? [1, 0, 10] : [-2, 0, 12]);
     assert(near.right < (narrow ? 8 : 3), `over the free table the hand is about where it is aimed: ${near.right}`);
     assert.equal((await click('spoon')).right, 'spoon');
-    await g((game) => { // out of the bowl it is full: he eats it first
-      if (!game.objects.get('spoon').flags.loaded) return;
-      game.gotchii.setCare({ hunger: 0.8 });
-      play.tap(game.gotchii.mouthWorld());
-    });
     const { x, y } = await g((game) => game.debug.screenOf('bowl'));
     await h.page.mouse.move(x, y);
     await g((game) => (game.time.advance(0.6), null));
@@ -2591,8 +2582,8 @@ async function suite(h, size, narrow) {
       return [...out, game.objects.get('spoon').slot, game.debug.errors];
     });
     await h.shot(`integration-109-home${tag.replace(/\W+/g, '-')}`);
-    const seat = narrow ? 'bowl.mush' : null;
-    assert.deepEqual([s, bowl], [[seat, narrow, ['pillow', null, true], ['camera', null, true], true], ['bowl', null, true, seat, []]]);
+    const seat = narrow ? 'bowl.rim' : null;
+    assert.deepEqual([s, bowl], [[seat, false, ['pillow', null, true], ['camera', null, true], true], ['bowl', null, true, seat, []]]);
   });
 
   await check(`103 the pillow stood up beside him with the button: he leans on it; the blanket over both is a fort; Reset lays it flat${tag}`, async () => {
@@ -2815,7 +2806,7 @@ for (const size of sizes('places', [[1280, 800], [390, 844]])) {
       for (const [k, v] of Object.entries(before.care)) assert(Math.abs(there.care[k] - v) < 0.05, `${k}: ${v} → ${there.care[k]}`);
       assert(there.him.x > size[0] * 0.3 && there.him.x < size[0] * 0.7 && there.him.y > 100 && there.him.y < size[1] - 100, JSON.stringify(there.him));
       // It goes on being used there, and is left at home again.
-      assert(await p.game((game) => (game.gotchii.setCare({ wet: 0.6 }), Object.assign(game.objects.get('sponge'), { charge: 1 }).flags.wet = true, play.rub('gotchii', 0.6), play.events('care').some(({ kind, amount }) => kind === 'wash' && amount > 0))));
+      assert(await p.game((game) => (game.gotchii.setCare({ wet: 0.6 }), game.link.control('set', 'Sponge is Wet, has Water 4.'), play.rub('gotchii', 0.6), play.events('care').some(({ kind, amount }) => kind === 'wash' && amount > 0))));
       await p.game((game) => (game.controls.drop('all'), game.time.advance(1), game.gotchii.setCare({ dirt: 0.8 }), game.reset.scene(), game.time.advance(1)));
       // He can be touched there.
       assert(await p.game((game) => (play.tap('gotchii'), play.events('touch').some(({ id }) => id === 'gotchii'))));
@@ -3639,6 +3630,8 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
 
       await visit('mode=right&lang=en', '__game');
       assert.deepEqual(await p.game((game) => [game.gotchii.flipped, game.gotchii.asleep, game.gotchii.care.fatigue]), [true, true, 0], 'found so, without a turn');
+      // The sponge is in his hand still.
+      assert.deepEqual(await p.game((game) => [game.controls.holding('right')?.id, (game.controls.drop('all'), game.time.advance(1), game.controls.holding('right'))]), ['sponge', null]);
       await tap('brush');
       await p.game((game) => (window.said = [], window.told = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok])), game.events.on('story:say', ({ text }) => window.told.push(text))));
       const brushed = await rub(1);
@@ -3817,6 +3810,36 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.match(await p.ttg((ttg) => ttg.views[0].now().told.join(' ')), /^Not now\. While there is a story/);
       await p.shot(`calendar-top-refused-integration${narrow ? '-390x844' : ''}`);
       await p.ttg((ttg) => (ttg.link.control('close'), null));
+    });
+    await check(`128 one sponge, one spoon, one brush, whoever holds them: wetted in the room it is wet in the hand from above; filled in the text it is full in the hand of the room; taken along to the bed and left there it is there for all${tag}`, async () => {
+      const does = async (id, ...sentences) => {
+        for (const sentence of sentences) await actIn(p, id, sentence, { touch: narrow });
+        await agrees(p, id);
+      };
+      const facts = (of) => p.ttg((ttg, source) => ttg.link.state.facts.filter((fact) => new RegExp(source).test(fact)), of);
+      await visit('mode=right&fresh=1&lang=en', '__game');
+      await does('3d', 'Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.');
+      await p.shot(`props-room${narrow ? '-390x844' : ''}`);
+      await visit('view=top&fast=1&lang=en', '__ttg');
+      assert.deepEqual(await facts('^(Sponge is Wet|(Left|Right) Hand holds)'), ['Right Hand holds Sponge.', 'Sponge is Wet.']);
+      await does('top', 'Toma washes Gotchii.', 'Toma puts the Sponge on the Desk.');
+      await p.shot(`props-top${narrow ? '-390x844' : ''}`);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      await does('told', 'Toma takes the Spoon.', 'Toma dips the Spoon in the Bowl.');
+      await visit('mode=right&lang=en', '__game');
+      await p.game((game) => (game.time.advance(1), null));
+      assert.deepEqual(await p.game((game) => [game.controls.holding('right')?.id, game.objects.get('spoon').flags.loaded, game.objects.get('sponge').flags.wet, game.objects.get('sponge').charge, game.controls.holding('left')]), ['spoon', true, true, 0.75, null]);
+      await p.shot(`props-room-spoon${narrow ? '-390x844' : ''}`);
+      await does('3d', 'Toma feeds Gotchii.', 'Toma puts the Spoon on the Desk.', 'Toma takes the Brush.', 'Toma goes to the Bed.', 'Toma puts the Brush on the Bed.', 'Toma goes to the Desk.');
+      assert.deepEqual([await facts('^(Brush is on|Spoon is (on|Loaded))'), await p.game((game) => [game.objects.placeOf('brush'), !!game.objects.get('brush')])], [['Brush is on Bed.', 'Spoon is on Desk.'], ['bed', false]]);
+      await visit('view=told&fast=1&lang=en', '__ttg');
+      await does('told', 'Toma goes to the Bed.', 'Toma takes the Brush.');
+      await visit('mode=right&lang=en', '__game');
+      await p.game((game) => (game.time.advance(1), null));
+      assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.controls.holding('right')?.id, game.debug.errors]), ['bed', 'brush', []]);
+      await agrees(p, '3d');
+      await p.shot(`props-bed${narrow ? '-390x844' : ''}`);
+      await p.game((game) => (game.link.control('reset', 'scene'), null));
     });
   } finally {
     await p.close();
