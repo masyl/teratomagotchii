@@ -22,9 +22,42 @@ const SHADE = [[0, 0], [0.1, 0.55], [0.24, 0.6], [0.45, 0.66], [0.72, 0.72]];
 /** A stub still shows, cm. */
 const STUB = 0.3;
 
-/** `tones`: skinTones(), live. */
-export function createHair(shape, tones) {
+/** `tones`: skinTones(), live. `draw`: how the locks are drawn, if not as here: { patches, hairdo, tones } → { mesh, update } (shared/hair.js). */
+export function createHair(shape, tones, draw = (what) => drawLocks(shape, what)) {
   const patches = createPatches();
+  const hairdo = createHairdo(patches.patches);
+  patches.dropped = hairdo.drop;
+  const { mesh, update } = draw({ patches, hairdo, tones });
+
+  return {
+    mesh,
+    /** Where it stands, how long it is: everything that is done to it (patches.js). */
+    patches,
+    trim: patches.trim,
+    grow: patches.grow,
+    whole: patches.whole,
+    get long() {
+      return patches.long;
+    },
+    get strays() {
+      return patches.strays;
+    },
+    /** Changes with the colour of the skin under it. */
+    get version() {
+      return patches.version;
+    },
+    /** The skin under it: `c` is the colour of the skin's triangle `face`, whose middle is at `dir`. */
+    over(dir, face, c) {
+      const level = patches.levelAt(dir);
+      if (level > 0) c.lerp(tones.hair, SHADE[level][(face * 7919) % 5 < 2 ? 1 : 0]);
+    },
+    /** What the comb made of it (hairdo.js). */
+    hairdo,
+    update,
+  };
+}
+
+function drawLocks(shape, { patches, hairdo, tones }) {
   const { locks } = patches;
 
   // Each lock: a triangle at the root, a fatter one in the middle, a tip. A long one has more rings between the middle and the tip, which are
@@ -57,8 +90,6 @@ export function createHair(shape, tones) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
 
-  const hairdo = createHairdo(patches.patches);
-  patches.dropped = hairdo.drop;
   const falls = createFall(shape, { styleOf: ({ blotch }) => hairdo.of(blotch), sideOf: hairdo.wayOf });
 
   const fall = new THREE.Vector3();
@@ -88,28 +119,6 @@ export function createHair(shape, tones) {
 
   return {
     mesh,
-    /** Where it stands, how long it is: everything that is done to it (patches.js). */
-    patches,
-    trim: patches.trim,
-    grow: patches.grow,
-    whole: patches.whole,
-    get long() {
-      return patches.long;
-    },
-    get strays() {
-      return patches.strays;
-    },
-    /** Changes with the colour of the skin under it. */
-    get version() {
-      return patches.version;
-    },
-    /** The skin under it: `c` is the colour of the skin's triangle `face`, whose middle is at `dir`. */
-    over(dir, face, c) {
-      const level = patches.levelAt(dir);
-      if (level > 0) c.lerp(tones.hair, SHADE[level][(face * 7919) % 5 < 2 ? 1 : 0]);
-    },
-    /** What the comb made of it (hairdo.js). */
-    hairdo,
     /** `sway`: how far the tips trail, cm (object frame); `wind` (0..1 long, object frame): they stream with it, and flutter; `covered` 0..1: something lies over his head; `veil`: over all of him. */
     update({ tangle, wet, sway, wind = CALM, time = 0, covered, veil = 0, visible }) {
       mesh.visible = visible;
