@@ -3,6 +3,8 @@
  * say of him is drawn on him, a part for each of his four numbers in each of its three bands, so that a glance tells them (docs/VIEWS.md part 12).
  */
 
+import { drawTattoos } from './tattoos.js';
+
 /** His outline as half widths, from the top row down to the one he sits on: narrower over the eyes, heavy below, a little fuller on his right. */
 const PROFILE = [6, 9, 11, 13, 14, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 19, 19, 18, 16];
 const TALL = PROFILE.length;
@@ -76,7 +78,7 @@ const GROWL = [['#..#', '.##.'], ['.##.', '#..#']];
 
 /**
  * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1,
- * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is }.
+ * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is, tattoos: `state.tattoos.on` }.
  * pose: { eyes, mouth: one of the above, over what the facts give; squash: rows he is lower; stretch: rows he is taller; lean: dots to a side; heart: up to three }.
  */
 export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0, lean = 0, hearts = 0, beat = 0, still = false } = {}) {
@@ -109,6 +111,8 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
       if (isEdge || isShade) p.set(mid(cy) + cx, top + cy);
     }
   }
+
+  drawTattoos(p, how.tattoos, (u, v) => [mid(tall / 2) + u * 20, top + ((v + 1) / 2) * tall]);
 
   const face = top + 7 - Math.round(low * 0.35);
   const chin = face + 10 - Math.round(low * 0.25);

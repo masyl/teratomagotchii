@@ -1087,7 +1087,7 @@ The bed, the desk, the window and the rug stay as they were.
 ### lcd
 
 **L1, 2026-12-24: the screen, the three buttons, the dial, the bubbles.** `index.js` (mount, keys, `plan`, `shown`), `model.js` (what the dial is on and what can be done with it: pure), `fit.js` (where
-everything is on the two shapes, and how large: pure), `dots.js` and `font.js` (the painter and its capitals), `scene.js`, `gotchii.js`, `things.js` (what is drawn), `shell.js`, `icons.js`, `style.js`
+everything is on the two shapes, and how large: pure), `dots.js` and `font.js` (the painter and its capitals), `scene.js`, `gotchii.js`, `tattoos.js` (TATTOOS.md part 9), `things.js` (what is drawn), `shell.js`, `icons.js`, `style.js`
 (the plastic), `bubbles.js`, `sounds.js`, `strings.js`. `check-view-lcd.mjs` plays `VISITOR` with the keys at 1280 × 800 in English, with a finger at 390 × 844 in French, and beside the told view at both sizes.
 
 Decided:

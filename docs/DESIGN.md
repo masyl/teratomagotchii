@@ -1622,3 +1622,4 @@ Decisions taken (all provisional), contract in TATTOOS.md part 9:
 
 1. **The views from above, LCD and told show what he wears**; one puts tattoos on in the two 3D views.
 2. **They lie flat and whole on the small pictures**, wherever round him they are, as long as that is his front.
+3. **On the device each has a small drawing of its own**, nine dots wide: made smaller by a rule, none could be told from another.

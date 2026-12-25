@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The device: his tattoos
+
+- The little screen shows the water tattoos he wears on his front, each with a drawing of its own in nine by nine dots.
+- What is washed off goes there too, dot by dot.
+
+Known rough edges: where a tattoo lies under his mouth or an eye, only what sticks out is seen. Tattoos on his back are not shown. Tried in desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · From above: his tattoos
 
 - The view from above draws the water tattoos he wears: small, in that view's sixteen colours, where they are on him. The mirror there shows those on his back.
