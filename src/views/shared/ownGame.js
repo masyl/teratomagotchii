@@ -21,7 +21,6 @@ export function createOwnGame({ settings, page, by, said = '', ways = {} }) {
     const { ok, why } = core.control('set', said);
     if (!ok) console.warn(`[ttg] ${by}: ${why}`);
   }
-  const parts = new Map();
   const mine = new Map(Object.entries({ ...QUIET, ...ways }));
   return {
     link: createLocalLink(core, { by }),
@@ -32,8 +31,7 @@ export function createOwnGame({ settings, page, by, said = '', ways = {} }) {
       defaultOf: (key) => (SHARED.includes(key) ? page.get(key) : settings.defaultOf(key)),
       set: (key, value) => (SHARED.includes(key) ? page.set(key, value) : void mine.set(key, value)),
     },
-    /** give(key, data): a package is as a saved game would have it. */
-    store: { register: (key, part) => void parts.set(key, part), give: (key, data) => parts.get(key).load(data), peek: async () => null, restore: async () => {}, save: async () => {} },
+    store: { register() {}, peek: async () => null, restore: async () => {}, save: async () => {} },
     isNew: false,
   };
 }

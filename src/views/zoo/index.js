@@ -139,7 +139,7 @@ export async function mount({ root, link: saved, page, settings, updater, update
     link.control('reset', 'gotchii');
     link.control('reset', 'scene');
     clear();
-    for (const [key, data] of Object.entries(stage.give ?? {})) own.store.give(key, data);
+    if (stage.plant) link.control('plant', stage.plant);
     blow(stage.place === 'window' ? 'fair' : null);
     // The reset turns him back, which takes a moment; a stage begins at once.
     game.gotchii.lie(Boolean(stage.inside));

@@ -112,7 +112,7 @@ export async function createRealStage({ game, after, page, query, now, say, far 
   function tell() {
     const { x, y, z } = it.object3D.position;
     [x, z, Math.max(0, y - REST_HEIGHT)].forEach((v, i) => Math.abs(v - seat[i]) > 0.04 && (seat[i] = v));
-    const flags = id === 'floor' ? { telly: { on: game.room.telly.on } } : {};
+    const flags = { plant: link.state.plant, ...(id === 'floor' && { telly: { on: game.room.telly.on } }) };
     for (const thing of game.objects.list) if (has(thing.id)) flags[thing.id] = FLAGS[kindOf(thing.id)]?.({ ...thing.own.view?.() }, thing, game) ?? {};
     const key = JSON.stringify([flags, seat]);
     if (key !== told) {

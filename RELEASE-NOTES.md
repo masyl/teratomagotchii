@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The zoo in 3D realism, and his shape there
+
+- A switch "3D realism" in the bar of the zoo shows every stage that way, and you play on in it with the same hands: he wears the hat and the sock, lies under the blanket, sits on the pillow, turns inside out, gets dirty, wet and tattooed. At the window, the mirror and the door it is the realistic room.
+- Under "Set up" you choose his shape and model: the old one, the shared one slumped, upright, spread out or round, or yours from the editor. The page starts again with it, in both renderings; the setting of the game stays as it is.
+
+Known rough edges: in 3D realism there are no hands yet, a ring shows where each is; the beam of the flashlight, spray, drops, foam, fog on the glass, cut hair, candies, the razor, the creams and the paper of a tattoo are not drawn there, though all of it happens. He does not give way under a finger there. Tried on one computer at the lowest graphics; nobody has tried it on a phone.
+
 ## 2026-12-25 · The geranium, in every view
 
 - The geranium on the windowsill is one plant in all the views now. Look at it: its leaves hang when it is thirsty, and it comes into flower after some days with water.
