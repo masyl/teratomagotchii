@@ -32,7 +32,7 @@ function grow(random, { dir, heading, long, wide, deep, red, wander, forks, thin
       const t = i / count;
       if (met && i > 4 && met(d, all)) break;
       const down = red ? deep : Math.min(1, deep + 0.75 * t * t);
-      points.push({ dir: d, wide: wide * lerp(1, thinner, t) * (0.85 + 0.3 * random()), deep: down, much: red ? 1 : (1 - 0.72 * down) * (1 - ramp(0.55, 1, t)) * ramp(-0.02, 0.12, t) * Math.min(1, wide / 0.06) });
+      points.push({ dir: d, wide: wide * lerp(1, thinner, t) * (0.85 + 0.3 * random()), deep: down, much: red ? 1 : (1 - 0.62 * down) * (1 - ramp(0.5, 1, t)) * ramp(-0.02, 0.12, t) * Math.min(1, wide / 0.06) ** 0.55 });
       bend = bend * 0.72 + (random() - 0.5) * wander;
       a = unit(along(along(a, cross(d, a), bend), d, 0));
       const next = unit(along(d, a, step / RADIUS));
@@ -44,7 +44,7 @@ function grow(random, { dir, heading, long, wide, deep, red, wander, forks, thin
         const side = random() < 0.5 ? 1 : -1;
         const turn = side * (0.4 + 0.45 * random());
         // As a tree: two go on, together about as much as the one was.
-        go(d, unit(along(times(a, Math.cos(turn)), cross(d, a), Math.sin(turn))), long * (1 - t) * (0.55 + 0.45 * random()), wide * lerp(1, thinner, t) * lerp(0.5, 0.8, random()), Math.min(1, down + 0.08), left - 1);
+        go(d, unit(along(times(a, Math.cos(turn)), cross(d, a), Math.sin(turn))), long * (1 - t) * (0.55 + 0.45 * random()), wide * lerp(1, thinner, t) * lerp(0.6, 0.9, random()), Math.min(1, down + 0.05), left - 1);
         bend -= side * 0.1;
         wide *= 0.86;
       }
@@ -85,7 +85,7 @@ export function vessels(body) {
     // Apart from each other: of some places the one that is farthest from those before.
     const dir = Array.from({ length: 6 }, () => anywhere(random)).map((d) => [d, Math.max(-1, ...from.map((e) => dot(d, e)))]).sort((a, b) => a[1] - b[1])[0][0];
     from.push(dir);
-    const tree = grow(random, { dir, heading: random() * 6.3, long: 6 + 7 * random(), wide: lerp(0.05, 0.13, random() ** 1.5), deep, red: 0, wander: 0.15, forks: 3, thinner: 0.16, met });
+    const tree = grow(random, { dir, heading: random() * 6.3, long: 6 + 7 * random(), wide: lerp(0.05, 0.13, random() ** 1.5), deep, red: 0, wander: 0.15, forks: 3, thinner: 0.28, met });
     for (const { points } of tree) for (const { dir: d } of points) taken.push(d);
     all.push(...tree);
   }

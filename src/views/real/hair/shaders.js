@@ -137,11 +137,11 @@ vec3 lightOn(vec3 p, vec3 T, vec3 n, float t, float luck, float dark, float thro
   h.through = exp(-(pigment.x * vec3(0.419, 0.697, 1.37) + pigment.y * vec3(0.187, 0.4, 1.05)) * (1.0 + 0.7 * uWet + 0.35 * uGrease));
   // From hair to hair the light loses its colour as well as its strength.
   h.many = sqrt(h.through) * h.through;
-  h.many = mix(vec3(dot(h.many, GREY)), h.many, 0.62);
+  h.many = mix(vec3(dot(h.many, GREY)), h.many, 0.8);
   h.rough = mix(mix(0.3, 0.24, uGrease), 0.15, uWet) * mix(1.12, 0.9, luck);
   // Fine hair is no mirror: some hairs carry the light and others not. Wet, or greasy, a few carry it, brighter, and the others are dark.
   float glint = 3.4 * pow(fract(luck * 91.7), 5.0) * smoothstep(-0.2, 0.9, sin(t * 9.0 + luck * 63.0));
-  h.shine = (1.0 + 0.5 * uGrease) * mix(1.0, glint, max(uWet, 0.82)) * (down ? 0.25 : mix(0.95, 1.35, max(uWet, 0.6 * uGrease)));
+  h.shine = (1.0 + 0.5 * uGrease) * mix(1.0, glint, max(uWet, 0.6)) * (down ? 0.25 : mix(1.7, 1.35, max(uWet, 0.6 * uGrease)));
   h.open = open;
   // No two hairs shine at the same place.
   h.own = (fract(luck * 37.0) - 0.5) * mix(0.22, 0.42, uWet) + 0.06 * sin(t * 14.0 + luck * 40.0);
@@ -293,19 +293,19 @@ uniform float uPixel;
 out vec4 vSpot;
 void main() {
   int hair = gl_InstanceID;
-  vec4 a = about(hair, 0), c = about(hair, 2), d = about(hair, 3);
+  vec4 a = about(hair, 0), c = about(hair, 2);
   vec3 foot = lineAt(hair, 0).xyz;
   vec3 way = lineAt(hair, 1).xyz - foot;
   vec3 n = a.xyz;
   vec3 back = normalize(-(way - n * dot(way, n)) + 1e-4);
   vec3 side = cross(n, back);
-  float size = 0.006 + 0.75 * a.w;
+  float size = 0.004 + 0.9 * a.w;
   float px = uPixel * -(viewMatrix * vec4(poseBody(foot), 1.0)).z;
   float wide = max(size, 0.8 * px);
   float tail = 0.05 + 0.04 * c.y;
   float v = position.y * (tail + 2.0 * wide) - wide;
   vec3 rest = foot + n * 0.0035 + side * position.x * wide + back * v;
-  vSpot = vec4(position.x, v / wide, tail / wide, (size / wide) * (size / wide) * step(d.z, 1.5) * (0.6 + 0.4 * c.z));
+  vSpot = vec4(position.x, v / wide, tail / wide, (size / wide) * (size / wide) * (0.6 + 0.4 * c.z));
   gl_Position = projectionMatrix * viewMatrix * vec4(poseBody(rest), 1.0);
 }`;
 export const ROOT_FRAGMENT = `${OUT_GLSL} in vec4 vSpot;

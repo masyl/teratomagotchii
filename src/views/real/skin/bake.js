@@ -206,7 +206,7 @@ void main() {
   h = mix(h, h * 0.35, shine);
   h += scar.x * (0.005 * wave(q * 9.0) + mix(0.014, -0.010, scar.w)) - 0.007 * scar.z - 0.004 * scar.y + 0.0075 * (gScarPull - scar.x * 0.6);
   vec2 mole = moleAt(g, wander);
-  h += 0.026 * mole.y * (1.0 + 0.35 * wave(vRest * 9.0));
+  h += 0.020 * mole.y * (1.0 + 0.2 * wave(vRest * 9.0));
   oHeight = vec4(h, 0.0, 0.0, 1.0);
 }`;
 

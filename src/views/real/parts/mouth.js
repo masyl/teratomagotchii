@@ -23,8 +23,8 @@ export function createSlit(at, part, live, keep) {
   const spot = (x, y, deep) => Array.from(body.many(body.beside(part.id, x, y), Math.max(0.01, (deep / 7) * 100)));
 
   if (part.kind === 'mouth') {
-    const [t1, t2] = [between(-0.1, 0.1), between(0, 6)];
-    const [wide, tall] = [half * (0.5 + 0.2 * (part.grown ?? 1)), Math.min(half * 0.55, 0.3 + high * 0.35)];
+    const [t1, t2] = [between(-0.04, 0.04), between(0, 6)];
+    const [wide, tall] = [half * (0.98 + 0.08 * (part.grown ?? 1)), Math.min(half * 0.6, 0.42 + high * 0.35)];
     const floor = 0.12 + high * 0.55;
     const tongue = sheet(20, 48, (i, j) => {
       const r = i / 19;
@@ -33,7 +33,7 @@ export function createSlit(at, part, live, keep) {
       const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - floor;
       const front = Math.sqrt(1 - r * r);
       const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
-      return spot(x, y + bow(x), 0.3 + Math.max(0.6, (part.deep ?? 2) * 0.75) * (1 - front) + groove);
+      return spot(x, y + bow(x), 0.3 + Math.max(0.4, (part.deep ?? 2) * 0.32) * (1 - front) + groove);
     }, (i) => 0.8 - 0.45 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
     keep.put(tongue, fleshMaterial(at, live, { colour: colour('#ad5049'), blood: colour('#8c3536'), grain: 13, bumps: 0.2, tone: keep.tone, own: 0.85, wet: 0.4, rough: 0.2 }), { name: `${part.id} tongue` });
 
@@ -68,14 +68,15 @@ export function createSlit(at, part, live, keep) {
     const long = Math.hypot(...n) * sign || 1;
     return { at: edge[j], normal: n.map((v) => v / long) };
   });
-  keep.put(trickle(path, (i) => 0.055 * much(i) + 0.004, (i) => 0.026 * much(i)), water, { order: ORDER.wet, name: `${part.id} wet edge` });
+  keep.put(trickle(path, (i) => 0.075 * much(i) + 0.004, (i) => 0.026 * much(i)), water, { order: ORDER.wet, name: `${part.id} wet edge` });
 
   if (part.kind === 'mouth') {
     // A thread from edge to edge, thick where it clings.
-    for (const where of [between(0.3, 0.42), between(0.62, 0.7)].slice(0, random() < 0.6 ? 2 : 1)) {
+    // None in one that is hardly open: there it would be shorter than it is thick.
+    for (const where of high < 0.2 ? [] : [between(0.3, 0.42), between(0.62, 0.7)].slice(0, random() < 0.6 ? 2 : 1)) {
       const j = Math.round((where * COUNT) / 2);
       const [a, b] = [edge[j], edge[COUNT - j - 2 - Math.round(4 * random())]];
-      const thick = between(0.006, 0.009);
+      const thick = between(0.009, 0.013);
       const drop = between(0.45, 0.7);
       const thread = sheet(40, 10, (i, k) => {
         const t = i / 39;

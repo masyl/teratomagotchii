@@ -196,7 +196,7 @@ void main() {
   float more = 0.20 + (0.17 * folded + 0.17 * thin + 0.15 * slack) * blotch - 0.22 * taut - 0.24 * pulled - 0.3 * pale + 0.75 * red + 0.45 * uFlush;
   float fat = 0.10 * smoothstep(2.0, 6.0, vThick) + 0.12 * taut;
   #define BLOODY(f) ((f.r - 0.5) * 2.0 * (1.0 - 0.8 * pale) + more)
-  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (2.0 - 0.4 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
+  #define COLOUR(f) uTone * exp(-((BLOODY(f) > 0.0 ? BLOOD : BLOODLESS) * BLOODY(f) + PIGMENT * (min(f.g, 0.64) - 0.5) * mottled + VEIN * f.b * (3.3 - 0.6 * pale) * (0.35 + 0.65 * light_) + vec3(-0.02, 0.01, 0.12) * fat))
   #ifndef SPREADS
   // Nothing spreads its light here: so it is drawn softer.
   flesh.b = 0.5 * fleshSoft.b;
@@ -218,8 +218,8 @@ void main() {
   colour = mix(colour, LINING(flesh) * (1.0 - 0.15 * pit), lined);
   colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
   // The edge of a lid, of a lip: thin, wet, more blood.
-  float lip = vRim * vRim * (1.0 - lined);
-  vec3 lipped = mix(uTone, pink, 0.45);
+  float lip = vRim * sqrt(vRim) * (1.0 - 0.7 * lined);
+  vec3 lipped = mix(uTone, pink, 0.62);
   colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
   colourSoft = mix(colourSoft, lipped, lip * 0.7);
   #ifdef MARKED
@@ -254,7 +254,9 @@ void main() {
   // Close to the desk he keeps its light from himself.
   float down = clamp(0.5 - 0.5 * N.y, 0.0, 1.0);
   near_ *= (1.0 - down * 0.8 * exp(-max(0.0, vPoint.y) * 0.7)) * (1.0 - 0.85 * smoothstep(0.1, 0.6, down) * exp(-max(0.0, vPoint.y) * 3.0));
-  vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_ * vec3(1.06, 0.98, 0.93);
+  vec3 around = roomLight(normalize(mix(bent, soft, 0.6))) * near_ * vec3(1.2, 1.04, 0.95);
+  // In a hole it is never black: light goes from wall to wall there, and comes out red.
+  around += lined * (1.0 - open) * 0.75 * roomLight(soft) * vec3(1.0, 0.5, 0.42);
   // Through him: from the lamp, by how much of him is in the way.
   float turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   // It begins on the lit side: so the light goes over into the shade through red, and has no end that one could draw.
