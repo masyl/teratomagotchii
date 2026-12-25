@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Gotchii stays on the pillow, and other repairs
+
+- On a phone, with no room left on the table for the pillow, he sits down on it. The next moment he was taken off again and stood in the middle of it. Now he stays on it, and the text knows.
+- On the small TV by the rug, your hand in the game has the skin colour that you chose.
+- The mirror's description says what is there: a bank of fog from edge to edge, clear glass under it.
+- The view from above loads nothing of the 3D again (since the tattoos it did).
+
+Not verified: the small TV of 3D realism still draws its hand in one colour, but nothing puts that TV on yet.
+
 ## 2026-12-24 · Told: his tattoos
 
 - The told view says which water tattoos he wears, what is on each and roughly where, in English and French, and how much of it is left.

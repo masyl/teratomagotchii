@@ -352,7 +352,8 @@ await run({ query: 'lang=fr&hud=1' }, async (h) => {
   const fr = await texts(h);
   noRawKey(fr);
   sees(fr, 'fr', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'render.texels', 'sound.storm', 'reset.label', 'reset.scene', 'update.auto', 'action.flip');
-  await h.game((game) => game.i18n.setLang('en'));
+  // The buttons near him are written once a frame: on a busy machine the next one can be a while.
+  await h.game((game) => (game.i18n.setLang('en'), new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
   const en = await texts(h);
   noRawKey(en);
   sees(en, 'en', 'mode.left', 'vision.toma', 'debug.title', 'care.tangle', 'debug.reset', 'pixel.label', 'sound.storm', 'action.flip');

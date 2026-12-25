@@ -2785,9 +2785,10 @@ for (const size of sizes('places', [[1280, 800], [390, 844]])) {
       await p.page.reload();
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
-      assert.equal((await read()).id, 'bed');
+      const again = await read();
+      assert.deepEqual([again.id, again.holding], ['bed', { left: null, right: 'bottle' }], 'what the game has is in the hand still');
       await p.game(install);
-      // (What was in the hand lies there after the reload.)
+      await p.game((game) => (game.controls.drop('all'), game.time.advance(1)));
       for (const id of ['floor', 'desk']) {
         await p.page.keyboard.press('g');
         await wait(1.2);

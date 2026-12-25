@@ -112,10 +112,13 @@ export function createBed(game) {
 
   /** All of it as the game has it. */
   function show() {
+    const wasLate = isLate;
     isLate = isAway();
     if (isLate) return;
     for (const [id, thing, it] of here()) {
       const now = thing.facts.map(has);
+      // The picture is another by itself and the game does not know yet (no room on the table: he sits on the pillow now): it is told (`heed`), nothing is undone.
+      if (!wasLate && said(thing, now) === known.get(id) && said(thing, thing.now(it)) !== known.get(id)) continue;
       say.quietly(() => thing.show(it, now));
       // What goes with it is the picture's to say: as long as the game has it otherwise, it is told (`heed`).
       const more = thing.more?.(now).trim();
@@ -125,12 +128,14 @@ export function createBed(game) {
 
   /** The picture is another by itself, or cannot be as the game has it: then that is so. */
   function heed() {
+    const news = [];
     for (const [id, thing, it] of here()) {
       const now = said(thing, thing.now(it));
       if (now === known.get(id)) continue;
       known.set(id, now);
-      set(now);
+      news.push(now);
     }
+    if (news.length) set(news.join(' ')); // at once: after the first of several the game would still have the others otherwise
   }
 
   events.on('act', ({ id, what, side }) => {

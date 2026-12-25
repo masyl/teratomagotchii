@@ -42,7 +42,7 @@ Room World {
     Mirror is a Place,
         has Text "the mirror",
         has Words "wardrobe",
-        has Description "The tall mirror on the open door of the wardrobe, over a trunk, half covered with stickers. Where a face would be, the glass is fogged.",
+        has Description "The tall mirror on the open door of the wardrobe, over a trunk, half covered with stickers. A bank of fog lies on the glass from edge to edge; under it the glass is clear.",
         has Refusal "The mirror stays where it is."
     Mirror Middle is a Mark of the Mirror, has Text "the trunk".
     Mirror Spare One is a Mark of the Mirror.
@@ -210,7 +210,7 @@ Room World In French {
         has Refusal "La fenêtre reste où elle est."
     Mirror has Text "le miroir",
         has Words "garde-robe",
-        has Description "Le grand miroir sur la porte ouverte de la garde-robe, au-dessus d'un coffre, à moitié couvert d'autocollants. Là où il y aurait un visage, la vitre est embuée.",
+        has Description "Le grand miroir sur la porte ouverte de la garde-robe, au-dessus d'un coffre, à moitié couvert d'autocollants. La vitre est embuée d'un bord à l'autre; plus bas, elle est claire.",
         has Refusal "Le miroir reste où il est."
     Floor has Text "le tapis",
         has Words "plancher, porte, tapis près de la porte",
