@@ -1,16 +1,21 @@
 /**
- * The view `real`: Gotchii alone on the desk, as he would look (docs/BODY.md part 7). It looks and does nothing in the game: what is so of him is shown, and he is
- * cared for in the other views. Which body he has (`first`), the light and how fine the picture is are its own, in `localStorage` (`ttg:real`) and in the address.
+ * The view `real`: Gotchii at his place in the room, as he would look, or alone on a simple desk in a light of its own (docs/BODY.md part 7). It looks and does nothing in the game: what is so of him is shown, and he is
+ * cared for in the other views; it only goes to another place. Which body he has (`first`), the light and how fine the picture is are its own, in `localStorage` (`ttg:real`) and in the address.
  */
 import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
 import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
-import { lightOf, LIGHTS } from './lights.js';
+import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
+import { LIGHTS } from './lights.js';
+import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
 
 const KEPT = 'ttg:real';
+/** In the room, in the light that is there; and the three lights of the simple desk. */
+const SEEN = ['room', ...Object.keys(LIGHTS)];
+/** The first is who he is when nothing was chosen; the keys 1, 2, 3 and the menu (shapes.js) have them in this order. */
 const FIRSTS = ['slumps', 'rises', 'spreads'];
 const LEVELS = ['full', 'middle', 'light'];
 /** ms that a word about the picture stands there. */
@@ -22,6 +27,7 @@ const hexOf = (skin) => createSkin({ settings: { get: () => skin, set() {} }, ev
 const ICONS = {
   lamp: '<path d="M5 3.5h6l2 5H3zM8 8.500v5M5 13.500h6"/>',
   day: '<circle cx="8" cy="8" r="2.700"/><path d="M8 1.500v1.500M8 13v1.500M1.500 8H3M13 8h1.500M3.400 3.400l1 1M11.600 11.600l1 1M3.400 12.600l1-1M11.600 4.400l1-1"/>',
+  room: '<path d="M2.500 13.500v-6.500L8 2.500l5.500 4.500v6.500zM6.500 13.500v-4h3v4"/>',
   behind: '<path d="M4 13a4 4 0 0 1 8 0z"/><path d="M8 2v2.500M3 4.500l1.700 1.700M13 4.500l-1.700 1.700"/>',
 };
 
@@ -62,9 +68,11 @@ export async function mount({ root, link, page }) {
   const say = page.t(STRINGS);
   const query = asked();
   const own = { ...kept() };
-  const pick = (name, list, other) => [query.get(name), own[name]].find((one) => list.includes(one)) ?? other;
-  let first = pick('first', FIRSTS, FIRSTS[0]);
-  let light = lightOf(pick('light', Object.keys(LIGHTS), 'lamp'));
+  const pick = (name, list, other, as = name) => [query.get(name), own[as]].find((one) => list.includes(one)) ?? other;
+  // `first` of the record is from when all three were there to be tried, and is no choice.
+  let first = pick('first', FIRSTS, FIRSTS[0], 'shape');
+  // `light` of the record is from before there was a room, and says nothing about it.
+  let light = [query.get('light'), own.seen].find((one) => SEEN.includes(one)) ?? 'room';
   const quality = pick('quality', LEVELS, null);
   /** Kept as they are chosen; what the address said is not a choice. */
   function keep(change) {
@@ -77,8 +85,10 @@ export async function mount({ root, link, page }) {
   }
 
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
-  const firsts = make('div', { class: 'firsts', role: 'group' }, FIRSTS.map((name) => make('button', { type: 'button', 'data-ui': `real-${name}` })));
+  const shapes = createShapes({ page, names: FIRSTS, choose });
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
+  const names = Object.keys(PLACES);
+  const places = make('div', { class: 'firsts', role: 'group', 'data-ui': 'real-places' }, names.map((name) => make('button', { type: 'button', 'data-ui': `real-place-${PLACES[name]}` })));
   const note = make('p', { class: 'note', 'data-ui': 'real-note' });
   const text = make('p');
   const again = make('button', { type: 'button', 'data-ui': 'real-again', hidden: true });
@@ -88,9 +98,9 @@ export async function mount({ root, link, page }) {
   const status = createStatus(page);
   status.element.classList.add('unseen');
   const menu = page.menu();
-  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [firsts, lamp]), note]);
+  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp]), make('div', { class: 'set' }, [places]), note, shapes.list]);
   const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, heard, status.element]);
-  root.append(make('style', { text: STYLE }), box);
+  root.append(make('style', { text: STYLE + SHAPES_STYLE }), box);
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
@@ -98,6 +108,11 @@ export async function mount({ root, link, page }) {
   let state = link.state;
   let scene = null;
   let message = null;
+  /** The place that he is shown at: null on the simple desk. */
+  const placeShown = () => (light === 'room' && !isBare ? placeOf(state) : null);
+  /** The room is too much for this machine. */
+  let isBare = false;
+  const facts = () => roomOf(state, { nightstand: page.get('nightstand') });
   let isTurned = false;
   let saying = 0;
   const has = (what) => Number(value(state, 'Gotchii', what) ?? 0);
@@ -109,22 +124,27 @@ export async function mount({ root, link, page }) {
   // ─── Words ───
   function nameOfAll() {
     if (!scene?.now) return say('real.wait');
-    const inLight = say(`real.name.${light}`);
-    if (scene.now.inside) return say('real.name.inside', { light: inLight });
+    const inLight = say(`real.name.${scene.now.place ? litBy(facts()) : light === 'room' ? 'lamp' : light}`);
+    const at = say(`real.at.${scene.now.place ?? 'desk'}`);
+    if (scene.now.inside) return say('real.name.inside', { at, light: inLight });
     const { turn, rise } = scene.camera.goal;
-    const side = rise > 60 ? 'above' : ['front', 'right', 'back', 'left'][((Math.round(turn / 90) % 4) + 4) % 4];
+    const side = rise > 65 ? 'above' : ['front', 'right', 'back', 'left'][((Math.round(turn / 90) % 4) + 4) % 4];
     const kinds = new Set(scene.parts().map(({ kind, open, surface }) => (kind === 'eye' && !(open > 0) ? 'bulge' : surface && kind)));
     const parts = ['eye', 'bulge', 'mouth', 'tooth', 'nail', 'bone', 'scar', 'hair'].filter((kind) => kinds.has(kind)).map((kind) => say(`real.part.${kind}`));
-    return say('real.name', { first: say(`real.name.${scene.now.first}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
+    return say('real.name', { at, first: say(`real.name.${scene.now.first}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
   }
   function draw() {
-    FIRSTS.forEach((name, i) => {
-      const button = firsts.children[i];
-      button.textContent = say(`real.first.${name}`);
-      button.setAttribute('aria-pressed', name === first);
+    shapes.draw(first);
+    names.forEach((name, i) => {
+      const button = places.children[i];
+      button.textContent = say(`real.place.${PLACES[name]}`);
+      button.setAttribute('aria-pressed', name === state.here);
+      button.disabled = name !== state.here && !wayTo(state, name);
     });
-    firsts.setAttribute('aria-label', say('real.first'));
-    firsts.title = say('real.first');
+    places.setAttribute('aria-label', say('real.places'));
+    places.title = say('real.places');
+    // One place is nothing to choose from; the simple desk stands nowhere.
+    places.parentElement.hidden = names.length < 2 || light !== 'room';
     lamp.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONS[light]}</svg>`;
     lamp.append(say(`real.light.${light}`));
     lamp.setAttribute('aria-label', say('real.light', { name: say(`real.light.${light}`) }));
@@ -140,7 +160,7 @@ export async function mount({ root, link, page }) {
     isTurned = false;
     status.draw(state);
     const now = scene?.now;
-    for (const [key, to] of Object.entries({ first: now?.first, light: now && light, level: now?.level, inside: now && String(now.inside) })) {
+    for (const [key, to] of Object.entries({ first: now?.first, light: now && light, place: now && (now.place ?? 'none'), level: now?.level, inside: now && String(now.inside) })) {
       if (to) picture.dataset[key] = to;
       else delete picture.dataset[key];
     }
@@ -157,14 +177,15 @@ export async function mount({ root, link, page }) {
     if (!canShow(quality !== null)) return tell('real.none');
     const [{ createScene }, { createTouch }] = await Promise.all([import('./scene.js'), import('./touch.js')]);
     if (isGone) return undefined;
+    isBare = false;
     // Beside other views it takes no more than a part of the machine.
     const isAlone = page.shared.views.length < 2;
     const levels = quality ? [quality] : page.touch ? ['light'] : isAlone ? LEVELS : LEVELS.slice(1);
     scene = createScene({
-      box: picture, first, light, levels, isFixed: quality !== null, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside,
+      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: quality !== null, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside,
       on: {
         first() {
-          if (message === 'real.wait') message = null;
+          if (['real.wait', 'real.goes'].includes(message)) message = null;
           draw();
           if (isAlone && !page.fast && !page.touch) setTimeout(() => scene?.ahead(), 1500);
         },
@@ -176,6 +197,13 @@ export async function mount({ root, link, page }) {
           note.textContent = say('real.simpler');
           clearTimeout(saying);
           saying = setTimeout(draw, SAID);
+        },
+        going: () => tell('real.goes'),
+        bare() {
+          isBare = true;
+          tell('real.bare');
+          clearTimeout(saying);
+          saying = setTimeout(() => message === 'real.bare' && tell(null), SAID);
         },
         poor: () => end('real.poor'),
         lost(error) {
@@ -207,37 +235,44 @@ export async function mount({ root, link, page }) {
   // ─── What is asked of it ───
   const goBack = () => {
     hasMoved = true;
-    scene?.camera.home(first);
+    scene?.home();
   };
   function choose(name) {
+    shapes.close();
     if (name === first) return;
     first = name;
-    keep({ first });
+    keep({ shape: first });
     scene?.first(name);
     draw();
   }
   function change() {
-    const all = Object.keys(LIGHTS);
-    light = all[(all.indexOf(light) + 1) % all.length];
-    keep({ light });
-    scene?.light(light);
+    light = SEEN[(SEEN.indexOf(light) + 1) % SEEN.length];
+    keep({ seen: light });
+    scene?.light(light === 'room' ? 'lamp' : light);
+    scene?.place(placeShown());
     draw();
   }
-  [...firsts.children].forEach((button, i) => button.addEventListener('click', () => choose(FIRSTS[i])));
+  /** As in every view, by the sentence: the picture follows when the game says so. */
+  async function go(name) {
+    const way = wayTo(state, name);
+    if (way) await link.do(way);
+  }
+  const goNext = (by) => names.length > 1 && light === 'room' && go(names[(Math.max(0, names.indexOf(state.here)) + by + names.length) % names.length]);
   lamp.addEventListener('click', change);
+  [...places.children].forEach((button, i) => button.addEventListener('click', () => go(names[i])));
   let starting = null;
   const begin = () => (starting = start());
   again.addEventListener('click', begin);
 
   const HELD = { ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['rise', 1], ArrowDown: ['rise', -1], Equal: ['near', -1], NumpadAdd: ['near', -1], Minus: ['near', 1], NumpadSubtract: ['near', 1] };
-  const PRESSED = { Digit1: () => choose(FIRSTS[0]), Digit2: () => choose(FIRSTS[1]), Digit3: () => choose(FIRSTS[2]), Digit0: goBack, KeyK: change };
+  const PRESSED = { ...Object.fromEntries(FIRSTS.map((name, i) => [`Digit${i + 1}`, () => choose(name)])), Digit0: goBack, KeyK: change, KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
   /** By what they write too: + and − lie elsewhere on other keyboards. */
-  const keyOf = ({ key, code }) => ({ '+': 'Equal', '=': 'Equal', '-': 'Minus', 0: 'Digit0', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' })[key] ?? code;
+  const keyOf = ({ key, code }) => ({ '+': 'Equal', '=': 'Equal', '-': 'Minus', 0: 'Digit0', ...Object.fromEntries(FIRSTS.map((_, i) => [i + 1, `Digit${i + 1}`])) })[key] ?? code;
   const lies = new Map();
   function onKeyDown(event) {
     if (event.defaultPrevented) return undefined;
     if (page.key(event)) return event.preventDefault();
-    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]')) return undefined;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"])')) return undefined;
     const key = keyOf(event);
     if (HELD[key]) {
       event.preventDefault();
@@ -253,7 +288,7 @@ export async function mount({ root, link, page }) {
     }
     if (!PRESSED[key] || event.repeat) return undefined;
     event.preventDefault();
-    return PRESSED[key]();
+    return PRESSED[key](event);
   }
   function onKeyUp({ code }) {
     const what = lies.get(code);
@@ -271,6 +306,8 @@ export async function mount({ root, link, page }) {
     paper(box, page),
     link.on((turn) => {
       state = turn.state;
+      scene?.place(placeShown());
+      scene?.facts(facts());
       scene?.look(lookOf());
       draw();
     }),
@@ -304,7 +341,7 @@ export async function mount({ root, link, page }) {
     shown: () => status.shown(),
     /** For the checks: what the picture is now. */
     get picture() {
-      return scene?.now ? { ...scene.now, ...scene.at } : null;
+      return scene?.now ? { ...scene.now, light, ...scene.at, things: scene.things } : null;
     },
     /** For the checks: where a part of him is in the picture, shares from its top left corner. */
     where: (id) => scene?.where(id) ?? null,

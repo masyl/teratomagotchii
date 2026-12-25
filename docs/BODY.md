@@ -309,24 +309,24 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 
 ## 7. The view `real`
 
-Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him and plays nothing: caring for him happens in the other views, and it says so under the picture.
+Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place: caring for him happens in the other views, and it says so under the picture.
 
 ### 7.1 The stage and the camera
 
-Gotchii alone on the desk in a dark room. The desk is wood without an object, its far end out of focus; behind it a soft dark, with the window in it. No hands: they come with shaping.
+The simple desk: at a place without a scene, on a device for which the room is too much, and whenever one of its three lights is chosen. Gotchii alone on the desk in a dark room. The desk is wood without an object, its far end out of focus; behind it a soft dark, with the window in it. No hands: they come with shaping.
 
 - **Three lights** (`lights.js`): `lamp`, warm, low on the left, so that it rakes over him (its shadows are soft); `day`, from the window; `behind`, a lamp behind him that shines through what is thin.
 - **Drag** turns him under the light: the camera goes round, all the way, and from 3° to 85° above the desk. It goes on turning a little when let go, and stops. **Wheel and pinch** come closer (`away` 1 … 0.12): closer than 0.5 the camera looks at the point under the pointer, and never stands in him. A double tap goes back.
 - **Touch**: a short tap pokes him (3.6); held still, it presses. That squeezes him in this view alone: the game is told nothing. By himself he breathes, blinks late, sags a little, and looks at the pointer now and then, never always (`idle.js`).
-- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light. `L`, `V` and `O` are the page's. No control keeps the focus.
+- **Keys**: arrows turn, `+` and `-` come closer, `0` goes back, `1` `2` `3` choose the version, `K` the light, `G` and `Shift+G` the next place and the one before. `L`, `V` and `O` are the page's. No control keeps the focus.
 - **From the shared game** he is dirty, wet, tangled, tired, asleep and inside out, as the other views have him, and has the skin of the settings. Turning him inside out is a deed of the game, so there is no control for it here.
 - **Sound**: none of its own. The desk radio plays on from the host, as in every view (VIEWS.md part 16).
 - **The way Toma sees** (`vision`): the mode `toma` is laid over the picture at two fifths, or skin would lose what this view is for; the other modes whole.
 - **For a screen reader**: the canvas is an image whose name tells the version, the light, the side one looks at and what is seen from there ("Gotchii on the desk, slumped, in lamplight, seen from the left: a half-open eye, a tooth"), and it is said anew when turning stops.
 
-### 7.2 Choosing between the three
+### 7.2 Which one he is
 
-Three buttons with their names under the picture, one always chosen, and beside them one for the light; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ first, light, quality }`. The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=lamp|day|behind`, `quality=full|middle|light`.
+`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, so another name in `FIRSTS` (`index.js`) with its strings is all that one more takes; its key is its number. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 
@@ -370,7 +370,7 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 | `light` | 2 px on a phone, 1 sample, no spread (the skin warms its own shadow edge) | 0.35 cm, 8 000 | 2.8 ms at 780 × 1688 | 4 ms here, for 16 ms on a phone | 1.5 / 1 / 0.5 / 1 |
 
 - **Choosing** (`quality=full|middle|light`; without one by itself, `pace.js`): touch devices begin at `light`, others at `full`. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. It does not go up a level. A `quality` that was asked for is kept as it is.
-- With the least of all still under twenty pictures a second, it says that the device is too slow and offers the other views.
+- With the least of all still under twenty pictures a second, he is taken out of the room and put on the simple desk, beginning again with the best level; when that is too slow as well, it says that the device is too slow and offers the other views.
 - Out of sight it draws nothing. Beside another view that is the one in use, it draws at most eight pictures a second.
 - **The mesh is made, and the hair grown, in a worker** (`weaver.js`): the arrays are handed over without a copy, and kept for each version, side and level. Nothing rough is shown first: the light comes on when he is there, some 3 s after the page began on the owner's Mac.
 

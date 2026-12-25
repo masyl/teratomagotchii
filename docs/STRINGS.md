@@ -557,7 +557,9 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 
 | Key | English | Français |
 | --- | --- | --- |
-| `real.first` | Which body he has, in this view alone | Le corps qu’il a, dans cette vue seulement |
+| `real.shapes` | Other shapes | Autres formes |
+| `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
+| `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |
 | `real.first.slumps` | Slumped | Affalé |
 | `real.first.rises` | Upright | Dressé |
 | `real.first.spreads` | Spread out | Étalé |
@@ -572,8 +574,8 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.poor` | This device is too slow for 3D realism. The other views show the same game. | Cet appareil est trop lent pour le réalisme 3D. Les autres vues montrent la même partie. |
 | `real.lost` | The picture was lost: the graphics card was needed elsewhere. | L’image s’est perdue : la carte graphique servait ailleurs. |
 | `real.again` | Show him again | Le montrer de nouveau |
-| `real.name` | Gotchii on the desk, {first}, {light}, seen from {side}: {parts} | Gotchii sur le bureau, {first}, {light}, vu {side} : {parts} |
-| `real.name.inside` | Gotchii on the desk, inside out, {light}: a wet pink ball that breathes slowly | Gotchii sur le bureau, à l’envers, {light} : une boule rose et mouillée qui respire lentement |
+| `real.name` | Gotchii {at}, {first}, {light}, seen from {side}: {parts} | Gotchii {at}, {first}, {light}, vu {side} : {parts} |
+| `real.name.inside` | Gotchii {at}, inside out, {light}: a wet pink ball that breathes slowly | Gotchii {at}, à l’envers, {light} : une boule rose et mouillée qui respire lentement |
 | `real.name.slumps` | slumped | affalé |
 | `real.name.rises` | upright | dressé |
 | `real.name.spreads` | spread out | étalé |
@@ -594,3 +596,18 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.part.scar` | a sewn scar | une cicatrice cousue |
 | `real.part.hair` | hair | des cheveux |
 | `real.part.none` | skin | de la peau |
+| `real.light.room` | The room | La chambre |
+| `real.name.dark` | in the dark | dans le noir |
+| `real.goes` | On the way… | En chemin… |
+| `real.bare` | The room is too much for this device: he is on a simple desk now. | La chambre est trop lourde pour cet appareil : il est maintenant sur un simple bureau. |
+| `real.places` | Where he is, in all views | Où il est, dans toutes les vues |
+| `real.at.desk` | on the desk | sur le bureau |
+| `real.at.bed` | on the bed | sur le lit |
+| `real.at.window` | on the windowsill | sur le rebord de la fenêtre |
+| `real.at.floor` | on the rug by the door | sur le tapis près de la porte |
+| `real.at.mirror` | on the trunk before the mirror | sur la malle devant le miroir |
+| `real.place.desk` | Desk | Bureau |
+| `real.place.bed` | Bed | Lit |
+| `real.place.window` | Window | Fenêtre |
+| `real.place.floor` | Rug | Tapis |
+| `real.place.mirror` | Mirror | Miroir |
