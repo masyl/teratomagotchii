@@ -1277,6 +1277,17 @@ check('where things lie on their place: one list, told with the deed, forgotten 
   control('reset', 'scene');
   assert.deepEqual(state().lies, {});
   assert(game({ saved: { ...asJson(game().save()), owns: 3 }, before: { objects: { at: 'desk', elsewhere: { bed: { pillow: { spot: [0, 0, 0], own: { up: true } } } } } } }).state().facts.includes('Pillow is Standing.'), 'the pillow stood');
+  // Cut hair: from the record of the room in 3D, what is cut in words falls there too, swept away it is gone, and elsewhere it stays while a place starts over.
+  const hairy = game({ saved: { ...asJson(game().save()), owns: 4 }, before: { tufts: { at: 'desk', here: [[1, 2, 0, 1, 0], [3, 2, 0, 1, 0]], elsewhere: { bed: [[1, 2, 0, 1, 0]] } } } });
+  const lie = () => hairy.state().facts.filter((fact) => fact.includes('Tufts')).sort();
+  assert.deepEqual(lie(), ['Bed has Tufts 1.', 'Desk has Tufts 2.']);
+  hairy.control('set', 'Toma holds the Scissors. Right Hand holds the Scissors.');
+  assert(hairy.do('Toma trims Gotchii.', { hand: 'right' }).ok);
+  assert.deepEqual(lie(), ['Bed has Tufts 1.', 'Desk has Tufts 5.']);
+  assert(hairy.do('Toma sweeps the Desk.', { hand: 'left' }).ok && !hairy.do('Toma sweeps the Desk.').ok);
+  hairy.control('set', 'Desk has Tufts 4.');
+  hairy.control('reset', 'room');
+  assert.deepEqual(lie(), ['Bed has Tufts 1.']);
   // From before: the record of the room in 3D, and the list of the view from above; what is not where they say it is left out.
   const { lies: _, ...old } = asJson(game().save());
   const objects = { at: 'desk', spoon: { spot: null }, brush: { spot: [1.9, 5.6, Math.PI / 2], own: 1 }, towel: { spot: [0, 1, 0], slot: 'gotchii.top' }, sponge: { spot: [0, 1, 0], slot: 'cup.nowhere' }, bowl: { spot: ['a', 1, 0] }, bottle: { spot: [0, 0, 0], carried: true }, elsewhere: { bed: { pillow: { spot: [-7.6, 1.8, 0] } } } };

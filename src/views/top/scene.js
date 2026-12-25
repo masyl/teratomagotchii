@@ -13,7 +13,7 @@ import { drawHim } from './him.js';
 import { flatHair } from '../shared/hair.js';
 import { lightOf, roundOf, roundOn, shineOn, sunOn } from './light.js';
 import { drawMirror, mirrorWall, reflect } from './mirror.js';
-import { cornerOf, hintOf, isFlipped } from './reach.js';
+import { cornerOf, hintOf, isFlipped, LIFTED } from './reach.js';
 import { createScreen, dithers } from './screen.js';
 import { SIGNS } from './sprites.js';
 import { lay, outline, pictureOf, shade } from './things.js';
@@ -157,6 +157,13 @@ export function createScene() {
         gotchii: spots.Gotchii ? { at: middle, him: himOf(state, him.less), beat } : null,
         hands,
       });
+      const tufts = value(state, state.here, 'Tufts') ?? 0;
+      for (let i = 0; i < tufts; i++) {
+        // Around him, to the front; where each lies is this picture's own.
+        const turn = 0.25 + ((i * 0.618) % 1) * 2.64;
+        const far = 44 + (i % 4) * 7;
+        s.draw(SIGNS.tuft, Math.round(his[0] + 32 + Math.cos(turn) * far) - 3, Math.round(his[1] + 32 + (state.facts.includes('Gotchii is Held.') ? LIFTED : 0) + Math.sin(turn) * far * 0.8), { flip: i % 2 === 1 });
+      }
       for (const thing of order) if (kindOf(thing) !== 'Gotchii') shade(s, thing, ...at(thing), spots[thing].quarter);
       let drawnHim = null;
       for (const thing of order) {

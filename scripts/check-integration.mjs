@@ -3505,6 +3505,23 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       assert.deepEqual(await p.game((game) => (game.time.advance(0.5), [game.interactables.get('gotchii').heldBy.length, game.link.state.facts.includes('Gotchii is Held.')])), [0, false]);
     });
+    await check(`154 cut hair from the room lies about from above, is swept away there, and is gone in the room${tag}`, async () => {
+      await visit('mode=right&fresh=1', '__game');
+      assert.equal(await p.game(async (game) => {
+        for (let i = 0; i < 6; i++) game.objects.tufts.drop(game.gotchii.center().add({ x: i % 2 ? 3 : -3, y: 5, z: 4 }));
+        game.time.advance(1.5);
+        await game.store.save();
+        return game.link.state.facts.includes('Desk has Tufts 6.') && game.objects.tufts.count;
+      }), 6);
+      await visit('view=top&fast=1&mode=right', '__ttg');
+      assert.deepEqual(await p.ttg(async (ttg) => {
+        const done = (await ttg.link.do('Toma sweeps the Desk.')).ok;
+        await ttg.own.store.save();
+        return [done, ttg.link.state.facts.includes('Desk has Tufts 0.')];
+      }), [true, true]);
+      await visit('mode=right', '__game');
+      assert.equal(await p.game((game) => (game.time.advance(0.5), game.objects.tufts.count)), 0);
+    });
     await check(`146 shaved and styled in the room, his hair is so in 3D realism and after a reload${tag}`, async () => {
       await visit('mode=right&fresh=1', '__game');
       const patches = () => p.page.evaluate(() => (window.__ttg ?? window.__game).link.state.hair.patches.map(({ id, style, locks }) => [id, style, locks.filter(([, , long]) => long < 0.1).length]));

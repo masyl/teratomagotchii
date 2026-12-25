@@ -4,6 +4,12 @@ import { parseRows } from './screen.js';
 const cut = (text) => parseRows(text.trim().split('\n'));
 
 export const SIGNS = {
+  tuft: cut(`
+0..1..0
+.0.0.0.
+..000..
+.1..0.1
+`),
   note: cut(`
 ..000
 .0770

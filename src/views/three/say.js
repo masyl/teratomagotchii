@@ -165,6 +165,7 @@ export function createSay(game) {
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
     game.tools.tell(all);
     game.kit.tell(() => game.props.tell());
+    game.litter.tell();
   }
 
   // A page that closes: what a hand was in the middle of is said before the game is saved.
