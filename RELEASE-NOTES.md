@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: Gotchii on his real windowsill
+
+- The third real place: the **window**. The sill with its chipped paint, the geranium, the avocado, the snow globe and the magnifier, and behind the old glass the roofs, the sky of the hour, and by day three birds on the wire.
+- **Window** is the third button under the picture (or the key G).
+
+Known rough edges: at night with the lamp on, the glass shows the lit room as pale streaks, and a rippled ring stands in it. The magnifier does not magnify. The weather is always fair here, also while it rains in the 3D. The things lie where they lie at the start of the game, and fog and drawings on the pane are not shown. Not verified: a real phone, Safari and Firefox, slower computers.
 ## 2026-12-24 · 3D realism: Gotchii on his real bed
 
 - The second real place: the **bed**. The patchwork quilt gives way under him, and beside him lie the rabbit, the pillow, the hot-water bottle, the music box, the flashlight and the folded blanket.
