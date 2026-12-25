@@ -5,7 +5,7 @@ import { mulberry32 } from '../../util/rng.js';
 import { worldMaterial } from '../../util/pixelTexture.js';
 import { CELLS, CELL_CORNERS } from '../ink.js';
 import { BUMPS, PUCKER, REST_HEIGHT, bell } from '../shape.js';
-import { STEPS, mouthsOf, normalsOf } from './make.js';
+import { STEPS, holdSkin, mouthsOf, normalsOf } from './make.js';
 import { shadeOf } from './shape.js';
 
 /**
@@ -110,6 +110,7 @@ export function createSharedSkin(shape, body, made, { plain, lining = null }) {
     if (key === wasRest) return;
     wasRest = key;
     const { from, normals } = rest;
+    if (g < 1 && !made.isHeld) holdSkin(made, body);
     const { held, heldNormal, normal, mesh: { position } } = made;
     for (let i = 0; i < count * 3; i++) {
       from[i] = held[i] + (position[i] - held[i]) * g + bumps.by[i] * gross;

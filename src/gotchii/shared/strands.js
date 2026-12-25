@@ -24,25 +24,41 @@ export const STATES = ['dry', 'mad', 'wet', 'styled'];
 
 const SIDES = [(x, y) => [x, y, 1], (x, y) => [-x, y, -1], (x, y) => [1, y, -x], (x, y) => [-1, y, x], (x, y) => [x, 1, -y], (x, y) => [x, -1, y]];
 
-/** His skin with its holes sealed: → at(x, y, z, out): out has the position there and the normal, six numbers. */
-export function createGlobe(body, squares = GRID, depth = 1e-6) {
+const dice = new Map();
+/** Where the spots of the table are on the globe. */
+function dirsOf(squares) {
+  if (dice.has(squares)) return dice.get(squares);
   const n = squares + 1;
   const dirs = new Float32Array(6 * n * n * 3);
   const spread = Array.from({ length: n }, (_, i) => Math.tan(((i / squares) * 2 - 1) * (Math.PI / 4)));
   SIDES.forEach((side, f) => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) dirs.set(unit(side(spread[i], spread[j])), ((f * n + j) * n + i) * 3);
   });
-  const at = body.many(dirs, depth);
+  dice.set(squares, dirs);
+  return dirs;
+}
+/** The same for body.told(): under his skin by a hair, or it would be the holes themselves. */
+const spotsOf = (squares, depth) => () => dirsOf(squares).map((v) => v * (1 - Math.max(depth, 2e-3) / 100));
+
+/** His skin with its holes sealed: → at(x, y, z, out): out has the position there and the normal, six numbers. */
+export function createGlobe(body, squares = GRID, depth = 1e-6) {
+  const n = squares + 1;
+  const dirs = dirsOf(squares);
+  const at = body.told(`globe ${squares} ${depth}`, spotsOf(squares, depth)) ?? body.many(dirs, depth);
   const sheet = new Float32Array(6 * n * n * 6);
   for (let f = 0; f < 6; f++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const own = (f * n + j) * n + i;
-    const p = (a, b) => ((f * n + clamp(b, 0, squares)) * n + clamp(a, 0, squares)) * 3;
-    const [l, r, b, t] = [p(i - 1, j), p(i + 1, j), p(i, j - 1), p(i, j + 1)];
-    const [ux, uy, uz] = [0, 1, 2].map((k) => at[r + k] - at[l + k]);
-    const [vx, vy, vz] = [0, 1, 2].map((k) => at[t + k] - at[b + k]);
-    let normal = unit([uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]);
-    if (dot(normal, dirs.subarray(own * 3, own * 3 + 3)) < 0) normal = normal.map((v) => -v);
-    sheet.set([at[own * 3], at[own * 3 + 1], at[own * 3 + 2], ...normal], own * 6);
+    const [l, r] = [(i ? own - 1 : own) * 3, (i < squares ? own + 1 : own) * 3];
+    const [b, t] = [(j ? own - n : own) * 3, (j < squares ? own + n : own) * 3];
+    const o = own * 3;
+    const [ux, uy, uz] = [at[r] - at[l], at[r + 1] - at[l + 1], at[r + 2] - at[l + 2]];
+    const [vx, vy, vz] = [at[t] - at[b], at[t + 1] - at[b + 1], at[t + 2] - at[b + 2]];
+    const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const long = (Math.sqrt(x * x + y * y + z * z) || 1) * (x * dirs[o] + y * dirs[o + 1] + z * dirs[o + 2] < 0 ? -1 : 1);
+    for (let k = 0; k < 3; k++) sheet[own * 6 + k] = at[o + k];
+    sheet[own * 6 + 3] = x / long;
+    sheet[own * 6 + 4] = y / long;
+    sheet[own * 6 + 5] = z / long;
   }
   const flat = (v) => clamp((Math.atan(v) / (Math.PI / 4)) * 0.5 + 0.5) * squares;
   return (x, y, z, out) => {
@@ -65,8 +81,10 @@ export function createGlobe(body, squares = GRID, depth = 1e-6) {
   };
 }
 
-/** How far each spot of a line goes when nothing is under him. */
-function hold({ on, off, held }, body) {
+/** How far each spot of a line goes when nothing is under him. One that was carried (`carriedTo`: that body) is asked for that only when he is picked up. */
+export function hold(line, body = line.carriedTo) {
+  const { on, off, held } = line;
+  line.carriedTo = null;
   for (let n = 0; n < held.length; n += 3) {
     const at = [0, 1, 2].map((k) => on[n + k] + off[n + k]);
     at[1] = Math.max(at[1], 0.05);
@@ -99,7 +117,7 @@ export function createCarrier(body) {
         off[n + 2] = e * c + (x * b - y * a) + z * along;
         for (let i = 0; i < 3; i++) on[n + i] = spot[i];
       }
-      hold(line, body);
+      line.carriedTo = body;
     }
   };
 }

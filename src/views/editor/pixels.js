@@ -21,8 +21,6 @@ import { hairOf } from './tufts.js';
 
 /** The lens of the other picture (../real/stage.js), degrees. */
 const LENS = 26;
-/** Frames of a drag in which he follows once. */
-const FRAMES = 3;
 /** cm: how far the plain ground goes. */
 const WIDE = 400;
 /** The lights of ../real/lights.js as this one has them: from above and below, and the lamp. */
@@ -98,6 +96,13 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   // His tone is one of the stage: it is not that of the player.
   const ofPage = own.settings;
   own.settings = { ...ofPage, get: (key) => (key === 'skin' ? look.tone : ofPage.get(key)), set: (key, value) => key === 'skin' || ofPage.set(key, value) };
+  // Who he is, is told to the model alone: the game round it would read all its rules again for each picture of a drag.
+  const { link } = own;
+  let [told, state] = [null, null];
+  own.link = Object.create(link, { state: { get() {
+    if (state?.of !== link.state || state.told !== told) state = { of: link.state, told, is: { ...link.state, body: { ...link.state.body, recipe: told, name: null } } };
+    return state.is;
+  } } });
   /** He is that one, with the hair of that one. */
   let combed = '';
   let game = null;
@@ -107,7 +112,7 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
     game.gotchii.groom.update(9);
   }
   function be(next) {
-    own.link.control('body', { recipe: next, name: null });
+    told = next;
     const hair = hairOf(next, placeOfBorn);
     const is = JSON.stringify(hair);
     if (is === combed) return;
@@ -117,12 +122,12 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   }
   be(recipe);
   const presses = new Map();
-  /** Whom he is to be, when he is not yet; frames since he became another one. His flesh goes into one frame and his hair into the next (20 ms each): in a drag he follows in every third one, so that the other half stays quick. */
-  let [wanted, since, isResting] = [null, 0, false];
+  /** Whom he is to be, when he is not yet. */
+  let [wanted, isResting] = [null, false];
   function become() {
-    if (!wanted || isResting || since < FRAMES) return;
+    if (!wanted || isResting) return;
     be(wanted);
-    [wanted, since] = [null, 0];
+    wanted = null;
   }
   let isLeft = false;
 
@@ -136,7 +141,6 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   /** Last in each frame. */
   function update(dt) {
     if (!game) return;
-    since++;
     become();
     place();
     for (const spot of presses.values()) him().onPress({ point: pointOf(spot), dt });

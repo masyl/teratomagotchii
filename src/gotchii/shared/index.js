@@ -72,6 +72,8 @@ export async function createModel({ triangles, hairs, of = recipe }) {
     lining.body = shape.inner = next;
     if (lining.skin.wear(lining.made, next)) model.isOther = true;
   }
+  /** All that is drawn of a recipe: his hair is that of the game (hair.js). */
+  const wordOf = ({ parts, ...recipe }) => JSON.stringify([recipe, parts.filter(({ kind }) => kind !== 'hair')]);
   const model = {
     isOther: false,
     get recipe() { return of; },
@@ -97,8 +99,9 @@ export async function createModel({ triangles, hairs, of = recipe }) {
     createHair: (what) => (hair = createSharedHair(shape, body, hairs, what)),
     createFace: (tones) => (face = createSharedFace(shape, body, tones)),
     become(next = recipe) {
-      if (next === of || JSON.stringify(next) === JSON.stringify(of)) return;
+      const isSame = next === of || wordOf(next) === wordOf(of);
       of = next;
+      if (isSame) return;
       body = createBody(of, { like: body });
       made = refit(made, body, { recipe: of, triangles });
       shape.become(body);

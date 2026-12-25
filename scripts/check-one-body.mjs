@@ -7,13 +7,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SHAPES } from '../src/body/first/index.js';
 import { applyPose, createBody, poseAll, poseNumbers } from '../src/body/index.js';
-import { fitSkin, makeSkin, mouthsOf, normalsOf } from '../src/gotchii/shared/make.js';
+import { fitSkin, holdSkin, makeSkin, mouthsOf, normalsOf } from '../src/gotchii/shared/make.js';
 import { createHair } from '../src/gotchii/hair.js';
 import { createSharedHair } from '../src/gotchii/shared/hair.js';
 import { HAIRS } from '../src/gotchii/model.js';
 import { createSharedShape } from '../src/gotchii/shared/shape.js';
 import { createSharedSkin } from '../src/gotchii/shared/skin.js';
-import { createCarrier, createStrands } from '../src/gotchii/shared/strands.js';
+import { createCarrier, createStrands, hold } from '../src/gotchii/shared/strands.js';
 import { direction, makeAnchor, naturalRadius } from '../src/gotchii/shape.js';
 import { websOf } from '../src/body/web.js';
 import { launch } from './lib/harness.mjs';
@@ -131,6 +131,7 @@ await check('another shape on the same triangles: as one that is made anew, his 
   const body = createBody(next, { like: before });
   fitSkin(made, body);
   const took = performance.now() - start;
+  holdSkin(made, body);
   const anew = makeSkin({ recipe: next, triangles });
   let far = 0;
   for (let i = 0; i < made.mesh.web.spots * 3; i++) far = Math.max(far, Math.abs(made.mesh.position[i] - anew.mesh.position[i]), Math.abs(made.held[i] - anew.held[i]));
@@ -144,6 +145,7 @@ await check('another shape on the same triangles: as one that is made anew, his 
   let off = 0;
   lock.forEach((one, s) => {
     carry(one);
+    for (const line of Object.values(one.lines)) hold(line);
     for (const part of ['on', 'off', 'held']) one.lines.dry[part].forEach((v, i) => (off = Math.max(off, Math.abs(v - real[s].lines.dry[part][i]))));
   });
   assert.ok(off < 0.25, `${name}: hair ${off} cm`);

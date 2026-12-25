@@ -8,6 +8,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - In the hand he stays there on the way to another place, and after a reload.
 
 Known rough edges: from above and on the device he is held up over his place and does not follow the hand; 3D realism still shows him sitting. The pixel 3D always takes him in both hands when the other one is free. Not tried on a real phone.
+## 2026-12-25 · Editor: the pixel 3D follows in every picture
+
+- In the editor the pixel Gotchii follows a slider or a handle in every picture, at High too: 50 to 60 times a second alone, where it was about 9.
+- Longer, thicker or other hair follows at 45 to 60 in 3D realism at High.
+
+Known rough edges: with both renderings beside each other it is about 21 a second at High, 30 at Medium. In 3D realism with PlayCanvas at High 26 to 28. Not tried on a phone or on another graphics card than this Mac's.
+
+## 2026-12-25 · Editor: 30 pictures a second at High
+
+- At High Gotchii follows a slider or a handle in the editor about 30 times a second in 3D realism, at Medium about 40, at Low 60. This morning it was 10 at High.
+
+Known rough edges: with both renderings beside each other it is about 20 at High. With PlayCanvas a little less than with three.js (27 to 33). Where a part was a moment ago its folds stay in the skin for up to half a second when it is moved fast (before, longer). Not tried on a phone or on another graphics card than this Mac's.
 
 ## 2026-12-25 · The razor and the creams are in the hand in every view
 

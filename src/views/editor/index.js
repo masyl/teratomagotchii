@@ -389,7 +389,11 @@ export async function mount({ root, link, page, engine }) {
       try {
         const { createPixels } = await import('./pixels.js');
         if (isGone || !scene) return;
-        const made = await createPixels({ box: beside, page, at: scene.at, recipe, look: pixelLook(), light: stage.light, ground: stage.ground, on: { drawn: () => hands[1]?.draw() } });
+        const made = await createPixels({ box: beside, page, at: scene.at, recipe, look: pixelLook(), light: stage.light, ground: stage.ground, on: { drawn: () => {
+          hands[1]?.draw();
+          // Before this one is drawn the other one follows too: the card is asked for both shapes while it has nothing to draw.
+          scene?.follow();
+        } } });
         if (isGone || !scene) return void made.dispose();
         pixels = made;
         text.textContent = '';

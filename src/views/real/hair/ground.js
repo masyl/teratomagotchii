@@ -20,17 +20,32 @@ export function randomOf(seed, word = '') {
   };
 }
 
-/** `frame`: { dir, across, up } on the globe. reach: cm to each side. step: between two spots of the sheet, cm; least: so many of them at least. */
-export function createGround(body, { dir, across, up }, reach, step = 0.09, least = 12) {
+/** So deep every hole is covered, %. */
+const SEALED = 0.002;
+function gridOf({ dir, across, up }, reach, step, least) {
   const n = Math.min(140, Math.max(least, Math.ceil((2 * reach) / step))) + 1;
   const d = (2 * reach) / (n - 1);
   const dirs = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) dirs.set(unit(along(along(dir, across, (i * d - reach) / RADIUS), up, (j * d - reach) / RADIUS)), (j * n + i) * 3);
-  const sealed = body.many(dirs, 0.002);
+  return { n, d, dirs };
+}
+/** What a ground asks of the body, for body.told(): every spot with the holes covered, and then as the skin is. */
+export function spotsOf(frame, reach, step, least) {
+  const { dirs } = gridOf(frame, reach, step, least);
+  const both = new Float32Array(dirs.length * 2);
+  both.set(dirs.map((v) => v * (1 - SEALED / 100)));
+  both.set(dirs, dirs.length);
+  return both;
+}
+
+/** `frame`: { dir, across, up } on the globe. reach: cm to each side. step: between two spots of the sheet, cm; least: so many of them at least; told: as spotsOf() has them, what body.told() knows of them. */
+export function createGround(body, { dir, across, up }, reach, step = 0.09, least = 12, told = null) {
+  const { n, d, dirs } = gridOf({ dir, across, up }, reach, step, least);
+  const sealed = told?.slice(0, dirs.length) ?? body.many(dirs, SEALED);
   // Only where a hole or a lid is, the skin is another one than that.
   const near = [];
   for (let i = 0; i < dirs.length; i += 3) if (body.caps.some(({ dir: d, cos }) => dirs[i] * d[0] + dirs[i + 1] * d[1] + dirs[i + 2] * d[2] > cos)) near.push(i / 3);
-  const skin = body.many(Float32Array.from(near.flatMap((i) => [dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]])), 0);
+  const skin = told ? Float32Array.from(near.flatMap((i) => [0, 1, 2].map((a) => told[dirs.length + i * 3 + a]))) : body.many(Float32Array.from(near.flatMap((i) => [dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]])), 0);
   const sheet = new Float32Array(n * n * 12);
   /** Differences of `points` along the sheet and the normal from them, into the sheet. */
   const measure = (points) => {

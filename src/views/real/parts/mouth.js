@@ -5,6 +5,51 @@ import { crownIn } from './hard.js';
 import { createSlitLife, dice } from './life.js';
 import { ringOf } from './living.js';
 
+const inside = (deep) => Math.max(0.01, (deep / 7) * 100);
+/** Half as wide, half as high as it stands open, and how it is bent. */
+const slitOf = (part) => {
+  const half = part.size;
+  return { half, high: (part.gape / 2) * part.open, bow: (x) => (part.curve ?? 0) * half * ((x / half) ** 2 - 0.5) };
+};
+/** Where the spots of the tongue are, (i, j) → [x, y, how deep in], cm, of 20 × 48; and those of the gum, of 14 × 64. */
+function tongueOf(part, t1, t2) {
+  const { half, high, bow } = slitOf(part);
+  const [wide, tall] = [half * (0.98 + 0.08 * (part.grown ?? 1)), Math.min(half * 0.6, 0.42 + high * 0.35)];
+  const floor = 0.12 + high * 0.55;
+  return (i, j) => {
+    const r = i / 19;
+    const a = (j / 48) * Math.PI * 2;
+    const x = wide * r * Math.cos(a) + t1 * half;
+    const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - floor;
+    const front = Math.sqrt(1 - r * r);
+    const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
+    return [x, y + bow(x), 0.3 + Math.max(0.4, (part.deep ?? 2) * 0.32) * (1 - front) + groove];
+  };
+}
+function gumOf(part, g1, g2) {
+  const { half, high, bow } = slitOf(part);
+  return (i, j) => {
+    const u = (j / 63) * 2 - 1;
+    const a = (i / 13) * Math.PI * 1.15 - 0.25;
+    const x = u * half * 0.86;
+    const thick = (0.1 + 0.13 * high) * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
+    const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.09 - thick * Math.cos(a - 0.35) * 1.05;
+    return [x, y + bow(x), 0.34 - thick * Math.sin(a)];
+  };
+}
+/** All of them of any body, for body.told(). */
+const spotsOf = (id, rows, columns, placeOf, numbers) => (on) => {
+  const part = on.part(id);
+  if (!part) return null;
+  const place = placeOf(part, ...numbers);
+  const list = new Float32Array(rows * columns * 3);
+  for (let i = 0, o = 0; i < rows; i++) for (let j = 0; j < columns; j++, o += 3) {
+    const [x, y, deep] = place(i, j);
+    list.set(on.beside(id, x, y).map((v) => v * (1 - inside(deep) / 100)), o);
+  }
+  return list;
+};
+
 /**
  * What lies in a slit (docs/BODY.md part 10, body-parts): the ridge of a gum and the tip of a tongue behind it, wet all over, and spit: a line of it on the lower
  * edge, a thread or two across, and what has run out at the lower corner. The slit itself, its lips and its lining are the skin's.
@@ -18,37 +63,24 @@ export function createSlit(at, part, live, keep) {
   if (!cap || !(part.open > 0.12)) return { step: () => {} };
   const random = dice(body.recipe.seed, part.id);
   const between = (a, b) => a + (b - a) * random();
-  const half = part.size;
-  const high = (part.gape / 2) * part.open;
-  const bow = (x) => (part.curve ?? 0) * half * ((x / half) ** 2 - 0.5);
+  const { half, high, bow } = slitOf(part);
   /** x across, y up from its middle, `deep` cm in. */
-  const spot = (x, y, deep) => Array.from(body.many(body.beside(part.id, x, y), Math.max(0.01, (deep / 7) * 100)));
+  const spot = (x, y, deep) => Array.from(body.many(body.beside(part.id, x, y), inside(deep)));
+  /** All spots of a sheet in there, rows × columns of them → (i, j) → the point. numbers: what `placeOf(part, …numbers)` has of chance. */
+  const laid = (rows, columns, placeOf, ...numbers) => {
+    const all = body.told(`slit ${part.id} ${rows} ${columns} ${numbers}`, spotsOf(part.id, rows, columns, placeOf, numbers));
+    const place = placeOf(part, ...numbers);
+    return (i, j) => (all ? Array.from(all.subarray((i * columns + j) * 3, (i * columns + j) * 3 + 3)) : spot(...place(i, j)));
+  };
 
   if (part.kind === 'mouth') {
     const [t1, t2] = [between(-0.04, 0.04), between(0, 6)];
-    const [wide, tall] = [half * (0.98 + 0.08 * (part.grown ?? 1)), Math.min(half * 0.6, 0.42 + high * 0.35)];
-    const floor = 0.12 + high * 0.55;
-    const tongue = sheet(20, 48, (i, j) => {
-      const r = i / 19;
-      const a = (j / 48) * Math.PI * 2;
-      const x = wide * r * Math.cos(a) + t1 * half;
-      const y = tall * r * Math.sin(a) * (1 + 0.12 * Math.sin(a * 2 + t2)) - floor;
-      const front = Math.sqrt(1 - r * r);
-      const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
-      return spot(x, y + bow(x), 0.3 + Math.max(0.4, (part.deep ?? 2) * 0.32) * (1 - front) + groove);
-    }, (i) => 0.5 - 0.32 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
+    const tongue = sheet(20, 48, laid(20, 48, tongueOf, t1, t2), (i) => 0.5 - 0.32 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
     keep.put(tongue, fleshMaterial(at, live, { colour: colour('#94403d'), blood: colour('#70282b'), grain: 11, bumps: 0.42, tone: keep.tone, own: 0.9, wet: 0.5, rough: 0.12 }), { name: `${part.id} tongue` });
 
     // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
     const [g1, g2] = [between(0, 6), between(0, 6)];
-    const gum = sheet(14, 64, (i, j) => {
-      const u = (j / 63) * 2 - 1;
-      const a = (i / 13) * Math.PI * 1.15 - 0.25;
-      const x = u * half * 0.86;
-      const thick = (0.1 + 0.13 * high) * (1 - u ** 4) * (1 + 0.16 * Math.sin(u * 7 + g1) + 0.1 * Math.sin(u * 15 + g2));
-      const y = high * Math.sqrt(Math.max(0, 1 - u * u)) + 0.09 - thick * Math.cos(a - 0.35) * 1.05;
-      return spot(x, y + bow(x), 0.34 - thick * Math.sin(a));
-    }, (i, j) => (0.25 + 0.5 * Math.sin((i / 13) * Math.PI)) * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
+    const gum = sheet(14, 64, laid(14, 64, gumOf, g1, g2), (i, j) => (0.25 + 0.5 * Math.sin((i / 13) * Math.PI)) * (1 - Math.abs((j / 63) * 2 - 1) ** 3 * 0.6));
     keep.put(gum, fleshMaterial(at, live, { colour: colour('#c0776e'), blood: colour('#a44c49'), grain: 9, bumps: 0.12, tone: keep.tone, own: 0.7, wet: 0.7, rough: 0.12 }), { name: `${part.id} gum` });
   }
 
