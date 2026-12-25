@@ -1700,3 +1700,27 @@ Decisions taken (all provisional), contract in BODY.md part 7.7:
 4. **His lids and the way his eyes move are those he had**, over the round eye of the shared model.
 5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
 6. **Inside out he is the same ball as before** for now, and his hair is the same as before until its own release.
+
+## 84. A bare stage to edit him on, 2026-12-25
+
+The owner, 2026-12-25, 00:40:
+
+> I'd like to have a bare editor stage where I have access to all the UI controls to change the configuration of Gotchii in real-time. ask me questions to narrow it down
+
+What he chose among offered answers:
+
+- **The controls**: "Sliders and direct handles": a panel with every setting, and one can click a part to select it, drag it, turn it. The sliders first, the handles in the release after.
+- **The picture**: "Both, side by side": the realistic and the pixel version next to each other, or one of them alone with a switch; the pixel half once the pixel 3D uses the shared model.
+- **A configuration that he likes**: "Save under a name", a list of his own beside Slumped, Round, Upright and Spread out; and "Use it in the game": the edited one becomes the one of the game, in every view that can draw him. Export and import were offered and not chosen: they are left out.
+- **Also under control**: "Condition and mood" (hunger, dirt, tangled hair, tiredness, wet, asleep, inside out), "Movement feel" (how soft, slow and wobbly the material is, and a button to poke him), "Light and background" (lamp, daylight, from behind, plain colours, skin tone), "Detail and graphics" (polygon count, number of hairs, texture size, wireframe, time per picture).
+- Of the shapes: "just examples of different configurations of the same configurable system".
+
+Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
+
+1. **It is a view like the others**, last in the menu "Views", "Editor" (« Éditeur »). Him alone on a plain ground; the panel is at the right, on a phone it is the lower half, and he stays in sight.
+2. **Nothing that is done here touches the game.**
+3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
+4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
+5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
+6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
+7. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.

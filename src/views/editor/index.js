@@ -1,0 +1,327 @@
+/**
+ * The view `editor` (docs/VIEWS.md, editor): Gotchii alone on a plain ground, and a panel with everything that he is made of. What is changed is seen while it is changed.
+ * Nothing done here touches the game. What is edited and what was saved under a name is kept in the browser (store.js).
+ */
+import { SHAPES } from '../../body/first/index.js';
+import { tidy, validate } from '../../body/index.js';
+import { createSkin } from '../../core/skin.js';
+import { engineReady } from '../../render/engine.js';
+import { askedChoice, choiceFrom, ratioOf, specOf } from '../real/graphics/settings.js';
+import { lightOf } from '../real/lights.js';
+import { paper } from '../shared/paper.js';
+import { reasonOf } from './edit.js';
+import { createPanel, make } from './panel.js';
+import { createStore } from './store.js';
+import { STRINGS } from './strings.js';
+import { STYLE } from './style.js';
+
+/** So many steps back. */
+const STEPS = 100;
+/** ms that a word about what was done stands there. */
+const SAID = 5000;
+/** Folded out at first. */
+const OPEN = ['who', 'flesh'];
+
+const hexOf = (skin) => createSkin({ settings: { get: () => skin, set() {} }, events: { emit() {} } }).hex;
+const queryOf = (win) => new URL(win.performance.getEntriesByType('navigation')[0]?.name ?? win.location.href).searchParams;
+function asked() {
+  try {
+    return queryOf(window.parent);
+  } catch {
+    return queryOf(window);
+  }
+}
+/** WebGL 2 with pictures of half floats. */
+function canDraw() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const isGood = gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return Boolean(isGood);
+}
+
+export async function mount({ root, link, page, engine }) {
+  const say = page.t(STRINGS);
+  const query = asked();
+  const store = createStore();
+  const { all } = store;
+  const choice = askedChoice(query, choiceFrom(null)) ?? choiceFrom(null);
+
+  // ─── What he is, and what he was ───
+  let from = all.from;
+  let recipe = all.now;
+  let base = all.base ?? recipe;
+  const first = Object.hasOwn(SHAPES, query.get('first')) ? query.get('first') : null;
+  if (first || !recipe) {
+    from = `first:${first ?? 'slumps'}`;
+    recipe = base = tidy(SHAPES[first ?? 'slumps']);
+  }
+  const [past, future] = [[], []];
+  /** The last of which it is known that he can be so. */
+  let proven = recipe;
+  /** While a slider is held: { before, now: the last that could be, sure: the last whose skin does not go through itself }. */
+  let drag = null;
+  let refused = null;
+  let [note, noting] = [null, 0];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const nameOf = (one) => (one?.startsWith('first:') ? say(`editor.shape.${one.slice(6)}`) : one ?? '');
+  function sayFor(words) {
+    note = words;
+    clearTimeout(noting);
+    noting = setTimeout(() => ((note = null), panel.draw()), SAID);
+  }
+  function keep() {
+    if (!store.keep({ now: recipe, base, from })) sayFor(say('editor.save.full'));
+  }
+
+  /** Something else is in the picture, and that is what counts. */
+  function take(next) {
+    recipe = next;
+    scene?.show(recipe);
+    keep();
+    panel.draw();
+  }
+  function edit(change, { key = null, isDragged = false } = {}) {
+    drag ??= { before: recipe, now: recipe, sure: recipe };
+    const next = tidy(change(drag.before));
+    const wrong = validate(next);
+    refused = wrong.length ? { key, why: reasonOf(wrong[0]) } : null;
+    if (!wrong.length) drag.now = next;
+    if (isDragged) {
+      drag.key = key;
+      if (!wrong.length) scene?.show(next, { isDragged: true });
+      // The rows stay as the hand has them; only what is said about them is new.
+      return void panel.draw();
+    }
+    const { before, now, sure, bad } = drag;
+    drag = null;
+    if (bad?.recipe === now && refused === null) {
+      refused = { key, why: bad.why };
+      return settleOn(before, sure);
+    }
+    settleOn(before, now);
+    proving = prove(before, now, sure, key);
+    return undefined;
+  }
+  function settleOn(before, now) {
+    if (!same(before, now)) {
+      past.push(before);
+      if (past.length > STEPS) past.shift();
+      future.length = 0;
+    }
+    take(now);
+  }
+  let proving = null;
+  /** What only his shape can tell is known a moment later: then he goes back to the last that was good. */
+  async function prove(before, now, sure, key) {
+    if (!scene || same(before, now)) return;
+    const wrong = await scene.prove(now);
+    if (isGone) return;
+    if (!wrong.length) return void (proven = now);
+    // What was wrong is no step to go back to, either.
+    for (const list of [past, future]) for (let i = list.length; i--;) if (list[i] === now) list.splice(i, 1);
+    if (recipe !== now) return;
+    const good = same(sure, now) || same(sure, before) || (await scene.prove(sure)).length ? proven : sure;
+    if (isGone || recipe !== now) return;
+    refused = { key, why: reasonOf(wrong[0]) };
+    if (same(past.at(-1), good)) past.pop();
+    if (!drag) return void take(good);
+    // The next slider is held already: it goes on from there.
+    recipe = drag.before = drag.sure = good;
+  }
+  function step(to, back) {
+    if (!to.length) return;
+    back.push(recipe);
+    refused = null;
+    take(to.pop());
+  }
+  const undo = () => step(past, future);
+  const redo = () => step(future, past);
+  function start(name, its) {
+    refused = null;
+    from = name;
+    proven = base = tidy(its);
+    settleOn(recipe, base);
+  }
+  const names = {
+    save(name) {
+      if (!name) return false;
+      from = name;
+      base = recipe;
+      const isKept = store.keep({ saved: [...all.saved.filter((one) => one.name !== name), { name, recipe }] });
+      keep();
+      sayFor(say(isKept ? 'editor.save.done' : 'editor.save.full', { name }));
+      panel.draw();
+      return true;
+    },
+    rename(old, name) {
+      if (!name || (name !== old && all.saved.some((one) => one.name === name))) return false;
+      if (from === old) from = name;
+      store.keep({ saved: all.saved.map((one) => (one.name === old ? { ...one, name } : one)), from });
+      return true;
+    },
+    remove(name) {
+      if (from === name) from = null;
+      store.keep({ saved: all.saved.filter((one) => one.name !== name), from });
+      panel.draw();
+    },
+  };
+
+  // ─── The page ───
+  const picture = make('div', { class: 'picture', 'data-ui': 'editor-picture', role: 'img' });
+  const text = make('p');
+  const again = make('button', { type: 'button', 'data-ui': 'editor-again', hidden: true, on: { click: () => begin() } });
+  const words = make('div', { class: 'words', role: 'status' }, [text, again]);
+  const menu = page.menu();
+  const panel = createPanel({
+    say, edit, start, names, undo, redo,
+    reset: () => ((refused = null), settleOn(recipe, base)),
+    open: all.open ?? OPEN,
+    folded: (keys) => store.keep({ open: keys }),
+    now: () => ({ recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
+  });
+  const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, panel.element, make('div', { class: 'menu' }, [menu])]);
+  root.append(make('style', { text: STYLE }), box);
+
+  let message = 'editor.wait';
+  function tell(key) {
+    message = key;
+    text.textContent = key ? say(key) : '';
+    again.textContent = say('editor.again');
+    again.hidden = key !== 'editor.lost';
+    picture.setAttribute('aria-label', say('editor.picture', { parts: [...new Set(recipe.parts.map(({ kind }) => say(`editor.kind.${kind}`)))].join(', ') }));
+  }
+
+  // ─── The picture ───
+  let [scene, isGone, off] = [null, false, () => {}];
+  /** ms from a change to its picture, for the checks and the report: { coarse: […], fine: […] }. */
+  const took = { coarse: [], fine: [] };
+  let judging = false;
+  function shown({ isFine, isDragged, ms }) {
+    took[isFine ? 'fine' : 'coarse'].push(Math.round(ms));
+    if (message === 'editor.wait') tell(null);
+    if (!isDragged || !drag || judging) return;
+    // While the slider moves on, another worker looks whether his skin goes through itself.
+    const its = scene.shown.want;
+    judging = true;
+    Promise.resolve(its.wrong?.length ? 'near' : scene.crossed().then((is) => is && 'skin')).then((why) => {
+      if (!drag) return;
+      if (!why) drag.sure = its.recipe;
+      else drag.bad = { recipe: its.recipe, why };
+      if (why && drag.now === its.recipe) {
+        refused = { key: drag.key, why };
+        panel.draw();
+      }
+    }).catch(() => {}).finally(() => (judging = false));
+  }
+  async function start_() {
+    tell('editor.wait');
+    if (!canDraw()) return tell('editor.none');
+    engine();
+    const [{ createScene }, { createTouch }] = await Promise.all([import('./scene.js'), import('../real/touch.js'), engineReady()]);
+    if (isGone) return undefined;
+    scene = createScene({
+      box: picture, level: specOf(choice).level, light: lightOf(query.get('light')), vision: page.get('vision'), fast: page.fast, isUsed: () => page.audible,
+      look: { tone: hexOf(page.get('skin')), dirt: 0, wet: 0, tangle: 0, tired: 0, asleep: false, tattoos: [] },
+      on: {
+        shown,
+        lost(error) {
+          console.warn(`view editor: ${error.stack ?? error}`);
+          end();
+          tell('editor.lost');
+        },
+      },
+    });
+    off = createTouch({ element: picture, scene, back: scene.home });
+    resize();
+    scene.show(recipe);
+    return undefined;
+  }
+  let starting = null;
+  const begin = () => (starting = start_());
+  function end() {
+    off();
+    off = () => {};
+    const old = scene;
+    scene = null;
+    old?.dispose();
+  }
+  function resize() {
+    const [w, h] = [picture.clientWidth, picture.clientHeight];
+    if (w && h) scene?.size(w, h, ratioOf(choice.ppi, w, h, devicePixelRatio || 1, page.touch));
+  }
+
+  // ─── Keys ───
+  const HELD = { ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['rise', 1], ArrowDown: ['rise', -1], Equal: ['near', -1], Minus: ['near', 1] };
+  const lies = new Map();
+  function onKeyDown(event) {
+    const isTyping = event.target.closest?.('input[type="text"], input[type="number"]');
+    if (event.defaultPrevented) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && ['z', 'y'].includes(event.key.toLowerCase()) && !isTyping) {
+      event.preventDefault();
+      if (event.shiftKey || event.key.toLowerCase() === 'y') redo();
+      else undo();
+      return;
+    }
+    if (isTyping || event.target.closest?.('select, input')) return;
+    if (page.key(event)) return void event.preventDefault();
+    if (event.ctrlKey || event.metaKey || event.altKey || !scene) return;
+    if (event.code === 'Digit0') return void scene.home();
+    if (!HELD[event.code]) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    const [what, to] = HELD[event.code];
+    lies.set(event.code, what);
+    if (what === 'near') scene.camera.near(to < 0 ? 0.88 : 1 / 0.88);
+    else scene.camera.turn(what === 'turn' ? to * 6 : 0, what === 'rise' ? to * 4 : 0);
+    if (!page.fast) scene.camera.hold(what, to);
+  }
+  function onKeyUp({ code }) {
+    const what = lies.get(code);
+    lies.delete(code);
+    if (what && ![...lies.values()].includes(what)) scene?.camera.hold(what, 0);
+  }
+  const letGo = () => [...lies.keys()].forEach((code) => onKeyUp({ code }));
+  const watch = new ResizeObserver(resize);
+  watch.observe(picture);
+  addEventListener('keydown', onKeyDown);
+  addEventListener('keyup', onKeyUp);
+  addEventListener('blur', letGo);
+  const offs = [
+    paper(box, page),
+    page.on(({ key, value }) => {
+      if (key === 'skin') scene?.look({ tone: hexOf(value) });
+      if (key === 'vision') scene?.vision(value);
+      if (key === 'lang') tell(message), panel.draw();
+    }),
+    () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
+    () => watch.disconnect(),
+    () => clearTimeout(noting),
+    () => menu.remove(),
+  ];
+  panel.draw();
+  begin();
+  await link.ready;
+
+  return {
+    unmount() {
+      isGone = true;
+      offs.forEach((each) => each());
+      end();
+      root.replaceChildren();
+    },
+    plan: () => null,
+    async settled() {
+      await starting;
+      await scene?.settled();
+      await proving;
+      await scene?.settled();
+    },
+    shown: () => [],
+    /** For the checks: what is edited, what is in the picture, and how long it took. */
+    get now() {
+      return { recipe: drag?.now ?? recipe, from, took, refused, isFine: scene?.shown?.isWhole ?? false, triangles: scene?.shown ? scene.shown.mesh.index.length / 3 : 0, hairs: scene?.shown?.hair.count ?? 0 };
+    },
+    get scene() { return scene; },
+    edit,
+  };
+}

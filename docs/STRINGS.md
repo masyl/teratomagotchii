@@ -329,6 +329,7 @@ the languages from the table above.
 | `view.top` | From above | Vue de haut |
 | `view.lcd` | The device | L’appareil |
 | `view.real` | 3D realism | Réalisme 3D |
+| `view.editor` | Editor | Éditeur |
 | `view.coming` | {name} (coming) | {name} (à venir) |
 | `menu.open` | Views | Vues |
 | `menu.title` | Settings | Réglages |
@@ -834,3 +835,147 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `PICTURES.mushroom` | a mushroom who lifts his cap: one hair | un champignon qui lève son chapeau : un seul cheveu |
 | `PICTURES.rainbow` | a rainbow, and a cloud that puts out its tongue | un arc-en-ciel, et un nuage qui tire la langue |
 | `PICTURES.ghost` | a ghost whose socks do not match | un fantôme aux chaussettes dépareillées |
+
+## The editor
+
+`src/views/editor/strings.js`. `editor.field.*`, `editor.word.*` and `editor.kind.*` come out of the table in `src/views/editor/fields.js`.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `editor.field.sag` | Sag | Affaissement |
+| `editor.field.az` | Round him | Autour de lui |
+| `editor.field.el` | Up and down | Haut et bas |
+| `editor.field.depth` | Depth | Profondeur |
+| `editor.field.size` | Size | Taille |
+| `editor.field.turn` | Turned | Tourné |
+| `editor.field.grown` | Grown | Développé |
+| `editor.field.reach` | Reach | Portée |
+| `editor.field.core` | Moves as one | D’un bloc |
+| `editor.field.byX` | To his left | Vers sa gauche |
+| `editor.field.byY` | Up | Vers le haut |
+| `editor.field.byZ` | Forward | Vers l’avant |
+| `editor.field.alongAz` | Way round | Sens, autour |
+| `editor.field.alongEl` | Way up | Sens, hauteur |
+| `editor.field.amount` | Amount | Force |
+| `editor.field.angle` | Angle | Angle |
+| `editor.field.broad` | Longer one way | Allongé |
+| `editor.field.broadAz` | Long way round | Allongé, autour |
+| `editor.field.broadEl` | Long way up | Allongé, hauteur |
+| `editor.field.open` | Open | Ouvert |
+| `editor.field.lid` | Lid | Paupière |
+| `editor.field.iris` | Iris | Iris |
+| `editor.field.wide` | Iris size | Taille de l’iris |
+| `editor.field.pupil` | Pupil | Pupille |
+| `editor.field.cloud` | Clouded | Voilé |
+| `editor.field.aimX` | Looks aside | Regard de côté |
+| `editor.field.aimY` | Looks up | Regard en haut |
+| `editor.field.curve` | Curve | Courbe |
+| `editor.field.gape` | Gape | Béance |
+| `editor.field.deep` | Deep | Creux |
+| `editor.field.lip` | Lip | Lèvre |
+| `editor.field.tooth` | A tooth in it | Une dent dedans |
+| `editor.field.shape` | Form | Forme |
+| `editor.field.length` | Length | Longueur |
+| `editor.field.thick` | Thickness | Épaisseur |
+| `editor.field.comb` | Combed to | Peigné vers |
+| `editor.field.dark` | Dark | Foncé |
+| `editor.field.stand` | Stands up | Dressé |
+| `editor.field.stitches` | Stitches | Points |
+| `editor.field.age` | Age | Âge |
+| `editor.field.bend` | Bend | Pli |
+| `editor.field.what` | What | Quoi |
+| `editor.field.how` | How | Comment |
+| `editor.field.mottle` | Mottled | Marbré |
+| `editor.field.veins` | Veins | Veines |
+| `editor.field.calm` | Healthy | En santé |
+| `editor.field.mole` | Size | Taille |
+| `editor.field.taller` | Taller | Plus haut |
+| `editor.field.wider` | Wider | Plus large |
+| `editor.field.deeper` | Deeper | Plus profond |
+| `editor.field.leansX` | Leans aside | Penche de côté |
+| `editor.field.leansZ` | Leans forward | Penche en avant |
+| `editor.field.twisted` | Twisted | Tordu |
+| `editor.word.brown` | Brown | Brun |
+| `editor.word.grey` | Grey | Gris |
+| `editor.word.green` | Green | Vert |
+| `editor.word.blue` | Blue | Bleu |
+| `editor.word.milk` | Milky | Laiteux |
+| `editor.word.black` | Black | Noir |
+| `editor.word.peg` | Peg | Cheville |
+| `editor.word.molar` | Molar | Molaire |
+| `editor.word.shard` | Shard | Éclat |
+| `editor.word.knob` | Knob | Bosse |
+| `editor.word.splinter` | Splinter | Écharde |
+| `editor.word.rib` | Rib | Côte |
+| `editor.word.flat` | Flat | Plat |
+| `editor.word.curl` | Curled | Recourbé |
+| `editor.word.button` | Button | Bouton |
+| `editor.word.bead` | Bead | Perle |
+| `editor.word.coin` | Coin | Pièce |
+| `editor.word.pea` | Pea | Pois |
+| `editor.word.marble` | Marble | Bille |
+| `editor.word.screw` | Screw | Vis |
+| `editor.word.ear` | Ear | Oreille |
+| `editor.word.hat` | Hat | Chapeau |
+| `editor.word.nose` | Nose | Nez |
+| `editor.word.plugged` | Plugged in | Enfoncé |
+| `editor.word.swallowed` | Swallowed | Avalé |
+| `editor.kind.eye` | Eye | Œil |
+| `editor.kind.mouth` | Mouth | Bouche |
+| `editor.kind.orifice` | Opening | Orifice |
+| `editor.kind.tooth` | Tooth | Dent |
+| `editor.kind.bone` | Bone | Os |
+| `editor.kind.nail` | Nail | Ongle |
+| `editor.kind.hair` | Hair | Cheveux |
+| `editor.kind.scar` | Scar | Cicatrice |
+| `editor.kind.thing` | Thing | Objet |
+| `editor.kind.pull` | Pull | Tirer |
+| `editor.kind.press` | Press | Presser |
+| `editor.kind.turn` | Turn | Tordre |
+| `editor.kind.mole` | Mole | Grain de beauté |
+| `editor.title` | Editor | Éditeur |
+| `editor.picture` | Gotchii alone on a plain ground, as the panel has him: {parts} | Gotchii seul sur un fond uni, comme le panneau le décrit : {parts} |
+| `editor.wait` | He is being made… | On le prépare… |
+| `editor.none` | This device cannot draw him: the editor needs WebGL 2. | Cet appareil ne peut pas le dessiner : l’éditeur a besoin de WebGL 2. |
+| `editor.lost` | The picture was lost. | L’image s’est perdue. |
+| `editor.again` | Try again | Réessayer |
+| `editor.undo` | Undo | Annuler |
+| `editor.redo` | Redo | Rétablir |
+| `editor.reset` | Start over | Recommencer |
+| `editor.reset.what` | Back to {name}, as he was | Revenir à {name}, comme il était |
+| `editor.back` | Back to what it was | Remettre comme avant |
+| `editor.group.who` | Who he is | Qui il est |
+| `editor.group.flesh` | Flesh | Chair |
+| `editor.group.parts` | Parts | Parties |
+| `editor.group.hair` | Hair | Cheveux |
+| `editor.group.surface` | Skin | Peau |
+| `editor.from` | Start from | Partir de |
+| `editor.shape.slumps` | Slumped | Affalé |
+| `editor.shape.round` | Round | Rond |
+| `editor.shape.rises` | Upright | Dressé |
+| `editor.shape.spreads` | Spread out | Étalé |
+| `editor.saved` | Your own | Les tiens |
+| `editor.saved.none` | None yet: give the one you see a name. | Aucun encore : donne un nom à celui que tu vois. |
+| `editor.name` | Name | Nom |
+| `editor.save` | Save | Enregistrer |
+| `editor.save.over` | Save over it | Remplacer |
+| `editor.save.done` | Saved as “{name}”. | Enregistré sous « {name} ». |
+| `editor.save.full` | This browser has no room for it. | Ce navigateur n’a plus de place pour lui. |
+| `editor.rename` | Rename | Renommer |
+| `editor.delete` | Delete | Supprimer |
+| `editor.delete.sure` | Delete “{name}”? | Supprimer « {name} » ? |
+| `editor.yes` | Delete | Supprimer |
+| `editor.no` | Keep | Garder |
+| `editor.done` | Done | Terminé |
+| `editor.seed` | Seed | Graine |
+| `editor.seed.new` | Draw a new one | En tirer une nouvelle |
+| `editor.strokes` | Strokes, in their order | Gestes, dans leur ordre |
+| `editor.add` | Add | Ajouter |
+| `editor.twice` | Duplicate | Dupliquer |
+| `editor.remove` | Remove | Retirer |
+| `editor.moles` | Moles | Grains de beauté |
+| `editor.full` | He has as many as there can be. | Il en a autant qu’il peut en avoir. |
+| `editor.no.near` | Too close to another part. | Trop près d’une autre partie. |
+| `editor.no.skin` | His skin would go through itself. | Sa peau passerait à travers elle-même. |
+| `editor.no.out` | It would come out of him. | Ça sortirait de lui. |
+| `editor.no.limit` | No farther than this. | Pas plus loin que ça. |

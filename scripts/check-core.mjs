@@ -851,6 +851,11 @@ check('his hair: told by a view and kept, what time, water, knots and the brush 
   for (let i = 0; i < 8; i++) core.control('pulse', 15);
   core.control('reset', 'room');
   assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']]);
+  core.control('open', 'visitor');
+  spiked();
+  assert(core.control('back', 'act').ok);
+  assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']], 'going back in a story is not going back in time for his hair');
+  core.control('close');
   core.control('set', 'Gotchii has Tangle 0.');
   assert(core.do('Toma takes the Brush.').ok);
   core.control('hair', { brushed: true });
@@ -953,8 +958,8 @@ check('the text world: its files, and nothing said in one language alone', () =>
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
   const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/(?:careConfig|hairConfig)\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
-  // The two views that draw with it, and what draws them: each is loaded when it is asked for.
-  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/render/engine.js'];
+  // The views that draw with it, and what draws them: each is loaded when it is asked for.
+  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/views/editor/index.js', 'src/render/engine.js'];
   assert.doesNotMatch(readFileSync(join(root, 'src/render/engine.js'), 'utf8'), /^\s*import\s*[^(\s]|^\s*export\s.*\sfrom\s/m, 'src/render/engine.js loads an engine only when it is asked for');
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));
   const starts = ['src/game', 'src/host', 'src/body', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !DOORS.some((door) => relative(root, path).startsWith(dirname(door))));
