@@ -227,6 +227,19 @@ export function createShadows(gpu, { still: stillEdge = 2048, his: hisEdge = 102
   }
   const white = new THREE.Color(1, 1, 1).multiplyScalar(floats ? 1e6 : 6e4);
   const see = (eye) => new THREE.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
+  /** Without shadows the sun is still where the window lets it in: x and y are inside of ±1 for what sees it through the opening. */
+  function through({ at, window: opening, across, up }) {
+    const [to, a, b, w] = [at, across, up, opening].map((v) => new THREE.Vector3(...v));
+    const wall = a.clone().cross(b);
+    const [face, off] = [wall.dot(to), wall.dot(w)];
+    // p + to · (off − wall·p) / face is where its way to the sun meets the wall.
+    const row = (edge) => {
+      const long = edge.lengthSq();
+      const slant = edge.dot(to) / face;
+      return [...edge.clone().addScaledVector(wall, -slant).divideScalar(long).toArray(), (slant * off - edge.dot(w)) / long];
+    };
+    return new THREE.Matrix4().set(...row(a), ...row(b), 0, 0, 0, 0, 0, 0, 0, 1);
+  }
   const shadows = {
     uniforms, room, him,
     bytes: (still * still + his * his) * KEYS * (floats ? 4 : 2) + (still * still + his * his) * 4,
@@ -237,7 +250,7 @@ export function createShadows(gpu, { still: stillEdge = 2048, his: hisEdge = 102
       Object.assign(distance.uniforms.uFrom, { value: from });
       distance.uniforms.uSun.value = key.kind === 4 ? 1 : 0;
       distance.uniforms.uTo.value = key.at;
-      views[k].copy(see(eye));
+      views[k].copy(!isOn && key.kind === 4 && key.window ? through(key) : see(eye));
       const s = uniforms.uSpan.value[k];
       s.x = span;
       s.z = span / still;

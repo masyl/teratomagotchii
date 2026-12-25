@@ -22,7 +22,7 @@ narration, no guided mini-game, no win or lose.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
 - **Sound**: five ambiences that can be mixed, a desk radio whose music is made up as it plays, the short sounds of what the hands do, and somebody's footsteps in the house every few minutes, all synthesised (§11).
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
-- Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
+- Vanilla JS modules, Vite, three.js 0.186 and, where it is chosen, PlayCanvas 2.25.0 as the engine that draws (§5.1). Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
 
 **Toma is never shown and never described**, in any view (the owner, DESIGN.md part 52): only his two hands, to the wrist, in the skin of the player's setting. No body, hair, face, clothes,
 shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The player makes his own picture of him.
@@ -80,13 +80,13 @@ named in `only` is not loaded `'real'`. Package checks always use `only`: a full
 the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
-`px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
+`px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `engine=three|playcanvas` (what draws the views `3d` and `real`, §5.1), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `near=0|1` (the near view, §10.7), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16), `hair=<words>` (Gotchii's hair at the start, over the saved one, §9.12), `folder=1…4`, `tattoo=<design>` (the folder of tattoos open, or one of them in the hand, TATTOOS.md part 8). Settings (language, vision, mode, density,
-skin, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored. What a browser has stored under a name that is not in `DEFAULTS` (`core/settings.js`) is dropped: a new setting has its line there.
+skin, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, engine, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored. What a browser has stored under a name that is not in `DEFAULTS` (`core/settings.js`) is dropped: a new setting has its line there.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `radiovolume` (how loud the desk radio is set, 0..1; undefined until it is turned: 0.6), `autoUpdate` (default true), `grid` (default false), `near` (default true: §10.7), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `nightstand`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial` (what the address says of the radio, else undefined: the station of either is the game's from then on), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `radiovolume` (how loud the desk radio is set, 0..1; undefined until it is turned: 0.6), `autoUpdate` (default true), `grid` (default false), `near` (default true: §10.7), `renderer` (default `stable`), `engine` (default `three`: §5.1), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `nightstand`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial` (what the address says of the radio, else undefined: the station of either is the game's from then on), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -463,6 +463,27 @@ one is ignored; emits `pixel`, persists), `cycleDensity()` (goes around),
 **The hint** is the same line, around the place where what a hand holds would end up, when that is not the free table: a slot, or
 the place beside a thing (§8.2). `outline.js` keeps a second body of each thing that needs one (`def.build()`, on no layer, so
 only this pass draws it) and puts it there, as it will look. A hand has a target or a hint, never both.
+
+### 5.1 Two engines (`src/render/engine.js`, `src/pc/`)
+
+Both 3D views, `3d` and `real`, are drawn by three.js or by PlayCanvas (2.25.0, pinned): the setting `engine`, `'three'` (default) or `'playcanvas'`, in the address `engine=`. No button has it. The picture is the
+same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chosen engine is loaded.
+
+- **The scenes are described once**, with three.js's data classes: vectors, geometries, groups, materials, lights, targets. `import … from 'three'` gives `src/render/three.js` (`vite.config.js`): those classes (`three-core`, three's
+  `three.core.js`), `WebGLCubeRenderTarget`, and a `WebGLRenderer` that is the one of the engine in use. The drawing half of three.js (`three-drawing`) is asked for by `src/render/threeRenderer.js` alone. The scripts that Bun runs without Vite get the whole of three.js.
+- **`engine.js`**: `useEngine(name)` begins to load one, and renderers made from then on are its (the host calls it for a view with `draws` in `views/index.js`, beside the code of the view); `engineReady()` is waited for before the first
+  renderer; `engineName()`. A renderer goes on with the engine that made it. `dispose()` of a renderer gives back all it has on the card and hears nothing any more; `forceContextLoss()` after it frees the context.
+- **`src/pc/`** answers the calls that the game makes on a `WebGLRenderer`, with PlayCanvas's graphics device; its scenes, lights, shadows and batches are not used. `index.js` the renderer, `programs.js` the shaders with what three puts before
+  them, `lit.js` three's own materials in GLSL of ours, `lights.js` their lights, `textures.js` pictures and targets, `states.js` blending and depth, `watch.js` hears `dispose` of three's objects.
+- **The lights of the pixel picture** (`lights_fragment_begin`) are our own text for both engines, `src/render/lights.glsl.js`; `room/shade.js` puts the furniture in it.
+
+**A new feature of a material** has to work on both:
+
+- A `ShaderMaterial` needs nothing more: its text, uniforms, `defines` and states go through. PlayCanvas's preprocessor is stricter: in `#if` a name stands on the left, and nothing is added or subtracted. `#include <…>` finds only the parts that `lit.js` has.
+- `MeshLambertMaterial`, `MeshBasicMaterial` and `LineBasicMaterial` know in PlayCanvas: `map`, `emissiveMap`, `vertexColors` (3 numbers), `flatShading`, `alphaTest`, `side`, blending, depth, `polygonOffset`; lights without shadow maps. Something else is added in `lit.js` and, with its
+  uniform and define, in `ownSource` of `programs.js`. A patch (`onBeforeCompile`) may lean on the marks in `CHUNKS` of `lit.js` and on the names between them; another mark is added there.
+- A picture in another format: `FORMATS` of `textures.js`. An array under an attribute keeps its size. What PlayCanvas does not know is an error in the console or is thrown, so every check that runs with it fails.
+- Then `bun scripts/check-playcanvas.mjs`: both engines on the same frames of both views, what is left when one is closed, and what a build loads. `--whole` (the sweep): every place, light, look and close-up. It is run before the version of either engine is changed too: `src/pc/` reads some inner parts of PlayCanvas.
 
 ## 6. Hands
 
@@ -1977,6 +1998,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
 | `src/hands/Hand.js`, `HandPoser.js` | F | §6.1 |
 | `src/world/interactables.js` | F | §8 |
+| `src/render/engine.js`, `three.js`, `threeRenderer.js`, `lights.glsl.js`, `src/pc/**`, `scripts/check-playcanvas.mjs`, `scripts/lib/both-engines.js`, `real-by-both.js` | playcanvas | the two engines §5.1 |
 | `src/stable/**`, `scripts/check-stable.mjs`, `scripts/lib/stableLab.mjs` | stable | the stable renderer and its switch §15 (`index.js` targets, passes and options, `things.js` which things get a grid, `grids.js` anchors and the held view, `shader.js` composite, `texels.js` and `handTexels.js` texel shading) |
 | `src/world/placement.js`, `src/world/grid.js`, `src/world/slots.js` | F | §8.1, §8.2 |
 | `src/input/separation.js`, `scripts/check-separation.mjs` | controls | §7.5 |
@@ -2012,7 +2034,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/i18n/strings.js` | F, then hud | the strings table |
 | `src/stubs/<key>.js` × 8 | F | permanent stubs (§2) |
 | `scripts/smoke.mjs`, `scripts/run-checks.mjs`, `scripts/lib/harness.mjs`, `scripts/lib/site.mjs` | F | §2 |
-| `vite.config.js`, `scripts/publish.sh` | F | the version of a build and its release (§4) |
+| `vite.config.js`, `scripts/publish.sh` | F | the version of a build and its release (§4); what `three` stands for (§5.1) |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
 | `src/hands/look.js`, `handMaterial.js`, `handLook.glsl.js`, `scripts/check-look.mjs`, `scripts/lib/wrist.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |

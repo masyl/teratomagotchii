@@ -1629,3 +1629,13 @@ Decisions taken (all provisional), contract in TATTOOS.md part 9:
 3. **On the device each has a small drawing of its own**, nine dots wide: made smaller by a rule, none could be told from another.
 4. **The text describes what is on the paper**, for who has no picture, and says goodbye by name to one that is washed off. Left and right are the player's.
 5. **Inside out, his tattoos are where only he can see them**: from above and on the device they are gone until he is turned back.
+
+## 80. PlayCanvas as a second engine, 2026-12-24
+
+The owner: "I'm surprised that you are still using three js. I had asked at the start of the project to use PlayCanvas, the engine used in the Infinite Side Quest game. Can you validate this decision for both 3D modes and then create this alternate renderer."
+
+Decisions taken (all provisional), contract in ARCHITECTURE §5.1:
+
+1. **PlayCanvas draws both 3D views** when the address says `engine=playcanvas`. three.js stays the default until it was tried on a real phone.
+2. **The rooms and things go on being described with three.js's data classes**, so everything is written once. PlayCanvas does all the drawing; its own lights and shadows are not used, because they cannot make this picture.
+3. **No button for it yet**: the picture is the same, so there is nothing to choose for a player.

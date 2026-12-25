@@ -20,7 +20,7 @@ const BUTTONS = [
   { at: [2.4, 0.3], round: 0.72 },
   { at: [3.9, -0.7], round: 0.72 },
 ];
-/** The colours of the player's and of his, for the 3D and for the realistic place (views/real/places/floor/toys.js): our own, like those of no console that was ever sold. */
+/** The colours of the player's and of his, for the 3D and for the realistic place (its floor/toys.js): our own, like those of no console that was ever sold. */
 export const COLOURS = {
   controller: { shell: '#b8805a', dark: '#5d3a3c', buttons: ['#f0e2bd', '#5d3a3c', '#5d3a3c', '#3f7f88', '#f0e2bd'] },
   'controller-2': { shell: '#7e8a4e', dark: '#4a4f38', buttons: ['#e7dcc0', '#4a4f38', '#4a4f38', '#d0798c', '#8fb4c6'] },

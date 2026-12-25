@@ -9,6 +9,7 @@ import { createSkin } from './core/skin.js';
 import { createTime } from './core/time.js';
 import { Hand } from './hands/Hand.js';
 import { createI18n } from './i18n/i18n.js';
+import { engineReady } from './render/engine.js';
 import { Pipeline } from './render/Pipeline.js';
 import { createRoom } from './room/index.js';
 import { withStableRenderer } from './stable/index.js';
@@ -160,6 +161,7 @@ function step(dt) {
  * updater says that a new version comes. The HUD package finds its layer by its id (`#hud`).
  */
 export async function start({ canvas, link, page, settings, store, isNew, updater, updates }) {
+  await engineReady();
   game = { config: CONFIG, settings, store, isNew, link, page, updater };
   window.__game = game;
   const ready = installDebug(game, canvas);

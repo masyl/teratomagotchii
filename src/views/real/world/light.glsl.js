@@ -162,6 +162,9 @@ uniform float uHim;
 export const STRAIGHT_GLSL = /* glsl */ `
 uniform float uCoarse;
 float openAt(highp sampler2DArray map, int k, vec2 uv, float far, float slack) {
+#ifdef OPEN
+  return 1.0;
+#endif
   vec2 size = vec2(textureSize(map, 0).xy), at = uv * size - 0.5;
   ivec2 c = ivec2(floor(at)), most = ivec2(size) - 1;
   vec2 f = at - vec2(c);
@@ -183,6 +186,9 @@ float keyOpen(int k, vec3 p, vec3 n) {
   vec2 uv = q.xy / q.w * 0.5 + 0.5;
   bool isIn = q.w > 0.0 && all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)));
   float in_ = isIn ? openAt(uStill, k, uv, far, slack) : sun ? 0.0 : 1.0;
+#ifdef OPEN
+  return in_;
+#endif
   if (uHim < 0.5 || in_ <= 0.0) return in_;
   q = uHisView[k] * vec4(p, 1.0);
   uv = q.xy / q.w * 0.5 + 0.5;

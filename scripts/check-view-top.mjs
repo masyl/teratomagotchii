@@ -585,6 +585,8 @@ async function pure() {
     const both = look();
     assert(both.desk === before.desk && both.glass > 20, JSON.stringify(both));
     assert(look([{ ...core.state().tattoos.on[0], left: '0'.repeat(128) + 'f'.repeat(128) }]).desk < before.desk * 0.8);
+    assert(core.control('tell', 'Gotchii is Inside Out.').ok);
+    assert.deepEqual(look(), { glass: 0, desk: 0 }, 'inside out none is seen');
     const drawn = (design) => {
       const s = createScreen(110, 110);
       drawHim(s, 55, 60, { bands: { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' }, tattoos: [{ ...core.state().tattoos.on[0], design }] });

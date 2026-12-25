@@ -18,7 +18,7 @@ export const PICTURES = {
   },
   fr: {
     snail: 'un escargot chez lui, lumière allumée et cheminée qui fume', bat: 'une chauve-souris, la tête en bas, qui boit du jus de cerise à la paille', goldfish: 'un poisson rouge dans un sac qui fuit, et il s’en est aperçu',
-    trex: 'un dinosaure avec un pansement et une sucette pour son courage', cat: 'un chat qui fait le gros dos à cause d’un caneton', beetle: 'un scarabée avec un sourire sur le dos',
+    trex: 'un dinosaure avec un pansement et un suçon pour son courage', cat: 'un chat qui fait le gros dos à cause d’un caneton', beetle: 'un scarabée avec un sourire sur le dos',
     planet: 'une planète qui fait tourner son anneau comme un cerceau', rocket: 'une fusée, et c’est une poule qui commande', moon: 'une lune endormie en bonnet de nuit', comet: 'une comète qui crie de joie',
     saucer: 'une soucoupe volante qui enlève une vache, et la vache continue de mâcher', robot: 'un robot avec une marguerite sur sa tête en fer-blanc', anchor: 'une ancre dans une bouée', heart: 'un cœur aux très gros bras',
     skull: 'un crâne avec une boucle et une dent en or', die: 'un dé en feu, et une guimauve au-dessus', lightning: 'un éclair de mauvaise humeur, avec une fiche électrique', dagger: 'une dague à travers un beigne',
