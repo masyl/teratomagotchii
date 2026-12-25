@@ -9,7 +9,7 @@ import { onto, ontoBy } from './print.js';
 
 const Z = ROOM.minZ;
 const CORK = {
-  name: 'desk-cork', cm: [14, 14], px: [512, 512],
+  name: 'desk-cork', cm: [14, 14], px: [256, 256],
   glsl: /* glsl */ `void paint(vec2 p, inout Paint s) {
     vec2 q = p + 0.12 * vec2(bumps(p * 2.0, ivec2(28), 3), bumps(p * 2.0, ivec2(28), 4));
     vec4 a = cells(q / 14.0 * 44.0, ivec2(44), 7, 1.0), b = cells(q / 14.0 * 96.0, ivec2(96), 9, 1.0);
@@ -33,12 +33,12 @@ const hung = ([w, h], { loose = [0, 0], curl = 0.5, seed = 0 }) => (u, v) => {
 
 export function* wall(kit, world, { print }) {
   const fine = kit.level.dense;
-  const cells = (w, h) => [Math.max(4, Math.round(w * (fine > 0.5 ? 1.0 : 0.6))), Math.max(4, Math.round(h * (fine > 0.5 ? 0.9 : 0.5)))];
+  const cells = (w, h) => [Math.max(4, Math.round(w * (fine > 0.8 ? 0.8 : 0.45))), Math.max(4, Math.round(h * (fine > 0.8 ? 0.75 : 0.4)))];
   const [papers, tapes] = [[], []];
   const page = (piece, size, at, tilt, how = {}) => papers.push([onto(sheet(size, cells(...size), 0.03, hung(size, how), { hem: 2 }), piece, size), { at: [...at, how.z ?? Z + 0.04], turn: [0, 0, tilt] }]);
   /** A strip of tape: its middle, from the middle of the paper; `lift`: it holds nothing any more and stands off. */
   const strip_ = ([x, y], tilt, [u, v, turn], { long = 3.2, lift = 0, z = Z + 0.04 } = {}) => {
-    const shape = sheet([long, 1.5], [10, 3], 0.012, (a, b) => [a, -b, 0.12 + 0.02 * Math.sin(a * 5 + b * 3) + lift * Math.max(0, a / long + 0.35) ** 2], { hem: 1 });
+    const shape = sheet([long, 1.5], fine > 0.5 ? [10, 3] : [5, 1], 0.012, (a, b) => [a, -b, 0.12 + 0.02 * Math.sin(a * 5 + b * 3) + lift * Math.max(0, a / long + 0.35) ** 2], { hem: 1 });
     const m = new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(tilt))).multiply(new THREE.Matrix4().makeTranslation(u, v, 0)).multiply(new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(turn)));
     tapes.push([shape, { matrix: m }]);
   };
@@ -83,7 +83,7 @@ export function* wall(kit, world, { print }) {
   const cork = kit.tiles.get(CORK.name, CORK);
   kit.put(flat([37.6, 27.6]), kit.make('cardboard', { colour: '#ffffff', tint: [0.36, 0.22, 0.1], uniforms: { uTint: { value: cork.tint }, uForm: { value: cork.form }, uTile: { value: cork.cm } } }), { at: [cx, cy, Z + 0.55], name: 'cork' });
   const pins = [];
-  const red = (x, y, lean = 0) => pins.push([turned([[0, 0], [0.42, 0, 0.05], [0.42, 0.14, 0.05], [0.2, 0.24, 0.08], [0.17, 0.75, 0.1], [0.36, 0.92, 0.08], [0.36, 1.05, 0.06], [0, 1.08]], { sides: fine > 0.5 ? 18 : 10, parts: 2 }), { at: [x, y, Z + 0.72], turn: [90 + lean, lean * 0.6, 0] }]);
+  const red = (x, y, lean = 0) => pins.push([turned([[0, 0], [0.42, 0, 0.05], [0.42, 0.14, 0.05], [0.2, 0.24, 0.08], [0.17, 0.75, 0.1], [0.36, 0.92, 0.08], [0.36, 1.05, 0.06], [0, 1.08]], { sides: fine > 0.8 ? 14 : fine > 0.5 ? 9 : 6, parts: 1 }), { at: [x, y, Z + 0.68], turn: [90 + lean, lean * 0.6, 0] }]);
   for (const [piece, size, x, y, tilt, high, curl] of [['cream', [8, 9], 54, 33, 4, 4, 1.4], ['yellow', [8, 8], 65, 24, -5, 3.4, 1.9], ['pink', [7, 6], 54, 21, -3, 2.4, 1.1], ['blue', [9, 7], 77, 21, 5, 2.9, 1.2], ['landscape', [13, 10.4], 76, 32, 2, 4.6, 0.5]]) {
     page(piece, size, [x, y], tilt, { z: Z + 0.6, curl, seed: x });
     const a = THREE.MathUtils.degToRad(tilt);
@@ -112,11 +112,11 @@ export function* wall(kit, world, { print }) {
   const flap = ontoBy(sheet([15.8, 4.4], [8, 6], 0.24, (u, v) => [u, 5.06 + 0.10 * (v + 2.2) + 0.02 * (v + 2.2) ** 2, v + 1.6]), 'box', (p) => [p.x / 16 + 0.5, 0.1]);
   kit.put(merge([[box, { at: [-95, 28, Z + 4.6], turn: [0, 3, 0] }], [flap, { at: [-95, 28, Z + 4.6], turn: [0, 3, 0] }]]), print.material(), { name: 'carton' });
   const tin_ = kit.make('paint', { colour: '#6b7a5a', edges: true, under: '#7d7a72', age: [0.55, 0.5, 0.8, 0], rough: [1, 0.12] });
-  kit.put(merge([[block([12, 5.4, 7], 0.9, { parts: 3 }), { at: [-94, 36.1, Z + 4.6], turn: [0, -6, 0] }], [block([12.3, 1.7, 7.3], 0.7, { parts: 3 }), { at: [-94, 39.2, Z + 4.6], turn: [0, -6, 0] }]]), tin_, { name: 'tin' });
-  kit.put(turned([[0, 0.1], [2.7, 0.1, 0.1], [2.9, 0, 0.1], [3.9, 6.2, 0.2], [4.2, 6.3, 0.1], [4.25, 7.2, 0.15], [3.8, 7.2, 0.1], [3.5, 5.8]], { sides: 40, parts: 2 }), kit.make('glaze', { colour: '#cfc6b4', edges: true }), { at: [-110, 23, Z + 4.6], turn: [0, 180, 0], name: 'pot' });
+  kit.put(merge([[block([12, 5.4, 7], 0.9, { parts: 2 }), { at: [-94, 36.1, Z + 4.6], turn: [0, -6, 0] }], [block([12.3, 1.7, 7.3], 0.7, { parts: 2 }), { at: [-94, 39.2, Z + 4.6], turn: [0, -6, 0] }]]), tin_, { name: 'tin' });
+  kit.put(turned([[0, 0.1], [2.7, 0.1, 0.1], [2.9, 0, 0.1], [3.9, 6.2, 0.2], [4.2, 6.3, 0.1], [4.25, 7.2, 0.15], [3.8, 7.2, 0.1], [3.5, 5.8]], { sides: fine > 0.5 ? 40 : 24, parts: fine > 0.5 ? 2 : 1 }), kit.make('glaze', { colour: '#cfc6b4', edges: true }), { at: [-110, 23, Z + 4.6], turn: [0, 180, 0], name: 'pot' });
   const random = chance(23);
   const [leaves, stems] = [[], [[lump([7, 0.6, 7], 0.25, { cell: 0.7, move: (p) => { const r = Math.hypot(p.x, p.z); if (r > 3.5) [p.x, p.z] = [(p.x * 3.5) / r, (p.z * 3.5) / r]; } }), { at: [-110, 28.8, Z + 4.6] }]]];
-  for (let i = 0; i < (fine > 0.5 ? 13 : 8); i++) {
+  for (let i = 0; i < (fine > 0.8 ? 13 : 8); i++) {
     const a = i * 2.4, tall = 4 + 6 * random(), out = 1.2 + 3 * random();
     const top = [-110 + out * Math.sin(a), 29 + tall, Math.max(Z + 1, Z + 4.6 + out * Math.cos(a))];
     stems.push([pipe([[-110 + 0.5 * Math.sin(a), 29, Z + 4.6 + 0.5 * Math.cos(a)], [-110 + 0.7 * out * Math.sin(a), 29 + tall * 0.6, Z + 4.6 + 0.5 * out * Math.cos(a)], top], 0.11, { sides: 5, steps: 6 })]);
@@ -133,14 +133,14 @@ export function* bin(kit, world, { print }) {
   const at = kit.group(kit.root, [77, ROOM.floorY, -25]);
   at.name = 'bin';
   const [low, high, tall] = [9, 11.6, 27];
-  kit.put(turned([[0, 0.3], [low, 0.3, 0.2], [low + 0.2, 0, 0.1], [low + 0.35, 0.4, 0.2], [high, tall - 0.6], [high + 0.35, tall - 0.4, 0.2], [high + 0.3, tall, 0.2], [high - 0.1, tall - 0.2, 0.1], [low + 0.1, 0.8], [0, 0.6]], { sides: fine > 0.5 ? 56 : 32, parts: 3 }), kit.make('paint', { colour: '#4f6f73', edges: true, under: '#8a8078', age: [0.6, 0.5, 0.6, 0] }), { parent: at });
+  kit.put(turned([[0, 0.3], [low, 0.3, 0.2], [low + 0.2, 0, 0.1], [low + 0.35, 0.4, 0.2], [high, tall - 0.6], [high + 0.35, tall - 0.4, 0.2], [high + 0.3, tall, 0.2], [high - 0.1, tall - 0.2, 0.1], [low + 0.1, 0.8], [0, 0.6]], { sides: fine > 0.8 ? 56 : 28, parts: fine > 0.5 ? 3 : 1 }), kit.make('paint', { colour: '#4f6f73', edges: true, under: '#8a8078', age: [0.6, 0.5, 0.6, 0] }), { parent: at });
   const random = chance(61);
   const balls = [];
   const names = ['cream', 'cream', 'blue', 'cream', 'yellow', 'pink', 'cream'];
   const ball = (r, where, i) => {
     const seed = i * 7.3;
     const faces = Array.from({ length: 34 }, () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize().multiplyScalar(0.80 + 0.22 * random()));
-    const one = new THREE.IcosahedronGeometry(1, fine > 0.5 ? 5 : 3);
+    const one = new THREE.IcosahedronGeometry(1, fine > 0.8 ? 4 : fine > 0.5 ? 3 : 2);
     const { position, uv } = one.attributes;
     const p = new THREE.Vector3();
     for (let k = 0; k < position.count; k++) {

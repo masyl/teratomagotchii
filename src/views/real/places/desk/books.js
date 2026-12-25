@@ -35,7 +35,7 @@ export function book(i, [thick, high, deep], { gape = 0.12, fine = 1 } = {}) {
   const outline = new THREE.Shape();
   outline.moveTo(-w - gape, -d).lineTo(-w, d - 1.0).quadraticCurveTo(-w + 0.16, d - 0.72, -w, d - 0.45).bezierCurveTo(-w, d + bow, w, d + bow, w, d - 0.45)
     .quadraticCurveTo(w - 0.16, d - 0.72, w, d - 1.0).lineTo(w + gape, -d).lineTo(w + gape - t, -d).lineTo(w - t, d - 0.6).bezierCurveTo(w - t, d + bow - t, -w + t, d + bow - t, -w + t, d - 0.6).lineTo(-w - gape + t, -d).closePath();
-  const cover = cut(outline, high, 0.05, { parts: fine > 0.5 ? 2 : 1, curve: fine > 0.5 ? 14 : 6 }).rotateX(-Math.PI / 2).scale(1, 1, -1);
+  const cover = cut(outline, high, 0.05, { parts: fine > 0.8 ? 2 : 1, curve: fine > 0.8 ? 9 : fine > 0.5 ? 6 : 3 }).rotateX(-Math.PI / 2).scale(1, 1, -1);
   // Turned over by the scale: the other way round again.
   const { position, normal, uv } = cover.attributes;
   for (const one of [position, normal, uv]) for (let k = 0; k < one.count; k += 3) for (let c = 0; c < one.itemSize; c++) {

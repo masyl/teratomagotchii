@@ -43,7 +43,7 @@ void paint(vec2 p, inout Paint s) {
   // Fibres along the board: long, thin, never quite straight.
   vec2 f = vec2(p.x, v + bend + 0.10 * bumps(vec2(p.x / 13.0, 7.5), ivec2(64), 5 + b));
   float fibre = rough(f * vec2(0.35, 11.0) + 50.0 * h.xz, ivec2(4096), 3, 81);
-  float pore = 0.7 * scratches(f * vec2(2.6, 21.0) + 64.0, ivec2(4096), 83, 0.35 + 0.5 * late, 0.0, 0.02, 0.10);
+  float pore = 0.45 * scratches(f * vec2(1.6, 21.0) + 64.0, ivec2(4096), 83, 0.35 + 0.5 * late, 0.0, 0.02, 0.10);
   float slow = rough(p / vec2(38.0, 11.0) + 3.0, ivec2(64), 4, 85);
   vec3 pale = mix(hex(0xb08a5e), hex(0xa3794c), h.y), dark = mix(hex(0x86603d), hex(0x7a5231), k.y);
   s.tint = mix(pale, dark, clamp(0.72 * late + 0.10, 0.0, 1.0)) * (0.90 + 0.20 * h.z + 0.26 * slow + 0.24 * fibre);
@@ -116,7 +116,10 @@ export function* desktop(kit) {
   const own = kit.tiles.get(BOARDS.name, BOARDS);
   yield;
   const top = kit.make('planks', {
-    edges: true, age: [0.62, 0.10, 0.4, 0], under: '#a98459', coat: 0.16, coatRough: 0.42, tint: [0.33, 0.19, 0.095], shift: [0, -10.4],
+    edges: true, age: [0.62, 0.10, 0.4, 0], under: '#a98459', coat: 0.16, coatRough: 0.42, tint: [0.33, 0.19, 0.095], shift: [0, -10.4], surface: `
+      float close_ = smoothstep(62.0, 34.0, vAway);
+      float hair_ = bumps(at.cm * vec2(0.9, 31.0) + 64.0, ivec2(8192), 5), pits = smoothstep(0.42, 0.62, bumps(at.cm * vec2(1.9, 23.0) + 9.0, ivec2(8192), 8));
+      s.tint *= 1.0 + close_ * (0.16 * hair_ - 0.30 * pits); s.rough += 0.06 * close_ * hair_; tilt.y += close_ * 0.10 * hair_;`,
     uniforms: { uTint: { value: own.tint }, uForm: { value: own.form }, uTile: { value: own.cm } },
   });
   kit.put(block([w, 4, d], 0.5, { parts: 4, seams: [1, 1, 1] }), top, { at: [0, -2, z], still: { shape: new THREE.BoxGeometry(w, 4, d) }, name: 'desk-top' });
@@ -127,9 +130,9 @@ export function* desktop(kit) {
     ...[left + 2, right - 2].map((a) => [[3, legs, d - 6], [a, floorY + legs / 2, z - 2]]),
     [[w - 6, 34, 2], [0, -21, back + 5]], [[35, 52, d - 14], [right - 21, -30, z - 1]],
   ];
-  kit.put(merge(boxes.map(([size, at]) => [block(size, 0.35, { parts: 2 }), { at }])), kit.make('wood', { colour: '#7d5237', edges: true, coat: 0.2 }), { still: { shape: merge(boxes.map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])) }, name: 'desk-legs' });
+  kit.put(merge(boxes.map(([size, at]) => [block(size, 0.35, { parts: kit.level.dense > 0.5 ? 2 : 1 }), { at }])), kit.make('wood', { colour: '#7d5237', edges: true, coat: 0.2 }), { still: { shape: merge(boxes.map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])) }, name: 'desk-legs' });
   // The middle one does not shut any more.
-  kit.put(merge([[-13, 14, 0], [-29, 14, 0.8], [-46, 17, 0]].map(([y, h, out]) => [block([33, h, 1.8], 0.3, { parts: 3 }), { at: [right - 21, y, front - 6.7 + out], turn: [0, out * 0.8, 0] }])), kit.make('wood', { colour: '#94674a', edges: true, coat: 0.2, shift: [11, 5] }), { name: 'drawers' });
-  kit.put(merge([[-13, 0], [-29, 0.8], [-46, 0]].map(([y, out]) => [turned([[0, 0], [0.8, 0], [0.7, 1.2, 0.2], [1.4, 1.9, 0.4], [1.3, 2.6, 0.4], [0, 2.8]], { sides: 24, parts: 3 }), { at: [right - 21, y, front - 5.8 + out], turn: [90, 0, 0] }])), kit.make('brass'), { name: 'knobs' });
+  kit.put(merge([[-13, 14, 0], [-29, 14, 0.8], [-46, 17, 0]].map(([y, h, out]) => [block([33, h, 1.8], 0.3, { parts: kit.level.dense > 0.5 ? 3 : 1 }), { at: [right - 21, y, front - 6.7 + out], turn: [0, out * 0.8, 0] }])), kit.make('wood', { colour: '#94674a', edges: true, coat: 0.2, shift: [11, 5] }), { name: 'drawers' });
+  kit.put(merge([[-13, 0], [-29, 0.8], [-46, 0]].map(([y, out]) => [turned([[0, 0], [0.8, 0], [0.7, 1.2, 0.2], [1.4, 1.9, 0.4], [1.3, 2.6, 0.4], [0, 2.8]], { sides: kit.level.dense > 0.5 ? 24 : 12, parts: kit.level.dense > 0.5 ? 3 : 1 }), { at: [right - 21, y, front - 5.8 + out], turn: [90, 0, 0] }])), kit.make('brass'), { name: 'knobs' });
   yield;
 }

@@ -119,8 +119,8 @@ function calendar(p, date) {
   const random = chance(41);
   p.box(x, y, w, h, '#efe6cf');
   const top = 8.4;
-  p.box(x, y, w, top, '#477d77');
-  for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) p.box(x + 0.6 + i * 1.55 + (j % 2) * 0.75, y + 0.7 + j * 1.4, 0.24, 0.24, '#6b9b94');
+  p.box(x, y, w, top, '#38625c');
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) p.box(x + 0.6 + i * 1.55 + (j % 2) * 0.75, y + 0.7 + j * 1.4, 0.24, 0.24, '#577f79');
   // The tooth: two roots, two dots for eyes, and it smiles.
   const [a, b] = [x + w / 2, y + 4.3];
   const tooth = () => {
@@ -415,7 +415,7 @@ export function* createPrint(kit, date) {
   const paper = kit.tiles.get('paper');
   let users = 0;
   /** The fibres of the paper are those of its tile, at their own size. */
-  const surface = (woven) => 'vec4 fibre_ = texture(uForm, at.cm / 21.0 * 1.7); tilt = (fibre_.rg * 2.0 - 1.0) * uMore.x; s.deep = fibre_.b; s.rough = clamp(uLook.x * (0.76 + 0.10 * fibre_.a) + uLook.y, 0.03, 1.0);' + (woven ? WOVEN : '');
+  const surface = (woven) => 'vec4 fibre_ = texture(uForm, at.cm / 21.0 * 1.7); tilt = (fibre_.rg * 2.0 - 1.0) * uMore.x * smoothstep(80.0, 35.0, vAway); s.deep = fibre_.b; s.rough = clamp(uLook.x * (0.76 + 0.10 * fibre_.a) + uLook.y, 0.03, 1.0);' + (woven ? WOVEN : '');
   return {
     texture,
     material({ woven = false, after = '', uniforms = {}, ...more } = {}) {
