@@ -75,12 +75,13 @@ async function waitForQuietMachine() {
  * @param {boolean} [options.near] the near view (src/near) as a player has it. Without it, it is off: the checks point at places of the wide view.
  * @param {string} [options.view] the views to show, "told" or "top,lcd" (docs/VIEWS.md part 8): waits for them instead of the 3D game
  * @param {number} [options.density] device pixels to a CSS px
+ * @param {boolean} [options.asPlayer] the view `real` begins as for a player. Without it, and when `query` says nothing of how fine it is, it is at its lowest: half the spots, nothing costly.
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), ttg(fn, arg), ready(), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value; ttg(fn, arg): the same with `window.__ttg`; ready(): waits as the launch does, after a reload. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, near = false, view, url, density = 1 } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, near = false, view, url, density = 1, asPlayer = false } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -149,6 +150,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     const params = new URLSearchParams(query);
     params.set('paused', '1');
     if (view) params.set('view', view);
+    if (view?.includes('real') && !asPlayer && !['quality', 'graphics', 'ppi', 'models', 'textures', 'on', 'off'].some((word) => params.has(word))) params.set('graphics', 'lowest');
     if (only.length) params.set('only', only.join(','));
     if (stub.length) params.set('stub', stub.join(','));
     await page.goto(`${url}?${params}`);

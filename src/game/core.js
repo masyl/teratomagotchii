@@ -2,7 +2,7 @@
  * The game (docs/VIEWS.md part 4): the engine over the text world, time, hands and the save. It runs in a page and under Bun: no DOM, no three.js.
  * What comes out is JSON: a State, and a Turn for everything that was asked, whoever asked it. A view only ever sees these.
  */
-import { parse, thingId, verbId } from '../story/lang.js';
+import { parse, sentence, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
 import { legacyOf } from './legacy.js';
 import { createTattoos } from './tattoos.js';
@@ -173,12 +173,34 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     if (isBald && answer.ok && !engine.facts().includes('Gotchii is Bald.')) return { ...answer, happened: [...(answer.happened ?? []), ...engine.enact('Gotchii is Bald.').happened] };
     return answer;
   }
+  /**
+   * How the things are that lie at another place than Toma, and belong at another one: nothing there starts over with his place (ARCHITECTURE.md part 4). All that is
+   * said of them; under a story, which begins anew, only where they lie. → (once all is forgotten) → the facts to keep
+   */
+  function leftElsewhere() {
+    const said = (all) => all.flatMap((text) => ((fact) => (fact.object ? [{ ...fact, text, s: thingId(fact.subject), v: verbId(fact.verb), o: thingId(fact.object) }] : []))(parse(text).statements[0]));
+    const all = said(engine.facts());
+    const named = (what) => new Set(all.filter(({ v, o }) => v === 'is' && o === what).map(({ s }) => s));
+    const [places, props] = [named('place'), named('prop').add('jar')];
+    const marks = new Map(all.filter(({ v }) => v === 'is mark of').map(({ s, o }) => [s, o]));
+    const home = new Map(all.filter(({ v }) => v === 'belong at').map(({ s, o }) => [s, marks.get(o)]));
+    const here = thingId(play.place() ?? '');
+    const lies = ({ v, o }) => ['is on', 'is in', 'is at'].includes(v) && places.has(o);
+    const things = new Set(all.filter((fact) => lies(fact) && fact.o !== here && home.get(fact.s) !== here && props.has(fact.s)).map(({ s }) => s));
+    const theirs = all.filter((fact) => things.has(fact.s) && (!play.hasStory() || lies(fact)));
+    return () => {
+      const had = new Set(theirs.map(({ text }) => text));
+      const isNew = play.hasStory() ? () => false : (fact) => things.has(fact.s) && fact.v === 'is' && !had.has(fact.text);
+      return [...said(engine.facts()).filter(isNew).map(({ subject, verb, object }) => sentence({ kind: 'fact', subject, verb, object, not: true })), ...had];
+    };
+  }
   const RESETS = {
     /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
-    scene(kept = []) {
+    scene(kept = [], left = () => []) {
       const here = play.place();
       engine.reset();
-      const again = () => kept.forEach((fact) => engine.keep(fact));
+      const all = [...kept, ...left()];
+      const again = () => all.forEach((fact) => engine.keep(fact));
       again();
       if (!play.hasStory() && play.place() !== here) engine.keep(`Toma is at ${here}.`);
       const { hour, minute } = play.time();
@@ -191,11 +213,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       again();
       return { ok: true, happened };
     },
-    /** The same for the room alone: Gotchii stays as he is. */
+    /** The same for the room alone: Gotchii stays as he is, and so does what lies at the other places. */
     room() {
       const all = engine.facts();
       const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
-      return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states]);
+      return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states], leftElsewhere());
     },
     gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not on Pillow, is not Bald.'),
   };

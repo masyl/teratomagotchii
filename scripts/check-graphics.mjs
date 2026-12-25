@@ -2,7 +2,8 @@
 /**
  * How fine the picture of the view `real` is (docs/BODY.md part 7.5, src/views/real/graphics/): every device begins low, with a canvas no larger than it may be; what a
  * phone lacks is done without; what fails is tried more simply; a start that did not come to its picture makes the next one the lowest of all; and the Graphics screen.
- *   bun scripts/check-graphics.mjs           --part starts|tablet|fails|screen: one of them. --shots: also the sheet of Low, Medium and High, with him, at the desk
+ *   bun scripts/check-graphics.mjs           --part starts|tablet|fails|screen: one of them. --bench: what each switch costs, ms a picture at
+ *   1280 × 800, and what the presets weigh. --shots: also the sheet of Low, Medium and High, with him, at the desk
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -44,6 +45,8 @@ const isPicture = ({ mean, spread }, what) => assert(mean > 25 && mean < 200 && 
   assert(ratioOf(1, 1366, 1024, 2) ** 2 * 1366 * 1024 <= 1.3e6);
   assert.equal(ratioOf(2, 390, 844, 3), 2);
   assert.equal(ratioOf('screen', 390, 844, 3), 3);
+  // A tablet gets no more spots than it has room for.
+  assert(ratioOf('screen', 1366, 1024, 2, true) ** 2 * 1366 * 1024 <= 6e6 && ratioOf(1, 1366, 1024, 2, true) === ratioOf(1, 1366, 1024, 2));
   const asked = (words) => askedChoice(new URLSearchParams(words), PRESETS.low);
   assert.equal(asked('view=real'), null);
   assert.deepEqual(asked('graphics=high&off=blur,hair&ppi=0.75'), { ...PRESETS.high, blur: false, hair: false, ppi: 0.75 });
@@ -52,9 +55,80 @@ const isPicture = ({ mean, spread }, what) => assert(mean > 25 && mean < 200 && 
   console.log('ok   settings: what is kept, asked for by the address, and gone down to');
 }
 
+if (process.argv.includes('--bench')) {
+  const h = await launch({ view: 'told', size: [1280, 800] });
+  try {
+    const told = await h.page.evaluate(async () => {
+      const [{ PRESETS, SWITCHES, specOf }, { createWorld, placeOf }, { createBody }, { FIRST }, { weave }, { createSkin }, { createParts }, { createHair }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'skin/index.js', 'parts/index.js', 'hair/index.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));
+      const body = createBody(FIRST.slumps);
+      const place = await placeOf('desk');
+      const look = { tone: '#e2c4a0', dirt: 0.2, wet: 0, tangle: 0.2, tired: 0, flush: 0, gaze: [0, 0], asleep: false };
+      const make = async (choice, scale = 1) => {
+        const { level, own } = specOf(choice);
+        const { edge, segments, hairs } = level;
+        const [mesh, hair] = ['mesh', 'hair'].map((what) => weave({ what, recipe: FIRST.slumps, inside: false, edge, nodes: segments + 1, hairs }));
+        const world = createWorld({ place, level, own, body, mesh, seeds: { hair }, makers: [createSkin, createParts, createHair], look, state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} } });
+        world.size(1280, 800, scale);
+        await world.load({ pause: () => new Promise((r) => setTimeout(r)), whole: true });
+        await world.settle();
+        return { world, skin: mesh.indices ? mesh.indices.length / 3 : mesh.index?.length / 3 };
+      };
+      const pixel = new Uint8Array(4);
+      /** ms that the card itself was at work on a picture, by its own clock. */
+      const time = async ({ world }, i = 0) => {
+        const { gl } = world.gpu;
+        const clock = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+        world.renderer.info.autoReset = false;
+        const query = gl.createQuery();
+        world.pose({ breath: (i % 10) / 10 });
+        world.renderer.info.reset();
+        gl.beginQuery(clock.TIME_ELAPSED_EXT, query);
+        world.frame(1 / 60, { labours: 0 });
+        gl.endQuery(clock.TIME_ELAPSED_EXT);
+        gl.flush();
+        while (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) await new Promise((r) => setTimeout(r));
+        const ms = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
+        gl.deleteQuery(query);
+        return ms;
+      };
+      const least = async (it) => {
+        const list = [];
+        for (let i = 0; i < 60; i++) list.push(await time(it, i));
+        return list.sort((a, b) => a - b)[6];
+      };
+      const end = ({ world }) => (world.dispose(), world.renderer.forceContextLoss());
+      const out = {};
+      // One graphics context at a time: two of them slow each other down. Three rounds, and the least of each: what else the card has to do only adds to it.
+      for (const base of ['low', 'high']) {
+        const kinds = { '': PRESETS[base], ...Object.fromEntries(SWITCHES.map((name) => [name, { ...PRESETS[base], [name]: !PRESETS[base][name] }])) };
+        const found = {};
+        for (let round = 0; round < 3; round++) for (const [name, choice] of Object.entries(kinds)) {
+          const it = await make(choice);
+          (found[name] ??= []).push(await least(it));
+          end(it);
+        }
+        const whole = Math.min(...found['']);
+        for (const name of SWITCHES) {
+          const other = Math.min(...found[name]);
+          (out[name] ??= []).push([PRESETS[base][name] ? whole - other : other - whole, whole, [...found[name]].sort((a, b) => a - b)[1] - other]);
+        }
+      }
+      const presets = {};
+      for (const [name, one] of Object.entries(PRESETS)) {
+        const it = await make(one, one.ppi);
+        presets[name] = { ms: await least(it), drawn: it.world.renderer.info.render.triangles, place: it.world.triangles(), skin: it.skin, bytes: it.world.bytes() };
+        end(it);
+      }
+      return { out, presets };
+    });
+    for (const [name, [low, high]] of Object.entries(told.out)) console.log(`${name.padEnd(8)} ${[['Low', low], ['High', high]].map(([where, [more, whole, apart]]) => `at ${where} ${more.toFixed(1)} ms (of ${whole.toFixed(1)}, ± ${apart.toFixed(1)})`).join(', ')}`);
+    for (const [name, one] of Object.entries(told.presets)) console.log(name, JSON.stringify(one));
+  } finally { await h.close(); }
+  process.exit(0);
+}
 // ─── A desktop ───
 if (!only || only === 'starts') {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1', density: 2 });
+  const h = await launch({ view: 'real', asPlayer: true, query: 'fresh=1&fast=1', density: 2 });
   try {
     await ready(h);
     const one = await now(h);
@@ -155,7 +229,7 @@ if (!only || only === 'fails') {
 }
 // ─── The Graphics screen, on a phone ───
 if (!only || only === 'screen') {
-  const h = await launch({ view: 'real', query: 'fresh=1&fast=1&lang=fr', size: [390, 844], phone: true });
+  const h = await launch({ view: 'real', asPlayer: true, query: 'fresh=1&fast=1&lang=fr', size: [390, 844], phone: true });
   const ui = (name) => h.page.locator(`[data-ui="${name}"]`);
   const made = async () => {
     await h.page.waitForFunction(() => !window.__ttg.views[0].scene.isBusy && !window.__ttg.views[0].scene.now?.isNew, null, { timeout: 60000 });

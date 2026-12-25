@@ -42,10 +42,14 @@ export function askedChoice(query, base) {
   return preset || Object.keys(change).length ? choiceFrom({ ...(preset ?? base), ...change }, preset ?? base) : null;
 }
 
+/** A phone or a tablet has at most so much of that: with smooth edges a spot takes 120 bytes, and its page is ended when it has too much. */
+const TOUCH = 0.5;
+
 /** → device pixels to a CSS px that a window of w × h gets, on a screen that has `ratio`. */
-export function ratioOf(ppi, w, h, ratio = 1) {
+export function ratioOf(ppi, w, h, ratio = 1, isTouch = false) {
   const k = ppi === 'screen' ? ratio : Math.min(ppi, ratio);
-  return Math.min(k, Math.sqrt(MOST[ppi] / Math.max(1, w * h)) * 0.999);
+  const most = isTouch ? Math.max(MOST[1], MOST[ppi] * TOUCH) : MOST[ppi];
+  return Math.min(k, Math.sqrt(Math.min(most, ppi < 1 ? MOST[ppi] : Infinity) / Math.max(1, w * h)) * 0.999);
 }
 
 const step = (name) => THREE_STEPS.indexOf(name);
@@ -67,7 +71,7 @@ export function specOf(choice, name = nameOf(choice)) {
   return {
     key: KEYS.filter((key) => key !== 'ppi').map((key) => (typeof choice[key] === 'boolean' ? Number(choice[key]) : step(choice[key]))).join(''),
     name, choice,
-    level: { ...body, scale: 8, hairs: hair ? Math.max(8000, body.hairs) : 2500, samples: edges ? 4 : 0, spread: flesh, shade: [512, 1024, 2048][t], taps: isSoft ? body.taps : 6, shadows, bake: size.bake, eye: size.eye, print: size.print, shrink: size.tiles, frame: body.frame },
+    level: { ...body, ...(m === 0 && { edge: 0.6 }), scale: 8, hairs: hair ? Math.max(8000, body.hairs) : 2500, samples: edges ? 4 : 0, spread: flesh, shade: [512, 1024, 2048][t], taps: isSoft ? body.taps : 6, shadows, bake: size.bake, eye: size.eye, print: size.print, shrink: size.tiles, frame: body.frame },
     own: {
       ...ROOM[m], turns: 2, tiles: size.tiles, sharp: size.sharp, still: [1024, 1536, 2048][t], his: [512, 1024, 1024][t], hollows: isSoft ? 1 + Number(m > 0) : 0,
       shadows, soft: isSoft, bounce, mirror, glare: glow, blur: blur ? 6 : 0, focus: 1.12, fibres: hair ? ROOM[m].dense : 0,

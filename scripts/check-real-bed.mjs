@@ -121,7 +121,7 @@ try {
     for (let i = 0; i < at.length; i += 4) if (at[i] > 190 && at[i] - at[i + 1] > 90) out.glows++;
     evening.dispose();
     return { ...out, wrong };
-  }, { bench, levels: Object.keys(MOST) });
+  }, { bench, levels: ['full', 'light'] });
   assert.deepEqual(told.wrong, [], 'a shader does not compile');
   if (bench) for (const { bare, mine } of told.bench) console.log(`least and middle of 40, ms: bare ${bare.join(' / ')}, the bed ${mine.join(' / ')}, more ${(mine[0] - bare[0]).toFixed(1)} / ${(mine[1] - bare[1]).toFixed(1)}`);
   else {

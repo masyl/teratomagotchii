@@ -10,6 +10,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with something in the hand, a press on the jar puts that down beside it instead of giving a candy. The hand passes over a part of his hair on its way back. Nobody has listened to the new sound of the candy. Not tried on a real phone.
 
+## 2026-12-24 · 3D realism: lighter still at Low
+
+- At Low his skin is made of a third fewer triangles. A phone or a tablet never gets more dots than it is likely to have room for; the Graphics screen says how many it really is.
+- Changes seen at once no longer fade in when nothing is to move.
+
+Known rough edges: a whole picture at Low still has four to five times the 50 000 triangles that it is to have; that comes with the three sets of models. Not tried on a real phone or tablet.
+## 2026-12-24 · Reset › Scene leaves the other places alone again
+
+- "Reset › Scene" puts back the things of the place you are at, and only those. For some hours it also sent home the sponge, the towel, the brush, the spoon and the things of the bed from wherever you had left them, dried a wet sponge, and put the candies back in the jar. Leave the sponge on the bed, go to the rug, reset: the sponge is still on the bed, and still wet.
+- "Start over" in the settings puts all of these back, as before.
+
+Known rough edge: when a story is on, what you left elsewhere stays where it lies, but the sponge is dry and the spoon empty again, since the act begins anew. Checked in a desktop Chrome at desktop and phone sizes.
 ## 2026-12-24 · Tattoos in the pixel 3D: water, and peeling
 
 - Once the paper is pressed on him, Toma has the wet sponge in his hand. Rub until the paper is grey all over and the picture shows through.
