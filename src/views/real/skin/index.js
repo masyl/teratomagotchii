@@ -110,7 +110,8 @@ export function createSkin(at) {
   return {
     object, update, inner,
     /** How far light goes under the skin before it comes out, cm. */
-    spread: [0.30, 0.12, 0.06],
+    // What is healthy has no red edge where the light ends on it.
+    spread: calm > 0.5 ? [0.20, 0.13, 0.09] : [0.30, 0.12, 0.06],
     dispose: () => [geometry, material, skin.userData.shade, bake, down].forEach((one) => one?.dispose()),
   };
 }

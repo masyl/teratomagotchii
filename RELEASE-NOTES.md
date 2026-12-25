@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Round looks glad to see you
+
+- In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
+- His mouth smiles a little, crooked, over its one tooth. His pupils are black with a large clear glint, the red under his eyes and lips is gone or faint, and his skin is lighter.
+
+Known rough edges: close up, the edge round his large eye is still a plain ring of skin, without lashes, and by lamplight a red glow remains where his shadow begins. The drop at his mouth is hardly seen. Not verified: a real phone, Safari, Firefox, what a child thinks of him.
+
 ## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
 
 - "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.

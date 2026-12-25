@@ -16,7 +16,7 @@ export const KINDS = {
   tooth: { lift: 0.45, most: 100, sizes: [0.12, 1.1], collar: 0.3, more: { shape: ['peg', 'molar', 'shard'] } },
   bone: { lift: 0.3, most: 100, sizes: [0.2, 3], collar: 0.15, more: { shape: ['knob', 'splinter', 'rib'] } },
   nail: { lift: 0.16, most: 100, sizes: [0.12, 0.9], more: { shape: ['flat', 'curl'] } },
-  hair: { lift: 0, most: 100, sizes: [0.3, 5], more: { length: [0.1, 9], thick: [0, 1], comb: [-180, 180], dark: [0, 1] } },
+  hair: { lift: 0, most: 100, sizes: [0.3, 5], more: { length: [0.1, 9], thick: [0, 1], comb: [-180, 180], dark: [0, 1], stand: [0, 1] } },
   scar: { lift: 0, most: 0, sizes: [0.2, 6], more: { stitches: [0, 30], age: [0, 1], bend: [-1, 1] } },
   thing: { lift: 0.5, most: 100, sizes: [0.1, 2.2], collar: 0.1, more: { what: ['button', 'bead', 'coin', 'pea', 'marble', 'screw', 'ear', 'hat', 'nose'], how: ['plugged', 'swallowed'] } },
 };
