@@ -307,7 +307,7 @@ export async function mount({ root, link, page, engine }) {
         },
       },
     });
-    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => ({ recipe: drag?.now ?? recipe, picked }), pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`) });
+    handles = createHandles({ box: picture, half: () => (scene?.shown ? scene : null), now: () => ({ recipe: drag?.now ?? recipe, picked }), pick: (id) => pick(id, { isOnHim: true }), edit, name: ({ kind }) => say(`editor.kind.${kind}`), word: (key) => say(`editor.hand.${key}`) });
     off = createTouch({ element: picture, scene, back: scene.home });
     resize();
     showNow(recipe);
