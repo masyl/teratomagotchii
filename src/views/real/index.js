@@ -381,6 +381,10 @@ export async function mount({ root, link, page }) {
       laying.dispose();
       root.replaceChildren();
     },
+    /** A tattoo is half on him: not the time for a new version. */
+    get midway() {
+      return laying.isOn;
+    },
     /** What a sentence says is done in the other views. */
     plan: () => null,
     async settled() {

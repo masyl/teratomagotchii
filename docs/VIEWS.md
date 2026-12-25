@@ -351,6 +351,7 @@ export function mount({ root, link, page }) → view      // may be async; the 3
 //   root: an empty <div> that fills the view's area; link: 7.2; page: 7.3
 //   isNew: whether there was no saved game; updates: an events object that says `update` when a new version comes
 view.notices                   → true          // it says `Updating…` itself; without it the host does
+view.midway                    → true          // something is half done that a reload would throw away: a new version waits (ARCHITECTURE §4)
 view.unmount()                                 // takes everything away: nodes, listeners, sound, frames
 view.plan(sentence)        → Step[] | null     // 13.2: the inputs that make this view say it, from where it stands now
 view.settled()             → Promise           // nothing is being shown or sent any more

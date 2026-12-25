@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos: the paper comes off over an eye, and no update in the middle
+
+- On the round Gotchii the paper often reaches over an eye. Pulling or rubbing it there turned him round instead; now it works anywhere on the paper, and a finger's breadth beside it.
+- A new version no longer loads while a tattoo is half on him. It waits until that is done, or until nothing was touched for two minutes.
+
+Known rough edges: a paper that reaches over an eye has a ragged edge there. Checked in a desktop Chrome with simulated fingers, not on a real phone.
+
 ## 2026-12-24 · 3D realism: in the sun he keeps his colour
 
 - On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
