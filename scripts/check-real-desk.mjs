@@ -45,7 +45,7 @@ try {
         world.renderer.debug.onShaderError = (gl, program, vertex, fragment) => wrong.push([vertex, fragment].map((s) => gl.getShaderInfoLog(s)).join('\n').slice(0, 500));
         world.size(480, 300, 1);
         const parts = await world.load({ pause: () => new Promise((r) => setTimeout(r)) });
-        const out = { wrong, triangles: world.triangles(), tiles: world.bytes().tiles / 1e6, parts, ...(wrong.length ? {} : await more?.(world)) };
+        const out = { wrong, triangles: world.triangles().all, tiles: world.bytes().tiles / 1e6, parts, ...(wrong.length ? {} : await more?.(world)) };
         world.dispose();
         return out;
       };

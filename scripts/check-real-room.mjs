@@ -154,7 +154,7 @@ try {
         one.swapped = mean(see(world));
       }
       one.bytes = world.bytes();
-      one.triangles = world.triangles();
+      one.triangles = world.triangles().all;
       one.error = gl.getError();
       await world.settle(); // no read of the eye is under way
       // The sun moves again before its light is worked out, and the place closes before that is done: nothing half made stays.

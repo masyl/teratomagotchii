@@ -121,7 +121,7 @@ try {
       said(flags({ scissors: { open: 0 } }));
       one.photo = apart(before, said(flags({ 'photo-1': { on: 'glass-3.photo' } })));
       one.error = world.gpu.gl.getError();
-      one.triangles = world.triangles();
+      one.triangles = world.triangles().all;
       await world.settle();
       world.dispose();
       one.left = Object.values(live);

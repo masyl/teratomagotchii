@@ -41,6 +41,9 @@ export const STYLE = `
 .editor .row .no { grid-column: 1 / 4; margin: 0; color: var(--accent); font-size: 12px; }
 .editor .row .no:empty { display: none; }
 .editor .row[data-unset] input[type='range'] { opacity: 0.45; }
+.editor .swatch { width: 36px; padding: 0; background: var(--of); }
+.editor .swatch[aria-pressed='true'] { background: var(--of); outline: 2px solid var(--accent); outline-offset: 1px; }
+.editor input[type='color'] { width: 52px; height: 36px; padding: 2px; background: var(--panel); border: 1px solid var(--line); flex: none; }
 .editor .note { margin: 0 0 6px; color: var(--soft); }
 .editor [hidden] { display: none !important; }
 .editor .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
@@ -48,6 +51,8 @@ export const STYLE = `
   .editor .picture, .editor .words { inset: 0 0 50dvh; }
   .editor .panel { inset: auto 0 0; width: 100%; height: 50dvh; border-left: 0; border-top: 2px solid var(--line); }
   .editor button, .editor select, .editor input[type='text'] { min-height: 44px; }
+  .editor .swatch { width: 44px; }
+  .editor input[type='color'] { height: 44px; }
   .editor .panel > header { padding: 3px 8px; }
   .editor .row input[type='range'], .editor .row input[type='number'], .editor .row .back { height: 36px; min-height: 36px; }
   .editor .row input[type='number'], .editor input[type='text'] { font-size: 16px; }

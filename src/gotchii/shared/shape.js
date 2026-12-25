@@ -29,7 +29,7 @@ const mix = (a, b, t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
 
 export function createSharedShape(body) {
   const ball = createShape();
-  const motion = createMotion();
+  const motion = createMotion(body.recipe.feel);
   /** A side of him: { of: its body, high, near: as far as its flesh is asked, natural(dir): how far out the game takes it to be there }. */
   const sideOf = (of, natural) => {
     const { least, most } = of.box;

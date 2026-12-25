@@ -1574,6 +1574,7 @@ Decisions taken (all provisional):
 5. **The Graphics screen** has a button of its own at the top right: Low, Medium, High, the resolution, model detail, textures, nine switches, "Adjust by itself", and "Back to Low". On a phone it covers the lower half, so that one sees on him what a switch does.
 
 6. **At Low a whole place has at most 50 000 triangles**, whatever shape he has: the room, its things and he, with what is behind the camera. Of them he has up to 19 500, what lies round him 18 000 to 23 000, the room the rest.
+7. **On a first visit the place is shown before it is finished**: he and everything in it stand there after half the time, things without their pattern and glass not at all, and the rest comes in the next seconds. A bar under the words shows how far it is.
 
 ## 75. Only the hands, 2026-12-24
 
@@ -1724,4 +1725,6 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
 5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
 6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
-7. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
+7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
+8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
+9. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
