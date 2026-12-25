@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
+
+- "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
+- He is healthy and friendly: no scar, no nail, no tooth out of place. He blinks with both eyes and looks at the pointer now and then.
+- The key 4 shows him, and once chosen he is there again at the next visit. Slumped is still the one who opens.
+
+Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there, and does not move. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
+
 ## 2026-12-24 · Slumped first in 3D realism
 
 - In 3D realism Gotchii opens as Slumped, for everybody, also if you had tried another one of the three.

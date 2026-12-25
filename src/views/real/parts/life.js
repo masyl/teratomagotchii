@@ -87,7 +87,7 @@ export function createEyeLife(eye, seed) {
       lids = toward(lids, awake ? 0.42 * tired : 1, awake ? 0.5 : 1.1, seconds);
       // The upper lid goes a little with the eye.
       const heavy = 0.05 * Math.sin(time * 0.37 + seed) - 0.012 * clamp(gaze[1] - aim[1], -12, 12);
-      const want = clamp(0.56 - 0.34 * light, 0.2, 0.62) + 0.006 * Math.sin(time * 1.9 + seed) + 0.005 * Math.sin(time * 3.1);
+      const want = (eye.pupil ? clamp(eye.pupil * (1.1 - 0.2 * light), 0.2, 0.92) : clamp(0.56 - 0.34 * light, 0.2, 0.62)) + 0.006 * Math.sin(time * 1.9 + seed) + 0.005 * Math.sin(time * 3.1);
       pupil = pupil === null ? want : toward(pupil, want, want < pupil ? 0.28 : 1.1, seconds);
       return { shut: clamp(Math.max(shut, lids) + (time > 0 ? heavy * (1 - lids) * (1 - shut) : 0), -0.12, 1), gaze, pupil };
     },

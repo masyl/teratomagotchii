@@ -561,6 +561,7 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |
 | `real.first.slumps` | Slumped | Affalé |
+| `real.first.round` | Round | Rond |
 | `real.first.rises` | Upright | Dressé |
 | `real.first.spreads` | Spread out | Étalé |
 | `real.light` | Light: {name}. Change it | Lumière : {name}. En changer |
@@ -577,6 +578,7 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.name` | Gotchii {at}, {first}, {light}, seen from {side}: {parts} | Gotchii {at}, {first}, {light}, vu {side} : {parts} |
 | `real.name.inside` | Gotchii {at}, inside out, {light}: a wet pink ball that breathes slowly | Gotchii {at}, à l’envers, {light} : une boule rose et mouillée qui respire lentement |
 | `real.name.slumps` | slumped | affalé |
+| `real.name.round` | round | rond |
 | `real.name.rises` | upright | dressé |
 | `real.name.spreads` | spread out | étalé |
 | `real.name.lamp` | in lamplight | à la lumière de la lampe |
@@ -588,6 +590,8 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.side.left` | the left | de gauche |
 | `real.side.above` | above | d’en haut |
 | `real.part.eye` | a half-open eye | un œil à demi ouvert |
+| `real.part.round` | big round eyes | de grands yeux ronds |
+| `real.part.smile` | a small open mouth with one tooth | une petite bouche ouverte avec une seule dent |
 | `real.part.bulge` | a closed eye under the skin | un œil fermé sous la peau |
 | `real.part.mouth` | a slit of a mouth | une fente de bouche |
 | `real.part.tooth` | a tooth | une dent |

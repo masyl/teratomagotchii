@@ -5,7 +5,7 @@ import { clamp } from '../../body/globe.js';
 export const RISE = [3, 85];
 export const AWAY = [0.12, 1];
 /** Where each of them is looked at from first. */
-const HOME = { slumps: [6, 13], rises: [14, 11], spreads: [16, 15] };
+const HOME = { slumps: [6, 13], rises: [14, 11], spreads: [16, 15], round: [0, 14] };
 /** s until half of the way is done; and until half of the swing is gone when a hand lets go. */
 const HALF = 0.055;
 const SWING = 0.32;

@@ -1409,5 +1409,6 @@ A few minutes later, which goes before the first:
 Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
 
 1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
-2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
-3. **The keys 1, 2 and 3 go on working** without the menu.
+2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is the second there, after Slumped.
+3. **The keys 1, 2 and 3 go on working** without the menu, and 4 is the round one.
+4. **"Round" (« Rond »)** is that one: the outline, eyes, mouth, tooth and hair of the pixel 3D, by its own numbers, in real skin and hair (BODY.md part 2.6). A child plays with him, so he is healthy: no scar, nail, bone or tooth out of place, clean eyes, no red edges.

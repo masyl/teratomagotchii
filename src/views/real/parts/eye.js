@@ -12,21 +12,19 @@ import { WHITE_TO, paintIris, paintWhite } from './paint.js';
  * the shader knows where their edges are now, for their shadow and for the dark under them.
  */
 
-/** How far from its axis the cornea ends, rad. */
+/** How far from its axis the cornea ends, rad, where the part does not say it (`wide`). */
 const CORNEA = 0.57;
-/** How far behind the front of the ball the iris hangs, of the ball. */
-const IRIS_AT = 0.795;
 
 /** The two colours of the threads, and that of the specks: deep, high, specks. */
 const IRIS = {
   brown: ['#2e190d', '#96592b', '#341809'], grey: ['#2b343a', '#94a0a2', '#6d5433'], green: ['#2a3222', '#8b9060', '#6b451c'],
-  blue: ['#22303f', '#83a0b4', '#7b6a4c'], milk: ['#6c7276', '#b9bcb6', '#8d8372'],
+  blue: ['#22303f', '#83a0b4', '#7b6a4c'], milk: ['#6c7276', '#b9bcb6', '#8d8372'], black: ['#0b0706', '#2c1a10', '#120a06'],
 };
 
-/** The bulge: a smaller ball in front of the large one → { round, ahead }: how round it is, how far its middle lies in front, both of the ball. */
-export function corneaOf(grown) {
-  const round = 0.79 - 0.08 * grown;
-  return { round, ahead: Math.cos(CORNEA) - Math.sqrt(round * round - Math.sin(CORNEA) ** 2) };
+/** The bulge: a smaller ball in front of the large one → { round, ahead, wide, iris }: how round it is, how far its middle lies in front, and how far ahead the iris hangs, of the ball. */
+export function corneaOf(grown, wide = CORNEA) {
+  const round = 0.79 - 0.08 * grown + 1.1 * (wide - CORNEA);
+  return { round, ahead: Math.cos(wide) - Math.sqrt(round * round - Math.sin(wide) ** 2), wide, iris: 0.795 + Math.cos(wide) - Math.cos(CORNEA) };
 }
 
 const PLACE = /* glsl */ `
@@ -38,13 +36,13 @@ vec3 placed(vec3 p) {
 }
 `;
 
-function shell(rings, sides, { round, ahead }) {
+function shell(rings, sides, { round, ahead, wide }) {
   const position = [];
   const index = [];
   for (let i = 0; i <= rings; i++) {
     // Close rings in front, wide ones behind.
     const far = Math.PI * (i / rings) ** 1.35;
-    const r = far < CORNEA ? ahead * Math.cos(far) + Math.sqrt(round * round - (ahead * Math.sin(far)) ** 2) : 1;
+    const r = far < wide ? ahead * Math.cos(far) + Math.sqrt(round * round - (ahead * Math.sin(far)) ** 2) : 1;
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * Math.PI * 2;
       position.push(r * Math.sin(far) * Math.cos(a), r * Math.sin(far) * Math.sin(a), r * Math.cos(far));
@@ -57,15 +55,15 @@ function shell(rings, sides, { round, ahead }) {
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(position, 3)).setIndex(index);
 }
 
-const FRAGMENT = ({ ahead }, iris, bare) => `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}${EDGES_GLSL}
+const FRAGMENT = ({ ahead, wide, iris: irisAt }, iris, bare) => `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}${EDGES_GLSL}
 in vec3 vPoint; in vec3 vEye; in float vAway;
 flat in vec3 vX; flat in vec3 vY; flat in vec3 vZ;
 uniform mat3 uGaze; uniform float uBall;
 uniform sampler2D uWhite; uniform sampler2D uIris;
-uniform float uPupil; uniform float uCloud; uniform float uGrown; uniform float uShut; uniform float uLid; uniform float uSeed; uniform float uFlush; uniform float uInner;
+uniform float uPupil; uniform float uCloud; uniform float uGrown; uniform float uShut; uniform float uLid; uniform float uSeed; uniform float uFlush; uniform float uInner; uniform float uCalm;
 uniform vec4 uCorners; uniform vec4 uHeights;
-const float CORNEA = ${CORNEA.toFixed(4)};
-const float IRIS_WIDE = ${(Math.sin(CORNEA) * 0.985).toFixed(4)};
+const float CORNEA = ${wide.toFixed(4)};
+const float IRIS_WIDE = ${(Math.sin(wide) * 0.985).toFixed(4)};
 
 void main() {
   mat3 body = mat3(vX, vY, vZ);
@@ -119,7 +117,8 @@ void main() {
   float toInner = uInner > 0.0 ? 1.0 - side : side;
   float foldAt = 0.17 + 0.025 * sin(s.y * 21.0 + uSeed) - 0.9 * s.y * s.y;
   float fold = 1.0 - smoothstep(foldAt - 0.045, foldAt + 0.02, toInner);
-  corner = max(corner, fold);
+  fold *= 1.0 - uCalm;
+  corner = max(corner, fold) * (1.0 - 0.7 * uCalm);
   float ridge = exp(-pow((toInner - foldAt) / 0.026, 2.0));
   room *= mix(1.0, 0.7, corner);
   near = min(up, down);
@@ -136,10 +135,11 @@ void main() {
   // Near the cornea it is thin, and the dark behind it comes through as blue.
   white = mix(white, ${colour('#aeb4b8')}, 0.45 * (1.0 - smoothstep(CORNEA, CORNEA + 0.22, far)));
   white *= 0.93 + 0.14 * noise3s(vEye * 5.0 + 9.0);
-  float raw = 0.55 + 0.9 * uFlush;
-  white = mix(white, white * vec3(1.0, 0.58, 0.5), clamp(drawn.b * 3.6 * raw + 0.5 * corner * corner + 0.16 * under + 0.55 * back, 0.0, 0.85));
+  white = mix(white, ${colour('#e6e0d6')}, 0.8 * uCalm);
+  float raw = (0.55 + 0.9 * uFlush) * (1.0 - 0.85 * uCalm);
+  white = mix(white, white * vec3(1.0, 0.58, 0.5), clamp(drawn.b * 3.6 * raw + 0.5 * corner * corner + 0.16 * under + 0.55 * back * (1.0 - 0.7 * uCalm), 0.0, 0.85));
   white = mix(white, ${colour('#cf938a')}, fold * 0.6);
-  white = mix(white, white * vec3(0.86, 0.62, 0.68), clamp(drawn.g * 1.5, 0.0, 0.6));
+  white = mix(white, white * vec3(0.86, 0.62, 0.68), clamp(drawn.g * 1.5, 0.0, 0.6) * (1.0 - uCalm));
   vec3 threads = exp(-vec3(0.55, 3.1, 3.3) * drawn.r * 2.0 * raw);
   float wrap = clamp((dot(n, to) + 0.22) / 1.22, 0.0, 1.0);
   // What the lids let through and throw back is red, and falls on what lies close to them.
@@ -152,7 +152,7 @@ void main() {
   vec3 deep = vec3(0.0);
   float shows = 0.0;
   if (clear > 0.0 && inward.z < -0.02) {
-    float way = (${IRIS_AT.toFixed(3)} - vEye.z) / inward.z;
+    float way = (${irisAt.toFixed(3)} - vEye.z) / inward.z;
     vec2 hit = (vEye + inward * way).xy;
     // Its middle stands forward, over the lens.
     float first = length(hit) / IRIS_WIDE;
@@ -231,8 +231,10 @@ export function createEye(at, part, live, keep) {
   const seed = body.recipe.seed;
   const grown = part.grown ?? 1;
   const opening = body.inside ? null : openingOf(body, part);
-  const life = createEyeLife(part, seed);
-  const cornea = corneaOf(grown);
+  const calm = body.recipe.surface?.calm ?? 0;
+  // Healthy eyes go together, and blink together.
+  const life = createEyeLife(calm ? { ...part, id: 'eyes' } : part, seed);
+  const cornea = corneaOf(grown, part.wide);
   const lift = (cornea.ahead + cornea.round - 1) * (opening?.ball ?? part.size);
   const step = (seconds, look, light) => {
     const now = life.step(seconds, look, light);
@@ -240,7 +242,7 @@ export function createEye(at, part, live, keep) {
     if (!live.worn) now.shut = 0;
     const [x, y] = now.gaze.map((v) => (v * Math.PI) / 180);
     const ahead = [Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y)];
-    live.set(part.id, { shut: now.shut, look: [ahead[0] / (1 + ahead[2]), ahead[1] / (1 + ahead[2])], lift: live.worn ? lift * (part.open > 0 ? 1 : 1.5) : 0, wide: CORNEA });
+    live.set(part.id, { shut: now.shut, look: [ahead[0] / (1 + ahead[2]), ahead[1] / (1 + ahead[2])], lift: live.worn ? lift * (part.open > 0 ? 1 : 1.5) : 0, wide: cornea.wide });
     return { ...now, turn: [x, y] };
   };
   // A sealed one is only the skin's: what moves under it is done here.
@@ -264,10 +266,10 @@ export function createEye(at, part, live, keep) {
     ...shared,
     uMiddle: { value: part.position }, uAcross: { value: part.across }, uUp: { value: part.up }, uBall: { value: ball },
     uGaze: { value: new THREE.Matrix3() }, uPupil: { value: 0.4 }, uShut: { value: 0 },
-    uCloud: { value: part.cloud ?? 0 }, uGrown: { value: grown }, uSeed: { value: dice(seed, id)() * 40 }, uLid: { value: part.lid ?? 0.12 }, uFlush: { value: 0 }, uInner: { value: Math.sign(towardMouth(body, part)) },
+    uCloud: { value: part.cloud ?? 0 }, uGrown: { value: grown }, uSeed: { value: dice(seed, id)() * 40 }, uLid: { value: part.lid ?? 0.12 }, uFlush: { value: 0 }, uCalm: { value: calm }, uInner: { value: Math.sign(towardMouth(body, part)) },
     uCorners: { value: opening ? [...opening.left.slice(0, 2), ...opening.right.slice(0, 2)] : [-1, 0, 1, 0] },
     uHeights: { value: opening ? [opening.upper, opening.lower, 0.3, 1] : [1, 1, 0.5, 1] },
-    uWhite: { value: picture(paintWhite({ size, seed, id, from: CORNEA, raw: 0.35 + 0.5 * (1 - grown) }), false) },
+    uWhite: { value: picture(paintWhite({ size, seed, id, from: cornea.wide, raw: (0.35 + 0.5 * (1 - grown)) * (1 - calm) }), false) },
     uIris: { value: picture(paintIris({ size: Math.min(size, 1024), seed, id, grown }), true) },
   };
   const material = new THREE.ShaderMaterial({
@@ -354,7 +356,8 @@ function wetten(at, part, opening, live, keep) {
   // The wet red edge of the lids: from where it touches the ball up over its rounding, and there it goes over into the skin.
   const EDGE = [0.55, 0.553, 0.558, 0.566, 0.577, 0.592, 0.607, 0.625, 0.645, 0.67];
   const rings = EDGE.map((t) => ringOf(body, id, t, COUNT).map((p) => flatOf(part, p)));
-  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45, wet: 1.1, rough: 0.2 };
+  const calm = body.recipe.surface?.calm ?? 0;
+  const flesh = { colour: colour('#b3685c'), blood: colour('#96443c'), grain: 18, bumps: 0.1, tone: keep.tone, own: 0.45 * (1 - calm), like: [0.95, 0.5 + 0.22 * calm, 0.44 + 0.2 * calm], wet: 1.1 - 0.5 * calm, rough: 0.2 };
   /** Two rows down onto the ball, then up the rounding, a hair above the skin and a little farther in, so that no triangle of the skin shows before it. */
   const rounding = (i, j) => {
     const k = (i < 2 ? [0.05, 0.026][i] : 0.016 * Math.min(1, 1.4 - (i - 2) / 6)) / (2 * ball);
@@ -369,7 +372,8 @@ function wetten(at, part, opening, live, keep) {
   const LEFT = EDGE.length + 2 - FIRM;
   keep.put(rowsOf(whole, COUNT, FIRM, EDGE.length + 2, (i) => 1 - i / (LEFT - 1), { flip: true }), fleshMaterial(at, live, { ...flesh, fades: true }), { name: `${id} edge, going over into the skin` });
 
-  // The inner corner is the one that is nearer to the mouth.
+  // The inner corner is the one that is nearer to the mouth. A healthy eye that is wide open shows none.
+  if (calm) return void whole.dispose();
   const toMouth = towardMouth(body, part);
   const inner = toMouth > 0 ? opening.right : opening.left;
   const lump = dice(seed, `${id} corner`);

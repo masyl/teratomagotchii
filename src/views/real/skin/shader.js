@@ -58,6 +58,7 @@ uniform samplerCube uFlesh;
 uniform samplerCube uMarks;
 #endif
 uniform vec3 uTone;
+uniform float uCalm;
 uniform float uDirt; uniform float uWet; uniform float uDry; uniform float uFlush;
 uniform int uInner;
 uniform vec3 uInnerAt[${INNER}];
@@ -215,7 +216,7 @@ void main() {
   colourSoft = mix(colourSoft, LINING(fleshSoft), lined);
   // The edge of a lid, of a lip: thin, wet, more blood.
   float lip = vRim * vRim * (1.0 - lined);
-  vec3 lipped = mix(uTone, pink, 0.45);
+  vec3 lipped = mix(uTone, pink, 0.45 - 0.2 * uCalm);
   colour = mix(colour, lipped * exp(-BLOOD * (flesh.r - 0.5)), lip * 0.7);
   colourSoft = mix(colourSoft, lipped, lip * 0.7);
   #ifdef MARKED

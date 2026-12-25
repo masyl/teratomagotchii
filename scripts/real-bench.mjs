@@ -33,7 +33,7 @@ try {
   for (const name of names.length ? names : ['slumps']) for (const side of sides) {
     const told = await game.page.evaluate(async ({ name, real, flags, turn, w, h }) => {
       const { createBody } = await import('/src/body/index.js');
-      const { FIRST } = await import('/src/body/first/index.js');
+      const { SHAPES: FIRST } = await import('/src/body/first/index.js');
       const { LEVELS } = await import('/src/views/real/common.js');
       const { createStage } = await import('/src/views/real/stage.js');
       const standins = await import('/src/views/real/standins.js');

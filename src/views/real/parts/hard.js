@@ -83,6 +83,30 @@ function stand(part, rows, columns, point, { hollow, points = [], lean = [0, 0],
 
 // ─── Teeth ───
 
+const ENAMEL = `
+  float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
+  float thin = smoothstep(0.35, 0.95, high);
+  float cloud = noise3s(q * 5.0 + uSeed);
+  // Under the enamel the yellow of the tooth itself; toward the edge there is only enamel, grey and clear.
+  base = mix(${colour('#c3a06a')}, ${colour('#dccfb2')}, smoothstep(-0.05, 0.4, high + 0.16 * (cloud - 0.5)));
+  base = mix(base, ${colour('#b8b6a8')}, thin * 0.55);
+  // Chalky patches of one that is not ready.
+  base = mix(base, ${colour('#ece6d8')}, uYoung * smoothstep(0.5, 0.75, noise3s(q * 7.0 + uSeed + 4.0)) * 0.8);
+  base = mix(base, ${colour('#7d5730')}, clamp((1.0 - vHollow) * 0.85 + 0.3 * (1.0 - smoothstep(-0.06, 0.07, q.z - uGum + 0.04 * cloud)), 0.0, 0.8));
+  // Hair cracks that go up it, and the fine rings it grew in.
+  float crack = smoothstep(0.02, 0.0, abs(noise3(vec3(q.xy * 5.0, q.z * 0.9 + uSeed)) - 0.5)) * smoothstep(0.55, 0.75, noise3(q * 3.0 + uSeed)) * smoothstep(0.1, 0.3, high);
+  base *= 1.0 - 0.13 * crack;
+  // Clouds in the depth of it, and the small pits of its face.
+  base *= 0.9 + 0.2 * noise3s(q * 9.0 + 2.0 * uSeed);
+  vec3 rings = vec3(0.0, 0.0, 1.0) * sin(q.z * 210.0 / (0.6 + uSize) + 3.0 * cloud);
+  bump = (vec3(noise3(q * 16.0), noise3(q * 16.0 + 9.0), noise3(q * 16.0 + 21.0)) - 0.5) * 0.13;
+  bump += 0.012 * rings;
+  rough = 0.05 + 0.1 * cloud + 0.12 * uYoung;
+  soft = 0.5;
+  clear = 0.35 + 0.9 * thin;
+  mirror = 0.055;
+  inFlesh = 0.3;`;
+
 /** Its outline and its crown: wide(a, z01) → how far from its axis; top(x, y) → how high the crown stands there. s: its size. */
 const TEETH = {
   peg: (s, r) => ({
@@ -115,6 +139,23 @@ const TEETH = {
   }),
 };
 
+/** A blunt tooth in a mouth: `place` is where it comes out of the gum, { id, position, out: along it, up: its face, across, surface, wide: half of that, long }, cm. */
+export function crownIn(at, place, keep) {
+  const random = dice(at.body.recipe.seed, place.id);
+  const { wide, long } = place;
+  const [ROWS, COLUMNS] = [40, 72];
+  const point = (i, j) => {
+    const a = (j / COLUMNS) * TAU;
+    const turn = (i / (ROWS - 1)) ** 0.9 * (Math.PI / 2);
+    const t = Math.min(1, Math.sin(turn) ** (2 / 6));
+    const r = (wide * (0.92 + 0.1 * t) * Math.max(0, Math.cos(turn)) ** (2 / 6)) / (Math.abs(Math.cos(a)) ** 3.4 + Math.abs(Math.sin(a) / 0.55) ** 3.4) ** (1 / 3.4);
+    const [x, y] = [r * Math.cos(a), r * Math.sin(a)];
+    return [x, y, mix(-0.4, long * (1 + 0.07 * (x / wide) - 0.08 * (x / wide) ** 2), t)];
+  };
+  const geometry = stand(place, ROWS, COLUMNS, point, { points: [ROWS - 1], lean: [6, 4], hollow: (i, j) => 0.55 + 0.45 * ramp(-0.1, 0.35, point(i, j)[2]) });
+  keep.put(geometry, hard(at, place, keep, { uSize: { value: long }, uGum: { value: -0.25 }, uYoung: { value: 0 }, uSeed: { value: random() * 20 } }, ENAMEL), { shade: keep.stillShade(), name: place.id });
+}
+
 function tooth(at, part, keep) {
   const grown = part.grown ?? 1;
   const random = dice(at.body.recipe.seed, part.id);
@@ -142,29 +183,7 @@ function tooth(at, part, keep) {
   const geometry = stand(part, ROWS, COLUMNS, point, { hollow, points: [ROWS - 1], lean });
   const gumWave = random() * 6;
   const gum = part.sunk + 0.24 * s;
-  keep.put(geometry, hard(at, part, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, `
-  float high = clamp((q.z - uGum) / uSize, 0.0, 1.0);
-  float thin = smoothstep(0.35, 0.95, high);
-  float cloud = noise3s(q * 5.0 + uSeed);
-  // Under the enamel the yellow of the tooth itself; toward the edge there is only enamel, grey and clear.
-  base = mix(${colour('#c3a06a')}, ${colour('#dccfb2')}, smoothstep(-0.05, 0.4, high + 0.16 * (cloud - 0.5)));
-  base = mix(base, ${colour('#b8b6a8')}, thin * 0.55);
-  // Chalky patches of one that is not ready.
-  base = mix(base, ${colour('#ece6d8')}, uYoung * smoothstep(0.5, 0.75, noise3s(q * 7.0 + uSeed + 4.0)) * 0.8);
-  base = mix(base, ${colour('#7d5730')}, clamp((1.0 - vHollow) * 0.85 + 0.3 * (1.0 - smoothstep(-0.06, 0.07, q.z - uGum + 0.04 * cloud)), 0.0, 0.8));
-  // Hair cracks that go up it, and the fine rings it grew in.
-  float crack = smoothstep(0.02, 0.0, abs(noise3(vec3(q.xy * 5.0, q.z * 0.9 + uSeed)) - 0.5)) * smoothstep(0.55, 0.75, noise3(q * 3.0 + uSeed)) * smoothstep(0.1, 0.3, high);
-  base *= 1.0 - 0.13 * crack;
-  // Clouds in the depth of it, and the small pits of its face.
-  base *= 0.9 + 0.2 * noise3s(q * 9.0 + 2.0 * uSeed);
-  vec3 rings = vec3(0.0, 0.0, 1.0) * sin(q.z * 210.0 / (0.6 + uSize) + 3.0 * cloud);
-  bump = (vec3(noise3(q * 16.0), noise3(q * 16.0 + 9.0), noise3(q * 16.0 + 21.0)) - 0.5) * 0.13;
-  bump += 0.012 * rings;
-  rough = 0.05 + 0.1 * cloud + 0.12 * uYoung;
-  soft = 0.5;
-  clear = 0.35 + 0.9 * thin;
-  mirror = 0.055;
-  inFlesh = 0.3;`), { shade: keep.stillShade(), name: part.id });
+  keep.put(geometry, hard(at, part, keep, { uSize: { value: s }, uGum: { value: gum }, uYoung: { value: 1 - grown }, uSeed: { value: random() * 20 } }, ENAMEL), { shade: keep.stillShade(), name: part.id });
 
   // How far it stands out, and how wide it is where the skin meets it.
   const [level, end] = [Math.max(0, part.sunk) + 0.05, shape.top(0, 0) * crown];

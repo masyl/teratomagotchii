@@ -197,6 +197,7 @@ void main() {
 
 const FLESH = `${NOISE_GLSL}${PLACES}
 uniform float uMottle;
+uniform float uCalm;
 out vec4 oFlesh;
 void main() {
   vec3 g = normalize(vGlobe);
@@ -212,9 +213,9 @@ void main() {
   float grains = clouds(q * 5.0, 3);
   float blood = 0.5 + uMottle * (0.30 * patches + 0.16 * (marble - 0.3) * where_) + 0.055 * grains;
   vec3 spot = points(q * 1.9 + 70.0);
-  blood += 0.30 * step(0.86, spot.z) * exp(-square(spot.x / 0.11));
+  blood += 0.30 * (1.0 - uCalm) * step(0.86, spot.z) * exp(-square(spot.x / 0.11));
   // Where the skin is opened, closed or lifted, it is a little sore.
-  blood += in_ * (cap.kind == 2 ? 0.17 : cap.kind == 1 ? 0.10 : 0.12) * (0.8 + 0.8 * wave(q * 2.0));
+  blood += in_ * (cap.kind == 2 ? 0.17 : cap.kind == 1 ? 0.10 : 0.12) * (0.8 + 0.8 * wave(q * 2.0)) * (1.0 - (cap.kind == 0 ? 0.3 : 0.9) * uCalm);
   blood += 0.10 * vRim;
   // Pigment: slow, and in fine freckles.
   float pigment = 0.5 + 0.12 * clouds(q * 0.4 + 40.0, 4) + 0.035 * clouds(q * 9.0, 2);
@@ -299,6 +300,7 @@ export function createBake({ geometry, body, size }) {
     return {
       uSeed: { value: seed % 50000 },
       uMottle: { value: surface.mottle ?? 0 },
+      uCalm: { value: body.inside ? 0 : surface.calm ?? 0 },
       uCaps: { value: caps.length },
       uCapDir: { value: filled(CAPS, caps.map((c) => new THREE.Vector4(...c.dir, kinds[c.type])), v4) },
       uCapEast: { value: filled(CAPS, caps.map((c) => three(c.east)), v3) },
