@@ -2284,7 +2284,7 @@ authored texture, so each surface is given its texels:
   inside-out (`geometry.userData.cmPerRepeat` in `gotchii/body.js` gives their size). A facet is lit as one. Each facet of hair and drool is one texel.
 
 A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim; near Gotchii (§10.7) from the pixel at him (`near.lens`), and it changes once, half way. While a tile is drawn the
-thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. A material with a `dress(shader)` of its own (Gotchii's skin: his tattoos) has it called for its clone too. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
+thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. A material with a `dress(shader)` of its own (Gotchii's skin: his tattoos) has it called for its clone too. When Gotchii becomes another body (BODY.md part 7.7) with other meshes or longer lists, `object3D.userData.isOther` has him dressed anew. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
 
 **Measured** before the lamp lit the hands (now, for the hand, classic 7.5 / 29.1, the default 6.1 / 19.9, hard bands 6.3 / 4.7; the others keep their order), 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
 surface, away from edges, and counts those that show another colour: it leaves out the silhouette.

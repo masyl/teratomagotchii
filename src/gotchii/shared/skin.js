@@ -53,8 +53,10 @@ export function createSharedSkin(shape, body, made, { plain, lining = null }) {
   /** What is made anew when he has another number of spots. */
   let [count, dirs, bumps, rest] = [0, [], null, null];
   let wasRest = '';
+  /** → whether its lists are others than before. */
   function wear(next, of) {
     [made, body] = [next, of];
+    const isOther = count !== made.mesh.count || geometry.index?.array !== made.mesh.index;
     const { globe, wall, rim, index } = made.mesh;
     if (count !== made.mesh.count) {
       count = made.mesh.count;
@@ -78,6 +80,7 @@ export function createSharedSkin(shape, body, made, { plain, lining = null }) {
     dirs.forEach((dir, i) => dir.fromArray(globe, i * 3));
     swell();
     wasRest = '';
+    return isOther;
   }
   /** The bumps of a neglected one, all of them out, or the knot of the lining: how far each spot goes, and how its normal turns. */
   function swell() {

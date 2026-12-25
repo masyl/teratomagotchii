@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Pixel 3D: another body with "Texel shading"
+
+- With "Texel shading: Gotchii" on, a Gotchii that gets another body with other parts is drawn whole; parts of the one before could stay.
+
 ## 2026-12-25 · Gotchii's body: one way to make his triangles
 
 - Nothing looks another way. All pictures of the shared body now use the triangles that go along with him; the older way of sharing them out is gone from the code.
