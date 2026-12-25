@@ -1497,3 +1497,4 @@ Decisions taken (all provisional):
 1. **The last places stay as they were**, two of them on a computer, one on a phone.
 2. **The first picture has a quicker light**, nearly the same; in the next half minute it gets as fine as before, without anything to be seen of it.
 3. **While one waits the old picture stays, darker**, with the words over it. At the very first there is a plain warm brown.
+4. **A picture that was made simpler comes back by itself**: tried after ten seconds without a late picture, and four times later each time that it did not hold. Nothing is said about it, only when it gets simpler.

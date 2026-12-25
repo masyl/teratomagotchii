@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism gets its fine picture back
+
+- When the computer was busy for a while, **3D realism** made its picture simpler and it stayed so until the view was opened again. Now it gets as fine as before by itself, some ten seconds after there is time again, while you go on looking at him.
+- It does not swing back and forth: when the fine picture does not hold, the next try comes four times later.
+- When the room was too much for the computer and he was put on the simple desk, he goes back to his place in the room later.
+
+Known rough edges: when the finer picture comes up there may be a short jerk. Checked with a made-up clock, not on a slow computer or a phone.
+
 ## 2026-12-24 · 3D realism comes up faster
 
 - The first place in **3D realism** is there in about 3 seconds instead of 6 to 8, and another place in about one second instead of 4. Back at a place where you just were: at once.

@@ -118,6 +118,9 @@ export async function mount({ root, link, page }) {
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
+  /** Begun before the game is there: this is most of what has to come over the wire. */
+  const code = Promise.all([import('./scene.js'), import('./touch.js')]);
+  code.catch(() => {}); // whoever waits for it says so
   await link.ready;
   let state = link.state;
   let scene = null;
@@ -191,7 +194,7 @@ export async function mount({ root, link, page }) {
   async function start() {
     tell('real.wait');
     if (!canShow(quality !== null)) return tell('real.none');
-    const [{ createScene }, { createTouch }] = await Promise.all([import('./scene.js'), import('./touch.js')]);
+    const [{ createScene }, { createTouch }] = await code;
     if (isGone) return undefined;
     isBare = false;
     // Beside other views it takes no more than a part of the machine.
@@ -220,6 +223,11 @@ export async function mount({ root, link, page }) {
           tell('real.bare');
           clearTimeout(saying);
           saying = setTimeout(() => message === 'real.bare' && tell(null), SAID);
+        },
+        /** The machine has time for the room again. */
+        room() {
+          isBare = false;
+          scene.place(placeShown());
         },
         poor: () => end('real.poor'),
         lost(error) {
