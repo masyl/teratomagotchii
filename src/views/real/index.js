@@ -398,6 +398,10 @@ export async function mount({ root, link, page }) {
     get folder() {
       return folder.now;
     },
+    /** For the checks and the stills: scene.js, to show him as no game has him. */
+    get scene() {
+      return scene;
+    },
     /** One of the folder, to be put on him now → whether it can be. */
     lay: (design) => Boolean(state.tattoos.have[design]) && laying.begin(design),
     /** For the checks: how far the tattoo is that is being put on him, null when there is none. */

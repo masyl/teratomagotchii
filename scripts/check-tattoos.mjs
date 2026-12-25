@@ -158,6 +158,17 @@ const fits = (h) => h.page.evaluate(() => {
       for (const [id, full, inks] of shares) assert(full > 0.25 && full < 0.95 && inks > 12, `${id}: ${full}, ${inks} colours`);
       assert.equal(new Set(shares.map(([, , , sum]) => sum)).size, 24);
     });
+    await check('four have ink that shines, and it is known where; no other has', async () => {
+      const shares = await page.evaluate(async () => {
+        const { tattoo } = await import('/src/tattoos/index.js');
+        const { DESIGNS } = await import('/src/game/tattoos.js');
+        return Object.fromEntries(DESIGNS.map((id) => {
+          const { data } = tattoo(id, 128).shine.getContext('2d').getImageData(0, 0, 128, 128);
+          return [id, data.filter((v, i) => i % 4 === 3 && v > 128).length / 128 ** 2];
+        }));
+      });
+      assert.deepEqual(Object.keys(shares).filter((id) => shares[id] > 0.03).sort(), ['beetle', 'comet', 'ghost', 'moon'], JSON.stringify(shares));
+    });
     await check('its button opens it: a page of six, what one has printed and the rest grey', async () => {
       assert.equal(await now(h), null);
       await ui(h, 'real-tattoos').click();

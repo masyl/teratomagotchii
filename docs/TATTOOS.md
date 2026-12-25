@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. Not built yet: tattoos that crease and crack, foil, glitter and glow that shine, hair in the way (part 4), the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, and two of them glow in the dark. Not built yet: hair in the way (part 4, point 6), the pixel versions, the other views.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -87,7 +87,8 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 **What stays on the paper**: a spot that is less than a fifth wet stays there whole, one that is half wet comes off whole. Where the paper is torn off, rags of it stay, large and small, about a quarter to a half of what goes at that speed. One sees them on the underside of the paper, and `left` of the tattoo has the holes.
 
 - `frame.js` (pure): how a flat square lies at a spot of him, and how high the skin stands over it. The same for the paper and for the picture in the skin.
-- `ink.js`: the tattoos in the skin's own shader (`inkOn`): one layer of one texture for each (768, 512 or 384 px by the level), with its flakes already cut out. They are lit, wet and dirty as the skin is, and follow the pose. A picture for the skin is a flat square laid on it at that place, so it is as large and as straight on every shape.
+- `ink.js`: the tattoos in the skin's own shader (`inkOn`): one layer of one texture for each (768, 512 or 384 px by the level), with its flakes already cut out. They are lit, wet and dirty as the skin is, and follow the pose. A picture for the skin is a flat square laid on it at that place, so it is as large and as straight on every shape; it lies on the mean of the skin 18° round (`under` in `frame.js`), not on the slope of a lid.
+- **What the film does** (`skin/shader.js`): pores and furrows darken it, the more the slacker he is there; it is a little smoother than skin. With `wear`, and where he is drawn wide, it cracks in small plates, in some places before others, and loses colour. `SHINES` of `src/tattoos/index.js` says which are special, `shine` of `print()` where: a layer of its own in the texture. Foil (`beetle`) mirrors the room in colours that go with the side one looks from; glitter (`comet`) is grains that lie each its own way; what glows (`moon`, `ghost`) gives a little light always, which one sees when the lamps are off, since the eye opens wide.
 - `sheet.js`: a maker as in BODY.md part 8 (last in `MAKERS`): the paper, which curls round a roll of 0.42 cm where it is peeled, and the sponge. `look.paper` and `look.sponge` say what there is; without them they cost nothing but their shaders.
 - `laying.js`: the steps, the pointer, the keys, the sounds (`src/views/shared/synth.js`). `hints.js`: the pictures and the look of the card.
 

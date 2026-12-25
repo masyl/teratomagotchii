@@ -5,7 +5,20 @@ import { DEG, along, cross, dot, times, unit } from '../../../body/globe.js';
  * same for the picture in the skin (ink.js) and for the paper (sheet.js). Pure: no three.js. All of it on the shape at rest, cm.
  */
 
-/** spot: what body.at() gives; turn: degrees against the clock as one looks at him, from his own up → { position, right, up, out } */
+/** Paper does not lean with a lid or the side of a tooth: it lies on all that is under it. Azimuth and height, degrees, round its middle. */
+const ROUND = [9, 18].flatMap((far) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * 45 * DEG) * far, Math.sin(i * 45 * DEG) * far]));
+/** at: [az, el] → as body.at() gives it, but its normal is that of the skin all round. */
+export function under(body, at) {
+  const spot = body.at(at);
+  let sum = [...spot.normal];
+  for (const [x, y] of ROUND) {
+    const el = Math.max(-88, Math.min(88, at[1] + y));
+    sum = along(sum, body.at([at[0] + x / Math.max(0.2, Math.cos(el * DEG)), el]).normal, 1);
+  }
+  return { ...spot, normal: unit(sum) };
+}
+
+/** spot: what under() gives; turn: degrees against the clock as one looks at him, from his own up → { position, right, up, out } */
 export function frameOf({ position, normal, north }, turn = 0) {
   const out = unit(normal);
   const n = unit(along(north, out, -dot(north, out)));

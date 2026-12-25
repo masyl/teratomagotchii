@@ -9,6 +9,23 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - His own hair back and Reset › Gotchii end it everywhere. Starting over leaves him bald, as in the room.
 
 Known rough edges: only wholly bald is told; with a few bare spots the other views still show all his hair. 3D realism still gives him hair. A game in which he was bald before this release shows it in the other views once the room in 3D was opened. At the end of the story he is still called combed. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+## 2026-12-24 · Round has one clear glint by daylight again
+
+- By daylight each pupil of the round Gotchii has one clear glint, without the ring round it that came with the new eyes. The eyes of the other three are untouched.
+
+## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
+
+- **Glow in the dark**: put the moon or the ghost on him, wait for the night and turn the lamps off.
+- The beetle is real **foil**: it has another colour from every side. The comet has real **glitter**: its grains flash as you go round him.
+- A tattoo **grows old**: every day in the game, and each time he gets wet, it gets paler and cracks like old paint.
+- A tattoo beside his eye lies flat now. It was smeared across the lid.
+
+Known rough edges: the lamps are turned off in the other views; 3D realism then shows the dark. Nothing charges what glows, it always does. Glitter shimmers a little when he is far away. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · 3D realism: the way back into the room is checked
+
+- Nothing new to see. That Gotchii goes back from the simple desk to his place in the room when the computer has time again had been released without being tried; now it is, and it works. So is that the graphics card holds one picture only, however often it gets simpler and finer.
+
+Known rough edges: as before, tried with a made-up clock, not on a slow computer or a phone.
 
 ## 2026-12-24 · The game always starts
 
@@ -67,7 +84,7 @@ Known rough edges: washing takes them off evenly, not where you rub. The other v
 - No black page any more while you wait: the picture you had stays, a little darker, until the new one is there. At the very first there is a warm brown ground.
 - The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
 
-Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute, on a busy computer in more than a minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
 ## 2026-12-24 · Put him to bed, in text too
 
 - The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".

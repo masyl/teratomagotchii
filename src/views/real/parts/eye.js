@@ -230,7 +230,8 @@ void main() {
   float selfShade = mix(0.25, 1.0, lampReaches(vPoint, plain));
   // The lamp in it has a hot middle and a glow round it: no flat disc.
   // It is small, as the bulge is a small ball: round the lamp everything is seen from farther off than it is.
-  vec3 less = normalize(mix(seen, to + (seen - to) * 2.1, smoothstep(0.88, 0.97, dot(seen, to))));
+  // Not in large calm eyes: a wide lamp, as by day, would come twice, with a ring round it.
+  vec3 less = normalize(mix(seen, to + (seen - to) * 2.1, (1.0 - uCalm) * smoothstep(0.88, 0.97, dot(seen, to))));
   vec3 shine = k * (2.0 * roomShine(vPoint, less, rough) + 0.5 * roomShine(vPoint, less, rough + 0.07)) * hides * selfShade * mix(0.7, 1.0, clear);
   shine *= 1.0 + 2.2 * pow(max(dot(less, to), 0.0), 220.0);
   // The water stands up at the lids: a thin line of light, most on the lower one, broken here and there.
