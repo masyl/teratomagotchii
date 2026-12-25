@@ -885,7 +885,7 @@ in two hands: he asks (`flip:ask`), and turns when the game says so. Flipping ba
 `hunger`, `dirt`, `tangle`, `fatigue`, each 0 (fine) to 1 (worst). They are the game's (VIEWS.md part 6.1),
 and so is what time and the tools of the desk do to them. `wet` (0..1) is a transient surface flag, not a care state: it rises when washed
 and dries by itself or with the towel. How a number shows is in `src/gotchii/ledger.js`: what the game has, with what a hand is in the middle of,
-eased over 0.3 s, and what time did over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, a candy, play, wind and spray, a lullaby, a blanket) goes into one sum there,
+eased over 0.3 s, and what time did over as long as it took. What else happens to him in the 3D (the comb, the scissors, a marker, play, wind and spray, a lullaby, a blanket) goes into one sum there,
 `owe`, which `say.js` reports by the hundredth. Nothing else writes them. **Grossness** (0..1) is derived: a weighted blend of the four
 states, smoothed over a few seconds. It drives the look, both ways: sallow tint and grime patches
 (dirt), matted and drooping hair (tangle), drool and an open mouth (hunger), drooping lids
@@ -931,7 +931,7 @@ inside-out for `applyCare` and `contact`. `wet`, `grossness`, `flipped` and `asl
 By the frames alone only what lulls him, and what a blanket or a costume adds to his rest inside out, change; the rest comes with `live`. `setCare` settles what was still due. At rest his centre is at y = 6.
 
 `applyCare`: `wash`, `dry`, `brush` and `feed` change nothing by themselves: they return what the rubbing is worth and are told (`care`, `offer`), and the deed is the game's
-(a wash of the marker's ink takes the ink). The others go into the sum: `air` lowers `wet`; `mist` raises it, to damp; `treat` (a candy) lowers `hunger`;
+(a wash of the marker's ink takes the ink). The others go into the sum: `air` lowers `wet`; `mist` raises it, to damp; `feed` and `treat` (a candy) are offered (`offer`), and are deeds of the game;
 `comb` lowers `tangle`. While inside-out, `feed`, `treat` and `brush` apply nothing (they return 0). It
 emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
 while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
@@ -1255,7 +1255,9 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
   nor eaten. `objects.emerge(id, at)` brings one out, `unspawn(id)` puts it back. Pieces are always at the
   place of their thing: when the jar goes along to another place, those that lie about are in it again, and a candy in the hand is put down first. A definition with `of` belongs to no place and is not one to try.
 - **Back in**: the slot `jar.mouth`, open while the jar stands or is held. **To his mouth**: he eats it, `feed` 0.05, and it is gone until Reset › Scene.
-- Saved: whether the jar lies, who is eaten; for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
+- **In the text** (`src/story/world/desk.story`): `Jar has Candies 12`, and the Action `Giving A Candy`, `Toma feeds Gotchii at the Jar.`, which takes one. The candy that is held to his mouth is that deed (`src/views/three/desk.js`); how much of his hunger
+  it takes is the text's. One that is given in another view goes from the jar here, before those that lie about (`own.agree(left)`). Where the jar stands is reported: `Jar is on the Bed.`
+- Saved: whether the jar lies, which ones are eaten (how many, the game says); for each candy that is out its place and turn. Reset › Scene: the jar at its place, all twelve in it.
 
 ### 9.11 What Gotchii wears, and his hair
 
@@ -2023,7 +2025,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/views/top/**`, `src/core/squares.js`, `scripts/check-view-top.mjs`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs` | top | the view from above: one place close by, Toma's two hands, squares (VIEWS.md part 11; what is built of it: part 16). `squares.js`: the rules of the squares, for it and for `src/world/placement.js` (§8.1) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
-| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music. No browser |
+| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music, the jar of candies. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
 | `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |

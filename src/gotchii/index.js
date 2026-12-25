@@ -632,9 +632,9 @@ export function createGotchii(game) {
         if (!turning()) events.emit('vain', { kind, tool });
         return 0;
       }
-      if (kind === 'feed') {
+      if (kind === 'feed' || kind === 'treat') {
         events.emit('offer', { kind, tool });
-        return 0;
+        return kind === 'feed' ? 0 : amount;
       }
       if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour, WIDTH[fine ? 'fine' : 'wide']) * CARE.ink.each;
       if (kind === 'wash' && point && !flipped && !turning()) {
@@ -650,7 +650,7 @@ export function createGotchii(game) {
       if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));
       else if (!rule.said) applied = -ledger.owe(rule.lowers, -amount);
       reel(rule, point);
-      events.emit('care', { kind: rule.as ?? kind, amount: applied, tool, speed });
+      events.emit('care', { kind, amount: applied, tool, speed });
       return applied;
     },
     /** He was fed, whoever did it: he chews. */

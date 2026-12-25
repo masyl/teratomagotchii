@@ -19,6 +19,7 @@ const install = (game) => {
       game.controls.setMode(mode);
       game.gotchii.reset();
       game.objects.reset();
+      game.link.control('set', 'Jar has Candies 12.');
       debug.moveTo([4, 0, 13]);
       time.advance(1);
       game.gotchii.setCare({ hunger: 0.6, dirt: 0.3, tangle: 0.3, fatigue: 0.3, wet: 0 });
@@ -287,18 +288,63 @@ async function suite(size) {
       const next = seen(play.out());
       game.gotchii.setCare({ hunger: 0.6 });
       play.tap(next.id);
+      const turns = [];
+      const off = game.link.on(({ kind, ok, sentence }) => kind === 'do' && turns.push(`${ok ? '' : '(no) '}${sentence}`));
       game.debug.moveTo(game.gotchii.mouthWorld());
       game.time.advance(1.2);
       if (game.objects.get(next.id)) play.tap(game.gotchii.mouthWorld());
       out.eaten = [game.objects.get(next.id) ?? null, play.it().own.state().eaten, play.count(), play.holding().right, game.gotchii.care.hunger < 0.6];
+      off();
+      out.said = [turns, game.link.state.facts.filter((fact) => /^(Jar has|Jar is on|Gotchii is Fed|Toma holds)/.test(fact))];
       return game.store.save().then(() => out);
     });
     assert.deepEqual([s.stands, s.held[0], s.back, s.eaten], [[false, 0, []], true, [null, null, 1, 12], [null, 1, 12, null, true]], JSON.stringify(s));
+    assert.deepEqual(s.said, [['Toma feeds Gotchii at Jar.'], ['Gotchii is Fed.', 'Jar has Candies 11.', 'Jar is on Desk.']], 'one deed of the game, once');
     passed(`${size}: taken up it stands again; a candy goes back in; he eats one`);
     const kept = await g(() => [play.it().own.state(), play.out().map((o) => [o.id, ...play.at(o.id)].join())]);
     await reload();
     assert.deepEqual(await g(() => [play.it().own.state(), play.out().map((o) => [o.id, ...play.at(o.id)].join())]), kept);
     passed(`${size}: all of that is kept over a reload`);
+
+    // --- What another view takes out of it ---
+    s = await g(async (game) => {
+      const out = {};
+      const { link, time } = game;
+      const left = () => { time.advance(0.1); return [play.it().own.state().inside, play.it().own.state().eaten, play.count()]; };
+      play.fresh();
+      const chewed = [];
+      const off = game.events.on('care', ({ kind, tool }) => chewed.push(`${kind} ${tool}`));
+      await link.do('Toma feeds Gotchii at the Jar.');
+      out.one = [...left(), ...chewed];
+      off();
+      // Those that lie about go last; the one in the hand is his who holds it.
+      play.fall(innerWidth < 500 ? [9, 0, 6] : undefined);
+      const about = play.out().length;
+      link.control('set', `Jar has Candies ${about - 1}.`);
+      out.about = [play.it().own.state().inside, (left(), play.it().own.state().inside), about - play.out().length];
+      link.control('set', 'Jar has Candies 12.');
+      out.back = left();
+      // Inside out his mouth is within: he does not take it, and it stays in the hand.
+      play.fresh();
+      play.fall(innerWidth < 500 ? [9, 0, 6] : undefined);
+      play.tap('jar');
+      play.tap(innerWidth < 500 ? [11, 0, 11] : [-20, 0, 13]);
+      const { id } = play.out().find((o) => { const p = game.debug.screenOf(o.id); return game.interactables.pick(game.pointer.ray((p.x / innerWidth) * 2 - 1, 1 - (p.y / innerHeight) * 2))?.it === o; });
+      play.tap(id);
+      game.gotchii.flip(true);
+      time.advance(3);
+      const said = [];
+      const stop = game.events.on('story:say', ({ text }) => said.push(text));
+      game.debug.moveTo(game.gotchii.mouthWorld());
+      time.advance(1.2);
+      stop();
+      out.inside = [play.holding().right === id, play.it().own.state().eaten, said, game.debug.errors];
+      play.fresh();
+      return out;
+    });
+    assert.deepEqual([s.one, s.back.slice(1), s.inside], [[11, 1, 12, 'feed candy'], [0, 12], [true, 0, [], []]], JSON.stringify(s));
+    assert.deepEqual(s.about.slice(1), [0, 1], JSON.stringify(s));
+    passed(`${size}: a candy given in another view is gone here, he chews; all are back when the game has them; inside out he takes none`);
 
     // --- To another place: a candy stays, the jar takes along what lay about ---
     s = await g(async (game) => {

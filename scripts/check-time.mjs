@@ -103,7 +103,7 @@ for (const size of [[1280, 800], [390, 844]]) {
           t.set({ hunger: 0.5, dirt: 0.5, tangle: 0.5, fatigue: 0.5, wet: 0 });
           game.link.control('pulse', 15);
           game.time.advance(5);
-          game.gotchii.applyCare({ kind: 'treat', amount: 0.3, point: game.gotchii.center().clone(), tool: 'check' });
+          game.gotchii.owe({ hunger: -0.3 });
           game.time.advance(10);
           game.say.flush();
           return { shown: t.shown(), facts: t.facts() };

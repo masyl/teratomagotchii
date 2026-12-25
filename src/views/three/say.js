@@ -15,11 +15,13 @@ import { nameOf } from './names.js';
 
 /** The four things of the desk that the text has too, and what two of them can be. */
 const DESK = ['sponge', 'towel', 'brush', 'spoon'];
+/** Those of which it is said where they lie. */
+const LIES = [...DESK, 'jar'];
 const FLAGS = { wet: 'Wet', loaded: 'Loaded' };
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Nightstand Lamp is On)\.$/;
+const OURS = /^(Toma holds .+|Gotchii is (Held|Tucked In)|(Sponge|Towel|Brush|Spoon) is (Wet|Loaded|on .+)|Jar is on .+|Nightstand Lamp is On)\.$/;
 
-/** Of these, those of the things of the desk. */
+/** Of these, those of the things of the desk that another view takes too. */
 const OF_DESK = /^(Toma holds )?(Sponge|Towel|Brush|Spoon)\b/;
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
@@ -131,7 +133,7 @@ export function createSay(game) {
       // (The spoon fills by itself where it stands in the bowl: that is no deed of Toma's.)
       for (const flag in flags) if (flags[flag] && FLAGS[flag] && (flag !== 'loaded' || heldBy.length)) put(`${nameOf(id)} is ${FLAGS[flag]}.`);
     }
-    for (const id of DESK) if (!inHand.has(id) && nameOf(placeOf(id))) put(`${nameOf(id)} is on ${nameOf(placeOf(id))}.`);
+    for (const id of LIES) if (!inHand.has(id) && nameOf(placeOf(id))) put(`${nameOf(id)} is on ${nameOf(placeOf(id))}.`);
     if (room.lights.get('nightstand')) put('Nightstand Lamp is On.');
     return all;
   }
@@ -187,8 +189,6 @@ export function createSay(game) {
       now += dt;
       flush(false);
     },
-    /** Something that happened, to be said in the next frame. */
-    happens: (text) => void happened.add(text),
     /** Has the picture do something that is not to be said back. */
     quietly,
     get isQuiet() {
