@@ -31,17 +31,3 @@
   min-width: 36px;
   font-size: 18px;
 }
-/* So that there is room for it: on the narrowest phone, and on one held sideways, where the bar is one row (src/ui/hud.css). */
-@media (max-width: 340px) {
-  #hud .bar .group:last-child button {
-    min-width: 36px;
-  }
-  #hud [data-ui='density'] .label {
-    display: none;
-  }
-}
-@media (max-height: 480px) and (min-width: 640px) {
-  #hud .bar button {
-    min-width: 36px;
-  }
-}

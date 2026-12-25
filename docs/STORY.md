@@ -873,9 +873,10 @@ far, takes back the offer to go to another place, and does not begin a new act.
   and the button "End the act". The confirmation stays until the act is ended.
 - Same plain look as Toma's window for now (part 4b, 5).
 
-As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there.
-On an upright phone and an upright tablet the desk lamp hangs in that corner: while the story is on the stage the act stands to the
-right of it there, so the lamp can be seen and put out.
+As built: in the upper left corner, under the bar, and lower while the text of a locked mode is there;
+on an upright tablet to the right of the desk lamp, on a phone under the row of buttons. The first press on
+the scene folds it into a small button with the count of its beats ("1/3"), so that nothing is in the way of
+the hands; the button unfolds it. The ending unfolds it by itself, once.
 It is hidden behind an open close-up. "Give up" asks nothing before it does it.
 
 ### 9.4 The door

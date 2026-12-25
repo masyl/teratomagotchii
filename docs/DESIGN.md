@@ -1283,7 +1283,7 @@ Decisions taken (all provisional):
 2. **A hole is a patch of the one skin that goes inside**, never a gap in it. So it can be opened and sealed as often as one likes, and what is drawn beside it stays.
 3. **Three first days**: slumped, upright, spread out. Their outlines are approved. In each the open eye, the sealed one, the slit, the odd tooth, the nail, the scar and the hair ended up elsewhere.
 4. **Between gel and starch, in numbers**: a poke springs back within a third of a second and wobbles late; a long press leaves about half its dent, which fills in some ten seconds.
-5. **The realistic view is called "Up close" (« De tout près »)**. It shows him alone on the desk at night, and nothing is played there yet.
+5. **The realistic view is called "3D realism" (« Réalisme 3D »)**, his own word for it. It shows him alone on the desk, and nothing is played there yet.
 6. **It is drawn with WebGL2**, which every browser has, on phones too; the newest way (WebGPU) is still missing in some.
 7. **Shaping, being hot, waking by being shaped, parts that come and go**: written down as rules with numbers to try (BODY.md part 5), none of it built. Sleep and inside out become two things there; today they are one.
 
@@ -1355,3 +1355,28 @@ Decisions taken (all provisional):
 9. **The three patches he is born with are as they were**, to the pixel.
 10. In French the button is « Cheveux ».
 11. **The camera comes near with the razor and with the tube**, as with the scissors (§58). They do the same from near as from afar. Escape first steps back, then puts the tool away.
+
+## 60. Gotchii seen in 3D realism, 2026-12-24
+
+No new words of the owner: it is what he asked for in part 55, on the site for the first time.
+
+Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
+
+1. **The three first days are all there**, with a button each, for the owner to choose from. The choice changes this view alone.
+2. **Three lights**: the desk lamp, daylight, a lamp behind him. The lamp stands low on the side, so that pores and folds show.
+3. **The view only looks.** What is done to him in the other views shows here: dirt, water, tangles, tiredness, inside out. A poke or a press here squeezes him and has no part in the game.
+4. **The way Toma sees is laid over it at two fifths**, so that skin keeps the colours that the view was made for. Full colour is one key away (V), as everywhere.
+5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
+
+## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
+
+The owner's words:
+
+> quick fixes: When on mobile, all the buttons take up too much space. reorganize the toolbar to only take the top of the screen. And the tasks to do should collapse back into a smaller footpring or in the toolbar when interacting with the scene to prevent blocking the view
+
+Decisions taken (all provisional):
+
+1. **One row at the top**: the hand that is on, the place, the two arrows to look aside, "Think aloud", the tasks, and "More" ("Plus"). The rest is in a drawer under "More". A larger window keeps the bar it had.
+2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views.
+3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
+4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.

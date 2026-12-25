@@ -18,7 +18,7 @@ export function hairMenu(hud, icon) {
   const tool = (id) => () => {
     if (inHand(id)) tools().putAway();
     else if (!tools().take(id)) return;
-    hud.setMenu(null);
+    hud.close();
   };
   const does = {
     grow: () => groom().grow(),
@@ -66,7 +66,7 @@ export function hairMenu(hud, icon) {
     'keydown',
     (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, [popover]')) return;
-      if (e.code === 'KeyC') hud.setMenu(hud.menu === 'hair' ? null : 'hair');
+      if (e.code === 'KeyC') hud.menu === 'hair' ? hud.close() : hud.setMenu('hair');
       if (hud.menu !== 'hair') return;
       const id = ENTRIES[Number(/^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1]) - 1];
       if (!id) return;

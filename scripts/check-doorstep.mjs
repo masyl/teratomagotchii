@@ -254,7 +254,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       const [text, wanted] = await g((game, key) => [document.querySelector('[data-ui="words"]').textContent, game.i18n.t(key)], s.key);
       assert.equal(text, wanted);
       words.push(text);
-      const [box, action, bar] = [await ui('words').boundingBox(), await ui('action').boundingBox(), await ui('reset').boundingBox()];
+      const [box, action, bar] = [await ui('words').boundingBox(), await ui('action').boundingBox(), await h.page.locator('#hud .bar').boundingBox()];
       assert(box.x >= 0 && box.x + box.width <= size[0] && box.y > bar.y + bar.height && box.y + box.height <= action.y, JSON.stringify([box, action, bar]));
       await h.shot(`doorstep-note-${lang}${tag}`);
     }

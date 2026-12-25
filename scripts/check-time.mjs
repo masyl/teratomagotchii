@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -189,7 +190,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await check(`"Let time pass" (${where}): the next period and what it does to him, in both languages; under a story it says why not`, async () => {
       await g((game) => (game.reset.scene(), game.clock.setTime(18), t.set({ hunger: 0.1, dirt: 0.1, tangle: 0.1, fatigue: 0.1, wet: 0.5 })));
       const text = async () => (await g((game) => game.hud.refresh()), (await ui('time-pass').textContent()).replace(/\s+/g, ' '));
-      await press(ui('time'));
+      await pressBar(h.page, 'time', press);
       assert.match(await text(), /Let time pass/);
       assert.match(await text(), /Evening/);
       await h.shot(`time-menu-en-${size[0]}`);
@@ -205,8 +206,11 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.match(await text(), /Laisser passer le temps/);
       assert.match(await text(), /l’histoire le retient/);
       assert.equal(await ui('time-pass').isDisabled(), true);
+      // In a compact window the tasks of the story that began took the place of the menu.
+      if (size[0] < 720) await pressBar(h.page, 'time', press);
       const [menu, button] = [await ui('time-menu').boundingBox(), await ui('time-pass').boundingBox()];
       assert(menu.x >= 0 && menu.x + menu.width <= size[0] && menu.y + menu.height <= size[1] && button.x >= menu.x && button.x + button.width <= menu.x + menu.width, JSON.stringify([menu, button]));
+      assert(await ui('time-pass').evaluate((node) => ((words) => (words.selectNodeContents(node), ((r, box) => r.left >= box.left && r.right <= box.right && r.bottom <= box.bottom)(words.getBoundingClientRect(), node.getBoundingClientRect())))(document.createRange())), 'why time does not pass fits in the button');
       const wide = await g(() => [...document.querySelectorAll('[data-ui="time-menu"] button')].filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent));
       assert.deepEqual(wide, []);
       await h.shot(`time-menu-fr-${size[0]}`);

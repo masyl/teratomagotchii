@@ -1,4 +1,5 @@
 import { STRINGS } from '../i18n/strings.js';
+import { compact, twoHomes } from './compact.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
 import { wordsHeld } from './words.js';
@@ -32,12 +33,17 @@ export class Hud {
     this.bindings = { bar: [], panel: [] };
     this.menu = null;
     this.menuBoxes = {};
+    /** What is unfolded of the bar of a compact window: 'tools' (the drawer), 'modes' (the three hands), or null. */
+    this.shelf = null;
     this.updating = false;
     this.group = this.bindings.bar;
     const bar = this._bar();
     new ResizeObserver(() => root.style.setProperty('--bar', `${bar.offsetHeight}px`)).observe(bar); // the panel starts under it
     root.append(bar, this._actionButton(), this._notice(), wordsHeld(this));
-    root.append(...sideButtons(this, icon), wentHome(this));
+    const turns = sideButtons(this, icon);
+    root.append(...turns, wentHome(this));
+    for (const turn of turns) twoHomes(turn, bar.querySelector('.aside'));
+    for (const place of bar.querySelectorAll('.place')) twoHomes(place, this.near);
     this.group = this.bindings.panel;
     this.panel = this._panel();
     root.append(this.panel);
@@ -50,8 +56,9 @@ export class Hud {
     addEventListener(
       'pointerdown',
       (e) => {
-        if (!this.menu || e.target.closest('.pop')) return;
-        this.setMenu(null);
+        if (!(this.menu || this.shelf) || e.target.closest('.pop')) return;
+        if (e.target.closest({ tools: '.tools, [data-ui="tools"]', modes: '.modes' }[this.shelf] ?? null)) return void (this.menu && this.setMenu(null));
+        this.close();
         if (!root.contains(e.target)) e.stopPropagation();
       },
       true,
@@ -61,6 +68,12 @@ export class Hud {
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('keydown', (e) => this._key(e));
     addEventListener('resize', () => this.menu && this.setMenu(this.menu)); // (a phone that is turned)
+    // The keys 1 2 3 choose a hand too.
+    game.events.on('mode', () => this.shelf === 'modes' && this.close());
+    // The page's own list is in the drawer: with the key O it opens there too, and once it is closed the drawer goes with it.
+    root.addEventListener('beforetoggle', (e) => compact.on && e.newState === 'open' && this.setShelf('tools'), true);
+    root.addEventListener('toggle', (e) => e.newState === 'closed' && this.shelf && !this.menu && this.close(), true);
+    compact.watch(() => this.close());
     for (const name of ['lang', 'mode', 'vision', 'grab', 'release', 'flip', 'pixel', 'renderer', 'forearms', 'sound', 'radio', 'skin', 'clock']) game.events.on(name, () => this.refresh());
     game.events.on('update', () => ((this.updating = true), this.refresh()));
     this.setDebug(game.settings.get('hud'));
@@ -75,12 +88,25 @@ export class Hud {
   /** Open the popover 'place', 'time', 'sound', 'skin', 'render' or 'reset', or null: one at a time. */
   setMenu(id) {
     this.menu = id;
+    if (id) this.shelf = compact.on && this.tools.contains(this.menuBoxes[id]) ? 'tools' : null;
     this.refresh();
+    if (id || this.shelf === 'tools') this.game.events.emit('bar');
     if (!id) return document.activeElement?.blur();
     // How low it starts, for its height (hud.css).
     const box = this.menuBoxes[id];
     box.style.setProperty('--from', `${Math.round(box.getBoundingClientRect().top)}px`);
     box.scrollTop = 0;
+  }
+
+  /** Unfold 'tools' or 'modes' of the bar, one at a time, or null: fold it. Only in a compact window. */
+  setShelf(id) {
+    this.shelf = compact.on ? id : null;
+    this.setMenu(null);
+  }
+
+  /** Whatever is open of the bar. */
+  close() {
+    this.setShelf(null);
   }
 
   refresh() {
@@ -89,6 +115,7 @@ export class Hud {
   }
 
   update() {
+    compact.check();
     this.refresh();
   }
 
@@ -198,6 +225,7 @@ export class Hud {
     const modes = el('div.group.modes', { role: 'group' }, ...MODES.map((mode) => this._modeButton(mode, `mode-${mode}`, icon(mode))));
     this._attr(modes, 'aria-label', () => this._t('mode.label'));
     this._bind(() => !!game.controls.forced, (locked) => modes.classList.toggle('locked', locked));
+    this._bind(() => this.shelf === 'modes', (open) => modes.classList.toggle('open', open));
 
     const lock = el('div.lock', { role: 'status', 'data-ui': 'forced' }, icon('lock'), this._text('span', () => this._forcedText()));
     this._bind(() => !game.controls.forced, (free) => (lock.hidden = free));
@@ -232,12 +260,14 @@ export class Hud {
       },
       icon('pixels'),
     );
-    return el(
-      'div.bar',
-      {},
-      el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu())),
-    );
+    const rest = this._button('tools', { name: () => this._t('tools.label'), onClick: () => this.setShelf(this.shelf === 'tools' ? null : 'tools') }, icon('tools'));
+    this._attr(rest, 'aria-expanded', () => String(this.shelf === 'tools'));
+    /** The row of a compact window (compact.css): what moves into it is there only then (twoHomes). */
+    this.near = el('div.near', {}, el('div.aside'));
+    this.far = el('div.far', {}, rest);
+    this.tools = el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu()));
+    this._bind(() => compact.on && this.shelf !== 'tools', (shut) => (this.tools.hidden = shut));
+    return el('div.bar', {}, el('div.hands', {}, modes, lock), this.near, this.far, this.tools);
   }
 
   /** A button that opens the popover `data-ui="<id>-menu"` under it. */
@@ -327,14 +357,14 @@ export class Hud {
       }),
     );
     goes.forEach((button, i) => button.append(thingsAt(this, places[i])));
-    return [
-      this._popover(
-        'place',
-        { name: () => this._t('text.key', { label: this._pair('place.label', says()), key: 'G' }), children: [icon('place'), this._text('span.label', says)] },
-        this._text('h2', () => this._t('place.label')),
-        ...goes,
-      ),
-    ];
+    const place = this._popover(
+      'place',
+      { name: () => this._t('text.key', { label: this._pair('place.label', says()), key: 'G' }), children: [icon('place'), this._text('span.label', says)] },
+      this._text('h2', () => this._t('place.label')),
+      ...goes,
+    );
+    place.classList.add('place');
+    return [place];
   }
 
   /** The key: the next place, or the one before. Not from a close-up. */
@@ -470,7 +500,7 @@ export class Hud {
         name: () => this._pair(`reset.${id}`, this._t(`reset.${id}.what`)),
         onClick: () => {
           this.game.reset[id]();
-          this.setMenu(null); // what changed is under it on a small screen
+          this.close(); // what changed is under it on a small screen
         },
       });
     return this._popover(
@@ -484,17 +514,24 @@ export class Hud {
 
   _modeButton(mode, ui, ...children) {
     const { game } = this;
+    const inBar = ui === `mode-${mode}`;
     const button = this._button(
       ui,
       {
         text: () => this._t(`mode.${mode}`),
         name: () => this._t('text.key', { label: this._t(`mode.${mode}`), key: MODES.indexOf(mode) + 1 }),
         pressed: () => game.controls.effectiveMode === mode,
-        onClick: () => game.controls.setMode(mode),
+        onClick: () => {
+          // The one hand that shows in a compact bar unfolds the others.
+          if (compact.on && inBar && this.shelf !== 'modes') return this.setShelf('modes');
+          game.controls.setMode(mode);
+          if (this.shelf === 'modes') this.close();
+        },
       },
       ...children,
     );
     this._bind(() => !!game.controls.forced, (locked) => (button.disabled = locked));
+    if (inBar) this._bind(() => (compact.on ? this.shelf === 'modes' : null), (open) => (open === null ? button.removeAttribute('aria-expanded') : button.setAttribute('aria-expanded', open)));
     return button;
   }
 
@@ -692,9 +729,9 @@ export class Hud {
     else if (e.code === 'KeyL') this._nextLang();
     else if (e.code === 'KeyP') this.game.pipeline.cycleDensity();
     else if (e.code === 'KeyB') this._toggleForearms();
-    else if (e.code === 'KeyR') this.setMenu(this.menu === 'reset' ? null : 'reset');
+    else if (e.code === 'KeyR') (this.menu === 'reset' ? this.close() : this.setMenu('reset'));
     else if (e.code === 'KeyG') this._nextPlace(e.shiftKey ? -1 : 1);
-    else if (e.code === 'Escape') this.setMenu(null);
+    else if (e.code === 'Escape') this.close();
     else if (e.code === 'KeyH') this.setDebug(!this.debugOpen);
   }
 }
