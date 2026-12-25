@@ -219,7 +219,7 @@ export function* telly(kit, world, hall) {
       line.value = goal ? 1 : was === null ? 0 : 0.998;
       if (was === null || !seconds) light.now = goal;
       was = goal;
-      small.set({ glow: goal ? [5, 0.75, 0.35] : [0.02, 0.004, 0.002] });
+      small.set({ glow: goal ? [5, 0.75, 0.35] : [0, 0, 0] });
       world.stale.sum = true;
     }
     if (light.now !== goal) {

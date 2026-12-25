@@ -238,4 +238,9 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ### floor
 
+- **The rug by the door, 2026-12-24**: `places/floor/`: the knotted rug and its fringe (`rug.js`), boards, the light under the door and who breaks it (`hall.js`), the door with its frame, knob and hinges (`door.js`), the TV on its crate, the console and the leads (`telly.js`), cushion, fluff, wall plate and socket (`corner.js`), ball, markers, paper, two controllers, six notes (`toys.js`), written in a hand of our own (`writing.js`). Its check: `scripts/check-real-floor.mjs` (`--list`: what is heavy).
+- **Size**: 44 draws (39 at `light`), 36.5 / 9.1 / 2.3 MB of tiles, 82 000 / 59 000 / 42 000 triangles beside the simple room, which is all that the 260 000 / 240 000 / 220 000 of `check-real-room.mjs` leave: less than part 3.5 allows. A frame at 1280 x 800 @2x costs about 2 ms more than the simple room, over the 1.5 of part 3.5, measured while other tracks used the machine.
+- **State of its own**, as the game has no words for it yet (`state.js`): `flags.telly { on }`, `flags.door { feet: [x, x] }` (cm from the door's middle, null: not there), `flags.plate { temperature }`. A note is there only while it has a mark.
+- **What the base lacks**: a light for the tube (`tubeLight` in `telly.js` adds `telly` to `world.sources.all` and to `level`; to be taken over by `sources.js`); a gap whose light can be broken (`hall.js` takes it off the floor and the rug, not off the walls or him); a daylit hallway. The blanket and the pillow are the bed's things and are not here.
+
 ### mirror
