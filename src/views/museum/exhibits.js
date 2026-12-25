@@ -1,5 +1,5 @@
 /**
- * What the museum shows (docs/VIEWS.md part 17), made from the game's own lists: every thing of `objects.all` (src/objects/index.js), the tools that come from the menu "Hair and tattoos", the
+ * What the museum shows (docs/VIEWS.md part 16, museum), made from the game's own lists: every thing of `objects.all` (src/objects/index.js), the tools that come from the menu "Hair and tattoos", the
  * sheets of the tattoos, the tufts. A new object is in it by itself.
  */
 import * as THREE from 'three';

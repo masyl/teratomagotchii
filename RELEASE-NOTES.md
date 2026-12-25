@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The museum
+
+- In the menu "Views" there is a new one, "Museum": every object of the game in one row on a table without an end. Slide along by dragging the table, with the wheel, the arrow keys or a finger; it stops at an object, and after the last one comes the first again.
+- They stand by theme, each with a card. Go to a theme from the list, or search a name in English or French.
+- Of the object in the middle you see its name in both languages, its id and file, its size, its triangles and where it is in the game. Turn it freely by dragging it, come nearer, and see it in each of its states: the sponge wet, the jar half empty, the blanket spread, the hat with holes, the photo as it develops.
+- "Take it" puts it in Toma's hand, and it works as in the room: dip the sponge in the basin next to it. "Put it back" tidies everything.
+- Daylight, lamp or dark.
+- Nothing you do there changes your game.
+
+Known rough edges: it is in the pixel 3D only for now. The fixed things of the room (lamp, radio, television, plant, window, door, mirror) are not in it yet. On a phone a long name does not fit on its card on the table; it is whole in the panel. What needs him (washing, feeding) cannot be tried there: that is for the zoo. Nobody has listened to the sounds there or tried it on a real phone.
+
 ## 2026-12-25 · The shared model: hair in strands
 
 - With "Shared model" on in the menu "Rendering", Gotchii has the hair of 3D realism, in few and thick strands: the same three dark tufts, now of single hairs that stand, lie, sway and blow. In knots it is a mat, wet it lies flat in points, and combed it parts, stands in spikes or lies flat.

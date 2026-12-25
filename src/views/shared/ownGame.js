@@ -1,5 +1,5 @@
 /**
- * A game of a view's own, in memory: for a view where things are tried and nothing of it is to stay (the museum; docs/VIEWS.md part 17). It has the text world and
+ * A game of a view's own, in memory: for a view where things are tried and nothing of it is to stay (the museum; docs/VIEWS.md part 16, museum). It has the text world and
  * no story, keeps no record and no setting, and is gone with the page. The saved game is not asked and not told anything.
  */
 import { createCore } from '../../game/core.js';

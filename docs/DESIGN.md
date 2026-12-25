@@ -1733,3 +1733,16 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
 8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
 9. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
+
+## 85. A museum and a zoo, 2026-12-25
+
+> also, queue work for a zoo and a museum for game objects (zoo and museum in game dev lingo. The museum show all objects in a row on a sort of infinite table. And the zoo is a series of thematic stages that showcase object combinations with gotchii so that you can play with and test without being bothered by other objects or a busy context/scene. accessible through the menua
+
+The museum is built (VIEWS.md part 16, museum), the zoo comes after it. Decisions taken (all provisional):
+
+1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée »), and later "Zoo".
+2. **Bare**: a table, even light, nobody there, no story and no passing event.
+3. **Nothing done there touches the saved game.** It has a game of its own in memory that is gone on leaving.
+4. **The game's own objects and hands**, never copies, and the list is the game's own: a new object is there by itself.
+5. **One row, by theme**, with a sign for each theme and a card for each object; after the last one comes the first.
+6. **First one looks** (turn it, come nearer, see its states), and the hands come with "Take it".

@@ -1,5 +1,5 @@
 /**
- * The row of the museum: every exhibit on a table without an end (docs/VIEWS.md part 17). The hands, the camera and the table stay where they are, and the row goes by under them; after the
+ * The row of the museum: every exhibit on a table without an end (docs/VIEWS.md part 16, museum). The hands, the camera and the table stay where they are, and the row goes by under them; after the
  * last one comes the first again. Only what is near the middle is on the table, the rest is nowhere.
  */
 import * as THREE from 'three';

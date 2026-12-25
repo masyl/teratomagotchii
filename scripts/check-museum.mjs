@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * The museum (docs/VIEWS.md part 17): every definition of src/objects is in it and draws; the row goes round; the states change what is seen; a thing can be turned, taken, used and put back; and the
+ * The museum (docs/VIEWS.md part 16, museum): every definition of src/objects is in it and draws; the row goes round; the states change what is seen; a thing can be turned, taken, used and put back; and the
  * saved game, which was played before, is the same afterwards. With a real mouse at 1280 × 800 and a finger at 390 × 844. → shots/museum-*.png
  *   --time: also how long a picture takes
  */

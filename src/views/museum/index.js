@@ -1,5 +1,5 @@
 /**
- * The museum (docs/VIEWS.md part 17): every object of the game in one row on a table without an end, to look at from all sides, in every state it has, and to take into the hand. It is the
+ * The museum (docs/VIEWS.md part 16, museum): every object of the game in one row on a table without an end, to look at from all sides, in every state it has, and to take into the hand. It is the
  * pixel 3D itself (src/main.js) on a bare stage, with a game of its own in memory: nothing done here touches the saved one.
  *   view=museum&item=sponge&light=dark&state=wet
  */

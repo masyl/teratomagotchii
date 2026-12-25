@@ -1471,3 +1471,22 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 - **Detail**: the choices of the Graphics screen (`graphics/settings.js`), over them the triangles of his skin (`mesh({ triangles })`) and `hairs` of the level: so many at most, his down among them. "ms a picture" is the page and the card together: seven pictures, each waited for, the middle one; taken when something changed while the group is open. A slider of these is taken up when it is let go.
 - **The address**: `first=slumps|round|rises|spreads`; of `stage.js` each by its name: `hunger=`, `dirt=`, `tangle=`, `tired=`, `wet=` 0 … 1, `asleep=1`, `inside=1`, `light=lamp|day|behind`, `ground=` and `tone=` rrggbb, `triangles=`, `hairs=`, `wire=1`; and `graphics=`, `ppi=`, … as in `real`. They go before what is kept; without either the preset Low.
 - `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.
+
+### museum
+
+**The museum, 2026-12-25** (DESIGN, "A museum and a zoo"), id `museum`: every object of the game in one row on a table without an end. `src/views/museum/`, loaded when it is opened. It is the pixel 3D itself on a bare stage (`game.stage`, ARCHITECTURE §10.8), so the objects, the hands and the rules are the game's own.
+
+| File | What |
+| --- | --- |
+| `../shared/ownGame.js` | **a game of its own in memory**, for this view and any like it: a second core with the text world and no story, a store that keeps nothing, settings of which only language, vision, volumes and skin are the page's. The saved game is neither asked nor told |
+| `exhibits.js` | **what is shown, from the game's own lists**: `objects.all` (the catalog of src/objects/index.js), `hairTools.all`, `tattooTools.all`, the 24 designs, the tufts. A new object is in the row by itself, under its `category` or, with an unknown one, under "Other things". `LEFT_OUT`: what is not, and why. The file of each is found from the modules |
+| `states.js` | **how an object can be**, by its id: `own` (as a save has it), `says` (a fact of the game in memory), `pose` (what `body.userData.show` gets), `does`. An object without a line has no buttons |
+| `row.js` | the row: a place in cm on a belt; the table and the camera stay, the things go by. What is within 58 cm of the middle is there, past 64 cm it is gone |
+| `stage.js`, `nobody.js` | the table, its squares, the three lights, the cards; a stand-in where Gotchii would be |
+| `panel.js`, `style.js`, `index.js` | the bar, the card, the pointer, the keys, the address |
+
+- **To look** (no hands): a drag on the table slides, on the thing in the middle turns it, a tap on another goes there; pinch or Nearer. **Take it** gives it to the hand, both hands for what needs two, and the hands work as in the room; the row can still be moved. **Put it back** puts everything in its place and as it was, and takes the hands off.
+- **Keys**: ← → one on; Page Up and Page Down the theme before and after; ↑ ↓ or `+` `-` nearer and farther; Shift with an arrow turns; Enter takes it and puts it back; Escape puts it back or upright.
+- **The address**: `item=` its id, `light=day|lamp|dark`, `state=` a state's id. The first two follow what is looked at.
+- **In the menu** `aside` of the view (`src/views/index.js`) leaves out the stories and "Start over": they are about the saved game.
+- `bun scripts/check-museum.mjs`; `--time` says how long a picture takes. It fails with the name of an object that is defined and not shown.

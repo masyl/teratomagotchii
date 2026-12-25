@@ -1,5 +1,5 @@
 /**
- * How an object of the museum can be (docs/VIEWS.md part 17), by its id, or by its id without the number at its end. The first of a list is how it comes. Each: { id, and any of
+ * How an object of the museum can be (docs/VIEWS.md part 16, museum), by its id, or by its id without the number at its end. The first of a list is how it comes. Each: { id, and any of
  *   own    what its behaviour is laid down with, as a saved game has it (`it.own.lay`); or (game) → that
  *   says   what the game in memory is told of it
  *   pose   what its body is shown with while no hand has it (`body.userData.show`)
