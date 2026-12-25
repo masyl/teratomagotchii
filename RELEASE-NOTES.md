@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: a brush with real bristles
+
+- The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.
+
+Known rough edges: the bristles stand still; they do not bend when the brush is used.
+
 ## 2026-12-24 · 3D realism: a rug with a pile
 
 - The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
