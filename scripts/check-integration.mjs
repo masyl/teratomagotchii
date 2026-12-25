@@ -3746,7 +3746,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, near: true, query: 'mode=right&fresh=1&lang=fr&footsteps=0' });
   try {
-    await check(`124 closer for close work: over him with the brush the camera comes, his hair is brushed there, "Reculer" goes back, and the wide view is the same as before${tag}`, async () => {
+    await check(`126 closer for close work: over him with the brush the camera comes, his hair is brushed there, "Reculer" goes back, and the wide view is the same as before${tag}`, async () => {
       const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
       const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
       const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
