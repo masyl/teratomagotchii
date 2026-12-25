@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · No sound of taking when nothing is taken
+
+- When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.
+
+Known rough edges: hardly anybody will have heard it, since a browser is silent until the first touch of the page; an older browser that does not tell of that touch may have played it. Nobody has listened: a check in a desktop Chrome says so.
+
 ## 2026-12-24 · From above, the sponge and the towel are back in their places
 
 - In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.
