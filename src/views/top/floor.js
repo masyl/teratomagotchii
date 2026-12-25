@@ -21,7 +21,7 @@ export function floorWall(frame, { beats = null } = {}) {
   const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
   const { telly: tv, cushion: pad } = asideOf(frame);
   add('cushion', null, null, [pad[0] - 17, pad[1] - 23, 34, 24]);
-  add('telly', null, null, [tv[0] - 19, tv[1] - 34, 38, 35]);
+  add('telly', 'Television', null, [tv[0] - 19, tv[1] - 34, 38, 35]);
   add('door', null, null, [left, 2, beats ? wide - 48 : wide, back - 2]);
   if (beats) add('story', null, [left + wide - 42, Math.max(6, back - 44)], [left + wide - 43, Math.max(4, back - 46), 36, leafHigh(beats) + 3]);
   return all;
@@ -91,6 +91,6 @@ export function drawFloor(s, frame, how) {
   }
   const aside = asideOf(frame);
   cushion(s, ...aside.cushion);
-  telly(s, ...aside.telly);
+  telly(s, ...aside.telly, how);
   drawWall(s, floorWall(frame, how), how);
 }

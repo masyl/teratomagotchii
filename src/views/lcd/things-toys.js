@@ -155,7 +155,11 @@ const POT = ['.########.', '.#oooooo#.', '..#o##o#..', '..#o##o#..', '..######..
 const FLOWERING = ['...##..##.', '..#oo##oo#', '..#oo##oo#', '...##..##.', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
 const GREEN = ['....#.....', '...###.##.', '..##.#.##.', '...###.#..', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
 const HANGING = ['...##.##..', '..#..#..#.', '.#...#...#', '##...#..##', '#...##...#', ...POT];
+/** On, with the game that waits in it. */
+const TV_OFF = ['..#.....#...', '...#...#....', '....#.#.....', '############', '#oooooooooo#', '#o#######oo#', '#o#######o##', '#o#######oo#', '#o#######o##', '#o#######oo#', '#oooooooooo#', '############', '..##....##..'];
+const TV_ON = TV_OFF.map((row, y) => ({ 5: '#o#######oo#', 6: '#o#oooo#o##', 7: '#o#o##o#oo#', 8: '#o#oooo#o##' })[y] ?? row);
 export const TOYS = {
+  Television: (state) => (is(state, 'Television is On') ? TV_ON : TV_OFF),
   Geranium: (state) => (is(state, 'Geranium is Thirsty') ? HANGING : is(state, 'Geranium is Flowering') ? FLOWERING : GREEN),
   ...Object.fromEntries(PHOTO_NAMES.map((name) => [name, () => PHOTO])),
   Mister: () => MISTER, Handfan: () => HANDFAN, Magnifier: () => MAGNIFIER, Globe: () => GLOBE, Comb: () => COMB, Scissors: () => SCISSORS, Camera: () => CAMERA,

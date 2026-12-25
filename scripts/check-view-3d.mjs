@@ -697,6 +697,21 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       assert.deepEqual([await so('Toma holds Pillow', 'Pillow is on Bed'), (await stands()).pillow], [[false, true], 'bed']);
       await steady('the pillow back');
     });
+    await check(`the small TV: switched in another view it is on here, switched here the game knows (${where})`, async () => {
+      const here = () => h.game((game) => { game.time.advance(1); return [game.room.telly.on, game.room.telly.level > 0, game.link.state.facts.includes('Television is On.')]; });
+      await other('Toma goes to Floor.');
+      assert.deepEqual(await here(), [false, false, false]);
+      await other('Toma pokes Television.');
+      assert.deepEqual(await here(), [true, true, true]);
+      await h.game((game) => {
+        const at = game.interactables.get('telly').pickCenter(game.camera.position.clone()).toArray();
+        game.debug.moveTo(at);
+        game.time.advance(0.35);
+        game.debug.click(at);
+        game.time.advance(0.6);
+      });
+      assert.deepEqual(await here(), [false, false, false]);
+    });
     await check(`the geranium: watered in another view it stands up here, sprayed here the game knows (${where})`, async () => {
       const here = () => h.game((game) => { game.time.advance(4); return { ...game.room.part('window').plant.state(), game: game.link.state.plant, isThirsty: game.link.state.facts.includes('Geranium is Thirsty.') }; });
       await other('Toma goes to Window.');

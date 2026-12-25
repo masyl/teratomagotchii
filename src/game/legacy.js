@@ -21,7 +21,7 @@ export const LEGACY = [
   { pattern: 'Gotchii is Held' },
   { pattern: 'Gotchii gains Something' },
   { pattern: 'Gotchii loses Something' },
-  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp', 'Musicbox', 'Flashlight', 'Handfan', 'Camera'] })),
+  ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio', 'Nightstand Lamp', 'Television', 'Musicbox', 'Flashlight', 'Handfan', 'Camera'] })),
 ];
 
 const ANY = 'something';

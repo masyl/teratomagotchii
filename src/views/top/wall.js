@@ -245,8 +245,8 @@ export function geranium(s, x, y, { water = 0.6, grown = 1 } = {}) {
   }
 }
 
-/** The small television, off: a dark pane with the room's light on it, no more. [x, y]: the middle of its foot. 38 wide, 40 high. */
-export function telly(s, x, y) {
+/** The small television: off, a dark pane with the room's light on it, no more; on, the game that waits in its console: a hand, a round one, a ball. [x, y]: the middle of its foot. 38 wide, 40 high. */
+export function telly(s, x, y, { telly: isOn = false } = {}) {
   s.disc(x + 2, y, 20, 3, 1);
   s.line(x - 3, y - 29, x - 13, y - 40, 0);
   s.line(x + 2, y - 29, x + 9, y - 41, 0);
@@ -257,7 +257,13 @@ export function telly(s, x, y) {
   s.rect(x - 18, y - 4, 36, 2, 4);
   s.box(x - 16, y - 26, 25, 21, 4, 0);
   s.box(x - 14, y - 24, 21, 17, 12, 0);
-  for (let k = 0; k < 9; k++) s.rect(x - 11 + k, y - 14 - k, 2, 1, 13);
+  if (isOn) {
+    s.rect(x - 13, y - 23, 19, 15, 13);
+    s.rect(x - 13, y - 10, 19, 2, 5);
+    s.rect(x - 11, y - 14, 3, 4, 7);
+    s.disc(x + 2, y - 12, 2.4, 2.4, 3);
+    s.rect(x - 4, y - 19, 2, 2, 7);
+  } else for (let k = 0; k < 9; k++) s.rect(x - 11 + k, y - 14 - k, 2, 1, 13);
   for (const j of [-23, -16]) {
     s.disc(x + 14, y + j, 3, 3, 0);
     s.disc(x + 14, y + j, 2, 2, 3);

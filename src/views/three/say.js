@@ -59,8 +59,8 @@ export function createSay(game) {
 
   // ─── The lamps, the bulb, the radio ───
 
-  const LIGHTS = { lamp: 'Lamp', bulb: 'Bulb', nightstand: 'Nightstand Lamp' };
-  const SWITCHES = { Lamp: () => room.lights.get('lamp'), Bulb: () => room.lights.get('bulb'), 'Nightstand Lamp': () => room.lights.get('nightstand'), Radio: () => sound.radio.on };
+  const LIGHTS = { lamp: 'Lamp', bulb: 'Bulb', nightstand: 'Nightstand Lamp', telly: 'Television' };
+  const SWITCHES = { Lamp: () => room.lights.get('lamp'), Bulb: () => room.lights.get('bulb'), 'Nightstand Lamp': () => room.lights.get('nightstand'), Television: () => room.telly.on, Radio: () => sound.radio.on };
   function changed(thing) {
     if (!isReady || isFollowing) return;
     const on = SWITCHES[thing]();
@@ -89,6 +89,7 @@ export function createSay(game) {
   }
   events.on('light', ({ name }) => LIGHTS[name] && changed(LIGHTS[name]));
   events.on('radio', () => changed('Radio'));
+  events.on('telly', () => changed('Television'));
 
   // ─── What happens ───
 

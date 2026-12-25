@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The small TV, in every view
+
+- The small TV by the rug is on or off in all the views together. Turn it on with a free hand: a press on it from above, "Turn the small TV on" on the text screen and on the little device, a touch in the pixel 3D as before.
+- From above its screen shows the game that waits in its console, and it gives a round of light in the evening. In 3D realism it is lit too.
+- If it was on, it still is.
+
+Known rough edges: the game against Gotchii is played in the pixel 3D only. Reset › Scene turns it off when you are by the rug, no longer from another place, as with the lamp on the nightstand.
+
 ## 2026-12-25 · The geranium, in every view
 
 - The geranium on the windowsill is one plant in all the views now. Look at it: its leaves hang when it is thirsty, and it comes into flower after some days with water.
@@ -11,6 +19,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - In the pixel 3D, the basin, the pillow, the camera and the controllers are held upright, with both hands, when another view had them taken; with something in the other hand they are held by their side. (In the release before, the basin stood on its edge.)
 
 Known rough edges: from above it used to be in flower always; now it has to grow first. In 3D realism it cannot be watered by the hand yet. The new sound from above has not been heard by anybody.
+
 ## 2026-12-25 · The zoo: window, mirror, door
 
 - Three more stages, on a bare piece of the room each. At the window: fog the glass, draw in it, water the plant, and choose fair weather, rain or a storm under "Set up". At the mirror: a photo with the glass in it. On the rug at the door: the ball under the door and back, the small TV, and a game against him with the two controllers.

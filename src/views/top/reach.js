@@ -146,7 +146,7 @@ const DIPS = {
   Markers: { host: 'Paper', sentence: 'Toma draws on Paper.', isOfUse: () => true },
 };
 /** What has a switch. */
-const SWITCHES = ['Lamp', 'Radio', 'Nightstand Lamp'];
+const SWITCHES = ['Lamp', 'Radio', 'Nightstand Lamp', 'Television'];
 
 /** Where a thing lands that is let go: its slot, else the free squares nearest to where its middle is, else null: there is no room. */
 export function landing({ state, scene, spots }, thing, aim, middle) {

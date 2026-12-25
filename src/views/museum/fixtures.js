@@ -11,7 +11,7 @@ const onOff = (set) => [{ id: 'off', does: () => set(false) }, { id: 'on', does:
 
 /** → [{ id, nameKey, file, home, nodes: what it is made of there, turn: degrees that bring its front to the player, states }] */
 function listOf(game) {
-  const { room, settings, link } = game;
+  const { room, link } = game;
   const root = room.part().group;
   const [desk, bed, window] = ['desk', 'bed', 'window'].map((name) => room.part(name));
   const light = (name) => onOff((on) => room.lights.set(name, on));
@@ -21,7 +21,7 @@ function listOf(game) {
     { id: 'desk-radio', nameKey: 'object.radio', file: 'src/scene/defs/deskProps.js', home: 'desk', nodes: [desk.radio.group], states: onOff((on) => link.control('set', `Radio is ${on ? 'On' : 'Off'}.`)) },
     { id: 'nightlamp', nameKey: 'object.nightlamp', file: 'src/room/nightstand.js', home: 'bed', nodes: [bed.nightlamp.group], states: light('nightstand') },
     { id: 'ceiling-bulb', nameKey: 'object.bulb', file: 'src/room/furniture.js', home: 'desk', nodes: [root.getObjectByName('ceiling-bulb')], states: light('bulb') },
-    { id: 'telly', nameKey: 'object.telly', file: 'src/room/telly.js', home: 'floor', nodes: [room.part('telly').group], states: onOff((on) => settings.set('telly', on)) },
+    { id: 'telly', nameKey: 'object.telly', file: 'src/room/telly.js', home: 'floor', nodes: [room.part('telly').group], states: onOff((on) => link.control('set', `Television is ${on ? 'On' : 'Off'}.`)) },
     { id: 'plant', nameKey: 'object.plant', file: 'src/room/plant.js', home: 'window', nodes: [window.plant.object3D], states: [{ id: 'young', does: plant(0.6, 0) }, { id: 'thirsty', does: plant(0, 0.5) }, { id: 'grown', does: plant(1, 1) }] },
     // The frame and the curtains; what is behind the panes is the whole of the outside.
     { id: 'window', nameKey: 'object.window', file: 'src/room/shell.js', home: 'window', nodes: root.getObjectByName('window').children.filter((node) => node.isMesh && node.name !== 'outside') },

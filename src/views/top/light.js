@@ -10,13 +10,14 @@ import { dithers } from './screen.js';
 export const isDark = (period) => ['dusk', 'evening', 'night', 'dawn'].includes(period);
 
 /** The round of each lamp at the place that has it: its middle, how far it reaches, how wide the edge is in which it gives out. */
-function poolsOf({ width, height, form, x, y, wall }, place, { lamp, bulb, night }) {
+function poolsOf({ width, height, form, x, y, wall }, place, { lamp, bulb, night, telly }) {
   const isWide = form === 'wide';
   const [c, r] = homeOf(form, place, 'Gotchii');
   const pools = [];
   if (lamp && place === 'Desk') pools.push([x + c * SQUARE + 26, y + r * SQUARE + 24, isWide ? 164 : 124, isWide ? 116 : 122, 0.17]);
   if (night && place === 'Bed') pools.push([width - (isWide ? 44 : 30), 30, isWide ? 372 : 205, isWide ? 240 : 330, 0.2]);
   if (bulb) pools.push([width / 2, height * 0.46, width * 0.62, height * 0.74, 0.22]);
+  if (telly && place === 'Floor') pools.push([width - (isWide ? 96 : 20), wall + 6, isWide ? 170 : 112, isWide ? 92 : 96, 0.3]);
   // The line under the door.
   if (place === 'Floor') pools.push([width / 2, wall + 2, isWide ? 106 : 66, 16, 0.6]);
   return pools;
@@ -101,7 +102,7 @@ export function roundOn(s, { width, height }, from, way) {
   }
 }
 
-/** on: { period, lamp, bulb, night }: which lamps are lit → the mask of a scene (grid.js). */
+/** on: { period, lamp, bulb, night, telly }: which lamps are lit, and the small TV → the mask of a scene (grid.js). */
 export function lightOf(scene, place, on) {
   const { width, height } = scene;
   const mask = new Uint8Array(width * height).fill(1);

@@ -19,8 +19,6 @@ const DEFAULTS = {
   skin: 'beige',
   /** Whether the daylight comes in at the window. */
   daylight: true,
-  /** Whether the small TV by the rug is on (room/telly.js). */
-  telly: false,
   /** The ambiences that are on. */
   sound: [],
   /** Whether the hands, the objects and Gotchii make sounds. */
@@ -42,10 +40,11 @@ const DEFAULTS = {
   near: true,
   /** How loud the desk radio is set, 0..1: undefined until it is turned. */
   radiovolume: undefined,
-  /** Three lights that were settings once: the game takes them over (host/index.js). */
+  /** Three lights and the small TV that were settings once: the game takes them over (host/index.js). */
   lamp: undefined,
   bulb: undefined,
   nightstand: undefined,
+  telly: undefined,
   /** The page at which the folder of tattoos opens, 1 … 4 (views/three/tattoos/). */
   folder: 1,
   /** What draws the 3D views: 'three' (three.js) or 'playcanvas' (render/engine.js). */
@@ -78,7 +77,7 @@ function readUrl(search) {
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
-  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp`, `bulb` and `nightstand` (host/index.js).
+  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp`, `bulb`, `nightstand` and `telly` (host/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
   // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.
