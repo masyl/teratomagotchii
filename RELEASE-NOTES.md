@@ -9,6 +9,35 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On High he is drawn with a third of the triangles and looks the same: they are where he bends. In the editor he follows a slider there about four times as quick.
 
 Known rough edges: on High he follows with some six pictures a second, on Medium with twelve to fifteen. Hair that belongs to the new shape comes a moment after it. Not tried on a real phone.
+## 2026-12-25 · The zoo in 3D realism, and his shape there
+
+- A switch "3D realism" in the bar of the zoo shows every stage that way, and you play on in it with the same hands: he wears the hat and the sock, lies under the blanket, sits on the pillow, turns inside out, gets dirty, wet and tattooed. At the window, the mirror and the door it is the realistic room.
+- Under "Set up" you choose his shape and model: the old one, the shared one slumped, upright, spread out or round, or yours from the editor. The page starts again with it, in both renderings; the setting of the game stays as it is.
+
+Known rough edges: in 3D realism there are no hands yet, a ring shows where each is; the beam of the flashlight, spray, drops, foam, fog on the glass, cut hair, candies, the razor, the creams and the paper of a tattoo are not drawn there, though all of it happens. He does not give way under a finger there. Tried on one computer at the lowest graphics; nobody has tried it on a phone.
+
+## 2026-12-25 · The geranium, in every view
+
+- The geranium on the windowsill is one plant in all the views now. Look at it: its leaves hang when it is thirsty, and it comes into flower after some days with water.
+- Water it in any view with the plant mister in the hand: a press on the plant from above, "Water the geranium with the mister" on the text screen and on the little device. In the pixel 3D one sprays it as before.
+- 3D realism shows how thirsty it is and how far it has grown.
+- The plant you have already goes on as it was.
+- In the pixel 3D, the basin, the pillow, the camera and the controllers are held upright, with both hands, when another view had them taken; with something in the other hand they are held by their side. (In the release before, the basin stood on its edge.)
+
+Known rough edges: from above it used to be in flower always; now it has to grow first. In 3D realism it cannot be watered by the hand yet. The new sound from above has not been heard by anybody.
+## 2026-12-25 · The zoo: window, mirror, door
+
+- Three more stages, on a bare piece of the room each. At the window: fog the glass, draw in it, water the plant, and choose fair weather, rain or a storm under "Set up". At the mirror: a photo with the glass in it. On the rug at the door: the ball under the door and back, the small TV, and a game against him with the two controllers.
+- On the stage "Looking" the sun comes in: gather it with the magnifying glass on him or on the paper.
+- In the museum the photos are there again, and the marker's colours and the drawing on the paper can be chosen again. They had stopped with today's change that made them the game's.
+
+Known rough edges: a storm there is as loud as in the room. In the room itself the magnifying glass finds no sun on the windowsill, only on the desk.
+
+## 2026-12-25 · The shared model: the other shapes by the address
+
+- To look at one of the other shapes in the pixel 3D, add `?body=shared&first=slumps` (or `rises`, `spreads`, `round`) to the address of the game. It is only for that page: your game keeps the Gotchii it has.
+
+Known rough edges: `body=shared` in the address goes before what the menu "Rendering" says, until it is taken out of the address. Not tried on a real phone.
 ## 2026-12-25 · Editor: his parts follow the slider
 
 - An eye, the mouth, a nail or a tooth that is moved, turned, opened, or made larger or deeper is there in the next picture, on the fine Gotchii. The coarse one that stood in while a slider moved is gone.

@@ -27,6 +27,7 @@ export function roomOf(state) {
     lamp: is(state, 'Lamp is On'), bulb: is(state, 'Bulb is On'), nightstand: is(state, 'Nightstand Lamp is On'), radio: is(state, 'Radio is On'),
     away: [...new Set([...Object.values(state.hands).filter(Boolean), ...CARRIED.filter(isAway)])].sort(),
     flags: {
+      ...(state.plant && { plant: state.plant }),
       sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
       blanket: is(state, 'Blanket is on Gotchii') ? { slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.cover' : 'gotchii.top', tucked: ['Left', 'Right'].map((side) => is(state, `${side} End is Tucked`)) } : {},
       hat: { on: !is(state, 'Hat is on Gotchii') ? '' : is(state, 'Hat is Pulled Down') ? 'gotchii.eyes' : 'gotchii.hat', holed: is(state, 'Hat is Cut') },

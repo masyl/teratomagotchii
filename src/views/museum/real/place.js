@@ -22,6 +22,33 @@ const ON_BED = {
   bottle, rabbit, blanket, flashlight, musicbox, pillow,
 };
 
+/**
+ * All that 3D realism has, made by the places that have it: 'desk', 'bed', 'floor', 'mirror' and 'window'. without: one of them, whose things are there already (the zoo at a place of the
+ * room); wrap(blanket, told): shows the blanket where he is.
+ */
+export function* things(kit, world, { without = null, wrap = (blanket) => blanket.show({}) } = {}) {
+  const own = { mush: cook(kit) };
+  for (const make of [basin, bowl, sponge, spoon, towel, brush, jar]) {
+    yield* make(kit, world, own);
+    yield;
+  }
+  for (const [id, make] of Object.entries(ON_BED)) {
+    const made = make(kit);
+    kit.thing(BED_DEFS.find((one) => one.id === id), {
+      object: made.object,
+      show(told) {
+        made.set?.({ wet: told.wet ?? 0 });
+        if (id === 'blanket') wrap(made, told);
+        else made.show?.(id === 'pillow' ? { weight: told.weight ?? 0, up: told.up ? 1 : 0 } : told);
+      },
+    });
+    yield;
+  }
+  if (without !== 'floor') yield* toys(kit);
+  if (without !== 'mirror') yield* dressing(kit, world, kit.group());
+  if (without !== 'window') yield* sill(kit, createTown(kit, world));
+}
+
 export const place = {
   ...BARE.desk,
   id: 'museum',
@@ -31,31 +58,13 @@ export const place = {
   probe: [0, 24, 14],
   tiles: ['terry', 'soil', 'plastic', 'steel', 'wood', 'paper'],
   without: STANDS,
-  *build(kit, world) {
+  *build(kit, world, how) {
     const { back, front, half } = TABLE;
     const [w, d] = [2 * half, front - back];
     kit.put(block([w, 3, d], 0.4), kit.make('cotton', { colour: '#8d8273', age: [0, 0, 0, 0] }), { at: [0, -1.5, (front + back) / 2], still: true, name: 'table' });
     // Behind it one plain wall, so that nothing of the room is seen.
     kit.put(block([900, 500, 2], 0.2), kit.make('cotton', { colour: '#4b4652', age: [0, 0, 0, 0] }), { at: [0, 60, back - 34], still: true, casts: false, name: 'wall' });
     yield;
-    const own = { mush: cook(kit) };
-    for (const make of [basin, bowl, sponge, spoon, towel, brush, jar]) {
-      yield* make(kit, world, own);
-      yield;
-    }
-    for (const [id, make] of Object.entries(ON_BED)) {
-      const made = make(kit);
-      kit.thing(BED_DEFS.find((one) => one.id === id), {
-        object: made.object,
-        show(told) {
-          made.set?.({ wet: told.wet ?? 0 });
-          made.show?.(id === 'pillow' ? { weight: told.weight ?? 0, up: told.up ? 1 : 0 } : id === 'blanket' ? {} : told);
-        },
-      });
-      yield;
-    }
-    yield* toys(kit);
-    yield* dressing(kit, world, kit.group());
-    yield* sill(kit, createTown(kit, world));
+    yield* things(kit, world, how);
   },
 };

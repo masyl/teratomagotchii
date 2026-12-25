@@ -21,7 +21,8 @@ const dateOf = ({ date, hour, minute }) => {
   return new Date(year, month - 1, day, hour, minute);
 };
 
-export function createClock({ link, events }) {
+export function createClock(game) {
+  const { link, events } = game;
   const clock = {
     periods: PERIODS,
     /** A Date of its own: changing it changes nothing here. */
@@ -29,6 +30,7 @@ export function createClock({ link, events }) {
     /** Asks the game for it: a plain fact, whatever story is loaded. A terminal answers a little later. */
     set(date) {
       if (!isTime(date)) throw new Error(`clock: not a date: ${date}`);
+      game.say?.flush(); // what was done until now was done before it
       link.control('set', timeSaid(date));
     },
     /** The same day at another time. */

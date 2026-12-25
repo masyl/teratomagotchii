@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { STAGES } from '../src/views/zoo/stages.js';
 import { STRINGS } from '../src/views/zoo/strings.js';
-import { TRIES, WAITS, triesWith } from '../src/views/zoo/tries.js';
+import { TRIES, WAITS, hasOf as idsOf, triesWith } from '../src/views/zoo/tries.js';
 import { launch } from './lib/harness.mjs';
 
 const isAll = process.argv.includes('--all');
@@ -19,7 +19,6 @@ async function check(name, fn) {
   console.log(`ok  ${name}${note ? `  ${note}` : ''}`);
 }
 
-const idsOf = ({ things, tools = [] }) => [...Object.keys(things), ...tools];
 await check('its words, its stages and what can be tried have both languages', () => {
   assert.deepEqual(Object.keys(STRINGS.en), Object.keys(STRINGS.fr));
   for (const { id, name } of STAGES) assert(name.en && name.fr, id);
@@ -164,6 +163,19 @@ const PLAYS = {
     play.wait(1.5);
   },
   sheet: (play) => { play.take('markers'); play.rub('paper', 1.5, 20); },
+  fog: (play, game) => { play.take('mister'); play.hold(game.interactables.get('pane').point(innerWidth < 500 ? 62 : 70, 18), 1.5); },
+  finger: (play, game) => { PLAYS.fog(play); game.controls.drop('all'); play.wait(1); play.rub(game.interactables.get('pane').point(innerWidth < 500 ? 62 : 70, 18), 1); },
+  drop: (play, game) => { play.take('mister'); play.hold(game.interactables.get('pane').point(70, 18), 9); play.wait(2); },
+  plant: (play) => { play.take('mister'); for (let i = 0; i < 6; i++) play.hold('plant', 1); play.wait(3); },
+  sun: (play, game, on = window.sunOn) => { play.take('magnifier'); for (let y = innerHeight * 0.38; y < innerHeight * 0.86; y += innerHeight * 0.03) for (let x = innerWidth * 0.02; x < innerWidth * 0.8; x += innerWidth * 0.035) { game.debug.pointer('move', x, y); play.wait(0.3); const now = game.objects.get('magnifier').shows(); if (now.heat > 0.5 && now.on === on) return void play.wait(5); } },
+  burn: (play) => { window.sunOn = 'gotchii'; PLAYS.sun(play); },
+  scorch: (play) => { window.sunOn = 'paper'; PLAYS.sun(play); },
+  mirror: (play) => { PLAYS.photo(play); },
+  gap: (play, game) => { play.take('ball'); play.tap(game.room.group.getObjectByName('door').localToWorld(game.camera.position.clone().set(10, 3, 1.4)).toArray(), 3); },
+  back: (play) => { PLAYS.gap(play); play.wait(90); },
+  telly: (play, game) => { play.tap(game.interactables.get('telly').pickCenter(game.camera.position.clone()).toArray(), 1); },
+  mash: (play) => { play.take('controller-2'); play.tap([0, 0, 11], 8); },
+  game: (play) => { PLAYS.telly(play); play.take('controller-2'); play.tap([0, 0, 11], 2); play.take('controller'); play.act(3); play.act(3); },
   scrub: (play, game) => { PLAYS.ink(play); game.controls.drop('all'); play.wait(0.8); PLAYS.wash(play); },
 };
 /** The one that is tried of each stage, and what has to be so then: (before, after) of his numbers and more. */
@@ -171,6 +183,7 @@ const ONE = {
   wash: ['wash', (a, b) => b.dirt < a.dirt && b.wet > a.wet], feed: ['feed', (a, b) => b.hunger < a.hunger], hair: ['brush', (a, b) => b.tangle < a.tangle], wind: ['fan', (a, b) => b.wet < a.wet],
   clothes: ['hat', (a, b) => b.slots.hat === 'gotchii.hat'], bed: ['cape', (a, b) => b.slots.blanket === 'gotchii.top'], warm: ['warm', (a, b) => b.heat > a.heat + 0.05], lull: ['muffled', (a, b) => b.slots.musicbox === 'pillow.under'],
   light: ['squint', () => true], toys: ['company', () => true], draw: ['ink', (a, b) => b.ink > 0 && b.dirt > a.dirt], look: ['photo', (a, b) => 'photo-1' in b.slots],
+  window: ['fog', () => true], mirror: ['mirror', (a, b) => 'photo-1' in b.slots], floor: ['telly', () => true],
 };
 const LIST = Object.fromEntries(Object.entries(PLAYS).map(([id, fn]) => [id, String(fn)]));
 
@@ -239,7 +252,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     await open('stage=feed');
     if (!phone) await check('every object of the game that is no piece of another is on a stage, or waits for one', async () => {
       const all = await view((v) => v.game.objects.all.filter(({ def }) => !def.of && !def.made).map(({ id }) => id));
-      const on = new Set(STAGES.flatMap(idsOf));
+      const on = new Set(STAGES.flatMap((stage) => idsOf(stage)));
       assert.deepEqual(all.filter((id) => !on.has(id) && !WAITS[id.replace(/-\d+$/, '')]), [], 'on no stage');
       return `${all.length} objects`;
     });
@@ -298,6 +311,55 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.equal(await p.page.evaluate(() => document.activeElement === document.body), true, 'no control keeps the keys');
       await press('zoo-again');
       assert.deepEqual((await look()).here, ['ball', 'basin', 'sponge', 'towel']);
+    });
+    if (!phone) await check('3D realism: the same things at the same places, played by the same hands; what it lacks is named; another stage and back to the pixels', async () => {
+      await open('stage=wash&zooreal=1&graphics=lowest');
+      const real = (id) => view(async (v, id) => {
+        if (v.stage.id !== id) v.go(id);
+        await v.realism(true);
+        v.game.time.advance(0.3);
+        await v.real.settle();
+        v.draw();
+        v.game.pipeline.render();
+        const pen = Object.assign(document.createElement('canvas'), { width: 64, height: 40 }).getContext('2d');
+        pen.drawImage(v.real.canvas, 0, 0, 64, 40);
+        const { data } = pen.getImageData(0, 0, 64, 40);
+        return { ...v.real.look(), colours: new Set(Array.from({ length: 2560 }, (_, i) => data.slice(i * 4, i * 4 + 3).join())).size, place: v.real.place };
+      }, id);
+      const wash = await real('wash');
+      assert.deepEqual([wash.things.sort(), wash.cards, wash.place], [['ball', 'basin', 'sponge', 'towel'], [], null]);
+      assert(wash.colours > 200, `${wash.colours} colours`);
+      await act('wash');
+      assert((await look()).done.includes('wash'), 'the sponge washes him there too');
+      await p.shot('zoo-real');
+      await view((v) => v.add('jar'));
+      await act('spill');
+      await view((v) => v.game.pipeline.render());
+      assert((await view((v) => v.real.look())).cards.some((id) => id.startsWith('candy')), 'the candies are named');
+      assert.deepEqual((await real('window')).place, 'window');
+      assert.equal(new URL(p.page.url()).searchParams.get('zooreal'), '1');
+      await press('zoo-real');
+      assert.equal(await p.page.locator('.zoo-real').isVisible(), false);
+      assert.equal(new URL(p.page.url()).searchParams.has('zooreal'), false);
+    });
+    if (!phone) await check('his shape and model: the shared one, slumped, and the old one again', async () => {
+      const model = () => view((v) => [v.body, v.game.gotchii.isShared, v.game.link.state.body !== null]);
+      assert.deepEqual(await model(), ['own', false, false]);
+      const choose = async (id) => {
+        await Promise.all([p.page.waitForEvent('load'), p.page.locator('[data-ui="zoo-body"]').selectOption(id)]);
+        await p.ready();
+        await view(install);
+      };
+      await press('zoo-more');
+      await choose('slumps');
+      assert.deepEqual(await model(), ['slumps', true, true]);
+      await go('wash');
+      await p.shot('zoo-slumps');
+      await act('wash');
+      assert((await look()).done.includes('wash'));
+      await press('zoo-more');
+      await choose('own');
+      assert.deepEqual(await model(), ['own', false, false]);
     });
     await check(`the saved game is as it was, in the zoo and after it${tag}`, async () => {
       await same('in the zoo');

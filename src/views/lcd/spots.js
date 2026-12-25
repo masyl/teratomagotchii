@@ -21,7 +21,7 @@ const MARKS = {
     'Back Left': [9, 25], Left: [22, 38], 'Front Left': [21, 53],
     'Far Right': [88, 26], 'Back Right': [76, 36], Right: [71, 24], 'Front Right': [78, 53],
   },
-  Window: { 'Back Left': [27, 26], Left: [20, 42], Right: [77, 41], 'Front Right': [76, 54] },
+  Window: { 'Far Right': [89, 43], 'Back Left': [27, 26], Left: [20, 42], Right: [77, 41], 'Front Right': [76, 54] },
   Mirror: { Right: [79, 36], 'Front Right': [77, 53], 'Back Left': [20, 26], Left: [19, 38], 'Front Left': [20, 52] },
   Floor: { 'Back Left': [20, 33], Left: [19, 44], 'Front Left': [21, 54], Right: [76, 35], 'Front Right': [75, 51] },
 };

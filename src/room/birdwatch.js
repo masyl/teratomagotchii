@@ -54,7 +54,7 @@ export function createBirdwatch(game, outside) {
     /** Before anything else that asks for his eyes in a frame: what is near him goes first. */
     update(dt) {
       if (!(dt > 0)) return;
-      if (game.scenes.current.id !== 'window' || !outside.birds) {
+      if (game.scenes.current.def.part !== 'window' || !outside.birds) {
         gone = 0;
         if (bird) rest();
         return;

@@ -92,7 +92,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`, `editor`, `museum`, `zoo`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
+`mute`, default false), `first=slumps|rises|spreads|round` (the view `3d` takes it too, with `body=shared`: it goes before the body of the game, which stays), `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
@@ -254,7 +254,6 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `objects`: where each one of the current place lies and its turn, or the slot it is in (wet, full and in whose hand are in the record `game`); which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
-| `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, the debug panel | nowhere |
 
@@ -677,7 +676,7 @@ free spot, or on a thing it has no use for, puts it down at the nearest free pla
 | holding, `F`/`Space`/`controls.action()` | `onAction('primary', ctx)` on the held thing |
 | holding a thing with `def.toss` in one hand that moves faster than that over the table, press on the free table; or a finger that lifts at the end of such a move | it is let go at once, where it is, with the hand's speed: thrown |
 | hand free, press on a `touch` interactable, short and still (< 0.25 s) | `onPoke`; pose `poke` |
-| same, moving more than 1.5 cm | `onStroke` every frame; pose `flat` |
+| same, moving more than 1.5 cm across the line of sight | `onStroke` every frame; pose `flat` |
 | same, still for more than 0.35 s | `onPress` every frame; pose `flat` |
 | press on a fixture (the lamp, the radio) with a free hand | `onPoke` when the press ends, however long; pose `poke` |
 | press on a fixture, no hand free | nothing; what is held stays in the hand |
@@ -1748,7 +1747,7 @@ Seen from the room, over the board to the panes and the roofs across the street.
 - **The geranium** (`src/room/plant.js`, checked by `scripts/check-plant.mjs`): the fixture `plant` of the place. It takes the pointer only while a hand holds the mister (`meets`). `mister.squeeze()` gives it its share of each puff, by the angle and the way
   to its leaves (`plant.leaves`, `plant.mist(amount)`), and a mister held on it goes on pumping. It has `water` and `grown`, 0..1. They change with the days of `game.clock`, wherever the player is and while the game is closed: water lasts 3 days from full; while there is some, it grows, and is
   full size after 7 such days (five stems and four flowers instead of three and one). Under a quarter of its water it hangs and fades, at none it stops growing; it never dies, and stands up when sprayed. It looks at the clock at the event `daylight` (each minute, when the clock is set, after a load); a clock set back changes nothing.
-  Numbers: `LIFE`. `act` `{ id: 'plant', what }`: `mist`, and `perk` when it has water again. Saved under `plant`; Reset › Scene at the windowsill: the first state.
+  Numbers: `LIFE`. `act` `{ id: 'plant', what }`: `mist`, and `perk` when it has water again. It is the game's (`src/game/plant.js`, `state.plant`, VIEWS.md part 6.5), and saved with it; here it lives by the same rules (`lived`), `setting()` is told to the game after a spray and `set(to)` shows what the game has (`src/views/three/tools.js`). Reset › Scene at the windowsill: the first state.
 - **The glass** (`src/room/pane.js`, checked by `scripts/check-pane.mjs`): the fixture `pane` of the place, a sheet of fog in the plane of the sashes over the lower 44 cm of both panes, 0.4 cm per texel. `mister.squeeze()` gives each puff
   to `pane.spray(nozzle, way)`: where the line from the nozzle meets the glass within 26 cm there is a round of fog. A mister held on the glass (`touch.uses`) goes on pumping. A finger (`touch.trace`) wipes a line and emits
   `draw` `{ id: 'finger', on: 'pane' }`. Where the fog is thick, and under a line, drops gather, at most five; they run down, clear a trail, and emit `act` `{ id: 'pane', what: 'drop' }` at the frame. Gotchii `watch`es the lowest one that runs.

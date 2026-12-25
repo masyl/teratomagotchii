@@ -72,7 +72,7 @@ export function createTelly(game) {
   const rest = [0, 0];
 
   const isOn = () => settings.get('telly') === true;
-  const isHere = () => game.scenes.current?.id === 'floor';
+  const isHere = () => Boolean(game.scenes.current?.def.telly);
   const say = (what, by) => events.emit('act', { id: 'telly', what, ...(by !== undefined && { by: by ? 'gotchii' : 'player' }) });
   const enter = (next) => ([phase, time] = [next, 0]);
   const plays = () => ['serve', 'fly', 'missed'].includes(phase);

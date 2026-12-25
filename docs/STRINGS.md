@@ -545,8 +545,6 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.nightlamp.line` | Its shade is a little warm. | Son abat-jour est un peu chaud. |
 | `own.door` | the door | la porte |
 | `own.door.line` | Closed. There is light under it. | Fermée. Il y a de la lumière dessous. |
-| `own.geranium` | the geranium | le géranium |
-| `own.geranium.line` | It has two dry leaves and a new one. It is doing its best. | Deux feuilles sèches et une nouvelle. Il fait de son mieux. |
 | `own.handle` | the window handle | la poignée de la fenêtre |
 | `own.handle.line` | Cold. The window sticks when it rains, and it often rains. | Froide. La fenêtre colle quand il pleut, et il pleut souvent. |
 | `own.telly` | the small television | la petite télévision |

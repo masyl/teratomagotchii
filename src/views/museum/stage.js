@@ -117,7 +117,7 @@ export function createTable() {
       if (!LIT[id]) return;
       now = id;
       shine();
-      game.events.emit('daylight', game.room.daylight); // the hands take it
+      game?.events.emit('daylight', game.room.daylight); // the hands take it
     },
     /** The row is so far along, cm: the top and its squares go with it. */
     shift(at) {

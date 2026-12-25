@@ -1,4 +1,5 @@
 /** What lies at the window, on the trunk and on the rug, in rows of characters as in things.js. */
+import { is } from '../../game/read.js';
 import { PHOTO_NAMES } from '../../game/photos.js';
 
 const MISTER = [
@@ -149,7 +150,13 @@ const PHOTO = [
   '#oooooooo#',
   '##########',
 ];
+/** On the sill: in flower, not yet, and thirsty. */
+const POT = ['.########.', '.#oooooo#.', '..#o##o#..', '..#o##o#..', '..######..'];
+const FLOWERING = ['...##..##.', '..#oo##oo#', '..#oo##oo#', '...##..##.', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
+const GREEN = ['....#.....', '...###.##.', '..##.#.##.', '...###.#..', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
+const HANGING = ['...##.##..', '..#..#..#.', '.#...#...#', '##...#..##', '#...##...#', ...POT];
 export const TOYS = {
+  Geranium: (state) => (is(state, 'Geranium is Thirsty') ? HANGING : is(state, 'Geranium is Flowering') ? FLOWERING : GREEN),
   ...Object.fromEntries(PHOTO_NAMES.map((name) => [name, () => PHOTO])),
   Mister: () => MISTER, Handfan: () => HANDFAN, Magnifier: () => MAGNIFIER, Globe: () => GLOBE, Comb: () => COMB, Scissors: () => SCISSORS, Camera: () => CAMERA,
   Ball: () => BALL, Markers: () => MARKERS, Paper: () => PAPER, Controller: () => CONTROLLER, 'Controller Two': () => BITTEN,

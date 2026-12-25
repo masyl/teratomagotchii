@@ -1689,6 +1689,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
     fan runs and what is drawn are the same everywhere.
 11. **A photo is one thing for every view**: twelve at most, kept with their pictures by the game, and no reset takes one away. Taken where there is no lens, it is a plain picture of Gotchii, drawn so that nobody can take him for Toma: flat, two unlike eyes, one tooth.
 12. **The basin, the bowl, the jar and the pillow are carried in every view**, each in one hand, though the 3D takes some of them with two: so both can go along, or one of them and a sponge. From above a press on the jar still gives a candy and one on the pillow still seats him; the action button takes them.
+13. **The geranium lives in the game**, by its clock, whichever view is open: dry after three days, watered with the mister, in flower after some days with water. Looking away does it no harm, as before; only the clock counts.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 
@@ -1744,7 +1745,7 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 
 > also, queue work for a zoo and a museum for game objects (zoo and museum in game dev lingo. The museum show all objects in a row on a sort of infinite table. And the zoo is a series of thematic stages that showcase object combinations with gotchii so that you can play with and test without being bothered by other objects or a busy context/scene. accessible through the menua
 
-The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), and the zoo in the pixel 3D (part 16, zoo). Decisions taken (all provisional):
+The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), and so is the zoo (part 16, zoo). Decisions taken (all provisional):
 
 1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée ») and "Zoo".
 2. **Bare**: a table, even light, nobody there, no story and no passing event.

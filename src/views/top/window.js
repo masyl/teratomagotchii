@@ -26,7 +26,7 @@ export function windowWall(frame, { beats = null } = {}) {
   const all = [];
   const add = (id, thing, at, ...boxes) => all.push({ id, thing, at, boxes });
   add('curtain', null, null, [0, 0, Math.max(22, drape), back - 4], [width - Math.max(22, drape), 0, Math.max(22, drape), back - 4]);
-  add('geranium', null, null, [drape + 3, gy - 45, 36, 44]);
+  add('geranium', 'Geranium', null, [drape + 3, gy - 45, 36, 44]);
   const post = Math.round(width / 2);
   add('handle', null, null, [post - 9, back - 20, 26, 22]);
   add('street', null, null, [drape + 41, 4, post - drape - 52, back - 14]);
@@ -123,7 +123,7 @@ export function drawWindow(s, frame, how) {
   s.rect(0, back, width, 1, 0);
   // After dusk the lamps of the street lie on its far edge, cold, a pane on each side of the post.
   if (isDark(how.period)) for (let y = back + 2; y < back + 34; y++) for (let x = drape; x < width - drape; x++) if (Math.abs(x - post) > 7 && dithers(x, y, 0.8 - (y - back) / 40)) s.remap(x, y, 1, 1, { 7: 15, 6: 14, 5: 13 });
-  geranium(s, drape + 21, gy - 2);
+  geranium(s, drape + 21, gy - 2, how.plant);
   s.rect(0, height - EDGE, width, 2, 15);
   s.rect(0, height - EDGE + 2, width, 1, 6);
   s.rect(0, height - EDGE + 3, width, 1, 0);

@@ -26,8 +26,10 @@ export function loadModel(settings, body) {
 async function load(settings, { recipe } = {}) {
   if (bodyOf(settings) !== 'shared') return null;
   try {
-    const { createModel } = await import('./shared/index.js');
-    return await createModel({ triangles: DETAILS[detailOf(settings)], hairs: HAIRS[detailOf(settings)], of: recipe });
+    const [{ createModel }, { SHAPES }] = await Promise.all([import('./shared/index.js'), import('../body/first/index.js')]);
+    // `first=slumps|rises|spreads|round` in the address, as in 3D realism: to look at one of those; the game keeps the body it has. (A view with a game of its own that says `first: null` is not looked at so.)
+    const asked = settings.get('first') === null ? null : new URLSearchParams(globalThis.location?.search).get('first');
+    return await createModel({ triangles: DETAILS[detailOf(settings)], hairs: HAIRS[detailOf(settings)], of: Object.hasOwn(SHAPES, asked) ? SHAPES[asked] : recipe });
   } catch (err) {
     console.error('[ttg] the shared model of Gotchii failed, he is drawn as before:', err);
     return null;
