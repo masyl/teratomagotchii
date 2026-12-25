@@ -29,7 +29,10 @@ export function createSkin(at) {
   const lay = () => geometry.setDrawRange(0, mesh.web?.drawn ?? mesh.index.length);
   lay();
   const { thickness } = mesh;
-  const bake = createBake({ geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) });
+  const size = level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512);
+  const bake = createBake({ geometry, body, size });
+  /** Then one side of a cube takes the card as long as a picture. */
+  const isLarge = size > 1024;
 
   const calmOf = () => (body.inside ? 0 : body.recipe.surface?.calm ?? 0);
   const calm = calmOf();
@@ -60,7 +63,7 @@ export function createSkin(at) {
       isOther = null;
     }
     if (bake.isDone) return;
-    bake.run(renderer, isHurried ? Infinity : PIECES);
+    bake.run(renderer, isHurried ? Infinity : isLarge && bake.isMaps ? 1 : PIECES);
     if (!bake.isDone || own.uSky.value === bake.sky) return;
     own.uSkyNext.value = bake.sky;
     if (isHurried) own.uSkyMix.value = 1;
@@ -76,6 +79,8 @@ export function createSkin(at) {
     for (let i = 0; i < mesh.index.length; i += 3) if (mesh.index[i] !== mesh.index[i + 1]) all[mesh.index[i]] = all[mesh.index[i + 1]] = all[mesh.index[i + 2]] = 1;
     return all;
   };
+  const placesOf = ({ caps }) => caps.map(({ dir, east }) => [...dir, ...east]).join();
+  let places = placesOf(body);
   /** Its thickness goes from the one to the other. */
   let thick = null;
   seen = joined();
@@ -182,7 +187,9 @@ export function createSkin(at) {
       if (mesh.isRelaid) {
         geometry.attributes.globe.needsUpdate = geometry.index.needsUpdate = true;
         lay();
-        isOther = 'maps';
+        // Only where they are is on the maps in a way that one sees; how far their patch goes can wait until he is let go.
+        if (placesOf(next) !== places) isOther = 'maps';
+        places = placesOf(next);
         const now = joined();
         for (let i = 0; i < now.length; i++) if (now[i] && !seen[i]) thickness[i] = -(Math.abs(thickness[i]) || 3);
         geometry.attributes.thickness.needsUpdate = true;

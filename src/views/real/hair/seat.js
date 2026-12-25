@@ -1,13 +1,14 @@
 import { along, dot, frameAt } from '../../../body/globe.js';
 import { createGround } from './ground.js';
-import { STATES } from './grow.js';
+import { STATES, reachOf } from './grow.js';
 
 /**
  * His hair on another shape of his flesh, without growing it again (docs/BODY.md part 3.7): each point of a hair keeps its place on the sheet that it was laid on and how high it is over
  * that; a lash goes with its eye. Pure: no three.js.
  *
  * createSeats(grown, body) → { move(body), isAt(body) }: `lines`, `about` and `locks` of growHair() as they lie on that body, in place; body: one with the skin that it grew on. A sheet goes
- * along with the part that it is of; isAt: whether all of those are where they were. The sheets are
+ * along with the part that it is of; one of a patch that is larger now has its roots as much farther apart, and of one that is longer each hair goes on as much farther the way it went:
+ * what it looks like until it has grown again. isAt: whether all of those are as they were. The sheets are
  * asked for coarsely, STEP cm, and only by how much one is another counts: on the body that it grew on every hair is where it was.
  */
 const [STEP, LEAST] = [0.5, 4];
@@ -23,10 +24,11 @@ export function createSeats(grown, body) {
     const part = sheet.of && on.parts.find(({ id }) => id === sheet.of);
     if (!part) return sheet;
     const { east, north } = frameAt(part.dir, part.turn);
-    return { ...sheet, dir: part.dir, across: east, up: north };
+    const own = { ...sheet, dir: part.dir, across: east, up: north };
+    return sheet.size ? { ...own, reach: reachOf(part.size, part.length), size: part.size, long: part.length } : own;
   });
   const groundsOn = (on, frames = framesOf(on)) => frames.map(({ reach, ...frame }) => createGround(on, frame, reach, STEP, LEAST));
-  const word = (frames) => frames.map(({ dir, across }) => [...dir, ...across].map((v) => v.toFixed(5))).join();
+  const word = (frames) => frames.map(({ dir, across, size = 0, long = 0 }) => [...dir, ...across, size, long].map((v) => v.toFixed(5))).join();
   let placed = word(sheets);
   const framesOn = (on) => eyes.map((id) => on.part(id));
   /** As it grew. cell: the corner of its sheet that a point is beside, and how far it is on to the next ones; under: the sheet there, and how high over it. */
@@ -72,6 +74,8 @@ export function createSeats(grown, body) {
       const frames = framesOf(to);
       placed = word(frames);
       const grounds = groundsOn(to, frames);
+      /** How much wider and longer each is than it grew. */
+      const more = frames.map(({ size, long }, i) => (size && (size !== sheets[i].size || long !== sheets[i].long) ? [size / sheets[i].size, long / sheets[i].long] : null));
       const there = framesOn(to);
       const turns = there.map((frame, i) => turner(first.eyes[i], frame));
       const { cell, on, under, lines: was, about: said } = first;
@@ -83,11 +87,19 @@ export function createSeats(grown, body) {
           continue;
         }
         const ground = grounds[its];
+        const [wide, long] = more[its] ?? [1, 1];
+        const root = n * 2;
+        if (!state) about[i * 16 + 7] = said[i * 16 + 7] * long;
         for (let k = 0; k < nodes; k++, n++) {
           const [o, u] = [n * 4, n * 7];
-          read(ground, cell[n], on[n * 2], on[n * 2 + 1]);
+          if (more[its]) {
+            const step = (2 * ground.reach) / (ground.n - 1);
+            const x = Math.min(ground.n - 1.001, Math.max(0, (seats[root] * wide + (seats[n * 2] - seats[root]) * long + ground.reach) / step));
+            const y = Math.min(ground.n - 1.001, Math.max(0, (seats[root + 1] * wide + (seats[n * 2 + 1] - seats[root + 1]) * long + ground.reach) / step));
+            read(ground, ((y | 0) * ground.n + (x | 0)) * 12, x % 1, y % 1);
+          } else read(ground, cell[n], on[n * 2], on[n * 2 + 1]);
           const high = under[u + 6];
-          for (let a = 0; a < 3; a++) lines[o + a] = was[o + a] + now[a] - under[u + a] + (now[3 + a] - under[u + 3 + a]) * high;
+          for (let a = 0; a < 3; a++) lines[o + a] = was[o + a] + now[a] - under[u + a] + (now[3 + a] * long - under[u + 3 + a]) * high;
           if (lines[o + 1] < 0.02) lines[o + 1] = 0.02;
           // Which way is out at its root and at its tip.
           if (state || (k && k < nodes - 1)) continue;

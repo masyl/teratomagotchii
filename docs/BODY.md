@@ -234,7 +234,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 | `many`, 10 000 | 9 ms | 25 ms |
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
 | `mesh` with thickness: 0.35 / 0.2 / 0.12 cm | 0.4 / 0.6 / 1.0 s | 1.5 s, in a worker (7.5) |
-| another shape on the same triangles (3.7), page and picture: Low / Medium / High | 25 to 40 / 60 to 90 / 120 to 200 ms | the next picture |
+| another shape on the same triangles (3.7), page and picture: Low / Medium / High | 20 to 35 / 65 to 90 / 130 to 200 ms | the next picture |
 
 ### 3.6 The material: between gel and starch
 
@@ -279,7 +279,7 @@ stage.rest({ thickness, contact, isHurried })             // he stays like that:
 
 - **For** everything but another number or kind of parts, his other side, and other triangles: those are made anew. `isStill`: his skin is where it was, and only how something on it looks is another.
 - **A hole, a lid or a collar** that moves, turns, opens or gets another size takes its patch along (3.3). A spot of the ball that comes out from under it has not been looked at yet: until he is let go it sees all of the sky (its `thickness` is under 0). `mesh.isRelaid` says that the triangles are sewn another way.
-- **Hair** goes along with its patch, a brow and lashes with their eye. What is changed about the hair itself, and what it now has to go round, grows beside the page.
+- **Hair** goes along with its patch, a brow and lashes with their eye. A patch that is larger or longer has its hairs farther apart or drawn on (`sheets`: `size`, `long`): within 5 % of what grows there. How thick and how it is combed, and what it now has to go round, grows beside the page.
 - **`follow.js`** asks each kind of part 8 for `follow({ body, mesh, … }, isStill)`. The skin sends its lists again. The hair keeps for each of its points the place on its sheet and the height over it, and is laid on the sheets of the new shape (`hair/seat.js`): the same hairs, and back on the first shape they are where they grew. Eyes, teeth, nails and what lies in a slit are few points and are made again, with their drawings kept and their life going on (`at.was`). The formula of the lids goes on with the same uniforms (`carryLiving`).
 - **What is known only of all of him** comes after he is let go: how thick he is behind each spot and what he keeps from the ground, from a worker; which spots see the sky, and the maps of his skin where it wrinkles, on the graphics card, three pieces with each picture.
 - **In the game** (`scene.js`, `become`): another `state.body` with the same parts (`same.js`, `partsWord`) is followed the same way, at every place and on the simple desk, and so are the shapes of the menu; his hair for it and the rest come from the workers. Hair that is cut or combed changes only the hair. A stroke by hand is that: a new recipe for every picture.

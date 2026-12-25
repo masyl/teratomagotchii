@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: his hair follows the slider
+
+- The place, the size and the length of a patch of hair are in the next picture, with the hairs that he has. When the slider is let go the patch grows as it will be; that is nearly the same.
+- On High the flesh follows a slider evenly now, about seven pictures a second, without the long stops in between.
+
+Known rough edges: how thick a patch is, and which way it is combed, come about a tenth of a second behind the slider.
 ## 2026-12-25 · 3D realism: another shape is there at once
 
 - When Gotchii gets another shape in the game, or another one of the shapes in the menu is picked, he becomes it in the next picture, in the room too, as long as he has the same parts. Before, he was made again beside the page and swapped, after a second or more.
