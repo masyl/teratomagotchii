@@ -3479,8 +3479,8 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       }
       assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
     });
-    if (!narrow) await check('141 the engine is a setting: PlayCanvas draws the room, alone and in a pane beside the text, and the lamp goes out in it as it is told', async () => {
-      const drawnBy = () => p.page.evaluate(() => [window, ...window.frames].flatMap((one) => [...one.document.querySelectorAll('canvas[data-engine]')].map((canvas) => canvas.dataset.engine.split(' ')[0])).join());
+    if (!narrow) await check('143 the engine is a setting: PlayCanvas draws the room, alone and in a pane beside the text, and the lamp goes out in it as it is told', async () => {
+      const drawnBy = () => p.page.evaluate(() => [window, ...Array.from(window)].flatMap((one) => [...one.document.querySelectorAll('canvas[data-engine]')].map((canvas) => canvas.dataset.engine.split(' ')[0])).join());
       await visit('mode=right&fresh=1&engine=playcanvas', '__game');
       await p.game((game) => (game.settings.set('engine', 'playcanvas'), game.time.advance(0.5), null));
       await visit('mode=right', '__game');
