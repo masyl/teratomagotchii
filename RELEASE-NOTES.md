@@ -31,11 +31,10 @@ Known rough edges: nobody has heard the new sounds; they are only known to be as
 - The edge of the lamp's light on him is narrower and no longer rust brown; his shaded side is warmer.
 - By day his eye mirrors one window, no target with a ring. Its threads and the edge of the iris are sharp.
 - The upper lid has a crease, the lower one is thinner, and the lashes start nearer to its edge.
-- From very close in the room, his own shadow has no steps and no woven pattern.
-- The mouth is dark and wet inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
+- The mouth is darker and redder inside, with less white on the lip. Inside out he is softer, with folds, more pinks, and vessels that branch.
 - No more curly red threads or leathery cracks on the skin. Hair differs more from strand to strand. The nail has no rings round it, and Upright's tooth is no longer a grain of rice.
 
-Known rough edges: Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
+Known rough edges: from very close in the room, his own shadow can still show steps and a dotted pattern on the eye; a repair was tried and changed nothing, so it was taken out again. Upright still has a mild hollow at his side, as in the approved shape. The lower lid still looks full in lamplight. On a phone, at the lowest graphics, there is still a red-brown patch under Slumped's eye. The nail still shows a pale rim, and Upright's tooth does not fill its gum. Inside out, the window still shines on him as a streaky grey patch, and the backs of his parts are not shown. Looked at in a desktop Chrome only, not on a real phone.
 ## 2026-12-24 · 3D realism: a brush with real bristles
 
 - The bristles of the hair brush are brown, darker towards the cushion and lighter at their tips, each tuft a little different. Before, they were pale straw that glowed in the morning sun. The cushion under them is less dusty.
