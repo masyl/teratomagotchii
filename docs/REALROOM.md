@@ -76,7 +76,9 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 - **While one waits** the old picture stands still and dimmed under the words; at first there is a plain warm ground. A picture of another canvas comes up over the old one.
 - Another level is another house; the old one goes on until the new one is there. The simple desk has a stage of its own and closes the house.
 - `picture.took` of the view: ms of each part of making the place; `picture.isFine`: all light is there; `picture.card`: what three.js has on the card.
-- **On the owner's Mac**, 1280 × 800 @2x at `full`, built, nothing kept by the browser, other tracks at work: first desk 3.0 s (before: 6.3 to 6.7), a change 0.8 to 1.4 s (3.5 to 4.4), back 0.01 to 0.04 s (4.2). Check: `bun scripts/check-real-speed.mjs` (`--parts`, `--first`, `--light`; `--changes`: twenty changes leave nothing more on the card).
+- **On the owner's Mac**, 1280 × 800 @2x at `full`, built, nothing kept by the browser, never quiet (load 6 to 17): the first place 2.4 to 3.6 s (before: 4.5 to 6.7), once 6.7 s at 95 % CPU; a change 0.8 to 1.5 s (3.5 to 4.4); back 0.01 to 0.04 s (4.2). All its light after some 1300 pictures: 20 s at sixty a second, 71 s on the busy machine.
+- **Checks**: `bun scripts/check-real-speed.mjs`: twenty changes leave nothing more on the card, a simpler picture comes back, from the simple desk back into the room, one graphics context whatever the level. `--times` (`--first`, `--parts`, `--light`): the times, by the clock on the wall, not in the sweep.
+- three.js itself keeps 4 textures and 3 framebuffers for every renderer and does not give them back in `dispose` (`check-real-room` prints them as `left`): they go with the context. The view has one renderer, so they do not add up there.
 
 ## 3. A place
 
