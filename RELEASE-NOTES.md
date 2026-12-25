@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Each view played once
+
+- Nothing new to see. Told, the room in 3D, from above and the device were each played on the live site: two things used, to the bed and back, the beginning of "Make him presentable", a reload. Nothing was lost and nothing was in the way.
+
+Not verified: other browsers than Chrome, a real phone, and the sounds.
+
 ## 2026-12-24 · The pixel 3D closes what it opened
 
 - When the pixel 3D view is closed, its engine gives back all its memory on the graphics card, with three.js and with PlayCanvas. Nothing looks different.
