@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). The views from above and LCD draw those on him (part 9). Not built yet: the view told.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). The views from above and LCD draw those on him, and the view told tells them (part 9).
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -142,3 +142,4 @@ They read `state.tattoos.on` and nothing else; a tattoo is put on in the two 3D 
 
 - **From above** (`src/views/top/tattoos.js`): he is 60 pixels wide, so each of the 16 × 16 pixels of `src/tattoos/pixels.js` is one of the screen, in the nearest of the sixteen colours (there is no green: what is green is blue-green). Hair, eyes and the blanket lie over it; what is washed off is dithered away. The mirror shows those on his back, two thirds as large.
 - **LCD** (`src/views/lcd/tattoos.js`): a stamp of 9 × 9 dots for each of the 24, drawn anew for so few, with one clear dot around it in his shade. It lies under his hair, eyes, mouth and dirt, so what the facts say of him can still be made out even with 24 on him. A dot goes when half of it is washed off. Inside out, none is seen.
+- **Told** (`src/tattoos/told.js`, words in both languages): `wearing(on, lang, isInsideOut)` is the line under "Now": up to three are described, each with its place (`whereOf`: ten places, from the forehead to under his belly) and how much of it is left; more are named. `changed(before, on, lang)` is what the log says of a turn: one that is new on him with its name, place and picture, and those that a washing took off, by name. A new game, a story opened or another language tells nothing of the kind. The terminal does not tell them.
