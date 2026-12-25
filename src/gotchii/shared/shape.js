@@ -105,6 +105,13 @@ export function createSharedShape(body) {
     },
     /** How far his mouth is open, 0 … 1: face.js says it, the skin shows it. */
     mouth: 0,
+    /** How high his top is over his middle, cm, and by how much he is larger than the ball he was, never smaller: for what is laid over him. */
+    size: {
+      /** The farthest of him from his middle, cm: a hand may point at him there. */
+      reach: Math.max(RADIUS, outer.high - REST_HEIGHT, Math.hypot(Math.max(...[0, 2].flatMap((k) => [body.box.most[k], -body.box.least[k]])), REST_HEIGHT * 0.6)),
+      top: outer.high - REST_HEIGHT,
+      more: new THREE.Vector3(...[0, 1, 2].map((k) => Math.max(1, (k === 1 ? outer.high : Math.max(body.box.most[k], -body.box.least[k])) / (k === 1 ? RADIUS + REST_HEIGHT : 1.04 * RADIUS)))),
+    },
     /** Where they are on the globe: [{ dir, radius }]; the mouth, or null. */
     eyes: body.parts.filter(({ kind, open }) => kind === 'eye' && open > 0).map(({ dir, size }) => ({ dir: new THREE.Vector3(...dir), radius: size })),
     get turning() {
@@ -243,14 +250,23 @@ export function createSharedShape(body) {
       return toHim(point, one.to[0] + v.x * more, one.to[1] + v.y * more, one.to[2] + v.z * more);
     },
 
-    /** Where a ray (in his frame) meets him, or the spot of him that it passes the nearest by. */
+    /** Where a ray (in his frame) meets him, or the spot of him that it passes the nearest by; `met`: whether it met him. */
+    met: false,
     meet({ origin, direction }, target) {
+      shape.met = false;
       if (shape.turning) return null;
       const { of, near, natural } = now();
       const at = (t) => [origin.x + direction.x * t, origin.y + direction.y * t + REST_HEIGHT - raise, origin.z + direction.z * t];
+      /** Where the ray came the nearest to his skin, for one that goes by. */
+      let closest = -Infinity;
+      let beside = 0;
+      const inAt = (p) => of.where(p, numbers, ground <= 0.5).depth;
       const isIn = (t) => {
         const p = at(t);
-        return ground > 0.5 && p[1] < 0.01 ? false : of.where(p, numbers, ground <= 0.5).depth > 0;
+        if (ground > 0.5 && p[1] < 0.01) return false;
+        const depth = inAt(p);
+        if (depth > closest) [closest, beside] = [depth, t];
+        return depth > 0;
       };
       const middle = -direction.dot(v.copy(origin).setY(origin.y - shape.offsetY));
       const reach = near * 1.3;
@@ -270,8 +286,22 @@ export function createSharedShape(body) {
             else before = mid;
           }
           const [x, y, z] = at(here);
+          shape.met = true;
           return target.set(x, y - REST_HEIGHT + raise, z);
         }
+      }
+      if (closest > -Infinity) {
+        // From there toward his middle until his skin.
+        const out = at(beside);
+        const core = [0, outer.high * 0.4, 0];
+        let [far, close] = [0, 1];
+        for (let k = 0; k < HALVES + 3; k++) {
+          const mid = (far + close) / 2;
+          if (inAt(mix(out, core, mid)) > 0) close = mid;
+          else far = mid;
+        }
+        const [x, y, z] = mix(out, core, close);
+        return target.set(x, y - REST_HEIGHT + raise, z);
       }
       target.copy(origin).addScaledVector(direction, middle);
       shape.relax(target).normalize();

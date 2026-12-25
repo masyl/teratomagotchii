@@ -143,7 +143,7 @@ export function buildBlanket() {
 
   const body = group(folded, bunched, spread, cape, ...tuck.parts, cover, nested, rim, lump);
   body.userData.shadow = takesShadow(screen);
-  body.userData.show = ({ hold, lies, width, swell, nest, fort, tucked, bulge, light }) => {
+  body.userData.show = ({ hold, lies, width, swell, larger, nest, fort, tucked, bulge, light }) => {
     folded.visible = !hold && !lies;
     bunched.visible = hold === 'one';
     spread.visible = hold === 'two';
@@ -160,6 +160,9 @@ export function buildBlanket() {
     // It breathes with him; pulled tight over the pillow, hardly.
     if (pulled && swell) pulled.over.scale.setScalar(lerp(1, clamp(swell.y, 0.92, 1.12), 0.15));
     if (covers && swell) for (const part of [cover, nested]) part.scale.set(clamp(swell.x, 0.92, 1.12), lerp(1, swell.y, 0.9), clamp(swell.z, 0.92, 1.12));
+    // Another shape than the round one: cut to its measure.
+    for (const part of [cape, ...tuck.parts]) larger ? part.scale.copy(larger) : part.scale.setScalar(1);
+    if (covers && swell && larger) for (const part of [cover, nested, ...(pulled ? [pulled.over] : [])]) part.scale.multiply(larger);
   };
   return body;
 }

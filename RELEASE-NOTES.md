@@ -10,6 +10,22 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: outside the pixel 3D each is carried in one hand, water and all. The pillow stands up as a wall only in the pixel 3D. Large things hide Gotchii while they are in the hand over him. Not tried on a real phone.
 
+## 2026-12-25 · The zoo
+
+- "Zoo" is new at the end of the menu "Views": 13 small stages on a bare table, each with Gotchii and only the objects that belong together. Washing, feeding, hair, wet and dry, clothes, blanket and pillow, keeping warm, lulling, light and shadow, toys, drawing, water tattoos, looking.
+- A list says what can be tried on the stage, and ticks each thing once it has happened. "Start again" puts the stage back at once.
+- "Set up" makes him wet or turns him inside out, changes the light, takes an object away and adds any other. His condition, and hair and tattoos, are in the bar as in the room.
+- Page Up and Page Down go from stage to stage, R starts again. Nothing done in the zoo touches the game.
+
+Known rough edges: what needs the window, the mirror, the door or the small TV has no stage yet (the glass, the plant, the sun through the magnifying glass, a photo in the mirror, the ball under the door, the controllers). It is in the pixel 3D only; 3D realism comes. In the dark one sees very little until the flashlight is on. Nobody has listened to the sounds.
+
+## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
+
+- With "Shared model" on, a Gotchii of another shape than the round one can be fed, washed and brushed like the round one, all the way to his edge. Before, the spoon missed a mouth low on his side and was put down behind him, and the sponge jumped up when it slid off his widest part.
+- The blanket is as large as he is, over him and round his head, and his hair does not stick out through it.
+- His skin does not come through the sock any more when he is shaken.
+
+Known rough edges: on the high and on the flat shape the hole of the sock is where the round one has his face, so his eyes or his mouth stay under it, and the hat sits askew on the high one. Not tried on a real phone.
 ## 2026-12-25 · The camera and its photos, in every view
 
 - Take the instant camera in any view and take a picture of Gotchii: "Take a picture of Gotchii" on the text screen and on the little device, a press on him or the button from above. The photo lies there in all the views.

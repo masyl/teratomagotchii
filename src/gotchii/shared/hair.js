@@ -183,7 +183,7 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
   return {
     mesh,
     told,
-    update({ tangle, wet, sway: jerk, wind, time = 0, covered, veil = 0, visible }) {
+    update({ tangle, wet, sway: jerk, wind, time = 0, covered, draped = 0, veil = 0, visible }) {
       mesh.visible = visible;
       const dt = last === null ? 0 : clamp(time - last, 0, 0.1);
       last = time;
@@ -201,7 +201,7 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
       for (const [lock, it] of known) {
         const cut = cutOf(lock, it);
         if (!(cut > 0.01)) continue;
-        const flat = (lock.top ? 1 - 0.85 * covered : 1 - 0.3 * covered) * (1 - 0.95 * veil);
+        const flat = (lock.top ? 1 - 0.85 * covered : 1 - Math.max(0.3 * covered, lock.dir.y > 0.1 ? 0.8 * draped : 0)) * (1 - 0.95 * veil);
         const weights = state.weights.get(lock.blotch) ?? [['dry', 1]];
         const long = lock.length * lock.long;
         const loose = lock.long < STUB ? 0 : Math.min(1.25, long / 2.4) * flat;
