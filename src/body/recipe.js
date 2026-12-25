@@ -13,6 +13,8 @@ export const LIMITS = {
   /** A pull goes at most so many times its reach; a press by so much; a turn by so many degrees. */
   pull: 1.6, press: 1.2, turn: 200,
   sag: [0, 2.5],
+  /** Each of `feel`: 1 is the material as it is. */
+  feel: [0.4, 2.5],
 };
 
 const isNumber = (v, [least, most] = [-Infinity, Infinity]) => typeof v === 'number' && Number.isFinite(v) && v >= least && v <= most;
@@ -49,6 +51,8 @@ export function validate(recipe) {
     const bytes = cast?.nodes ** 3 * 6;
     say(cast?.nodes === CAST.nodes && cast.half === CAST.half && typeof cast.data === 'string' && cast.data.length === Math.ceil(bytes / 3) * 4, 'cast: not a lattice of this format');
   }
+
+  for (const [key, value] of Object.entries(recipe.feel ?? {})) say(['soft', 'slow', 'wobble'].includes(key) && isNumber(value, LIMITS.feel), `feel: ${key} ${value}`);
 
   const parts = recipe.parts ?? [];
   if (!Array.isArray(parts)) return [...wrong, 'parts: a list'];

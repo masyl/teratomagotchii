@@ -29,6 +29,19 @@ export const MATERIAL = {
 };
 const STEP = 1 / 240;
 
+/** That material as one Gotchii has it. feel: `feel` of his recipe: { soft, slow, wobble }, each 1 as it is above, more of it or less; what is not there is 1. */
+export function materialOf({ soft = 1, slow = 1, wobble = 1 } = {}) {
+  if (soft === 1 && slow === 1 && wobble === 1) return MATERIAL;
+  const { give, back, hold, tall, wide, lean, late } = MATERIAL;
+  const slower = ({ hz, damping }, k = 1) => ({ hz: hz / slow, damping: Math.max(0.04, damping / k) });
+  return {
+    ...MATERIAL, soft,
+    give: slower(give), back: slower(back, Math.sqrt(wobble)), tall: slower(tall, wobble), wide: slower(wide, wobble), lean: slower(lean, wobble),
+    hold: { most: Math.min(0.85, hold.most * Math.sqrt(soft)), into: hold.into * slow, out: hold.out * slow },
+    late: { tall: late.tall * wobble, lean: late.lean * wobble, after: late.after * slow },
+  };
+}
+
 /** A spring, one step: { x, v } to `goal`. */
 function spring(s, goal, { hz, damping }) {
   const w = 2 * Math.PI * hz;
@@ -40,9 +53,10 @@ function spring(s, goal, { hz, damping }) {
  * → { pose, press({ at, normal, deep, wide }) → id | null, move(id, { … }), release(id), shove([x, z]), squeeze({ tall, wide }), asleep, step(seconds), settled }
  * pose: for poseNumbers(), the same object all the time. press: `at` and `normal` on the shape at rest, straight from `hit()` or `at()`;
  * null when four are held already; `deep` under 0: a stub of him comes out there. springs: { tall, wide, leanX, leanZ }, each { x, v }, for who gives him a jerk; leans: where he
- * leans to by himself, of his height. shove: a push to his side, of his height per second. squeeze: what two hands hold him to; without an argument: let go.
+ * leans to by himself, of his height. feel: as in materialOf(); it can be set to another at any time. shove: a push to his side, of his height per second. squeeze: what two hands hold him to; without an argument: let go.
  */
-export function createMotion() {
+export function createMotion(feel) {
+  let material = materialOf(feel);
   const [tall, wide, leanX, leanZ] = [1, 1, 0, 0].map((x) => ({ x, v: 0 }));
   const goal = { tall: 1, wide: 1 };
   const leans = { x: 0, z: 0 };
@@ -54,6 +68,9 @@ export function createMotion() {
     asleep: false,
     springs: { tall, wide, leanX, leanZ },
     leans,
+    set feel(to) {
+      material = materialOf(to);
+    },
     press({ at, normal, deep = MATERIAL.finger.deep, wide: w = MATERIAL.finger.wide }) {
       const id = slots.map((s, i) => [s.held ? Infinity : Math.abs(s.x) + s.kept, i]).sort((a, b) => a[0] - b[0])[0];
       if (id[0] === Infinity) return null;
@@ -66,7 +83,7 @@ export function createMotion() {
       if (at) s.at = [...at];
       if (normal) s.normal = unit(normal);
       if (w !== undefined) s.wide = w;
-      if (deep !== undefined) s.goal = clamp(deep, -MATERIAL.stub, MATERIAL.palm.deep);
+      if (deep !== undefined) s.goal = clamp(deep * (material.soft ?? 1), -MATERIAL.stub, MATERIAL.palm.deep);
     },
     release(id) {
       const s = slots[id];
@@ -88,7 +105,7 @@ export function createMotion() {
       return slots.every((s) => !s.held && Math.abs(s.x) < 0.005) && [tall, wide, leanX, leanZ].every((s, i) => Math.abs(s.x - [goal.tall, goal.wide, leans.x, leans.z][i]) < 5e-4 && Math.abs(s.v) < 5e-3);
     },
     step(seconds) {
-      const { give, back, hold, late } = MATERIAL;
+      const { give, back, hold, late } = material;
       rest += Math.min(seconds, 0.25);
       while (rest >= STEP) {
         rest -= STEP;
@@ -104,15 +121,15 @@ export function createMotion() {
           s.since += STEP;
           if (before < late.after && s.since >= late.after) {
             // What came back goes on through him, and shows a moment later as a wobble of the whole.
-            tall.v += s.kick * late.tall * s.normal[1] * 2 * Math.PI * MATERIAL.tall.hz * 0.5;
+            tall.v += s.kick * late.tall * s.normal[1] * 2 * Math.PI * material.tall.hz * 0.5;
             leanX.v += s.kick * late.lean * s.normal[0];
             leanZ.v += s.kick * late.lean * s.normal[2];
           }
         }
-        spring(tall, goal.tall, MATERIAL.tall);
-        spring(wide, goal.wide, MATERIAL.wide);
-        spring(leanX, leans.x, MATERIAL.lean);
-        spring(leanZ, leans.z, MATERIAL.lean);
+        spring(tall, goal.tall, material.tall);
+        spring(wide, goal.wide, material.wide);
+        spring(leanX, leans.x, material.lean);
+        spring(leanZ, leans.z, material.lean);
         const { awake, asleep, depth } = MATERIAL.breath;
         breath = (breath + STEP / (motion.asleep ? asleep : awake)) % 1;
         motion.pose.breath = (motion.asleep ? depth.asleep : depth.awake) * (0.5 - 0.5 * Math.cos(2 * Math.PI * breath));

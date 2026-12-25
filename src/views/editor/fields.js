@@ -63,6 +63,16 @@ export const WORDS = {
   leansX: ['Leans aside', 'Penche de côté', 0.1, 'cm'],
   leansZ: ['Leans forward', 'Penche en avant', 0.1, 'cm'],
   twisted: ['Twisted', 'Tordu', 1, '°'],
+  soft: ['Soft', 'Mou', 0.05, '×', 1],
+  slow: ['Slow', 'Lent', 0.05, '×', 1],
+  wobble: ['Wobbly', 'Tremblant', 0.05, '×', 1],
+  hunger: ['Hungry', 'Affamé', 0.02, '', 0],
+  dirt: ['Dirty', 'Sale', 0.02, '', 0],
+  tangle: ['Hair in knots', 'Cheveux emmêlés', 0.02, '', 0],
+  tired: ['Tired', 'Fatigué', 0.02, '', 0],
+  wet: ['Wet', 'Mouillé', 0.02, '', 0],
+  triangles: ['Triangles of his skin', 'Triangles de sa peau', 500, '', null],
+  hairs: ['Hairs at most, his down too', 'Cheveux au plus, avec le duvet', 100, '', null],
 };
 /** The words of the lists. */
 export const CHOICES = {
@@ -89,6 +99,8 @@ const field = (key, range, more = {}) => {
     ...more,
   };
 };
+/** For what is no part of the recipe (stage.js). */
+export const plainField = field;
 /** One of a list of numbers. */
 const nth = (key, i, name, range) => field(key, range, { name, raw: `${key}[${i}]`, get: (of) => of[key]?.[i], set: (of, value) => ({ ...of, [key]: of[key].map((v, k) => (k === i ? value : v)) }) });
 const place = [nth('at', 0, 'az', [-180, 180]), nth('at', 1, 'el', [-90, 90])];
@@ -124,6 +136,7 @@ export function partFields({ kind }) {
   const { most, sizes, more } = KINDS[kind];
   return [...place, ...(most ? [field('depth', [0, most])] : []), field('size', sizes), field('turn', [-180, 180]), field('grown', [0, 1]), ...(kind === 'eye' ? [field('curve', [-0.8, 0.8])] : []), ...Object.entries(more).map(([key, range]) => field(key, range))];
 }
+export const feelFields = ['soft', 'slow', 'wobble'].map((key) => field(key, LIMITS.feel));
 export const surfaceFields = ['mottle', 'veins', 'calm'].map((key) => field(key, [0, 1]));
 export const moleFields = [0, 1, 2].map((i) => field(String(i), [[-180, 180], [-90, 90], [0.02, 0.6]][i], { name: ['az', 'el', 'mole'][i], get: (of) => of[i], set: (of, value) => of.map((v, k) => (k === i ? value : v)) }));
 

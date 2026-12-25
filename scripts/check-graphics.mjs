@@ -203,8 +203,9 @@ if (!only || only === 'first') {
       };
       look();
     });
+    const at = (place) => `${site.url}?view=real&fresh=1&graphics=low&scene=${place}&engine=${process.env.TTG_ENGINE ?? 'three'}`;
     for (const place of ['desk', 'window', 'mirror']) {
-      await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=${place}`);
+      await h.page.goto(at(place));
       await h.page.waitForFunction(() => window.first, null, { timeout: 120000 });
       const { programs, left } = await h.page.evaluate(() => window.first);
       await h.page.waitForFunction(() => window.__ttg.views[0].picture.isWhole, null, { timeout: 120000 });
@@ -214,7 +215,7 @@ if (!only || only === 'first') {
       assert.ok(left > 0 && all > programs, `${place}: what is not needed at first comes after it`);
     }
     // The same ones once more: now it knows them.
-    await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=desk`);
+    await h.page.goto(at('desk'));
     await h.page.waitForFunction(() => window.first, null, { timeout: 120000 });
     assert.equal(await h.page.evaluate(() => window.first.left), 0, 'the second time everything is there from the first picture on');
     console.log(`ok   on a machine that knows none of them a place at Low is there after at most ${SHADERS} shaders, and has the rest after it`);

@@ -3,6 +3,7 @@
  * draw(screen, x, y, how) }. Nothing here knows of the game: `how` says what is so (wet, full, lit).
  */
 import { checks, drawCover, WOOL } from './cover.js';
+import { drawHat, drawSock, wearHat, wearSock } from './clothes.js';
 import { kindOf, SQUARE, squaresOf } from './grid.js';
 import { CLEAR } from './palette.js';
 import { createScreen, dithers } from './screen.js';
@@ -211,6 +212,9 @@ export const THINGS = {
       s.rect(left + 5, top + 3, 3, 1, 7);
     },
   },
+  // ─── The mirror's ───
+  Hat: { squares: [3, 3], draw: drawHat },
+  Sock: { squares: [3, 2], draw: drawSock },
   // ─── The bed's ───
   Blanket: {
     squares: [3, 2],
@@ -397,6 +401,10 @@ const SLOTTED = {
   },
   // Around him, or over all of him.
   'gotchii.cover': { at: [0, 0], size: [64, 64], draw: drawCover },
+  'gotchii.hat': { at: [0, 0], size: [64, 64], draw: (s, x, y, how) => wearHat(s, x, y, how) },
+  'gotchii.eyes': { at: [0, 0], size: [64, 64], draw: (s, x, y, how) => wearHat(s, x, y, { ...how, isDown: true }) },
+  'gotchii.sock': { at: [0, 0], size: [64, 64], draw: (s, x, y) => wearSock(s, x, y) },
+  'gotchii.bag': { at: [0, 0], size: [64, 64], draw: (s, x, y) => wearSock(s, x, y, { isBag: true }) },
   // Over the crown of him, down to his eyes.
   'gotchii.top': {
     at: [6, -8],
@@ -419,7 +427,7 @@ const SLOTTED = {
 /** What lies under a thing on its squares: the middle, how far across and down. */
 const SHADES = {
   Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [38, 20, 36, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
-  Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Jar: [20, 27, 16, 6], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
+  Hat: [25, 38, 23, 9], Sock: [27, 25, 24, 7], Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Jar: [20, 27, 16, 6], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
 };
 export function shade(s, thing, x, y, quarter = 0) {
   const [cx, cy, rx, ry] = SHADES[kindOf(thing)] ?? [18, 26, 16, 6];

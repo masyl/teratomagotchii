@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { SHAPES } from '../src/body/first/index.js';
 import { webOf } from '../src/views/real/common.js';
 import { askedChoice, choiceFrom, specOf } from '../src/views/real/graphics/settings.js';
-import { KINDS, createBody, prove, tidy, validate } from '../src/body/index.js';
+import { KINDS, createBody, createMotion, prove, tidy, validate } from '../src/body/index.js';
 import { addPart, addStroke, kindsToAdd, twicePart, withPart } from '../src/views/editor/edit.js';
 import { CHOICES, WORDS, fleshFields, partFields, strokeFields, surfaceFields } from '../src/views/editor/fields.js';
 import { STRINGS } from '../src/views/editor/strings.js';
@@ -65,6 +65,28 @@ await check('a new part of every kind has room on him, and so has a second of it
   return `${recipe.parts.length} parts`;
 });
 
+await check('how he moves: slower, softer and more wobbly than he is, each does that; what is too much is refused', () => {
+  /** Poked for a moment on top: how deep it goes, how long until nothing moves, how far he swings. */
+  function poked(feel) {
+    const motion = createMotion(feel);
+    const id = motion.press({ at: [0, 10, 0], normal: [0, 1, 0], deep: 1 });
+    let [deep, swing, seconds] = [0, 0, 0];
+    for (; seconds < 60 && (seconds < 0.5 || !motion.settled); seconds += 1 / 60) {
+      if (seconds >= 0.4 && seconds < 0.4 + 1 / 60) motion.release(id);
+      const { dents, tall } = motion.step(1 / 60);
+      deep = Math.max(deep, ...dents.map((one) => one.deep));
+      swing = Math.max(swing, Math.abs(tall - 1));
+    }
+    return { deep, swing, seconds };
+  }
+  const [as, soft, slow, wobble] = [undefined, { soft: 2 }, { slow: 2 }, { wobble: 2 }].map(poked);
+  assert(soft.deep > as.deep * 1.6 && slow.seconds > as.seconds * 1.5 && wobble.swing > as.swing * 1.5, JSON.stringify({ as, soft, slow, wobble }));
+  assert.deepEqual(poked({}), as);
+  assert.deepEqual(validate({ ...SHAPES.round, feel: { soft: 2 } }), []);
+  assert.equal(validate({ ...SHAPES.round, feel: { soft: 9 } }).length, 1);
+  return `settled after ${as.seconds.toFixed(1)} and ${slow.seconds.toFixed(1)} s`;
+});
+
 for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const where = size.join('x');
   const h = await launch({ view: 'editor', query: 'fast=1&fresh=1&graphics=lowest&first=slumps', size, phone });
@@ -101,6 +123,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const [him, panel] = [await ui('editor-picture').boundingBox(), await ui('editor-panel').boundingBox()];
       assert(phone ? him.y + him.height <= panel.y + 1 && him.height > 350 : him.x + him.width <= panel.x + 1, 'the panel is beside him');
       assert((await now()).isFine);
+      assert.equal(await ui('editor-picture').locator('canvas').getAttribute('data-engine').then((one) => /playcanvas/i.test(one ?? '')), process.env.TTG_ENGINE === 'playcanvas');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size[0]);
       await h.shot(`editor-${where}`);
     });
@@ -170,8 +193,18 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-mine');
       await settled();
       assert.deepEqual((await now()).recipe, saved.recipe);
-      if (phone) await press('editor-use');
-      else {
+      await press('editor-rename');
+      await ui('editor-rename-to').fill('Taller one');
+      await press('editor-rename-done');
+      assert.deepEqual([await ui('editor-mine').innerText(), (await now()).from], ['Taller one', 'Taller one']);
+      await press('editor-rename');
+      await ui('editor-rename-to').fill('Tall one');
+      await press('editor-rename-done');
+      if (phone) {
+        await press('editor-use');
+        await settled();
+        assert.equal((await h.ttg((ttg) => ttg.link.state.body)).name, 'Tall one');
+      } else {
         await press('editor-use');
         await h.ttg((ttg) => ttg.views[0].settled());
         assert.equal(await ui('editor-in-game').innerText(), 'Now: Tall one');
@@ -198,6 +231,14 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         await h.ttg((ttg) => ttg.link.control('hair', { patches: ttg.link.state.hair.patches.map((patch) => ({ ...patch, locks: patch.locks.map(([az, el, , name]) => [az, el, 0.4, name]) })) }).then(() => null));
         await settled();
         assert.deepEqual((await seen()).hair, saved.recipe.parts.filter(({ kind }) => kind === 'hair').map(({ id, at }) => [id, at.join(), true]));
+        // Another one while he is looked at, and the one before again.
+        await h.ttg((ttg, recipe) => ttg.link.control('body', { recipe, name: 'Flat' }).then(() => null), { ...SHAPES.spreads, feel: { wobble: 2 } });
+        await settled();
+        const flat = await seen();
+        assert(flat.first === 'mine' && flat.high < his.high - 5, JSON.stringify([his.high, flat.high]));
+        await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+        await settled();
+        assert.equal((await seen()).high, his.high);
         await h.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
         await settled();
         assert.notEqual((await seen()).first, 'mine');
@@ -214,9 +255,17 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       const spans = await h.ttg(async (ttg) => {
         const view = ttg.views[0];
         const all = {};
-        const long = [];
-        const watch = new PerformanceObserver((list) => long.push(...list.getEntries().map(({ duration }) => Math.round(duration))));
-        watch.observe({ entryTypes: ['longtask'] });
+        // The page's own clock: how long it stood still at the longest, ms.
+        let [ticked, stood] = [performance.now(), 0];
+        const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => {
+          const at = performance.now();
+          stood = Math.max(stood, at - ticked);
+          ticked = at;
+          port2.postMessage(0);
+        };
+        port2.postMessage(0);
+        const longest = () => Math.round([stood, (stood = 0)][0]);
         const say = (list) => list.sort((a, b) => a - b)[list.length >> 1];
         for (const [what, change] of Object.entries({
           flesh: (i) => (recipe) => ({ ...recipe, flesh: { ...recipe.flesh, sag: 1 + i * 0.05 } }),
@@ -226,22 +275,87 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
           skin: (i) => (recipe) => ({ ...recipe, surface: { ...recipe.surface, mottle: i / 20 } }),
         })) {
           const { took } = view.now;
-          took.coarse.length = took.fine.length = long.length = 0;
+          took.coarse.length = took.fine.length = 0;
+          longest();
           for (let i = 0; i < 12; i++) {
             view.edit(change(i), { isDragged: true });
             await view.settled();
+            // Between two moves of a hand the page has its turn.
+            await new Promise((go) => setTimeout(go));
           }
           const coarse = say([...took.coarse, ...took.fine]);
           await new Promise((go) => setTimeout(go));
-          const page_ = say([0, ...long]);
+          const drag = longest();
           took.fine.length = 0;
           view.edit(change(12));
           await view.settled();
-          all[what] = { coarse, held: page_, most: Math.max(0, ...long), fine: took.fine.at(-1) };
+          await new Promise((go) => setTimeout(go));
+          all[what] = { coarse, fine: took.fine.at(-1), held: { drag, letGo: longest() } };
         }
+        port1.close();
         return all;
       });
       return JSON.stringify(spans);
+    });
+    await check(`${where}: his condition, the light, the ground, his tone, the triangles and the hairs are seen at once, and are kept`, async () => {
+      await press('editor-start-slumps');
+      await settled();
+      /** How far the picture is from the one before, 0 … 255 on the average spot. */
+      const changed = () => h.ttg((ttg) => {
+        ttg.views[0].scene.time();
+        const gl = document.querySelector('[data-ui="editor-picture"] canvas').getContext('webgl2');
+        const now = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+        gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, now);
+        const was = window.before_;
+        window.before_ = now;
+        return was?.length === now.length ? now.reduce((sum, v, i) => sum + Math.abs(v - was[i]), 0) / now.length : null;
+      });
+      const far = {};
+      for (const key of ['who', 'flesh', 'parts', 'hair']) if (await ui(`editor-${key}`).evaluate((one) => one.open)) await ui(`editor-${key}`).locator('summary').click();
+      await changed();
+      const does = async (name, act) => {
+        await act();
+        await settled();
+        far[name] = await changed();
+        assert(far[name] > 0.02, `${name} is not seen: ${far[name]}`);
+      };
+      await ui('editor-mood').locator('summary').click();
+      for (const key of ['hunger', 'dirt', 'tangle', 'wet']) await does(key, () => slide(`stage.${key}`, 0.9, 2));
+      await does('asleep', () => press('editor-asleep'));
+      await does('inside', () => press('editor-inside'));
+      await h.shot(`editor-inside-${where}`);
+      await does('back', () => press('editor-inside'));
+      await h.shot(`editor-mood-${where}`);
+      await ui('editor-mood').locator('summary').click();
+      await ui('editor-feel').locator('summary').click();
+      const feel = await slide('feel.soft', 0.9, 2);
+      assert(feel.recipe.feel.soft > 2);
+      await press('editor-poke');
+      assert(!(await h.ttg((ttg) => ttg.views[0].scene.isCalm)), 'a poke moves him');
+      await ui('editor-feel').locator('summary').click();
+      await ui('editor-light').locator('summary').click();
+      await does('light', () => press('editor-light-day'));
+      await does('ground', () => press('editor-ground-2f5f9e'));
+      await does('tone', () => press('editor-tone-umber'));
+      await h.shot(`editor-light-${where}`);
+      await ui('editor-light').locator('summary').click();
+      await ui('editor-detail').locator('summary').click();
+      await does('wire', () => press('editor-wire'));
+      await does('triangles', () => ui('editor-row-stage.triangles').locator('input[type=range]').fill('20000'));
+      assert(Math.abs((await now()).triangles - 20000) < 1000, String((await now()).triangles));
+      const { hairs } = await now();
+      await does('hairs', () => ui('editor-row-stage.hairs').locator('input[type=range]').fill('8000'));
+      assert((await now()).hairs > hairs, `${hairs} → ${(await now()).hairs}`);
+      await does('textures', () => press('editor-textures-medium'));
+      await settled();
+      await h.shot(`editor-detail-${where}`);
+      const { stage, drawn } = await h.ttg((ttg) => ttg.views[0].now);
+      assert(drawn.ms > 0 && drawn.triangles === (await now()).triangles);
+      await page.goto(page.url().replace('&graphics=lowest', ''));
+      await h.ready();
+      await settled();
+      assert.deepEqual(await h.ttg((ttg) => ttg.views[0].now.stage), stage);
+      return `${await ui('editor-drawn').innerText()}; ${Object.entries(far).map(([key, v]) => `${key} ${v.toFixed(1)}`).join(', ')}`;
     });
     const errors = await page.evaluate(() => window.__game?.debug?.errors ?? []);
     assert.deepEqual(errors, []);

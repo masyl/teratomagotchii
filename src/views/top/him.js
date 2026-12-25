@@ -3,6 +3,7 @@ import { dithers } from './screen.js';
 import { shadow, solid } from './solid.js';
 import { drawTattoos } from './tattoos.js';
 import { isStub, longAt } from '../shared/hair.js';
+import { flatInk } from '../shared/ink.js';
 
 /** His body about its middle: half of it across and down, and where it is not round. */
 const [RX, RY] = [30, 25];
@@ -16,6 +17,16 @@ export const TUFTS = [
 ];
 /** Where he is dirty, first come first: [x, y, across, down]. */
 const DIRT = [[-19, 12, 6, 4], [17, 14, 7, 4], [-6, -13, 5, 3], [24, 1, 4, 5], [-26, 0, 3, 5], [3, 21, 7, 2], [12, -14, 4, 3], [-13, 19, 5, 2]];
+
+/** The markers by their place in INKS: blue, red, green (there is none here), black. */
+const INK = [13, 5, 14, 0];
+/** What is drawn on him with them, a pixel for each fine cell. */
+function drawInk(screen, points, [x, y], [rx, ry], isOn) {
+  for (const { x: across, y: down, ink, left } of points) {
+    const [px, py] = [Math.floor(x + across * rx), Math.floor(y + down * ry)];
+    if (isOn(px + 0.5, py + 0.5) && dithers(px, py, 0.25 + left * 0.75)) screen.put(px, py, INK[ink]);
+  }
+}
 
 /** One lock: a curved wedge that ends in a point, with a dark line around it. */
 export function lock(screen, x, y, angle, long, wide, curl, [fill, light]) {
@@ -171,6 +182,7 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   for (const [dx, dy] of [[-24, 7], [-21, 5], [20, 9], [23, 7], [8, 17], [-4, 18]]) if (isOn(x + dx, cy + dy)) screen.put(x + dx, Math.round(cy + dy), 9);
   screen.rect(x + 18, Math.round(cy + 4), 2, 2, 8);
   drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn);
+  drawInk(screen, flatInk(him.ink).front, [x, cy], [rx, ry], isOn);
   // His cheeks, larger and pinker when he is warm.
   const [across, down] = him.warm ? [7, 5] : [5, 3];
   for (const side of [-19, 17]) for (let j = -down; j <= down; j++) for (let i = -across; i <= across; i++) if ((i / across) ** 2 + (j / down) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, him.warm ? 0.75 : 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
@@ -253,6 +265,7 @@ export function drawHisBack(screen, x, foot, him, { scale = 2 / 3, beat = 0 } = 
     return;
   }
   drawTattoos(screen, him.tattoos, [x, cy], [rx, ry], isOn, { scale, isBack: true });
+  drawInk(screen, flatInk(him.ink).back, [x, cy], [rx, ry], isOn);
   if (!him.bald) for (const { at, way, wide, many, long, is } of TUFTS) for (let k = 0; k < many; k += 1) {
     const part = many > 1 ? k / (many - 1) - 0.5 : 0;
     const own = him.hair ? longAt(him.hair.born[is].longs, (k + 0.5) / many) : 1;

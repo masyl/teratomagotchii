@@ -12,7 +12,7 @@ import { overlapping, validate } from './recipe.js';
  */
 
 export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseAll, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
-export { MATERIAL, createMotion } from './material.js';
+export { MATERIAL, createMotion, materialOf } from './material.js';
 export { DEG, RADIUS, VOLUME, angle, ball, dirOf, frameAt, placeOf, walk } from './globe.js';
 export { KINDS, SHOWS, seenOf, sunkOf } from './parts.js';
 export { FORMAT, LIMITS, settle, tidy, validate } from './recipe.js';

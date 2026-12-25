@@ -498,6 +498,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `do.look.short` | Look | Voir |
 | `do.flip.short` | Turn | Tourner |
 | `do.cover.short` | Cover | Couvrir |
+| `do.wear.short` | Put on | Mettre |
 | `do.tuck.short` | Tuck in | Border |
 | `do.give.short` | Give | Donner |
 | `do.wind.short` | Wind | Tourner |
@@ -951,6 +952,39 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `editor.group.parts` | Parts | Parties |
 | `editor.group.hair` | Hair | Cheveux |
 | `editor.group.surface` | Skin | Peau |
+| `editor.group.mood` | Condition and mood | État et humeur |
+| `editor.group.feel` | Movement | Mouvement |
+| `editor.group.light` | Light and background | Lumière et fond |
+| `editor.group.detail` | Detail and graphics | Détail et graphisme |
+| `editor.stage.only` | Only here: the game keeps how he is. | Seulement ici : le jeu garde son état. |
+| `editor.stage.hunger` | Hunger shows in his colour here. In the game, 3D realism does not show it yet. | Ici, la faim se voit à sa couleur. Dans le jeu, le Réalisme 3D ne la montre pas encore. |
+| `editor.stage.asleep` | Asleep | Endormi |
+| `editor.stage.inside` | Inside out | À l’envers |
+| `editor.poke` | Poke him | Lui donner un petit coup |
+| `editor.stage.light` | Light | Lumière |
+| `editor.light.lamp` | Lamp | Lampe |
+| `editor.light.day` | Daylight | Lumière du jour |
+| `editor.light.behind` | From behind | De derrière |
+| `editor.stage.ground` | Background | Fond |
+| `editor.stage.tone` | Skin tone | Teint |
+| `editor.stage.tone.game` | As in the game | Comme dans le jeu |
+| `editor.stage.own` | Another colour | Une autre couleur |
+| `editor.stage.graphics` | Everything | Tout |
+| `editor.stage.models` | Models | Modèles |
+| `editor.stage.textures` | Textures | Textures |
+| `editor.stage.ppi` | Pixels | Pixels |
+| `editor.stage.more` | Also | Aussi |
+| `editor.step.low` | Low | Bas |
+| `editor.step.medium` | Medium | Moyen |
+| `editor.step.high` | High | Haut |
+| `editor.step.screen` | Screen | Écran |
+| `editor.stage.wire` | Wireframe | Fil de fer |
+| `editor.stage.on-shadows` | Shadows | Ombres |
+| `editor.stage.on-soft` | Soft shadows | Ombres douces |
+| `editor.stage.on-flesh` | Light in the flesh | Lumière dans la chair |
+| `editor.stage.on-hair` | Fine hair | Cheveux fins |
+| `editor.stage.on-edges` | Smooth edges | Contours lisses |
+| `editor.drawn` | {ms} ms a picture · {triangles} triangles · {hairs} hairs · {size} | {ms} ms par image · {triangles} triangles · {hairs} cheveux · {size} |
 | `editor.from` | Start from | Partir de |
 | `editor.shape.slumps` | Slumped | Affalé |
 | `editor.shape.round` | Round | Rond |

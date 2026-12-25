@@ -226,7 +226,9 @@ async function suite(size) {
           const out = {};
           game.time.advance(4);
           const before = gotchii.care.fatigue;
-          game.time.advance(10);
+          // The game has him rest there, by its pulse (docs/VIEWS.md part 6.5).
+          game.link.control('pulse', 15);
+          game.time.advance(16);
           out.dozing = gotchii.dozing;
           out.rests = before - gotchii.care.fatigue;
           out.faults = solid.faults();
@@ -619,7 +621,7 @@ async function suite(size) {
         assert.deepEqual([s.there, s.quiet, s.reset], [['right', 'left'], [true, 0], [null, 'player', null]], JSON.stringify(s));
         assert.deepEqual(worn, ['gotchii.sock', null, []]);
       });
-      await check('puppet: after a reload it is a sock again, on the trunk, and both hands are the player\'s', async () => {
+      await check('puppet: after a reload it is a sock again, in the hand as the game has it, and both hands are the player\'s', async () => {
         await open('fresh=1&scene=mirror');
         const on = await g(async (game) => {
           dress.fresh('right');
@@ -636,7 +638,7 @@ async function suite(size) {
           const { forced, holding } = game.controls.state();
           return [dress.of('sock').puppet(), forced, holding, !!dress.of('sock').spot, solid.faults(), game.debug.errors];
         });
-        assert.deepEqual([on, ...s], [true, null, null, { left: null, right: null }, true, [], []]);
+        assert.deepEqual([on, ...s], [true, null, null, { left: null, right: 'sock' }, true, [], []]);
       });
       await check('puppet: the classic renderer', async () => {
         await open('fresh=1&scene=mirror&renderer=classic');

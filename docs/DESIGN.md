@@ -1679,6 +1679,11 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved. From the first cut or combing on, his patches are where the game has them, on whichever shape, with that shape's own kind of hair; "His own hair back" gives the shape its own again.
 3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
 4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.
+5. **What he wears goes with him in every view**: the wool hat, on right or down over his eyes, and the big sock. In the sock nothing reaches him: he has to be taken out of it to be washed, dried, brushed or fed, in words too. Under the hat over his
+   eyes he sleeps, and in the sock inside out he sleeps deeper, whatever view is shown.
+6. **What is drawn on him with a marker is on him in the views that can draw it**, and any sponge takes it off: that of the 3D where it goes, that of the other views all over, clean after two washes.
+7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
+8. **There is no scarf**: what there is to wear is the hat and the sock.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 
@@ -1725,4 +1730,6 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
 5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
 6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
-7. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
+7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
+8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
+9. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.

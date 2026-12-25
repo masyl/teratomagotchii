@@ -1,4 +1,5 @@
 /** The things on the dots, in rows of characters: `#` dark, `o` clear, `.` whatever is behind. Each stands on its lowest row. */
+import { CLOTHES } from './clothes.js';
 import { is, value } from '../../game/read.js';
 import { drawHand } from './hands.js';
 import { BEAM, BED, FLASHLIGHT_UP, SHINE } from './things-bed.js';
@@ -182,6 +183,7 @@ const PICTURES = {
   Calendar: calendarOf,
   Jar: jarOf,
   ...BED,
+  ...CLOTHES,
 };
 const HELD = { Spoon: (state) => (is(state, 'Spoon is Loaded') ? HEAPED_UP : SPOON_UP), Brush: () => BRUSH_UP, Flashlight: () => FLASHLIGHT_UP };
 export const pictureOf = (state, thing, isHeld = false) => ((isHeld && HELD[thing]) || (PICTURES[thing] ?? (() => PARCEL)))(state);

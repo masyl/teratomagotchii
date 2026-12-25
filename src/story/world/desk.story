@@ -188,7 +188,7 @@ Desk World {
     Washing is an Action, has Text "Wash Gotchii", has Words "wash, clean, scrub",
         has Telling "The sponge squelches over him, in suds. Grey water runs down.",
         has Refusal "You need the sponge in your hand, and wet."
-        when { Toma washes Gotchii. Toma holds the Sponge. Sponge is Wet. }
+        when { Toma washes Gotchii. Toma holds the Sponge. Sponge is Wet. Gotchii is not Wrapped. }
         then { Gotchii loses Dirt 0.25, gains Wetness 0.25, is Washed. Sponge has Water 1 less. }
     Washed In Part has Telling "There is still dirt on him."
         when { Toma washes Gotchii. Gotchii has Dirt at least 0.1. }
@@ -198,7 +198,7 @@ Desk World {
     Drying is an Action, has Text "Dry Gotchii", has Words "dry, wipe, rub",
         has Telling "You rub him with the towel. He leans into it.",
         has Refusal "You need the towel in your hand."
-        when { Toma dries Gotchii. Toma holds the Towel. }
+        when { Toma dries Gotchii. Toma holds the Towel. Gotchii is not Wrapped. }
         then { Gotchii loses Wetness 0.35, is Dried. }
     Dried In Part has Telling "He is still damp."
         when { Toma dries Gotchii. Gotchii has Wetness more than 0. }
@@ -208,13 +208,13 @@ Desk World {
     Feeding is an Action, has Text "Feed Gotchii", has Words "feed, give",
         has Telling "He slurps the spoon clean, and chews for a long time.",
         has Refusal "You need the spoon in your hand, and full."
-        when { Toma feeds Gotchii. Toma does not feed Gotchii at the Jar. Toma holds the Spoon. Spoon is Loaded. Gotchii is not Inside Out. }
+        when { Toma feeds Gotchii. Toma does not feed Gotchii at the Jar. Toma holds the Spoon. Spoon is Loaded. Gotchii is not Inside Out. Gotchii is not Wrapped. }
         then { Gotchii loses Hunger 0.2, is Fed. Spoon is not Loaded. }
     // It feeds him too, a little: whoever waits for `Toma feeds Gotchii.` hears this as well.
     Giving A Candy is an Action, has Text "Give Gotchii a candy", has Words "give, give candy, feed candy, feed … candy",
         has Telling "You fish a candy out of the jar. He takes it from your fingers, and it cracks on his one tooth.",
         has Refusal "Your hand is full. Put down what you hold first."
-        when { Toma feeds Gotchii at the Jar. Gotchii is not Inside Out. Jar is not Empty. Toma has Free Hands at least 1. }
+        when { Toma feeds Gotchii at the Jar. Gotchii is not Inside Out. Jar is not Empty. Toma has Free Hands at least 1. Gotchii is not Wrapped. }
         then { Gotchii loses Hunger 0.05, is Fed. Jar has Candies 1 less. }
     Last Candy has Telling "That was the last one."
         when { Jar has Candies less than 1. Jar is not Empty. }
@@ -230,13 +230,13 @@ Desk World {
     Brushing is an Action, has Text "Brush Gotchii", has Words "brush, comb",
         has Telling "The bristles go through his hair. He purrs.",
         has Refusal "You need the brush in your hand."
-        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is not Bald. }
+        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is not Bald. Gotchii is not Wrapped. }
         then { Gotchii loses Tangle 0.25, is Brushed. }
     // A deed all the same: a story that wants him brushed goes on.
     Brushing Him Bald is an Action, has Text "Brush Gotchii", has Words "brush, comb",
         has Telling "There is nothing to brush. The bristles squeak over his bare head, and he purrs all the same.",
         has Refusal "You need the brush in your hand."
-        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is Bald. }
+        when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. Gotchii is Bald. Gotchii is not Wrapped. }
         then { Gotchii is Brushed. }
     Nothing To Tangle
         when { Gotchii is Bald. Gotchii has Tangle more than 0. }

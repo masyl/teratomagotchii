@@ -9,6 +9,7 @@ import { mostOf } from '../real/hair/most.js';
 import { createBake } from '../real/skin/bake.js';
 import { createStage } from '../real/stage.js';
 import { createGround } from './ground.js';
+import { createWire } from './wire.js';
 import { hairOf, mapsOf, skinOf } from './keys.js';
 import { WORK } from './weave.js';
 
@@ -17,8 +18,11 @@ import { WORK } from './weave.js';
  * of the newest value and never of two at a time; when it is let go, the fine one. Only what the change touches is made again (keys.js). Everything of three.js comes in here.
  */
 
-/** He, without the paper of the tattoos. */
-const HIM = MAKERS.slice(0, 3);
+/** He, without the paper of the tattoos; and the lines of his triangles. */
+const HIM = [...MAKERS.slice(0, 3), createWire];
+/** ms that a poke lasts; and pictures that are timed. */
+const POKE = 130;
+const TIMED = 7;
 /** So many skins and heads of hair are kept: to go back and forth between them at once. */
 const KEPT = 6;
 
@@ -62,14 +66,17 @@ function createKept(most) {
 }
 
 /**
- * box: takes the canvas. level: of ../real/graphics/settings.js. look: { tone, dirt, wet, tangle, tired, asleep }. fast: nothing moves by itself.
+ * box: takes the canvas. level: of stage.js. ground: a colour. look: { tone, dirt, wet, tangle, tired, asleep }. fast: nothing moves by itself.
  * on: { shown({ isFine, ms }): he is in the picture as he was asked for, so long after it, lost(error) }.
  */
-export function createScene({ box, level, look, light = 'lamp', vision, fast, isUsed, on }) {
+export function createScene({ box, level, look, light = 'lamp', ground: colour, vision, fast, isUsed, on }) {
   const at = { turn: 0, rise: 14, away: 1, spot: null };
   const [quick, fine, other, judge] = [createHand(), createHand(), createHand(), createHand()];
   const [skins, meshes, hairs] = [createKept(KEPT), createKept(KEPT), createKept(KEPT)];
   const motion = createMotion();
+  let floor = null;
+  // What the makers hold: it is changed, not replaced.
+  level = { ...level };
   let [stage, canvas, body, numbers, idle] = [null, null, null, null, createIdle(1)];
   let [size, isDirty, isGone, frame, last, drawn] = [[1, 1, 1], true, false, 0, null, 0];
   /** { recipe, inside, isDragged, since } that was asked for last; and what is in the picture, with the keys of what it was made of. */
@@ -96,10 +103,12 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
 
   // ─── Made anew ───
   const nodes = () => level.segments + 1;
+  const how = () => (level.triangles ? { triangles: level.triangles } : webOf(level));
+  const wovenAs = () => Object.values(how()).join();
   async function make(want) {
     const { recipe, inside, isDragged } = want;
     const keys = { skin: skinOf(recipe, inside), hair: hairOf(recipe, inside), maps: mapsOf(recipe, inside) };
-    const [mesh, hair] = [`${keys.skin} ${Object.values(webOf(level))}`, `${keys.hair} ${level.segments} ${level.hairs}`];
+    const [mesh, hair] = [`${keys.skin} ${wovenAs()}`, `${keys.hair} ${level.segments} ${level.hairs}`];
     const isStale = () => isGone || wanted !== want;
     const message = { recipe, inside, nodes: nodes() };
     const show = (parts) => put(want, keys, parts);
@@ -118,7 +127,7 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
     if (isNew && (isDragged || wanted === want)) show({ measured, web, mesh: web, hair: rough.hair, isFine: false, isWhole: false });
     if (isDragged || isStale()) return undefined;
     const [finer, grown] = await Promise.all([
-      meshes(mesh, () => fine.ask('mesh', { ...message, measured, web, how: webOf(level) })),
+      meshes(mesh, () => fine.ask('mesh', { ...message, measured, web, how: how() })),
       hairs(hair, () => other.ask('hair', { ...message, measured, web, most: mostOf(level.hairs) })),
     ]);
     return isStale() ? undefined : show({ measured, web, mesh: finer, hair: grown, isFine: true, isWhole: true });
@@ -127,19 +136,25 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
     const next = createBody(want.recipe, { inside: want.inside, measured, web });
     // While he changes nobody looks at what an eye has before it: that is only for the width of its pupil.
     if (want.isDragged) next.rays = () => [];
-    const known = { ...keys, mesh: isFine ? keys.skin : null };
+    const known = { ...keys, mesh: isFine ? `${keys.skin} ${wovenAs()}` : null };
     const seeds = { hair, bake: bakeFor(known, !isFine) };
     body = next;
+    motion.feel = want.recipe.feel;
     if (stage) stage.swap(next, mesh, seeds);
     else open(next, mesh, seeds);
+    if (fast && look.asleep) lids();
     shown = { want, keys, measured, web, mesh, hair, isFine, isWhole };
     draw(0);
     for (const bake of spent.splice(0)) bake.dispose();
     on.shown({ isFine: isWhole, isDragged: want.isDragged, ms: performance.now() - want.since, triangles: mesh.index.length / 3, hairs: hair.count });
   }
+  /** Where nothing moves by itself his lids are at once where they would come to. */
+  function lids() {
+    for (let i = 0; i < 40; i++) for (const kind of stage?.kinds ?? []) kind.update(0.1, { ...look, gaze: [0, 0], flush: 0 });
+  }
   function open(first, mesh, seeds) {
     const sheet = document.createElement('canvas');
-    stage = createStage({ canvas: sheet, body: first, level, look: { ...look, flush: 0, gaze: [0, 0] }, makers: HIM, mesh, seeds, light, ground: createGround });
+    stage = createStage({ canvas: sheet, body: first, level, look: { ...look, flush: 0, gaze: [0, 0] }, makers: HIM, mesh, seeds, light, ground: (at_) => (floor = createGround({ ...at_, colour })) });
     stage.vision(VISION_MODES[vision] ?? VISION_MODES.full);
     stage.size(...size);
     sheet.addEventListener('webglcontextlost', lost);
@@ -222,9 +237,52 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
       if (!isWorking) working = work().catch(trouble);
     },
     look(change) {
+      const slept = look.asleep;
       Object.assign(look, change);
       stage?.look(look);
       isDirty = true;
+      if (fast && look.asleep !== slept) lids();
+    },
+    light(name) {
+      light = name;
+      stage?.light(name);
+      isDirty = true;
+    },
+    ground(to) {
+      colour = to;
+      floor?.colour(to);
+      isDirty = true;
+    },
+    /** Another level: only for other triangles or hairs the picture stays. */
+    level(next) {
+      const isOther = Object.keys(next).some((key) => !['triangles', 'hairs'].includes(key) && next[key] !== level[key]);
+      if (!isOther && next.triangles === level.triangles && next.hairs === level.hairs) return;
+      Object.assign(level, next);
+      if (isOther) close();
+      else if (shown) shown = { ...shown, isFine: false, isWhole: false, keys: { ...shown.keys, hair: null } };
+      if (wanted) scene.show(wanted.recipe, wanted);
+    },
+    /** A finger pokes him where he is nearest. */
+    poke() {
+      const spot = [0.5, 0.6, 0.4, 0.7, 0.8].map((y) => scene.hit(0.5, y)).find(Boolean);
+      const id = spot ? scene.press(spot) : null;
+      if (id !== null) setTimeout(() => scene.release(id), POKE);
+    },
+    /** ms that one picture takes, the page and the card together: the middle one of some, each waited for. null: there is none. */
+    time() {
+      if (!stage) return null;
+      const gl = canvas.getContext('webgl2');
+      const wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      const all = Array.from({ length: TIMED }, () => {
+        wait();
+        const from = performance.now();
+        // With its shadow, as while he moves.
+        stage.pose(motion.pose);
+        stage.frame(0, true);
+        wait();
+        return performance.now() - from;
+      });
+      return all.sort((a, b) => a - b)[TIMED >> 1];
     },
     vision(mode) {
       vision = mode;
@@ -257,7 +315,9 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
     },
     get body() { return body; },
     get shown() { return shown; },
+    get isCalm() { return motion.settled; },
     get drawn() { return drawn; },
+    get drawnSize() { return [canvas?.width ?? 0, canvas?.height ?? 0]; },
     get stage() { return stage; },
     async settled() {
       while (isWorking && !isGone) await working;

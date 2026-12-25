@@ -249,7 +249,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 
 | What | Where |
 | --- | --- |
-| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn), `heat` (how warm his skin is, §9.7) | database |
+| `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn) | database |
 | `objects`: where each one of the current place lies and its turn, or the slot it is in (wet, full and in whose hand are in the record `game`); which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
 | `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
@@ -486,7 +486,7 @@ same: pixel for pixel in the pixel 3D, to 1 of 255 in 3D realism. Only the chose
 - `MeshLambertMaterial`, `MeshBasicMaterial` and `LineBasicMaterial` know in PlayCanvas: `map`, `emissiveMap`, `vertexColors` (3 numbers), `flatShading`, `alphaTest`, `side`, blending, depth, `polygonOffset`; lights without shadow maps. Something else is added in `lit.js` and, with its
   uniform and define, in `ownSource` of `programs.js`. A patch (`onBeforeCompile`) may lean on the marks in `CHUNKS` of `lit.js` and on the names between them; another mark is added there.
 - A picture in another format: `FORMATS` of `textures.js`. An array under an attribute keeps its size. What PlayCanvas does not know is an error in the console or is thrown, so every check that runs with it fails.
-- Then `bun scripts/check-playcanvas.mjs`: both engines on the same frames of both views, the choice in the menus, each trouble and a card that is taken and comes back, what is left when an engine is closed, and what a build loads. `TTG_ENGINE=playcanvas` in the environment makes it the default for any check on the dev server; a check that makes a stage or a world itself asks `launch({ withEngine: true })` for one. `bun scripts/playcanvas-bench.mjs` measures the one against the other, `--calls` counts what they ask of the card. `--whole` (the sweep): every place, light, look and close-up. It is run before the version of either engine is changed too: `src/pc/` reads some inner parts of PlayCanvas.
+- Then `bun scripts/check-playcanvas.mjs`: both engines on the same frames of both views, the choice in the menus, each trouble and a card that is taken and comes back, what is left when an engine is closed, and what a build loads. `TTG_ENGINE=playcanvas` in the environment makes it the default for any check on the dev server, which fails if three.js had to step in; a check that makes a stage or a world itself asks `launch({ withEngine: true })` for one. `bun scripts/playcanvas-bench.mjs` measures the one against the other, `--calls` counts what they ask of the card. `--whole` (the sweep): every place, light, look and close-up. It is run before the version of either engine is changed too: `src/pc/` reads some inner parts of PlayCanvas.
 
 ## 6. Hands
 
@@ -970,8 +970,8 @@ By the frames alone only what lulls him, and what a blanket or a costume adds to
 emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
 while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
 
-**Which body he is drawn from**: `src/gotchii/model.js` (`bodyOf`, `detailOf`, `loadModel(settings)`). With the setting `body` at `shared`, `src/gotchii/shared/` is loaded and gives `game.model` = `{ shape, eyes, createSkin, createFace }`,
-which take the place of `shape.js`, of the skin of `body.js` and of `face.js` in `createGotchii`; without it `game.model` is null and nothing of it is loaded. When it cannot be made he is drawn as with `own`. Contract: BODY.md part 7.7. `gotchii.isShared`, `gotchii.triangles`; `page.shared.model(key, value)` sets `body` or `detail` and loads the page again.
+**Which body he is drawn from**: `src/gotchii/model.js` (`bodyOf`, `detailOf`, `loadModel(settings)`). With the setting `body` at `shared`, `src/gotchii/shared/` is loaded and gives `game.model` = `{ shape, eyes, createSkin, createLining, createFace }`,
+which take the place of `shape.js`, of the skin and the lining of `body.js` and of `face.js` in `createGotchii`; the lining is promised, and made when the page has nothing else to do. The host begins to load it beside the code of the view (`begin` in `src/views/index.js`, `beginModel`); without it `game.model` is null and nothing of it is loaded. When it cannot be made he is drawn as with `own`. Contract: BODY.md part 7.7. `gotchii.isShared`, `gotchii.triangles`; `page.shared.model(key, value)` sets `body` or `detail` and loads the page again.
 
 ### 9.2 Object definition format (`src/objects/defs.js`, package `objects`)
 
@@ -1088,7 +1088,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
   worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. It lies over his water tattoos (`src/gotchii/tattoos.js`). `gotchii.ink` is how many triangles' worth there is.
-- Saved: the open colour, the drawing, and his ink (`ink` in his record, optional: whole numbers, `triangle * 100 + colour * 10 + tenths left`, and over that, times a million, a bit for each cell when it is not all of them). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
+- Saved: the open colour, the drawing, and, by the game, his ink (`state.ink`, VIEWS.md part 6.5; `gotchii.kept`, `src/gotchii/kept.js`, says it and follows it). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 
 **`controller` and `controller-2`** (`src/objects/controller.js`; every number of how he plays is in `PLAY`). One body in two colours. The primary action presses a button (event `act`).
@@ -1137,7 +1137,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **Beside him** on the table (`fits` `beside`, as the brush): warm to 0.4.
 - **Under his blanket**: the slot `gotchii.under`, open while he is hidden, and `fits.through` lets the pointer be on the blanket. Only its neck shows; the blanket has a lump. Warm to 0.8,
   never too warm. The slot shuts when the blanket goes, and it lies on the table.
-- `heat` is saved with him. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
+- The game has `heat` as `Gotchii has Warmth` (VIEWS.md part 6.5; `gotchii.kept`) and saves it. It passes in 25 s, under the blanket in 4 minutes. The bottle itself never cools.
 
 **Plush rabbit** (`rabbit`, `src/objects/rabbit.js`, one hand, upright): 2 x 2 squares; the numbers are in `CARE.comfort.rabbit`.
 - **Company**: within 15 cm of him, wherever he sits (`fits` `beside`), `gotchii.company` is true: he leans on it and settles to 0.4.
@@ -1299,7 +1299,8 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 ### 9.11 What Gotchii wears, and his hair
 
 At home before the wardrobe mirror (`home: 'mirror'`, §10.4), listed in `src/objects/mirror.js`. What is worn is a guest in a slot of his, and has `worn: true` in its definition:
-it goes along to another place with him, stays on him there, and is home again after that place's "Reset › Scene".
+it goes along to another place with him, stays on him there, and is home again after that place's "Reset › Scene". That he has the hat on or down over his eyes, that it is cut, and that he is in the sock is so in the game
+(`src/story/world/mirror.story`, VIEWS.md part 10.2): the 3D shows it, says its own (`src/views/three/bed.js`), and has the look of it here.
 
 - **Slots** `gotchii.hat`, `gotchii.eyes`: open while he is right side out and has nothing on his head or over him. Their frame is his own (`object.matrixWorld`), at the crown of him at
   rest, so the cloth leans and rolls with him. Turning inside-out throws it off. A towel, the rabbit and the blanket find no room on it.
@@ -1312,24 +1313,24 @@ it goes along to another place with him, stays on him there, and is home again a
 
 - **Two hands: `gotchii.hat`**, on right, back on his head, eyes free. He settles (0.35 of the way), sits a little taller, and `soothe` is told of warmth and mood, which do not exist yet. All care works.
 - **One hand: `gotchii.eyes`**, pulled down to his mouth; two bumps in the wool are his eyes. `gotchii.blind`: he holds his breath and does not move (`felt` `freeze`), and after 3.5 s he sleeps (`felt` `doze`,
-  `gotchii.dozing`): slow deep breath, and his fatigue falls by 1/120 a second, half of what inside-out gives. A poke, a hit or a start wakes him: he freezes again. He sees no light, flash, toy or
+  `gotchii.dozing`): slow deep breath, and his fatigue falls with the game's pulse, by 0.125 in 15 s, half of what inside-out gives (`Dozing Under The Hat`). A poke, a hit or a start wakes him: he freezes again. He sees no light, flash, toy or
   snow, and neither rolls nor plays. His mouth is free. `gotchii.asleep` stays what it is: inside-out and settled.
-- Taken off he blinks (event `act` `off`); whisked off he starts, like under the blanket. Saved: where it is and its slot. Sleep is not saved: after a reload he freezes first.
+- Taken off he blinks (event `act` `off`); whisked off he starts, like under the blanket. Saved with the game. Sleep is not saved: after a reload he freezes first.
 
 **Sock** (`sock`, `src/objects/sock.js`, one hand): 2 x 2 squares. Which way he is turned chooses the slot; not with a blanket, a towel or the rabbit on him. Taken by its cuff.
 
 - **`gotchii.sock`, right side out: a costume.** The toe is over his face with a wide hole for both eyes, the cuff around his foot; mouth and hair are under it (`masked` in face.js, `veil` in hair.js), his voice is muffled.
   He sees, blinks, watches, plays. The hat goes over it, on right or down: the full outfit (`CARE.dress.outfit`, a hook for his mood).
-- **`gotchii.bag`, inside-out: a sleeping bag**, open at the top. Fatigue falls 1.5 times faster (`CARE.dress.sock.rest`; the blanket gives 1.6), and he settles.
+- **`gotchii.bag`, inside-out: a sleeping bag**, open at the top. Fatigue falls 1.5 times faster (`Resting In The Sock`; the blanket gives 1.6), and he settles.
 - **In both** `gotchii.wrapped` is true, like under the blanket: no care, spray, wind or sun reaches him, and he keeps his warmth. `soothe` is told of warmth and mood.
 - **`gotchii.pocket`**: while he is in the bag, the hot-water bottle goes in upright beside him, its cap over the rim; the cloth goes around it (`lump` of `createWorn`). It warms him as under the blanket.
-- Turning him either way throws it off, and the bottle out of it. Saved: its slot. `arrange` puts the sock on before what goes in it.
+- Turning him either way throws it off, and the bottle out of it. Saved with the game. `arrange` puts the sock on before what goes in it.
 - **A puppet** (`src/objects/puppet.js`): the primary action puts it on the hand that holds it (`action.puppet`, `act` `puppet`), and takes it off again (`action.unpuppet`, `bare`). It stays held; `it.grab` changes to `ON_HAND`,
   whose negative `depthBias` hides the hand in the cloth. The hand gets a `script` source with a mind of its own (intents with `part`, §7.3), and the mode is forced to the other hand (`grab:sock`), which the player drives as ever.
   `own.thing.puppet()` → `{ side, does }` or null. What it does, one after the other, seeded: `talk` (a phrase of 3 to 7 syllables, `act` `say`, each opens its mouth), then `listen` while he answers (`gotchii.answer()`),
   `tease` (it goes to him and nibbles, `act` `nibble`, `gotchii.play()`), `player` (it looks at the player, at least every 14 s), `work` (at what the other hand does to him), `look`. He `watch`es it while it is about him.
   With him covered, inside-out, blind or asleep it only looks around. It stands beside him on its hand's side, nearer to the player on a narrow screen, and as high as what lies there asks. It goes along to other places.
-  Put down, or with a reset or a cut that lays it down, it is a sock again; a reload lays it down like anything held, so nothing is saved.
+  Put down, or with a reset or a cut that lays it down, it is a sock again; after a reload it is a sock in the hand, as the game has it, so nothing of the puppet is saved.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
 `STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
