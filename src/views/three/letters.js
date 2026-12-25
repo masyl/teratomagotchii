@@ -22,6 +22,7 @@ export function createLetters(game) {
       if (one && place === 'gone' && !fresh.has(one.id) && !left.has(name)) say.quietly(() => objects.discard(one.id));
       else if (one) {
         if (place !== PLACES[one.place]) said.push(`${name} is Delivered, has Place "${PLACES[one.place]}".`);
+        else left.delete(name);
         // In a hand it is held to the eye, and what it says stands over the button.
         if (one.isHeld && !is(state, `${name} is Read`)) said.push(`${name} is Read.`);
         else if (!one.isHeld && fresh.has(one.id) && is(state, `${name} is Read`)) said.push(`${name} is not Read.`);
