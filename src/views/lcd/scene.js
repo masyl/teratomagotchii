@@ -45,7 +45,7 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   const spots = layOut(state);
   const lying = new Map(visible(state).flatMap((fact) => (fact.startsWith('Toma is') ? [] : (/^(.+) is (?:on|in|at) /.exec(fact) ? [[/^(.+) is (?:on|in|at) /.exec(fact)[1], fact]] : []))));
 
-  p.part(`Toma is at ${state.here}.`, () => drawPlace(p, state.here));
+  p.part(`Toma is at ${state.here}.`, () => drawPlace(p, state));
   // What stands further back first; what was laid against him lies before him.
   const isBefore = (name) => is(state, `${name} is at Gotchii`);
   const order = Object.keys(spots).sort((a, b) => spots[a][1] - spots[b][1]);

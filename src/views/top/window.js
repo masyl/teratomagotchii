@@ -81,6 +81,15 @@ export function drawWindow(s, frame, how) {
     const x = Math.round(width * part);
     BIRD.forEach((row, j) => [...row].forEach((dot, i) => dot === '#' && s.put(x + (isLeft ? 6 - i : i), wire(x + 3) - 6 + j, 12)));
   }
+  // Rain on the way down, and drops that run on the glass; in a storm more of it, and slanted.
+  if (how.weather) {
+    const isStorm = how.weather === 'storm';
+    for (let y = 0; y < back; y++) for (let x = 0; x < width; x++) if (dithers(x, y, isStorm ? 0.5 : 0.3)) s.put(x, y, isDark(how.period) ? 12 : 14);
+    for (let i = 0; i < width / (isStorm ? 2.4 : 4); i++) {
+      const [x, y, long] = [Math.floor(chance(i, 11) * width), Math.floor(chance(i, 12) * back), 4 + Math.floor(chance(i, 13) * 5)];
+      for (let k = 0; k < long; k++) s.put(x - Math.floor(k * (isStorm ? 0.8 : 0.25)), y + k, k > long - 2 ? 7 : 15);
+    }
+  }
   // The fog on the glass, and what a finger drew in it: a pixel for a square, the lower part of each pane in the middle of the one here. What is wider here has the fog of the edge.
   if (how.pane) {
     const [from, high, half] = [drapeOf(frame), back - 12, GLASS[0] >> 1];

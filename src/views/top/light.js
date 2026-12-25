@@ -112,7 +112,7 @@ export function lightOf(scene, place, on) {
     for (let x = 0; x < width; x++) {
       let light = 0;
       for (const [px, py, rx, ry, edge] of pools) light = Math.max(light, (1 - Math.hypot((x - px) / rx, (y - py) / ry)) / edge);
-      mask[y * width + x] = light >= 1 || (light > 0 && dithers(x, y, light)) || isSunny(scene, on.period, x, y, place) ? 1 : 0;
+      mask[y * width + x] = light >= 1 || (light > 0 && dithers(x, y, light)) || (!on.weather && isSunny(scene, on.period, x, y, place)) ? 1 : 0;
     }
   }
   return mask;

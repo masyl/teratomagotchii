@@ -2,13 +2,20 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The weather, in every view
+
+- When it rains or storms in the pixel 3D (the sounds Rain and Storm in the menu Sound), it does so in every view: drops run down the window in 3D realism, the sky is grey and no sun falls in from above, there are streaks on the little device, and the text says it when Toma looks around.
+- In 3D realism the window is misty while its glass is fogged.
+
+Known rough edges: rain and storm are switched on in the pixel 3D only, and heard only there. 3D realism shows the fog as one veil, without what is drawn in it. The rain from above stands still.
+
 ## 2026-12-25 · The foggy window, in every view
 
 - The glass of the window is one glass for all the views now. Fog it with the plant mister: a press on the window from above, "Fog the window with the mister" on the text screen and on the little device, sprayed by hand in the pixel 3D as before.
 - Then draw in the fog with a free hand. In the pixel 3D the finger draws what you like, and the view from above shows it; in the other views Toma draws Gotchii's face, and the pixel 3D shows that.
 - It dries in about five minutes, by the clock of the game.
 
-Known rough edges: from above only the lower half of the glass is in the picture, so what is drawn high up is not seen there. 3D realism does not show the fog yet. The new sounds from above have not been heard by anybody.
+Known rough edges: from above only the lower half of the glass is in the picture, so what is drawn high up is not seen there. The new sounds from above have not been heard by anybody.
 
 ## 2026-12-25 · Editor: his hair follows the slider
 
