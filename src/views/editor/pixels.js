@@ -12,6 +12,7 @@ import { standAt } from '../real/camera.js';
 import { createOwnGame } from '../shared/ownGame.js';
 import { placeOfBorn } from '../../game/hair.js';
 import { createGrip } from './grip.js';
+import { createAhead } from './ahead.js';
 import { hairOf } from './tufts.js';
 
 /**
@@ -123,7 +124,8 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   be(recipe);
   const presses = new Map();
   /** Whom he is to be, when he is not yet. */
-  let [wanted, isResting] = [null, false];
+  let [wanted, isResting, changes] = [null, false, false];
+  const ahead = createAhead();
   function become() {
     if (!wanted || isResting) return;
     be(wanted);
@@ -141,6 +143,9 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   /** Last in each frame. */
   function update(dt) {
     if (!game) return;
+    // The game sees it in the picture after this: until then the card is at it.
+    if (ahead.step(performance.now(), changes) && wanted && !isResting) game.model.ask(wanted);
+    changes = false;
     become();
     place();
     for (const spot of presses.values()) him().onPress({ point: pointOf(spot), dt });
@@ -185,9 +190,10 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
     get body() { return of()?.body ?? null; },
     get triangles() { return game.gotchii.triangles; },
     get drawnSize() { return game.pipeline.sizes.scene; },
-    show(next) {
+    show(next, { isDragged = false } = {}) {
       wanted = next;
-      become();
+      changes = isDragged;
+      if (!isDragged || !ahead.is) become();
     },
     look(next) {
       look = next;

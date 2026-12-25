@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: 30 pictures a second at High with both beside each other
+
+- With both renderings beside each other at High, Gotchii follows a slider or a handle about 30 times a second in both; it was about 21. 3D realism alone is at about 40, on PlayCanvas at 35 to 47.
+
+Known rough edges: while a drag goes on and the pictures come late he is one picture behind the hand; where it is quick enough, and when the hand lets go, he is not. Many strokes on him at once can take it to 27. Not tried on a phone or on another graphics card than this Mac's.
+
 ## 2026-12-25 · Editor: the pixel 3D follows in every picture
 
 - In the editor the pixel Gotchii follows a slider or a handle in every picture, at High too: 50 to 60 times a second alone, where it was about 9.

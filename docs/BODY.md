@@ -234,7 +234,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
 | `mesh` with thickness: 0.35 / 0.2 / 0.12 cm | 0.4 / 0.6 / 1.0 s | 1.5 s, in a worker (7.5) |
 | another shape on the same triangles: `fit()` at High, on the graphics card (3.8) / in JS | 4 / 40 ms, with 30 strokes more 8 / 85 ms | |
-| pictures a second while a slider moves (3D realism alone, three.js, 2 pixels to a point): Low / Medium / High | 58 to 60 / 38 to 50 / 29 to 36; PlayCanvas at High 27 to 33 | 30 |
+| pictures a second while a slider moves (3D realism alone, three.js, 2 pixels to a point): Low / Medium / High | 58 to 60 / 38 to 50 / 38 to 51; PlayCanvas at High 35 to 47; with the pixel 3D beside it at High 27 to 34 on either | 30 |
 
 ### 3.6 The material: between gel and starch
 
@@ -301,6 +301,7 @@ stage.rest({ thickness, contact, isHurried })             // he stays like that:
 - **The same within 0.1 mm**: `bun scripts/check-body-card.mjs`, 37 shapes, 0.03 mm at most. Whoever changes `flesh.js`, `holes.js` or `settleDown()` changes `card.js` with it. The numbers of `holes.js` come from there (`NUMBERS`).
 - **Where it cannot run** `cardOf()` is null and `fit()` does it in JS, as before: no WebGL2, a program that does not link, a context that was lost (then for good, until the page is loaded again), and the moments until its programs are there (they are made beside the page when a view opens).
 - **What it waits for** is the picture before: the card does one thing after the other. The formula itself takes it 1 to 2 ms at High.
+- **Asked a picture ahead**: `next.ask(mesh, card)` lets the card begin and waits for nothing; `next.fit(mesh, card)` in the picture after has it at once, and the mesh is that of the one before until then. So the page and the card work side by side. The editor does so while a drag goes on and its pictures come late (`src/views/editor/ahead.js`).
 
 ## 4. Orifices
 

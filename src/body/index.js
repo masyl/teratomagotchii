@@ -1,7 +1,7 @@
 import { RADIUS, VOLUME, along, angle, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
-import { createWeb, layWeb } from './web.js';
+import { createWeb, fitsWeb, layWeb, webAhead } from './web.js';
 import { createTree, crossings, measure, remeasure, volumeIn, volumeOf, weave } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
@@ -398,16 +398,28 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     }
     return { points, starts, order, names, dirs: own };
   }
-  /** The same by the graphics card (card.js) → whether it did. */
+  /** What the card is asked for (card.js). at: webAhead(), when his mesh is still that of the one before. */
+  function askOf(card, mesh, at) {
+    // The pocket behind a lid has a way of its own, found with the first spot of it.
+    for (const cap of caps) if (cap.type === 'lids') skin(cap.dir, [0, 0, 0]);
+    const asks = questions();
+    return { card, mesh, asks, ask: card.ask(mesh, { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying }, fills, lined, asks }, at) };
+  }
+  let ahead = null;
+  /** The same by the graphics card → whether it did. */
   function layOn(card, mesh) {
     // Where two of them share skin, the first has it: that is found out here.
     const shared = caps.flatMap((a, i) => caps.slice(i + 1).filter((b) => angle(a.dir, b.dir) < a.angle + b.angle).flatMap((b) => [[a, b], [b, a]]));
-    // The pocket behind a lid has a way of its own, found with the first spot of it.
-    for (const cap of caps) if (cap.type === 'lids') skin(cap.dir, [0, 0, 0]);
     mesh.way = null;
-    const asks = questions();
-    const told = card.lay(mesh, { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying }, fills, lined, asks });
+    let it = ahead?.card === card && ahead.mesh === mesh ? ahead : null;
+    ahead = null;
+    let told = it && card.take(mesh, it.ask);
+    if (!told) {
+      it = askOf(card, mesh);
+      told = card.take(mesh, it.ask);
+    }
     if (!told) return false;
+    const { asks } = it;
     for (const [key, make, from, count] of asks.names) {
       const list = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) list[i * 3 + a] = told[asks.order[from + i] * 3 + a];
@@ -536,6 +548,10 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     mesh({ rows = 0, fine = 1, edge = 0.3, most = 200000, thickness = true, lips = 1 } = {}) {
       if (rows) return webbed({ rows, fine, thickness });
       return numbered(weave({ skin, caps, edge, most, lips }), thickness);
+    },
+    /** For fit() a picture later, with the same mesh and card, which does not wait then: the card begins now. The mesh stays that of the one before until then. */
+    ask(mesh, card) {
+      if (card && mesh.web && fitsWeb(mesh.web, caps)) ahead = askOf(card, mesh, webAhead(mesh.web, caps));
     },
     /**
      * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was.

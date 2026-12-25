@@ -94,7 +94,7 @@ export async function mount({ root, link, page, engine }) {
   }
   function showNow(next, how = {}) {
     scene?.show(next, { inside: stage.inside, ...how });
-    pixels?.show(next);
+    pixels?.show(next, how);
   }
   const pixelLook = () => ({ ...stage, tone: stage.tone ?? hexOf(page.get('skin')) });
   function lookNow() {

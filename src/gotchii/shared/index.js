@@ -57,6 +57,8 @@ export async function createModel({ triangles, hairs, of = recipe }) {
   let [skin, hair, face] = [null, null, null];
   /** His inside: { skin, made, of: the recipe that it is of }, once it is there. */
   let lining = null;
+  /** { next, body, from: the one before } of ask() */
+  let asked = null;
   /** The same skin for another body, or another skin. */
   const refit = (old, next, order) => {
     if (!fitsWeb(old.mesh.web, next.caps)) return makeSkin(order);
@@ -98,11 +100,18 @@ export async function createModel({ triangles, hairs, of = recipe }) {
     },
     createHair: (what) => (hair = createSharedHair(shape, body, hairs, what)),
     createFace: (tones) => (face = createSharedFace(shape, body, tones)),
+    /** He is to become that one in the picture after this: the card begins with it (body.ask). */
+    ask(next) {
+      if (next === of || wordOf(next) === wordOf(of)) return;
+      asked = { next, body: createBody(next, { like: body }), from: body };
+      asked.body.ask(made.mesh, cardOf());
+    },
     become(next = recipe) {
       const isSame = next === of || wordOf(next) === wordOf(of);
       of = next;
       if (isSame) return;
-      body = createBody(of, { like: body });
+      body = asked?.next === next && asked.from === body ? asked.body : createBody(of, { like: body });
+      asked = null;
       made = refit(made, body, { recipe: of, triangles });
       shape.become(body);
       const isOther = skin.wear(made, body);
