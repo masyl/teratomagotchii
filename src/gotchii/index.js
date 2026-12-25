@@ -46,7 +46,7 @@ export function createGotchii(game) {
   const model = game.model ?? null;
   const shape = model?.shape ?? createShape();
   const tones = skinTones(game.skin.shades);
-  const hair = createHair(shape, tones);
+  const hair = createHair(shape, tones, model?.createHair);
   const body = createBody(shape, { hair, eyes: model?.eyes ?? EYES, tones, own: model?.createSkin, inside: model?.createLining });
   const face = model?.createFace(tones) ?? createFace(shape, tones);
   events.on('skin', ({ shades }) => {

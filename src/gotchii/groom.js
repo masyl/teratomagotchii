@@ -94,7 +94,7 @@ export function createGroom(game, hair, him) {
     const count = Math.min(tufts, Math.ceil(off.length / tuft));
     for (let i = 0; i < count; i++) {
       const { anchor } = off[Math.floor(((i + 0.5) / count) * off.length)];
-      game.objects?.tufts?.drop(him.object.localToWorld(anchor.position.clone()), { size: 1.1 });
+      game.objects?.tufts?.drop(him.object.localToWorld(shape.surface(anchor).position.clone()), { size: 1.1 });
     }
     events.emit('felt', { how: 'shed' });
   }

@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { SHAPES } from '../src/body/first/index.js';
 import { applyPose, createBody, poseAll, poseNumbers } from '../src/body/index.js';
 import { makeSkin, normalsOf } from '../src/gotchii/shared/make.js';
+import { createHair } from '../src/gotchii/hair.js';
+import { createSharedHair } from '../src/gotchii/shared/hair.js';
+import { HAIRS } from '../src/gotchii/model.js';
 import { createSharedShape } from '../src/gotchii/shared/shape.js';
 import { createSharedSkin } from '../src/gotchii/shared/skin.js';
 import { direction, makeAnchor, naturalRadius } from '../src/gotchii/shape.js';
@@ -126,6 +129,55 @@ await check('milliseconds', () => {
   const [ray, point] = [new THREE.Ray(new THREE.Vector3(3, 20, 40), new THREE.Vector3(0, -0.45, -0.9).normalize()), new THREE.Vector3()];
   return `${says.join('; ')}; a ray ${time(() => shape.meet(ray, point)).toFixed(2)}`;
 });
+await check('his hair on any recipe: the strands of every lock, none in him; one that is cut leaves the others as they are; milliseconds', () => all((recipe, name) => {
+  const body = createBody(recipe);
+  const shape = createSharedShape(body);
+  shape.update(1 / 60, true);
+  const tones = { hair: new THREE.Color('#4a2f2b'), matted: new THREE.Color('#2a2417') };
+  const start = performance.now();
+  const hair = createHair(shape, tones, (what) => createSharedHair(shape, body, HAIRS.medium, what));
+  let now = 0;
+  const how = { tangle: 0, wet: 0, sway: new THREE.Vector3(), wind: new THREE.Vector3(), covered: 0, visible: true };
+  const draw = (more) => hair.update({ ...how, time: (now += 1 / 60), ...more });
+  draw();
+  const first = performance.now() - start;
+  const { position } = hair.mesh.geometry.attributes;
+  const used = () => hair.mesh.geometry.drawRange.count / 3;
+  const corners = 5 * 3 + 1;
+  /** Under the skin, cm: the worst of the tips. */
+  const deepest = () => {
+    let worst = 0;
+    const p = new THREE.Vector3();
+    for (let s = 0; s < used() / 27; s++) {
+      const far = shape.relax(p.fromBufferAttribute(position, s * corners + corners - 1)).length() - naturalRadius(p.clone().normalize());
+      worst = Math.max(worst, -far);
+    }
+    return worst;
+  };
+  const dry = deepest();
+  assert.ok(used() > 5000 && used() < 10000, `${name}: ${used()} triangles`);
+  for (let i = 0; i < 90; i++) draw({ tangle: 1 });
+  const mad = deepest();
+  for (let i = 0; i < 90; i++) draw({ wet: 1 });
+  const wet = deepest();
+  assert.ok(Math.max(dry, mad, wet) < 0.35, `${name}: ${dry}, tangled ${mad}, wet ${wet} cm under his skin`);
+  for (let i = 0; i < 200; i++) draw();
+  const before = Float32Array.from(position.array);
+  assert.ok(hair.trim(hair.patches.patches[1].dir) > 0);
+  for (let i = 0; i < 60; i++) draw();
+  let moved = 0;
+  const same = 15 * 9 * corners * 3;
+  for (let i = 0; i < same; i++) moved = Math.max(moved, Math.abs(position.array[i] - before[i]));
+  assert.ok(moved < 0.05, `${name}: the hair on his head moved by ${moved} cm when his side was cut`);
+  hair.patches.setAll(3);
+  for (let i = 0; i < 60; i++) draw();
+  const frame = time(() => draw());
+  assert.ok(position.array.every(Number.isFinite), `${name}: not numbers`);
+  hair.patches.bare(new THREE.Vector3(0, 1, 0), 180);
+  draw();
+  assert.equal(used(), 0);
+  return `${dry.toFixed(2)}/${mad.toFixed(2)}/${wet.toFixed(2)} cm, made in ${first.toFixed(0)} ms, a frame ${frame.toFixed(2)}`;
+}));
 console.log(`${count} checks of numbers passed`);
 if (process.argv.includes('--logic')) process.exit();
 
