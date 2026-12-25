@@ -2,11 +2,12 @@
  * What the 3D says of the game (docs/VIEWS.md part 6): what the player did in it as sentences, and as reports what its packages still do themselves
  * (src/game/legacy.js). Once a frame, after everything that can happen in it; whoever asks the game something says first what is new (`flush`).
  *
- * Three kinds:
+ * Four kinds:
  * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js. What is done
  *   with the sponge, the towel, the brush and the spoon: props.js; at the bed: bed.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What is only so in the picture (who holds any other thing, that he has no hair left, where the basin, the bowl, the jar and the pillow are): said when it is another than what was said before.
+ * - What a tool of the picture did to his hair, how it is now (`control('hair', …)`, src/game/hair.js): about once a second while it goes on.
+ * - What is only so in the picture (who holds any other thing, where the basin, the bowl, the jar and the pillow are): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
@@ -16,14 +17,16 @@ import { PROPS } from './props.js';
 
 /** What the text has and only the hands of the 3D can carry away. */
 const VESSELS = ['basin', 'bowl', 'jar', 'pillow'];
-/** The sentences of the third kind. */
-const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is (?:Held|Bald)|(${VESSELS.map(nameOf).join('|')}) is on .+)\\.$`);
+/** The sentences of the last kind. */
+const OURS = new RegExp(`^(Toma holds (?!(${PROPS.map(nameOf).join('|')})\\.).+|Gotchii is Held|(${VESSELS.map(nameOf).join('|')}) is on .+)\\.$`);
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
 const REST = 0.5;
 /** The sum is said this often while it goes on, s. */
 const EVERY = 0.25;
+/** And what a tool did to his hair, s. */
+const HAIR_EVERY = 1;
 
 const denials = new Map();
 /** 'Toma holds Ball.' → 'Toma does not hold Ball.' */
@@ -34,7 +37,7 @@ function denied(text) {
 
 export function createSay(game) {
   const { link, events, room, gotchii, objects, sound } = game;
-  /** The sentences of the third kind that are said. */
+  /** The sentences of the last kind that are said. */
   let said = new Set();
   /** What happened since the last time, as sentences. */
   let happened = new Set();
@@ -44,6 +47,7 @@ export function createSay(game) {
   const seen = new Map();
   let now = 0;
   let last = -EVERY;
+  let lastHair = -HAIR_EVERY;
   let isReady = false;
   let isQueued = false;
   /** While the picture does what the game says, it does not say it back. */
@@ -108,7 +112,7 @@ export function createSay(game) {
 
   // ─── What is so ───
 
-  /** The third kind, as it is in the picture now: sentence → the one hand that holds it. */
+  /** The last kind, as it is in the picture now: sentence → the one hand that holds it. */
   function picture() {
     const all = new Map();
     const put = (text, hand = null) => all.set(text, hand);
@@ -118,7 +122,6 @@ export function createSay(game) {
       put('Gotchii is Held.');
       held('Gotchii', him);
     }
-    if (gotchii.groom?.isBald) put('Gotchii is Bald.');
     const inHand = new Set();
     for (const { id, heldBy } of objects.list ?? []) {
       if (heldBy.length && isOther(id)) held(nameOf(id), heldBy);
@@ -140,6 +143,13 @@ export function createSay(game) {
       last = now;
       numbers.push(...sums());
     }
+    if (all || now - lastHair >= HAIR_EVERY) {
+      const hair = gotchii.groom?.owes?.();
+      if (hair) {
+        lastHair = now;
+        answered(link.control('hair', hair));
+      }
+    }
     const shown = picture();
     const gone = [...said].filter((text) => !shown.has(text)).map(denied);
     const fresh = [...shown.keys()].filter((text) => !said.has(text));
@@ -156,6 +166,10 @@ export function createSay(game) {
     report([...gone, ...fresh, ...numbers, ...moments], { hand: shown.get(taken.at(-1)) ?? null });
     game.props.tell();
   }
+
+  // A page that closes: what a hand was in the middle of is said before the game is saved.
+  addEventListener('pagehide', () => flush(), { capture: true });
+  document.addEventListener('visibilitychange', () => document.hidden && flush(), { capture: true });
 
   return {
     flush,

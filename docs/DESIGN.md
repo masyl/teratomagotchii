@@ -1663,3 +1663,16 @@ Decisions taken (all provisional):
 7. **In the pixel 3D it is a button of its own beside the time**, a heart, with the key E; in the told view, from above and on the device it is in the menu "Views". 3D realism shows nothing of his condition and has none.
 8. **"Neglected" is dirtier and more tangled than it is hungry and tired**, so that each step looks different in every view.
 9. **It works during a story too.** A task that is done stays done; the next ones ask of him what they always did.
+
+## 82. What is so of him is the game's, in every view, 2026-12-25
+
+The owner, 2026-12-25, 00:15:
+
+> Yea, make sure that things like the state of his hair has a way to be in the shared state even if they are rendered differently or not even rendered everywhere. Also, as the game improves how we keep the gameplay equivalent between views, there will be less and less of this state data that is used in only one view. For example, the rendering of the pixel vs realism 3d views might not share the same model, but they will soon have to.
+
+Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
+
+1. **His hair is kept where his tattoos are**: which patches, how long each lock is, where he is bald, how it is combed. The pixel 3D draws from it and keeps nothing of it for itself.
+2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved.
+3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
+4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.

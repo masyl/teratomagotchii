@@ -2,6 +2,20 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · PlayCanvas asks less of the device
+
+- If PlayCanvas draws, the page now asks the graphics card for less than three.js does: about a tenth less in the room in 3D, a quarter less in 3D realism (it was more than three.js before). What a phone would have to carry to its memory after each picture is dropped. The picture is the same.
+- PlayCanvas kept some of the card's memory each time the size of the picture changed. It is given back now.
+
+Known rough edges: tried in Chrome on a Mac only, not on a phone or tablet.
+
+## 2026-12-25 · His hair belongs to the game
+
+- What was done to Gotchii's hair in the room in 3D is no longer known to that room alone: patches, how long each lock is, bald spots, how it is combed. It is part of the game now, as his tattoos are, and saved with it. In the room it looks as before.
+- A game that was saved before keeps his hair as it was.
+- Brushed, soaked or tangled in another view (in words, from above, on the device), a combed style goes there too, and is gone in the room. Hair that was cut grows back whatever view is open.
+
+Known rough edges: the other views do not draw it yet, but for a wholly bald Gotchii; that comes next, 3D realism first. Hair cut to the skin that grows back does so in small steps every fifteen seconds.
 ## 2026-12-25 · 3D realism: nothing loaded in vain
 
 - On a device that cannot draw 3D realism, the drawing engine is no longer loaded for nothing. The checks of 3D realism run again since there are two engines.
