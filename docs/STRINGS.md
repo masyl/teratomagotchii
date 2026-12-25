@@ -548,8 +548,10 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `near.label` | Closer for close work | Plus près pour les soins fins |
 | `near.back` | Step back | Reculer |
 | `near.closer` | Closer | Plus près |
-| `near.left` | Around him to the left | Autour de lui, vers la gauche |
-| `near.right` | Around him to the right | Autour de lui, vers la droite |
+| `near.left` | Turn him to the left | Le tourner vers la gauche |
+| `near.right` | Turn him to the right | Le tourner vers la droite |
+| `near.look` | Look closely | Regarder de près |
+| `near.face` | Face me | De face |
 
 ## 3D realism
 

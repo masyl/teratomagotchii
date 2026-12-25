@@ -106,8 +106,9 @@ export class GrabSystem {
     this.landings = { left: null, right: null };
     this.spots = { left: null, right: null };
     this.onTable = { left: null, right: null };
-    // Near him the hand with the tool works alone (ARCHITECTURE §10.7).
-    if (this.game.near?.on) for (const side of SIDES) if (!this.holds.of(side) && !intents[side].part) intents[side] = { ...intents[side], active: false };
+    // Near him the hand with the tool works alone, or one empty hand (ARCHITECTURE §10.7).
+    const alone = this.holds.all().length ? null : intents.right.active ? 'right' : 'left';
+    if (this.game.near?.on) for (const side of SIDES) if (!this.holds.of(side) && side !== alone && !intents[side].part) intents[side] = { ...intents[side], active: false };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -709,6 +710,10 @@ export class GrabSystem {
       const hold = this.holds.of(side);
       if (hold) {
         this.moveTool(hold, spot, offset, press);
+        continue;
+      }
+      if (this.game.near?.on && intent.coarse && !intent.press) {
+        this.rest(side); // the finger is off the glass: nothing is over him
         continue;
       }
       const takes = takers?.includes(side);
