@@ -94,11 +94,11 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const ui = (name) => page.locator(`[data-ui="${name}"]`);
   const press = (name) => (phone ? ui(name).tap() : ui(name).click());
   const now = () => h.ttg((ttg) => {
-    const { recipe, from, refused, isFine, triangles, hairs } = ttg.views[0].now;
+    const { recipe, from, refused, triangles, hairs } = ttg.views[0].now;
     const { least, most } = ttg.views[0].scene.body.box;
-    const { globe, position } = ttg.views[0].scene.shown.mesh;
+    const { globe, position, count: spots } = ttg.views[0].scene.shown.mesh;
     const some = (list) => Array.from({ length: 200 }, (_, i) => Array.from(list.subarray(Math.floor((i * globe.length) / 600) * 3, Math.floor((i * globe.length) / 600) * 3 + 3))).flat();
-    return { recipe, from, refused, isFine, triangles, hairs, high: most[1] - least[1], globe: some(globe), position: some(position) };
+    return { recipe, from, refused, triangles, spots, hairs, high: most[1] - least[1], globe: some(globe), position: some(position) };
   });
   const settled = () => h.ttg((ttg) => ttg.views[0].settled());
   /** Drags a slider to a share of its way, in some steps. */
@@ -124,7 +124,6 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     await check(`${where}: he is there, alone, beside the panel`, async () => {
       const [him, panel] = [await ui('editor-picture').boundingBox(), await ui('editor-panel').boundingBox()];
       assert(phone ? him.y + him.height <= panel.y + 1 && him.height > 350 : him.x + him.width <= panel.x + 1, 'the panel is beside him');
-      assert((await now()).isFine);
       assert.equal(await ui('editor-picture').locator('canvas').getAttribute('data-engine').then((one) => /playcanvas/i.test(one ?? '')), process.env.TTG_ENGINE === 'playcanvas');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size[0]);
       await h.shot(`editor-${where}`);
@@ -140,20 +139,20 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
           const { drawn } = scene;
           scene.show({ ...recipe, flesh: { ...recipe.flesh, sag } }, { isDragged: true });
           while (scene.shown.want.recipe.flesh.sag !== sag) await new Promise(requestAnimationFrame);
-          all.push(scene.drawn - drawn, scene.shown.mesh.index.length / 3);
+          all.push(scene.drawn - drawn, scene.shown.mesh.count);
         }
         scene.show(recipe);
         return all;
       });
-      assert(waits.every((v, i) => (i % 2 ? v === before.triangles : v <= 2)), `${waits}`);
+      assert(waits.every((v, i) => (i % 2 ? v === before.spots : v <= 2)), `${waits}`);
       await settled();
-      assert.equal(during.triangles, before.triangles, 'no other triangles while it moves');
+      assert.equal(during.spots, before.spots, 'he is as fine while it moves');
       assert(during.high > before.high + 1, `${before.high} → ${during.high}, ${JSON.stringify(during.recipe.flesh.strokes.at(-1))}`);
       const after = await now();
-      assert(after.isFine && Math.abs(after.high - during.high) < 0.2);
+      assert(Math.abs(after.high - during.high) < 0.2);
       const flat = createBody(after.recipe).many(after.globe);
       const miss = after.position.reduce((most, v, i) => Math.max(most, Math.abs(v - flat[i])), 0);
-      assert(miss < 0.01 && after.triangles === before.triangles, `he is where one made anew is: ${miss} cm off, ${after.triangles} triangles`);
+      assert(miss < 0.01 && after.spots === before.spots, `he is where one made anew is: ${miss} cm off`);
       await h.shot(`editor-taller-${where}`);
       await press('editor-undo');
       await settled();
@@ -161,7 +160,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-redo');
       await settled();
       assert.deepEqual((await now()).recipe, after.recipe);
-      return `${before.high.toFixed(1)} → ${after.high.toFixed(1)} cm, ${during.triangles} and ${after.triangles} triangles`;
+      return `${before.high.toFixed(1)} → ${after.high.toFixed(1)} cm, ${during.triangles} and ${after.triangles} triangles, ${(miss * 10).toFixed(3)} mm`;
     });
     await check(`${where}: a part is added, moved and turned down where another one is`, async () => {
       await ui('editor-parts').locator('summary').click();
@@ -183,9 +182,35 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       assert.equal(refusal?.[0].why, 'near');
       assert.match(refusal[1], /Too close/);
       const after = await now();
-      assert(after.isFine);
       assert.notDeepEqual(after.recipe.parts.at(-1).at, eye.at);
       await h.shot(`editor-refused-${where}`);
+    });
+    await check(`${where}: a part that is dragged is in the next picture where one made anew has it`, async () => {
+      const { waits, recipe, globe, position, inside } = await h.ttg(async (ttg) => {
+        const { scene, now: { recipe, inside } } = ttg.views[0];
+        const waits = [];
+        const turned = (k) => ({ ...recipe, parts: recipe.parts.map((part) => (part.id === 'eye' ? { ...part, at: [part.at[0] + 5 * k, part.at[1] - 4 * k], size: part.size * (1 + 0.1 * k), open: 0.2 + 0.5 * k } : part)) });
+        for (const k of [0.3, 0.6, 1]) {
+          const { drawn, shown: { mesh } } = scene;
+          const next = turned(k);
+          scene.show(next, { isDragged: k < 1 });
+          while (scene.shown.want.recipe !== next) await new Promise(requestAnimationFrame);
+          waits.push([scene.drawn - drawn, scene.shown.mesh === mesh]);
+        }
+        await ttg.views[0].settled();
+        const { globe, position, index } = scene.shown.mesh;
+        const drawn = [...new Set(index)].filter((_, i) => !(i % 7));
+        const of = (list) => drawn.flatMap((i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]);
+        const all = { waits, recipe: scene.shown.want.recipe, globe: of(globe), position: of(position), inside };
+        scene.show(recipe, { inside });
+        await scene.settled();
+        return all;
+      });
+      assert(waits.every(([pictures, isSame]) => pictures <= 2 && isSame), JSON.stringify(waits));
+      const anew = createBody(recipe, { inside: Boolean(inside) }).many(globe);
+      const miss = position.reduce((most, v, i) => Math.max(most, Math.abs(v - anew[i])), 0);
+      assert(miss < 0.01, `${miss} cm off`);
+      return `${waits.map(([pictures]) => pictures)} pictures, ${(miss * 10).toFixed(3)} mm`;
     });
     await check(`${where}: his hair gets longer, with the skin that he has`, async () => {
       await ui('editor-hair').locator('summary').click();
@@ -293,7 +318,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
           skin: (i) => (recipe) => ({ ...recipe, surface: { ...recipe.surface, mottle: i / 20 } }),
         })) {
           const { took } = view.now;
-          took.coarse.length = took.fine.length = 0;
+          took.length = 0;
           longest();
           for (let i = 0; i < 12; i++) {
             view.edit(change(i), { isDragged: true });
@@ -301,14 +326,14 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
             // Between two moves of a hand the page has its turn.
             await new Promise((go) => setTimeout(go));
           }
-          const coarse = say([...took.coarse, ...took.fine]);
+          const coarse = say(took);
           await new Promise((go) => setTimeout(go));
           const drag = longest();
-          took.fine.length = 0;
+          took.length = 0;
           view.edit(change(12));
           await view.settled();
           await new Promise((go) => setTimeout(go));
-          all[what] = { coarse, fine: took.fine.at(-1), held: { drag, letGo: longest() } };
+          all[what] = { drag: coarse, letGo: took.at(-1), held: { drag, letGo: longest() } };
         }
         port1.close();
         return all;

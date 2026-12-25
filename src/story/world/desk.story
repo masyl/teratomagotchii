@@ -53,22 +53,19 @@ Desk World {
     Loaded has Refusal "The spoon is empty. Dip it in the bowl first."
 
     // ─── What stays ───
-    Basin is on the Desk,
+    Basin is on the Desk, is a Prop,
         has Text "the basin",
         has Words "basin of water, water",
-        has Description "An enamel basin, chipped at the rim, half full of lukewarm water.",
-        has Refusal "It is full to the brim when it moves. Better leave the basin where it is."
-    Bowl is on the Desk,
+        has Description "An enamel basin, chipped at the rim, half full of lukewarm water."
+    Bowl is on the Desk, is a Prop,
         has Text "the bowl",
         has Words "bowl of mush, mush",
-        has Description "A bowl of mush: beige, thick, still warm. He loves it.",
-        has Refusal "The bowl is fine there, within reach of the spoon."
-    // Its candies are taken out one at a time, for him. (In the room in 3D it can be carried about, and spilt.)
-    Jar is on the Desk, has Candies 12,
+        has Description "A bowl of mush: beige, thick, still warm. He loves it."
+    // Its candies are taken out one at a time, for him.
+    Jar is on the Desk, is a Prop, has Candies 12,
         has Text "the jar of candies",
         has Words "jar, candy, candies, sweets",
-        has Description "An open glass jar of round boiled sweets, striped, in six colours.",
-        has Refusal "The jar is fine there. It tips over easily."
+        has Description "An open glass jar of round boiled sweets, striped, in six colours."
     Empty has Refusal "The jar is empty."
     Lamp is on the Desk, is Lit,
         has Text "the lamp",
@@ -335,16 +332,13 @@ Desk World In French {
     Loaded has Refusal "La cuillère est vide. Plonge-la d'abord dans le bol."
     Basin has Text "la bassine",
         has Words "bassine d'eau, eau",
-        has Description "Une bassine émaillée, ébréchée au bord, à moitié pleine d'eau tiède.",
-        has Refusal "Elle déborde dès qu'on la bouge. Mieux vaut laisser la bassine où elle est."
+        has Description "Une bassine émaillée, ébréchée au bord, à moitié pleine d'eau tiède."
     Bowl has Text "le bol",
         has Words "bol de purée, purée",
-        has Description "Un bol de purée : beige, épaisse, encore chaude. Il adore ça.",
-        has Refusal "Le bol est très bien là, à portée de cuillère."
+        has Description "Un bol de purée : beige, épaisse, encore chaude. Il adore ça."
     Jar has Text "le pot de bonbons",
         has Words "pot, bonbon, bonbons",
-        has Description "Un pot de verre ouvert, avec des bonbons ronds et rayés, de six couleurs.",
-        has Refusal "Le pot est très bien là. Il se renverse facilement."
+        has Description "Un pot de verre ouvert, avec des bonbons ronds et rayés, de six couleurs."
     Empty has Refusal "Le pot est vide."
     Lamp has Text "la lampe",
         has Words "lampe de bureau, lumière",

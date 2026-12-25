@@ -11,7 +11,7 @@ import { flatHair } from '../shared/hair.js';
 import { drawHand, REST } from './hands.js';
 import { PLACES as ORDER } from './model.js';
 import { drawPlace } from './places.js';
-import { HIM, hisSeat, isOnLedge, layOut } from './spots.js';
+import { HIM, hisSeat, isOnLedge, isSeated, layOut } from './spots.js';
 import { drawHeld, drawThing, pictureOf } from './things.js';
 
 export { lasts };
@@ -49,7 +49,7 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   // What stands further back first; what was laid against him lies before him.
   const isBefore = (name) => is(state, `${name} is at Gotchii`);
   const order = Object.keys(spots).sort((a, b) => spots[a][1] - spots[b][1]);
-  const isOnPillow = is(state, 'Gotchii is on the Pillow');
+  const isOnPillow = isSeated(state);
   const put = (name) => p.part(lying.get(name), () => {
     if (name === 'Pillow' && isOnPillow) return drawSeat(p);
     if (isOnLedge(state, name, spots[name])) p.line(spots[name][0] - 9, spots[name][1] + 1, spots[name][0] + 9, spots[name][1] + 1);

@@ -7,6 +7,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - To look at one of the other shapes in the pixel 3D, add `?body=shared&first=slumps` (or `rises`, `spreads`, `round`) to the address of the game. It is only for that page: your game keeps the Gotchii it has.
 
 Known rough edges: `body=shared` in the address goes before what the menu "Rendering" says, until it is taken out of the address. Not tried on a real phone.
+## 2026-12-25 · Editor: his parts follow the slider
+
+- An eye, the mouth, a nail or a tooth that is moved, turned, opened, or made larger or deeper is there in the next picture, on the fine Gotchii. The coarse one that stood in while a slider moved is gone.
+- A patch of hair goes along when it is moved; its length and thickness are there about a tenth of a second later.
+- A new shape is measured much quicker, so that everything that makes him anew takes less time.
+- The slider for his triangles goes from 6,000 to 60,000.
+
+Known rough edges: on the spot where a part was, shade and folds come right a moment after the slider is let go. Adding or removing a part, and turning him inside out, still take about half a second. With the models on High he follows slower, two or three pictures a second.
+## 2026-12-25 · Basin, bowl, jar and pillow can be carried in every view
+
+- Until now only the hands of the pixel 3D could carry them. Now they are taken, carried to another place and put down in every view: wash Gotchii on the rug with the basin beside him, give him candies in bed, or let him sit on his pillow at the window.
+- From above, a press on the basin or the bowl takes it. A press on the jar still gives him a candy and one on the pillow still seats him; to take these two, use the button at the bottom right ("Take") while the hand is over them, or the menu.
+- Where the basin is, the sponge can be soaked; where the bowl is, the spoon can be filled.
+
+Known rough edges: outside the pixel 3D each is carried in one hand, water and all. The pillow stands up as a wall only in the pixel 3D. Large things hide Gotchii while they are in the hand over him. Not tried on a real phone.
 
 ## 2026-12-25 · The shared model: a finger held still is a press
 

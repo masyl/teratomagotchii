@@ -112,8 +112,8 @@ export async function mount({ root, link, page, engine }) {
     if (!panel.isTimed) return;
     await scene?.settled();
     if (isGone || !scene?.shown) return;
-    const { mesh, hair } = scene.shown;
-    drawn = { ms: scene.time(), triangles: mesh.index.length / 3, hairs: hair.count, size: scene.drawnSize };
+    const { hair } = scene.shown;
+    drawn = { ms: scene.time(), triangles: scene.triangles, hairs: hair.count, size: scene.drawnSize };
     panel.draw();
   }
   function edit(change, { key = null, isDragged = false } = {}) {
@@ -250,11 +250,12 @@ export async function mount({ root, link, page, engine }) {
 
   // ─── The picture ───
   let [scene, isGone, off] = [null, false, () => {}];
-  /** ms from a change to its picture, for the checks and the report: { coarse: […], fine: […] }. */
-  const took = { coarse: [], fine: [] };
+  /** ms from a change to its picture, for the checks and the report. */
+  const took = [];
   let judging = false;
-  function shown({ isFine, isDragged, ms }) {
-    took[isFine ? 'fine' : 'coarse'].push(Math.round(ms));
+  function shown({ isDragged, ms }) {
+    took.push(Math.round(ms));
+    if (took.length > 100) took.shift();
     if (message === 'editor.wait') tell(null);
     if (!isDragged || !drag || judging || stage.inside) return;
     // While the slider moves on, another worker looks whether his skin goes through itself.
@@ -378,7 +379,7 @@ export async function mount({ root, link, page, engine }) {
     shown: () => [],
     /** For the checks: what is edited, what is in the picture, and how long it took. */
     get now() {
-      return { stage, drawn, recipe: drag?.now ?? recipe, from, took, refused, isFine: scene?.shown?.isWhole ?? false, triangles: scene?.shown ? scene.shown.mesh.index.length / 3 : 0, hairs: scene?.shown?.hair.count ?? 0 };
+      return { stage, drawn, recipe: drag?.now ?? recipe, from, took, refused, triangles: scene?.triangles ?? 0, hairs: scene?.shown?.hair.count ?? 0 };
     },
     get scene() { return scene; },
     edit,

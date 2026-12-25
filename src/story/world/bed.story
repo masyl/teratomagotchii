@@ -147,15 +147,14 @@ Bed World {
         then { Rabbit is not at Gotchii. }
 
     // ─── The pillow: too large to carry about in text, but he can sit on it ───
-    Pillow is on the Bed,
+    Pillow is on the Bed, is a Prop,
         has Text "the pillow",
         has Words "cushion",
-        has Description "A small striped pillow with a hollow in the middle, just his size.",
-        has Refusal "The pillow stays where it is. It takes both hands, and he likes it there."
+        has Description "A small striped pillow with a hollow in the middle, just his size."
     Putting Him On The Pillow is an Action, has Text "Put Gotchii on the pillow", has Words "put, sit, lay",
         has Telling "You lift him onto the pillow. He sinks in and lets out a long breath.",
-        has Refusal "You need a free hand to lift him, and he is not on it yet."
-        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Toma has Free Hands at least 1. }
+        has Refusal "The pillow has to lie there, without him on it, and one of your hands has to be free."
+        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Toma does not hold the Pillow. Toma has Free Hands at least 1. }
         then { Gotchii is on the Pillow. }
     Taking Him Off The Pillow is an Action, has Text "Take Gotchii off the pillow", has Words "take … off the pillow, lift … off the pillow, take … off, lift … off, lift",
         has Telling "You lift him off the pillow, back into the hollow of the duvet.",
@@ -284,11 +283,10 @@ Bed World In French {
 
     Pillow has Text "l'oreiller",
         has Words "oreiller, coussin",
-        has Description "Un petit oreiller rayé avec un creux au milieu, juste à sa taille.",
-        has Refusal "L'oreiller reste où il est. Il faut deux mains pour le prendre, et Gotchii l'aime bien là."
+        has Description "Un petit oreiller rayé avec un creux au milieu, juste à sa taille."
     Putting Him On The Pillow has Text "Mettre Gotchii sur l'oreiller", has Words "mettre, mets, asseoir, assieds, poser, pose",
         has Telling "Tu le soulèves et tu le poses sur l'oreiller. Il s'y enfonce avec un long soupir.",
-        has Refusal "Il te faut une main libre pour le soulever, et qu'il n'y soit pas déjà."
+        has Refusal "Il faut que l'oreiller soit posé là, sans lui dessus, et qu'une de tes mains soit libre."
     Taking Him Off The Pillow has Text "Enlever Gotchii de l'oreiller", has Words "enlever … de l'oreiller, enlève … de l'oreiller, descendre … de l'oreiller, descends … de l'oreiller, enlever, enlève, soulever, soulève, descendre, descends",
         has Telling "Tu l'enlèves de l'oreiller et tu le remets dans le creux de la couette.",
         has Refusal "Il faut qu'il soit sur l'oreiller, et qu'une de tes mains soit libre."

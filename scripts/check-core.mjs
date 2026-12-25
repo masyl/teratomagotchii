@@ -779,9 +779,9 @@ check('reports: only what the text does not have', () => {
 check('the 3D beside it: a deed is said in the words of every view, and what the text does not have comes as one sum', () => {
   const numbers = (core) => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
   const core = game();
-  // The things of the desk are no report: they are taken, dipped and put down in the words of every view. The basin and the bowl only the 3D carries.
+  // The things of the desk are no report: they are taken, dipped and put down in the words of every view. So are the basin, the bowl, the jar and the pillow.
   for (const wrong of ['Toma holds Sponge.', 'Sponge is on Bed.', 'Sponge is Wet.', 'Sponge has Water 4.', 'Spoon is Loaded.', 'Toma grabs Sponge.', 'Towel lands.']) assert.equal(core.report([wrong]).ok, false, wrong);
-  assert(core.report(['Toma holds Basin.', 'Basin is not on Desk.']).ok && core.report(['Toma does not hold Basin.', 'Basin is on Desk.']).ok);
+  for (const wrong of ['Toma holds Basin.', 'Basin is on Bed.', 'Pillow is not on Bed.', 'Jar is on Floor.', 'Toma grabs Bowl.']) assert.equal(core.report([wrong]).ok, false, wrong);
   for (const each of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.']) assert(core.do(each, { by: '3d', hand: 'left' }).ok, each);
   assert.deepEqual([core.state().hands.left, read.is(core.state(), 'Sponge is on Desk')], ['Sponge', false]);
   const wash = core.do('Toma washes Gotchii.', { by: '3d', hand: 'left' });
@@ -1049,6 +1049,23 @@ check('what they do: each deed is told, and what comes of it is in the game', ()
   assert.deepEqual([found.paper, ...['Paper is Drawn On', 'Markers has Colour "green"', 'Handfan is On', 'Comb has Style "flat"'].map((fact) => read.is(found, fact))], [marks, true, true, true, true]);
 });
 
+check('the basin, the bowl, the jar and the pillow are carried: from place to place, used there, and he keeps his seat until the pillow leaves', () => {
+  const core = game();
+  const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));
+  const at = (thing) => read.where(core.state(), thing);
+  const is = (fact) => read.is(core.state(), fact);
+  go('Toma takes the Basin.', 'Toma takes the Sponge.');
+  assert.equal(core.do('Toma takes the Bowl.').ok, false, 'both hands are full');
+  go('Toma goes to the Floor.', 'Toma puts the Basin on the Floor.', 'Toma dips the Sponge in the Basin.', 'Toma washes Gotchii.', 'Toma goes to the Desk.');
+  assert.deepEqual([at('Basin'), core.do('Toma dips the Sponge in the Basin.').ok], [{ spot: 'Floor' }, false], 'the water is elsewhere');
+  go('Toma puts the Sponge on the Desk.', 'Toma takes the Jar.', 'Toma goes to the Bed.', 'Toma feeds Gotchii at the Jar.', 'Toma puts the Jar on the Bed.', 'Toma puts Gotchii on the Pillow.', 'Toma takes the Pillow.');
+  assert.deepEqual([is('Gotchii is on Pillow'), core.do('Toma puts Gotchii on the Pillow.').ok], [true, false]);
+  go('Toma puts the Pillow on the Bed.', 'Toma takes the Pillow.', 'Toma goes to the Window.');
+  assert.deepEqual([is('Gotchii is on Pillow'), core.do('Toma puts Gotchii on the Pillow.').ok], [false, false], 'he does not ride along, and it lies nowhere');
+  go('Toma puts the Pillow on the Window.', 'Toma puts Gotchii on the Pillow.');
+  assert.deepEqual([at('Pillow'), at('Jar'), is('Gotchii is on Pillow')], [{ spot: 'Window' }, { spot: 'Bed' }, true]);
+});
+
 check('the photos: taken, shaken, carried, torn; twelve at most; kept over a reset and a reload', () => {
   for (const lang of ['en', 'fr']) {
     const core = game({ lang });
@@ -1146,7 +1163,7 @@ check('read.js: what a view asks of a state', () => {
   assert.equal(read.can(state, 'Toma dips the Sponge in the Basin.').name, 'Soaking');
   assert.equal(read.can(state, 'Toma washes Gotchii.'), null);
   const on = (thing) => read.actionsOn(state, thing).map(({ sentence: said }) => said);
-  assert.deepEqual(on('Basin'), ['Toma looks at Basin.', 'Toma dips Sponge in Basin.']);
+  assert.deepEqual(on('Basin'), ['Toma looks at Basin.', 'Toma takes Basin.', 'Toma dips Sponge in Basin.']);
   assert(on('Sponge').includes('Toma puts Sponge on Desk.'));
   core.do('Toma dips the Sponge in the Basin.');
   assert(read.actionsOn(core.state(), 'Sponge').some(({ sentence: said }) => said === 'Toma washes Gotchii.'), 'with it while it is held');
