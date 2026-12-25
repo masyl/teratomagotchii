@@ -91,7 +91,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
-Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`, `editor`, `museum`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
+Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`, `editor`, `museum`, `zoo`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
 `mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
@@ -1792,7 +1792,7 @@ With a tool for fine work in the hand, or to look at him with empty hands, the r
 
 ### 10.8 A bare stage (`game.stage`)
 
-`start({ …, stage })` (src/main.js) runs the pixel 3D without the bedroom, for a view that shows things by themselves (VIEWS.md part 16, museum). `stage` is
+`start({ …, stage })` (src/main.js) runs the pixel 3D without the bedroom, for a view that shows things by themselves (VIEWS.md part 16, museum and zoo). `stage` is
 
 - `def`: its one scene, in the form of `src/scene/defs/`; its `fixtures()` hides the room's group and adds its own; `lightAt(point, eye)`, when it has one, lights the hands in the place of the room's;
 - `packages`: `{ key: (game) => … }` in the place of the packages of that name (`game.loaded[key]` is `'stage'`);
@@ -2104,6 +2104,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
 | `src/game/body.js`, `src/views/editor/**`, `scripts/check-editor.mjs` | editor | the view `editor`: a bare stage on which everything that he is made of is changed while one looks (VIEWS.md part 16, editor) |
 | `src/views/museum/**`, `src/views/shared/ownGame.js`, `scripts/check-museum.mjs` | museum | the view `museum`: every object in a row on a bare table (VIEWS.md part 16, museum) |
+| `src/views/zoo/**`, `scripts/check-zoo.mjs` | zoo | the view `zoo`: small stages with Gotchii and the objects that belong together (VIEWS.md part 16, zoo) |
 | `src/tattoos/**`, `src/gotchii/tattoos.js`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `src/views/three/tattoos/**`, `src/objects/tattooTools.js`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) and in the 3D (part 8) |
 | `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs`, `scripts/check-real-seen.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |

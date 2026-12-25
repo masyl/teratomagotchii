@@ -331,6 +331,7 @@ the languages from the table above.
 | `view.real` | 3D realism | Réalisme 3D |
 | `view.editor` | Editor | Éditeur |
 | `view.museum` | Museum | Musée |
+| `view.zoo` | Zoo | Zoo |
 | `view.coming` | {name} (coming) | {name} (à venir) |
 | `menu.open` | Views | Vues |
 | `menu.title` | Settings | Réglages |

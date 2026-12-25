@@ -7,6 +7,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - With "Shared model" on, a finger that is held still on Gotchii is felt as a press. Before, it sank so far into his soft skin that he took it for a stroke as well.
 
 Known rough edges: played with the mouse and with an emulated finger, not on a real phone.
+## 2026-12-25 · The zoo
+
+- "Zoo" is new at the end of the menu "Views": 13 small stages on a bare table, each with Gotchii and only the objects that belong together. Washing, feeding, hair, wet and dry, clothes, blanket and pillow, keeping warm, lulling, light and shadow, toys, drawing, water tattoos, looking.
+- A list says what can be tried on the stage, and ticks each thing once it has happened. "Start again" puts the stage back at once.
+- "Set up" makes him wet or turns him inside out, changes the light, takes an object away and adds any other. His condition, and hair and tattoos, are in the bar as in the room.
+- Page Up and Page Down go from stage to stage, R starts again. Nothing done in the zoo touches the game.
+
+Known rough edges: what needs the window, the mirror, the door or the small TV has no stage yet (the glass, the plant, the sun through the magnifying glass, a photo in the mirror, the ball under the door, the controllers). It is in the pixel 3D only; 3D realism comes. In the dark one sees very little until the flashlight is on. Nobody has listened to the sounds.
 
 ## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
 
