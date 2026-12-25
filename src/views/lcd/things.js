@@ -203,8 +203,8 @@ export function drawThing(p, state, thing, x, y, beat, held = null) {
   if (thing === 'Flashlight' && is(state, 'Flashlight is On') && held) p.rows(BEAM, x - 6, top - BEAM.length, {});
 }
 
-/** A thing in a hand: x the middle of the fist, y its topmost row, out of which the thing stands; root: where the arm leaves the picture. */
-export function drawHeld(p, state, thing, x, y, beat, { left = false, root = x } = {}) {
+/** A thing in a hand: x the middle of the fist, y its topmost row, out of which the thing stands. */
+export function drawHeld(p, state, thing, x, y, beat, { left = false } = {}) {
   drawThing(p, state, thing, x, y + 1, beat, left ? 'left' : 'right');
-  drawHand(p, x, y, { left, kind: 'fist', root });
+  drawHand(p, x, y, { left, kind: 'fist' });
 }

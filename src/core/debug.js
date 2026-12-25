@@ -77,7 +77,6 @@ export function installDebug(game, canvas) {
     pixel: { ...game.pipeline.pixel },
     renderer: game.pipeline.stable.settings(),
     skin: { tone: game.skin.tone, hex: game.skin.hex },
-    forearms: game.handLook.forearms,
     lamp: game.scenes.lampOn,
     lights: game.room.lights.state(),
     temperature: game.room.temperature,

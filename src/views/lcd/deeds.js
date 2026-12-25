@@ -146,7 +146,7 @@ const LONG = {
 };
 export const lasts = (name) => (DEEDS[name] ? (LONG[name] ?? 800) : 0);
 
-/** deed: { name, t, hand, before, thing }; now: the state after it → what it looks like, with the way its hand comes in (`root`). */
+/** deed: { name, t, hand, before, thing }; now: the state after it → what it looks like. */
 export function momentOf(deed, now) {
   const { name, t, hand, before, thing } = deed;
   const spots = { ...layOut(now), ...layOut(before) };
@@ -155,8 +155,5 @@ export function momentOf(deed, now) {
   const side = hand === 'left' ? -1 : 1;
   const rest = REST[hand];
   const moment = DEEDS[name](t, { side, rest, spots, at, isTucked: is(now, 'Gotchii is Tucked In') });
-  const x = (moment.carry ?? moment.reach?.at)?.[0];
-  // The arm comes from the corner of its hand; to what lies on the other side it comes up from below, not across his face.
-  const isAcross = x !== undefined && (x - hx) * side < -9;
-  return { ...moment, side, root: x === undefined ? rest[0] : lerp(x, rest[0], isAcross ? 0.12 : 0.75) };
+  return { ...moment, side };
 }

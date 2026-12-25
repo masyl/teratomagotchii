@@ -4,12 +4,44 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 ## 2026-12-24 · The pocket device: your own hands, and the bed
 
-- The hands on the small screen are yours now: they reach in from below, the right one at the right. Before, they hung in from the top like those of somebody sitting opposite.
+- The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.
 - The bed is drawn with all that is on it: the blanket, the pillow, the hot-water bottle, the plush rabbit, the music box, the flashlight and the lamp. The blanket goes around him like a hood; tuck in one end, then the other. He can sit on the pillow, with the bottle and the rabbit against him.
 - Each thing done at the bed has its picture and its sound. Wound up, the music box plays a small tune of its own.
 - The story in which he is tucked in can be played on the device from beginning to end, with keys or fingers.
 
 Known rough edges: with everything around him at once the bed is crowded on so few dots; on a phone held sideways the device and its buttons are small, that comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone; nobody has heard the sounds.
+## 2026-12-24 · Put him to bed, from above
+
+- In the view from above, the blanket can be put round Gotchii: carry it to him and let go. Only his face looks out.
+- Its two ends hang loose at his sides. Press one, or use the button "Tuck in", and a hand draws it in under his chin. With both hands chosen, each takes the end on its side.
+- The story "Bedtime" can now be played to its end in this view, with the mouse, by keys, and with a finger on an upright phone or one on its side.
+- The blanket is green checks, as the words always said, no longer red.
+- The button at the bottom no longer shows half a sentence.
+
+Known rough edges: from above, the bottle, the rabbit and the pillow cannot be given to him yet, nor can the music box be wound. That comes next. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the new sounds of the wool.
+
+## 2026-12-24 · 3D realism: the Graphics screen
+
+- 3D realism has a button **Graphics** at the top right. Choose Low, Medium or High, or turn things up one by one: the resolution, model detail, textures, and switches for shadows, soft shadows, bounced light, reflections, glow, soft skin, hair and fibres, distance blur and smooth edges. You see it in the picture beside it, and it is kept.
+- **Adjust by itself** makes the picture simpler when it is too slow, and never finer than you chose. "Back to Low" undoes everything.
+- At the bottom it says how many pictures a second you get, how large they are, and what went wrong last, if anything did.
+- Distance blur can be seen now: what stands behind him goes soft.
+
+Known rough edges: most changes take a second or two, bounced light a little longer; until then the old picture stays. Model detail changes less than it will: three real sets of models come next. Not tried on a real phone or tablet.
+## 2026-12-24 · Only the hands
+
+- Toma's forearms are gone, in every view: his hands end in nothing at the wrist, as they did in the 3D with the forearms switched off.
+- The button for the forearms is gone from the bar and from the rendering menu, and key B does nothing in the 3D.
+- From above, a hand hides less of the table: it dissolves just behind the wrist, and its shadow too.
+- On the device's screen a hand no longer hangs on an arm from the top edge.
+
+Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Pixel tattoos: looked at once more
+
+- Nothing new to play. Looked at in the pixel 3D and found right: a tattoo turned by a quarter, one with its upper half washed off, the moon and the ghost with every light out, the beetle's foil from another side, the comet's glitter.
+
+Known rough edges: as in the two releases before.
+
 ## 2026-12-24 · The pocket device: from place to place, and its radio
 
 - The slider at the left of the device is open: five notches, for the desk, the bed, the window, the mirror and the rug. Press one, push the thumb there, or use the keys 1 to 5. The picture moves over to the new place. When a story asks to go somewhere, that notch is lit.

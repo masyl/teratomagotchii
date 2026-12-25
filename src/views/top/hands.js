@@ -14,7 +14,8 @@ const FINGERS = [
 ];
 const THUMB = { at: [-9, 9], long: [12, 10, 6.5], thick: [6.4, 5, 4.2] };
 const WRIST = [1, 24];
-const ARM = 64;
+/** Px behind the wrist: it starts to dissolve, and is gone. */
+const FADE = [-5, 13];
 
 /** turn: where it points, degrees from straight up, to the right; fingers: [spread, bend] each, index first, degrees and 0..1; thumb: [away from the hand, bend]. */
 export const POSES = {
@@ -76,29 +77,24 @@ export function handAt(pose, side, [x, y], by = 'tips') {
   return [x - points.reduce((sum, point) => sum + point[0], 0) / points.length, y - points.reduce((sum, point) => sum + point[1], 0) / points.length];
 }
 
-/**
- * Draws a hand. at: the middle of its back, px; elbow: [x, y] where the arm goes to; fade: from how many px behind the wrist the arm dissolves, over how
- * many; ground: whether it throws a shadow.
- */
-export function drawHand(screen, side, at, pose, { elbow = null, fade = [30, 46], ground = 5 } = {}) {
+/** Draws a hand, which dissolves at the wrist. at: the middle of its back, px; ground: how far from it its shadow falls, px, 0 for none. */
+export function drawHand(screen, side, at, pose, { ground = 5 } = {}) {
   const { parts, put, tips, thumb } = partsOf(pose, side, at);
-  const wrist = put([WRIST[0], WRIST[1] + 2]);
-  const end = elbow ?? put([WRIST[0] + 4, WRIST[1] + ARM]);
-  const way = [end[0] - wrist[0], end[1] - wrist[1]];
-  const length = Math.hypot(...way);
-  const arm = capsule([...put([WRIST[0], WRIST[1] - 9]), 0, 8.8], [wrist[0] + way[0], wrist[1] + way[1], 2, 12.5]);
+  const wrist = put(WRIST);
+  const end = put([WRIST[0], WRIST[1] + FADE[1]]);
+  const heel = capsule([...put([WRIST[0], WRIST[1] - 9]), 0, 8.8], [...end, 0, 8.8]);
   const shapes = parts.map((part) => ({ ...part, shape: capsule(part.from, part.to) }));
   const knuckles = FINGERS.map(({ at: [x, y] }) => put([x * 0.94, y + 2]));
-  const all = [...parts.flatMap(({ from, to }) => [from, to]), [...end, 0, 13]];
+  const all = [...parts.flatMap(({ from, to }) => [from, to]), [...end, 0, 9]];
   const box = [Math.floor(Math.min(...all.map(([x, , , r]) => x - r))), Math.floor(Math.min(...all.map(([, y, , r]) => y - r))), Math.ceil(Math.max(...all.map(([x, , , r]) => x + r))), Math.ceil(Math.max(...all.map(([, y, , r]) => y + r)))];
   const clip = [Math.max(-2, box[0]), Math.max(-2, box[1]), Math.min(screen.width + 1, box[2]), Math.min(screen.height + 1, box[3])];
   // Drawn back, out of the picture.
   if (clip[2] <= clip[0] || clip[3] <= clip[1]) return;
-  const along = (x, y) => ((x - wrist[0]) * way[0] + (y - wrist[1]) * way[1]) / length;
-  const share = (x, y) => Math.min(1, Math.max(0, 1 - (along(x, y) - fade[0]) / fade[1]));
+  const behind = (x, y) => ((x - wrist[0]) * (end[0] - wrist[0]) + (y - wrist[1]) * (end[1] - wrist[1])) / FADE[1];
+  const share = (x, y) => Math.min(1, Math.max(0, (FADE[1] - behind(x, y)) / (FADE[1] - FADE[0])));
   if (ground) {
     const isOver = (x, y) => shapes.some(({ shape }) => shape(x, y) !== null);
-    for (let y = clip[1]; y <= clip[3] + ground; y++) for (let x = clip[0]; x <= clip[2] + ground; x++) if (isOver(x - ground + 0.5, y - ground + 0.5)) shadow(screen, x + 0.5, y + 0.5, 0.9, 0.9, 1);
+    for (let y = clip[1]; y <= clip[3] + ground; y++) for (let x = clip[0]; x <= clip[2] + ground; x++) if (isOver(x - ground + 0.5, y - ground + 0.5)) shadow(screen, x + 0.5, y + 0.5, 0.9, 0.9, share(x - ground, y - ground));
   }
   const joined = (a, b, soft) => (a === null ? b : b === null ? a : Math.max(a, b) + Math.max(0, soft - Math.abs(a - b)) ** 2 / (4 * soft));
   const height = (x, y) => {
@@ -111,9 +107,9 @@ export function drawHand(screen, side, at, pose, { elbow = null, fade = [30, 46]
       if (palm) back = joined(back, 8 + (h - 9) * 0.46, 1.5);
       else fingers = Math.max(fingers ?? -Infinity, h);
     }
-    const a = arm(x, y);
-    // The arm goes over into it, and the knuckles stand out of it.
-    back = joined(back, a === null ? null : 8 + (a - 9) * 0.6, 1.5);
+    const h = heel(x, y);
+    // The heel goes over into it, and the knuckles stand out of it.
+    back = joined(back, h === null ? null : 8 + (h - 9) * 0.6, 1.5);
     for (const [kx, ky] of knuckles) back = back === null ? null : back + Math.max(0, 1.5 - Math.hypot(x - kx, y - ky) * 0.42);
     return back === null ? fingers : fingers === null ? back : joined(back, fingers, 1.6);
   };

@@ -17,6 +17,7 @@ export function createSounds(page) {
   const { tone, noise } = synth;
   const run = (notes, ms, { type = 'square', gain = 0.06 } = {}) => notes.forEach((freq, i) => later(i * ms, () => tone({ freq, ms: ms * 0.9, type, gain })));
   const rub = (band) => [0, 110, 220, 330].forEach((at, i) => later(at, () => noise({ ms: 90, gain: 0.08, band: band * (i % 2 ? 1.3 : 1) })));
+  const tuck = () => (noise({ ms: 210, gain: 0.07, band: 760 }), later(230, () => noise({ ms: 70, gain: 0.1, band: 260 })), later(320, () => noise({ ms: 60, gain: 0.08, band: 230 })));
   const DEEDS = {
     Washing: () => rub(900),
     Drying: () => rub(2200),
@@ -29,6 +30,11 @@ export function createSounds(page) {
     Pressing: () => (tone({ freq: 420, slide: 180, ms: 220, gain: 0.05 }), later(230, () => tone({ freq: 300, slide: 900, ms: 90, gain: 0.05 }))),
     'Turning In': () => (tone({ freq: 180, slide: 860, ms: 330, type: 'sawtooth', gain: 0.04 }), later(330, () => noise({ ms: 50, gain: 0.14, band: 700 }))),
     'Turning Back': () => (tone({ freq: 760, slide: 200, ms: 300, type: 'sawtooth', gain: 0.04 }), later(300, () => noise({ ms: 50, gain: 0.14, band: 1100 }))),
+    // Wool that comes down over him; an end of it drawn across and pushed in.
+    Covering: () => (noise({ ms: 260, gain: 0.08, band: 520 }), later(210, () => noise({ ms: 160, gain: 0.05, band: 300 }))),
+    'Covering The Ball': () => (noise({ ms: 320, gain: 0.08, band: 480 }), later(260, () => noise({ ms: 160, gain: 0.05, band: 280 }))),
+    'Tucking The Left End': tuck,
+    'Tucking The Right End': tuck,
     Taking: () => run([392, 587], 50),
     'Putting Down': () => (noise({ ms: 40, gain: 0.1, band: 240 }), run([330, 247], 50)),
     // A leaf of paper, and two strokes of a pen.

@@ -8,22 +8,24 @@ const PATIENCE = 12;
 export function createStartNote({ kept, keep }) {
   const before = Number.isInteger(kept) && kept > 0 ? kept : 0;
   let began = null;
+  let count = before;
   const note = {
     /** So many starts before this one did not come to their picture. */
     before,
     begin() {
       began = performance.now();
-      keep(before + 1);
+      keep(count + 1);
     },
     end() {
       if (began === null) return;
       began = null;
+      count = 0;
       keep(undefined);
     },
     forget: () => keep(undefined),
     /** The page is left before the picture was there: soon, and it says nothing about this device. */
     leave() {
-      if (began !== null && performance.now() - began < PATIENCE * 1000) keep(before || undefined);
+      if (began !== null && performance.now() - began < PATIENCE * 1000) keep(count || undefined);
       began = null;
       removeEventListener('pagehide', note.leave);
     },

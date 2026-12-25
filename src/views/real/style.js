@@ -12,6 +12,7 @@ export const STYLE = `
 @keyframes real-in { from { opacity: 0; } }
 .real .menu { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); opacity: 0.72; transition: opacity 0.2s; }
 .real .menu:hover, .real .menu:focus-within { opacity: 1; }
+.real .fine { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
 .real .low { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; gap: 7px; padding: 26px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
 .real .set { display: flex; gap: 10px; }
 .real .firsts { display: flex; }

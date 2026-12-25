@@ -36,16 +36,21 @@ export const kindOf = (thing) => kinds.get(thing.replaceAll(' ', '').toLowerCase
 export const squaresOf = (thing, quarter = 0) => (([w, d]) => (quarter % 2 ? [d, w] : [w, d]))(SIZES[kindOf(thing)] ?? PARCEL);
 const footprintOf = (thing) => ({ half: squaresOf(thing).map((n) => (n * SQUARE) / 2), round: ['Gotchii', 'Basin', 'Bowl'].includes(kindOf(thing)) });
 
+/** What is on Gotchii as the game has it, or null: the blanket. */
+export const covers = (state) => lying(state).find((thing) => is(state, `${thing} is on Gotchii`)) ?? null;
+
 /**
  * What can go into what, the first one wins. host: the thing that has the slot; at: the point of it that is aimed at, px from the upper left of the host's
- * squares; beside: it stands on squares of its own at the host's side; open(state): whether it takes anything now.
+ * squares; beside: it stands on squares of its own at the host's side; open(state): whether it takes anything now; isSaid: the game says that it is there.
  */
 export const SLOTS = {
   'basin.water': { host: 'Basin', at: [40, 28] },
   'basin.rim': { host: 'Basin', at: [66, 54] },
   'basin.edge': { host: 'Basin', at: [18, 56] },
   'bowl.mush': { host: 'Bowl', at: [32, 26] },
-  'gotchii.top': { host: 'Gotchii', at: [32, 6], open: (state) => !is(state, 'Gotchii is Inside Out') },
+  // What the game says is on him: no hand of this view chooses it as a place, and the record never has it.
+  'gotchii.cover': { host: 'Gotchii', at: [32, 24], isSaid: true },
+  'gotchii.top': { host: 'Gotchii', at: [32, 6], open: (state) => !is(state, 'Gotchii is Inside Out') && !covers(state) },
   'gotchii.side': { host: 'Gotchii', beside: true },
 };
 export const FITS = {
@@ -161,7 +166,9 @@ export function layOut(state, form, kept = {}) {
     const at = home && { c: home[0], r: home[1], quarter: 0 };
     spots[thing] = at && isFree(gridOf(form), squares(form, spots), rect(thing, at)) ? at : (freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: 0 });
   }
-  for (const thing of things.filter((one) => !isFixed(one))) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
+  const cover = spots.Gotchii && covers(state);
+  if (cover) spots[cover] = { slot: 'gotchii.cover' };
+  for (const thing of things.filter((one) => !isFixed(one) && one !== cover)) if (holds(state, form, spots, thing, kept[thing])) spots[thing] = tidy(kept[thing]);
   for (const thing of things) if (!spots[thing]) spots[thing] = freeAt(form, spots, thing, aimOf(state, form, thing)) ?? { band: aimOf(state, form, thing)[0] };
   return spots;
 }
@@ -200,7 +207,7 @@ export function createSpots(storage) {
   return {
     of(state, form) {
       const spots = layOut(state, form, record[form][state.here]);
-      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined));
+      record[form][state.here] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined && !SLOTS[spot.slot]?.isSaid));
       write();
       return spots;
     },

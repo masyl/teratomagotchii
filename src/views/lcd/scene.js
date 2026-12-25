@@ -1,6 +1,6 @@
 /**
- * The picture on the dots, made anew from a state each time: the place, what lies there, Gotchii, Toma's own hands with what they hold, coming in from the lower
- * edge as he sees them, and the name of what the dial is on. Where things lie: spots.js; the hands: hands.js; what a deed looks like: deeds.js.
+ * The picture on the dots, made anew from a state each time: the place, what lies there, Gotchii, Toma's own hands with what they hold, as he sees
+ * them, and the name of what the dial is on. Where things lie: spots.js; the hands: hands.js; what a deed looks like: deeds.js.
  */
 import { bandOf, is, nameOf, value, visible } from '../../game/read.js';
 import { lasts, momentOf } from './deeds.js';
@@ -64,9 +64,9 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
     if (!thing) continue;
     const isMoving = deed?.hand === hand && moment.carry;
     const at = isMoving ? moment.carry.map(Math.round) : REST[hand];
-    p.part(`${hand === 'left' ? 'Left' : 'Right'} Hand holds ${thing}.`, () => drawHeld(p, state, thing, ...at, beat, { left: hand === 'left', root: isMoving ? moment.root : at[0] }));
+    p.part(`${hand === 'left' ? 'Left' : 'Right'} Hand holds ${thing}.`, () => drawHeld(p, state, thing, ...at, beat, { left: hand === 'left' }));
   }
-  if (moment.reach) drawHand(p, ...moment.reach.at, { left: moment.side < 0, kind: moment.reach.kind, root: moment.root });
+  if (moment.reach) drawHand(p, ...moment.reach.at, { left: moment.side < 0, kind: moment.reach.kind });
 
   // What the dial is on: an arrow over it, its name under the picture.
   const held = Object.entries(state.hands).find(([, thing]) => thing === target)?.[0];
