@@ -26,6 +26,8 @@ const FARTHEST = 30;
 /** The middle of a hand comes no nearer to the eye than this; what is missing then it goes aside, to its own side, this far at most, cm. */
 const EYE = 27;
 const ASIDE = 14;
+/** From near him (src/near) it goes no farther back than this, and not aside: it stays where it is aimed, cm. */
+const NEAR = 7;
 /** Something round that hangs over the table (the lamp's head) gives way softly over this much, cm. */
 const SOFT = 2;
 /** The search for the place goes in steps of this part of the way that seems missing, until this near, cm. */
@@ -348,7 +350,7 @@ export function createSeparation(game, { holds, grabs }) {
 
     // The first place on the way back where every point is free. At work the contact comes first.
     const at = new THREE.Vector3();
-    const most = placing ? LIFT_DOWN : plays ? LIFT_PART : Math.min(FARTHEST, Math.max(0, distance - EYE));
+    const most = placing ? LIFT_DOWN : plays ? LIFT_PART : Math.min(game.near?.on ? NEAR : FARTHEST, Math.max(0, distance - EYE));
     const search = (along, most) => {
       let way = 0;
       for (let again = true, k = 0; again && k < 4 && !contact; k++) {
@@ -361,7 +363,7 @@ export function createSeparation(game, { holds, grabs }) {
     };
     const way = search(direction, most);
     const to = direction.clone().multiplyScalar(way);
-    if (way === most && !turns && !plays && sides.length === 1) {
+    if (way === most && !turns && !plays && sides.length === 1 && !game.near?.on) {
       for (const point of points) point.add(to);
       to.x += signOf(side) * search(_side.set(signOf(side), 0, 0), ASIDE);
     }

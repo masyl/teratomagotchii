@@ -520,6 +520,16 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |
 
+## Near him
+
+| Key | English | French |
+| --- | --- | --- |
+| `near.label` | Closer for close work | Plus près pour les soins fins |
+| `near.back` | Step back | Reculer |
+| `near.closer` | Closer | Plus près |
+| `near.left` | Around him to the left | Autour de lui, vers la gauche |
+| `near.right` | Around him to the right | Autour de lui, vers la droite |
+
 ## 3D realism
 
 The view `real`: `src/views/real/strings.js`. `real.name` is the name of its picture for a screen reader.

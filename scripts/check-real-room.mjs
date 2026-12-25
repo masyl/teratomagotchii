@@ -152,6 +152,13 @@ try {
       one.triangles = world.triangles();
       one.error = gl.getError();
       await world.settle(); // no read of the eye is under way
+      // The sun moves again before its light is worked out, and the place closes before that is done: nothing half made stays.
+      one.dropped = [11, 13].map((hour) => {
+        world.set({ hour }, { fast: true });
+        const before = live.Texture;
+        while (world.work.length && live.Texture <= before) if (world.work[0].steps.next().done) world.work.shift();
+        return world.work.length;
+      });
       world.dispose();
       one.left = { ...live };
     }
@@ -170,6 +177,7 @@ try {
     assert(one.samplers <= 16, `${id}: ${one.samplers} pictures in one shader; phones have 16`);
     assert(mb < MOST[size][0] * (id === 'samples' ? 1.5 : 1), `${id}: ${mb} MB`);
     assert(id === 'proof' || id === 'samples' || one.triangles < MOST[size][1], `${id}: ${one.triangles} triangles`);
+    assert(one.dropped.every((n) => n > 0), `${id}: no light was being worked out when the place closed`);
     if (!bench) {
       assert(one.dark < one.lit[0] * 0.55, `${id}: without lamps it is ${one.dark}, with them ${one.lit[0]}`);
       assert(one.apart > 8, `${id}: the morning looks like the night`);

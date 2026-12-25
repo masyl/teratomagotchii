@@ -109,7 +109,7 @@ At `full`, 1280 × 800 at twice the density (2560 × 1600), of 16 ms:
 | | ms | |
 | --- | --- | --- |
 | Gotchii: skin, hair, parts | 6.5 | BODY.md 7.5, at this size |
-| the room as it is: veil 2, picture 5 to 6, spread and finish 1.5 | 8 | measured 7.6 to 9.6 with the stand-in in him, other work running on the machine |
+| the room as it is: veil 2, picture 5 to 6, spread and finish 1.5 | 8 | veil and picture alone measured 6.4 to 8.5; a whole frame with the stand-in as Gotchii 8.4 to 12.3, always with other work on the machine: on a quiet one nobody has measured |
 | **what a scene adds** | **1.5** | |
 
 | A scene may add | full | middle | light |
@@ -144,7 +144,7 @@ In half the size of the picture: how open a spot is (hollows, contact) and how m
 
 ### 4.5 What shining things show
 
-One cube at `probe`, of the empty room, made anew when a light or a thing has changed; the lights themselves are discs in the shader, so they glint sharply. Gotchii is a ball of his colour in it, and keeps light off what lies round him. **Anything that would need a true mirror** (the wardrobe's) is the scene's own work, with the fog of `src/room/glass.js`.
+One cube at `probe`, of the empty room, made anew when a light or a thing has changed; the lights themselves are discs in the shader, so they glint sharply. What looks down meets what the place stands on (y = 0 inside `near`), so a pot shows the table before it with what lies there, and not the sun two hands further. Gotchii is a ball of his colour in it, and keeps light off what lies round him. **Anything that would need a true mirror** (the wardrobe's) is the scene's own work, with the fog of `src/room/glass.js`.
 
 ### 4.6 Gotchii
 
@@ -214,10 +214,10 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 
 ## 7. What is not there yet
 
-- In the morning sun: a tumbler in the shade shows the sunlit table so strongly that it looks a little like metal, and ink on sunlit paper is pale.
+- In direct sun ink on paper is pale, and strong colours turn a little neon: give what lies in the sun a duller `colour`.
 - Glass bends nothing behind it, and what stands in water is only lifted, not broken at the surface.
 - Light that glass and water gather on a table (caustics).
-- Shining things show the room as it is from one spot, and never each other.
+- Shining things show the place as it is from one spot, `probe`: what lies on the table is in it as if it were flat, and sits a little wrong when it is tall or close.
 - `light` was seen in a phone's size, not on a phone.
 - The street has no life: no car, no snow, no rain on the pane.
 - Gaps for `body`: `LIGHT_GLSL` has no place for a second lamp and `roomLight(n)` no point; the curve and the spread are copied from its `stage.js` and belong in `common.js`; an instanced mesh of his (lashes, stubble) throws no shadow here.
@@ -227,7 +227,8 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ### real-room
 
 - **The base, 2026-12-24**: `world/`: the stage, the light, the shell of the room, the simple furniture, 19 tiles, the bench and its check. Seen at morning, noon, evening and night in all five places.
-- **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 17 ms with nothing else in the picture: ten times what a scene may have; its things are there to be looked at, not to be copied whole.
+- **The mirror in small things, 2026-12-24**: what shines shows the table it stands on in the right place; light that is given up half way leaves nothing on the card, and the check closes a place in the middle of it.
+- **The materials, 2026-12-24**: `soft.js`, all materials looked at on a ball and on a shape by lamp and in the morning sun, and the corner of the desk (`shots/real-proof-evening-lamp.png`, `real-proof-morning-none.png`). It has 1.5 million triangles and takes 13 to 19 ms with nothing else in the picture: seven times what a scene may add; its things are there to be looked at, not to be copied whole.
 
 ### desk
 

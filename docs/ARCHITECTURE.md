@@ -75,11 +75,11 @@ the integration pass.
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
 `forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
-`grid=0|1` (the placement grid drawn, for debugging), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
-skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+`grid=0|1` (the placement grid drawn, for debugging), `near=0|1` (the near view, §10.7), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16). Settings (language, vision, mode, density,
+skin, forearms, nightstand, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
 (step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `nightstand`, `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
-ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `autoUpdate` (default true), `grid` (default false), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial`, `radiovolume` (what the address says of the radio, else undefined), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
+ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `radiovolume` (how loud the desk radio is set, 0..1; undefined until it is turned: 0.6), `autoUpdate` (default true), `grid` (default false), `near` (default true: §10.7), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial` (what the address says of the radio, else undefined: the station of either is the game's from then on), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
@@ -91,6 +91,8 @@ Without an address, a story is begun from the page menu (key O; in the 3D also t
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
 
 `launch({ places: true })` puts two places that only the checks have beside the desk, on the bed and on the rug (`scripts/lib/places.js`, in the place of `src/scene/defs/index.js`, dev server only).
+
+`launch({ near: true })` has the near view (§10.7) as a player has it. Without it the setting is off by default (dev server only), because most checks point at places of the wide view with a tool in the hand; `TTG_NEAR=1` puts it on for a whole run.
 
 `launch({ phone: true })` is a touch screen: no mouse and no hover. Fingers are sent with `Input.dispatchTouchEvent`, as `scripts/check-phone.mjs` does, which goes through the game at
 390x844 and 844x390 and tries the controls alone at six more sizes. **A new control, menu or panel joins its `buried` and `outside` by being in `#hud`**: a finger has to get at it, and all of it has to be on the screen.
@@ -169,6 +171,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `sound` | package `sound` | §11 |
 | `hud` | package `hud` | §11 |
 | `closeups` | `src/closeups/index.js` | one object from close by, §10.2 |
+| `near` | `src/near/index.js` | the camera near Gotchii while he is worked on, §10.7 |
 | `debug`, `state()`, `ready`, `loaded` | `src/core/debug.js` | §13 |
 
 A factory may read the fields created before it. Anything created after it is read lazily (inside
@@ -236,8 +239,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | --- | --- |
 | `gotchii`: the four care states, `wet`, inside-out, asleep, where he sits (`at`, the place, and there on the table, or `slot`: on the pillow; at another place than the game has him now he is at its spawn), `heat` (how warm his skin is, §9.7) | database |
 | `objects`: where each one of the current place lies and its turn, or the slot it is in, its flags (`wet`, `loaded`), what is left in the sponge; which ones are tried on the desk (§9.5); `at`, that place, and `elsewhere`, the same for the things of the other places, by place; `carried` on one that lies at a place that is not its own (§9.4) | database |
-| `radio`: where the dial stands, its volume | database |
-| `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
+| `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
 | language, vision, mode, density, skin, forearms, nightstand, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
@@ -283,7 +285,7 @@ updater.check()    // ask now
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
 2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
-4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `vision.update(dt)`, `sound.update(dt)`. Then what was done in the frame is said to the game: `desk.update(dt)` the deeds, `say.update(dt)` the reports, `story.update(dt)`. Last `hud.update(dt)`.
+4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `near.update(dt)` (the only one after the scene that moves the camera, §10.7), `vision.update(dt)`, `sound.update(dt)`. Then what was done in the frame is said to the game: `desk.update(dt)` the deeds, `say.update(dt)` the reports, `story.update(dt)`. Last `hud.update(dt)`.
 5. `pipeline.render()`.
 
 `time.advance(s)` runs steps 1–4 `s / step` times, then renders once (deterministic checks). Every
@@ -339,10 +341,11 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `renderer` | `{ id }` | pipeline (§15) |
 | `closeup:open`, `closeup:close` | `{ id }`; closed: the panel is gone and the hands are back in the room | closeups |
 | `closeup:use` | `{ id, part, how: 'press' \| 'tick', what }`: a part was pressed (`what`: what its `press` returned), or one that turns went past a notch | closeups |
+| `near` | `{ on }`: the camera goes near Gotchii, or back (§10.7) | near |
 
 **Keys**: `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
 `V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `←` `→` look to that side (not from a close-up), `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
-`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). `T` opens and closes Toma's window while there is a story with a Line, and a focused button of the story takes `Tab`, `Space`, `Enter` and `Esc` (story, §16). No other package binds keys.
+`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). `T` opens and closes Toma's window while there is a story with a Line, and a focused button of the story takes `Tab`, `Space`, `Enter` and `Esc` (story, §16). Near Gotchii `←` `→` go around him and `Esc` steps back (near, §10.7). No other package binds keys.
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -703,6 +706,7 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
 - `controls.state().heldBack` `{ left, right }`: how far each hand is from its aim, cm. It takes 0.1 to 0.4 ms a frame on the owner's Mac.
 - `scripts/check-separation.mjs` measures the vertices of the hands and of the held thing against the meshes: at most 1.2 cm deep at rest, 3 cm on the way at 30 cm/s, the room's props included, no shiver, nothing swung up before it is put down, and every tool reaches
   what it works on. `--off` shows what it finds without all this.
+- **Near Gotchii** (§10.7) a hand goes back 7 cm at most and not aside, so that the tool stays where it is pointed. What stands beside him may show through the hand then.
 
 ## 8. Interactables (`src/world/interactables.js`, foundation)
 
@@ -934,7 +938,8 @@ while inside-out). **Mood does not exist yet**: the `care` event of kind `play` 
   needs: 'wet',                          // flag that must be set for `use` to work, or null
   takes: { from: 'basin', flag: 'wet' }, // dipping the tip in that container sets the flag
   gives: null,                           // containers: the flag they give ('wet' | 'food')
-  use: { kind: 'wash', rate: 0.25, zone: null, rub: true } }   // amount per second of rubbing contact
+  use: { kind: 'wash', rate: 0.25, zone: null, rub: true },    // amount per second of rubbing contact
+  closeWork: { lift: 0.3 } }             // only a tool for fine work on him: the camera comes near with it (§10.7)
 ```
 
 ### 9.3 The six objects
@@ -1030,10 +1035,11 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   A press on the paper always draws; beside it, a press puts the markers down. The primary action uncaps the next colour.
 - **Paper**: 22 × 21 texels on the top sheet, one character each (`.` or the colour). Its primary action, in the hand, is a new sheet. It is a flat thing: `meets(ray)` says
   whether it is pointed at (§8), and `footprint.bulk` how little it hides or is hidden for the free places (§8.1).
-- **On him** (`src/gotchii/ink.js`): `applyCare({ kind: 'draw', colour, from, point })` colours the small triangles of his skin along the way. Each is worth
+- **On him** (`src/gotchii/ink.js`): `applyCare({ kind: 'draw', colour, from, point, fine })` colours his skin along the way. Each of its small triangles has 16 cells, about 2 mm wide; a line is `WIDTH.wide` to
+  each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
   worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. `gotchii.ink` is how many triangles' worth there is.
-- Saved: the open colour, the drawing, and his ink (`ink` in his record, optional). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
+- Saved: the open colour, the drawing, and his ink (`ink` in his record, optional: whole numbers, `triangle * 100 + colour * 10 + tenths left`, and over that, times a million, a bit for each cell when it is not all of them). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 
 **`controller` and `controller-2`** (`src/objects/controller.js`; every number of how he plays is in `PLAY`). One body in two colours. The primary action presses a button (event `act`).
@@ -1287,7 +1293,7 @@ it goes along to another place with him, stays on him there, and is home again a
 **Hair scissors** (`scissors`, `src/objects/scissors.js`, one hand): 3 x 1 squares, `use: { kind: 'cut', own: true, cuts: true }`. The primary action snips once (`act` `snip`); pressed on something they snip every
 0.38 s. Only what is hair is cut. Numbers: `CARE.scissors`.
 
-- **`gotchii.trim`**: every lock within 15 degrees gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
+- **`gotchii.trim`**: every lock within 15 degrees (7.5 from near, §10.7: one or two locks) gets 0.55 of its length, 0.1 at the shortest (`long` of each lock in hair.js, so a cut has a shape). Of what comes off, some falls on him (`applyCare` `cut`: dirt) and
   the tangle in it goes; as long as his hair is short it tangles slower, down to a fifth.
 - **It grows back** in 10 minutes (with `live` and `neglect`). Of the locks cut to the skin a third comes up 5 to 20 degrees outside its patch, never toward his face, and stays there.
   Saved with Gotchii (`locks`: only those that are shorter or have moved); Reset › Gotchii gives him all of it, where it was.
@@ -1665,6 +1671,25 @@ Seen from the room, over the board to the panes and the roofs across the street.
 - **Its looks**: `left` the bed, `right` the desk with its lamp and the shelf.
 - **Light**: the room's own and the weather (§10.1). At night the bulb behind the player lights him from the front; by day the window lights him from behind.
 
+### 10.7 Near him (`src/near/`)
+
+With a tool for fine work in the hand the room's own camera comes near Gotchii. It is no close-up: he stays where he is, and his body, hair, ink, dirt, slots and care go on as ever.
+
+- **A tool asks for it in its definition**: `closeWork: { lift, tip }`. `lift`: how far its handle stands off his skin (0 along it, 1 as much off as along). Optional: `tip`, its working point near him, when another one than `tip` lets more be seen. They have it: brush, comb, scissors, markers. Not the sponge, towel and spoon, which go to and fro between him and the table and lie under the hand, nor the magnifier,
+  which is a view from near itself.
+- **When**: such a tool is the only thing in the player's hands and has been over him for `DWELL`, not pressed. A press that comes first is finished in the wide view. It stays near while the pointer leaves him. Back: the tool is gone from the hand,
+  something is in the other hand too, `Esc`, the button `near-close` (the look and place of `closeup-close`), a look aside, another place, a close-up, he is covered, turned inside out or taken up, both resets, the setting `near` off (switch `render-near` in the rendering
+  menu, `near=0|1`). After that it does not begin again until the tool has been off him for a moment, or by the button `near-closer`, which is there while such a tool is held.
+- **The camera** has one owner per frame: `scenes.update` puts it where the place has it, `near.update` then where it is on the way (`scenes.view(target)` gives the place's own view meanwhile). 42 cm from the middle of him, never nearer (§7.5: a hand needs room before the eye); the lens does the rest,
+  so that he fills the free part of the picture between the bar and the action button. It leans to the side of the work and goes up or down with it, in three zones each way with some play. **While the tool is pressed the picture stands still**; it moves after the stroke.
+  A place may give other heights: `near: { low, level, high }` in its definition, degrees (the mirror does, so that his reflection stays in the picture). `near.wide` is the lens of the view it has left: what goes by how much the player sees of the table (`placement.seen`) uses it.
+- **Around him**: `near.around(±1)`, the look-aside buttons and `←` `→`, in steps of 45°. He is turned on his mat (`gotchii.turnTo(yaw)`), not the camera around him: no wall, glass or lamp comes between. He turns back at the end.
+- **The room**: `shade.dim({ at, eye, amount })` darkens what is farther than some cm from him, in the picture only: no light is changed. Nothing but him can be pointed at (`near.reaches(it)`; beside him the pointer is at his distance, `near.beside(ray)`), nothing is outlined, and a press beside him does nothing.
+  The other hand waits under the picture. `gotchii.hush(amount)` makes him calmer, `gotchii.watch` has him look at the tool.
+- **The hand** comes from its own side and from below, where his skin leaves room for it, else from further below or from above (`near.facing`). Its tip is right under the pointer while pressed (`GrabSystem.steady`), whatever the hand does around it. For a finger it is 46 CSS px above it (`near.above`), from the first moment to the end of the stroke.
+- **Finer**: a line, a snip (§9.6, §9.11), and a slower move counts as rubbing (`MOTION.rubSpeed` × 0.55). Brush and comb still work on a whole patch of hair.
+- With `fast=1`, or when the device asks for less motion, it is a cut. Its state is `game.state().near`; only the setting is saved.
+
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
 **Vision** (`src/vision/`): modes in `src/vision/modes.js`, each a 3×3 colour matrix and a
@@ -1703,12 +1728,13 @@ sound.thunders             // for the checks, real package only: the last thunde
 
 A change persists and emits `sound`.
 
-**The radio** (`src/sound/radio/`) is part of the game's state: it is saved in the database (§4), not in the settings. Whether it is on is the
-game's fact `Radio is On`, `radio=` in the address with it; `station=`, `dial=` and `radiovolume=` overrule what was saved until the player changes it, and are not saved.
+**The radio** (`src/sound/radio/`). Whether it is on and at which station are the game's facts, `Radio is On` and `Radio has Station "jazz"` (`src/story/world/radio.story`), and `radio=`, `station=`, `dial=` are said to
+the game when it is made. `src/views/three/radio.js` stands between the two: the needle goes where the fact is, and the knob let go, or at rest for 0.25 s, is `Toma tunes the Radio "funk".`; the menu is no deed. How far the needle stands beside a
+station is only here, and a reload finds it on the station. In a page whose view in use is another one than the 3D, `src/host/radio.js` plays the same radio (`radio/alone.js`: the engine and the radio, nothing else of the sound), loaded when it is first to be heard. The volume is a setting (`radiovolume`), shared by the views of a page.
 
 ```js
 sound.radio.stations       // ids along the dial, in order: 'jazz' (smooth jazz), 'rock', 'bossa' (bossa nova), 'funk', 'lofi' (lo-fi hip hop)
-sound.radio.on, sound.radio.dial, sound.radio.volume   // dial: 0..1 along the scale; volume: 0..1, at the start 0.6
+sound.radio.on, sound.radio.dial, sound.radio.volume   // on: follows the fact; dial: 0..1 along the scale; volume: 0..1, at the start 0.6
 sound.radio.station        // the one the dial is at, or nearest to
 sound.radio.clear          // how clear it comes in: 1 on a station, 0 with only static, soft between
 sound.radio.placeOf(id)    // where a station is along the dial
@@ -1728,7 +1754,7 @@ A change emits `radio`. What it plays is made up as it goes, in three layers:
   station's own clock. It composes one bar after the other, piece after piece. A **style** (`styles/<id>.js`) is
   `{ id, gain, bpm: [least, most], compose(rnd) → piece, play(c) }`: `compose` draws the tempo, key, swing, chords and sections of a piece, `play` puts in
   the notes of one bar, with the players of `players.js` (drums, bass, chords, and a lead that improvises phrases on the scale of the chord) and
-  the chords of `harmony.js` (written in C, varied each time they come back). `styles/index.js` lists the stations.
+  the chords of `harmony.js` (written in C, varied each time they come back). `styles/index.js` lists the stations; `stations.js` has their ids and places alone, for whoever needs no music.
 - **The band** (`band.js`) plays a note with a few WebAudio nodes, one function per instrument.
 - **The set** (`set.js`) is the recipe of a voice (`createVoice`): the band through a cheap speaker (one channel, squeezed, a little overdriven, without lows and
   highs, with hiss and mains hum, to the right), and the crackle when a station is chosen by its name. The engine plays it as it plays an ambience.
@@ -1933,7 +1959,9 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-calendar.mjs` | closeups | the wall calendar and its close-up (§10.2) |
 | `src/room/wardrobe.js`, `glass.js`, `src/scene/defs/mirror.js`, `scripts/check-mirror.mjs` | places | the wardrobe mirror (§10.4): the open wardrobe, the leaf with its stickers and the trunk; the reflection; the place |
 | `src/room/temperature.js`, `src/closeups/onWall.js`, `wallPlate.js`, `defs/plate.js`, `src/ui/sides.js`, `scripts/check-plate.mjs` | closeups | the room's temperature (§10.1), the thermostat with the light switches and its close-up (§10.2), the buttons to look aside (§11) |
+| `src/near/**`, `scripts/check-near.mjs`, `scripts/near-pictures.mjs` | near | `createNear(game)` §10.7 (`index.js` when, the camera, the hand; `buttons.js`, `near.css` Step back and Closer). `near-pictures.mjs` takes pictures to look at |
 | `src/util/pixelFont.js` | closeups | `print(put, text, x, y, colour, scale)`, `textWidth(text, scale)`: capitals 5 texels high, with accents, for what is written on things |
+| `src/story/world/radio.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `stations.js`, `alone.js`, `src/host/radio.js`, `src/closeups/defs/radio.js`, `scripts/check-radio.mjs`, `check-radio-heard.mjs` | radio | the stations as text, the dial of the 3D, the music in the other views (§11, VIEWS.md part 16) |
 | `src/sound/**`, `scripts/check-sound.mjs`, `scripts/check-effects.mjs`, `scripts/check-footsteps.mjs` | sound | `createSound(game)` §11 (`index.js`, `engine.js` context, limiter and volume, `voice.js` one playing ambience or effect, `effects.js` the recipes of the effects, `foley.js` when they play, `footsteps.js` somebody in the house, `buffers.js` noise loops, `ambiences.js` order and balance, one file per ambience, `radio/` the desk radio) |
 | `src/room/door.js`, `corner.js`, `telly.js`, `doorstep.js`, `src/objects/note.js`, `src/ui/words.js`, `src/sound/telly.js`, `src/sound/doorstep.js`, `src/scene/defs/floor.js`, `scripts/check-floor.mjs`, `scripts/check-telly.mjs`, `scripts/check-doorstep.mjs` | places | the rug by the door (§10.5): the door with its gap, the rug, the cushion, the small TV with its game and their sounds; the place |
 | `src/ui/**`, `scripts/check-hud.mjs` | hud | `createHud(game)` §11 (`index.js`, `Hud.js`, `icons.js`, `hud.css`) |
@@ -1942,7 +1970,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/views/top/**`, `src/core/squares.js`, `scripts/check-view-top.mjs`, `scripts/top-stills.mjs`, `scripts/lib/png.mjs` | top | the view from above: one place close by, Toma's two hands, squares (VIEWS.md part 11; what is built of it: part 16). `squares.js`: the rules of the squares, for it and for `src/world/placement.js` (§8.1) |
 | `src/host/links/remote.js`, `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/check-views-live.mjs` | live | the game of a terminal, and its pages (VIEWS.md part 9) |
 | `src/game/**`, `scripts/check-core.mjs`, `scripts/lib/playthrough.mjs`, `drive.mjs`, `texts.mjs` | core | the game without a picture (VIEWS.md parts 4 to 6 and 13) |
-| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair. No browser |
+| `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii alone, as he would look (BODY.md parts 7 and 8) |
 | `src/views/real/world/**`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on. Nothing loads it yet |
@@ -1960,7 +1988,7 @@ packages call those callbacks themselves); `gotchii` (a sphere interactable in t
 care numbers by the same `ledger.js`, `applyCare`, contact zones (top `hair`, a low front spot `mouth`,
 else `skin`), callbacks counted in `game.gotchii.calls`); `objects` (three boxes whose callbacks are
 counted in `game.objects.calls[id]`, also `.calls` on each interactable: `sponge` one hand, `basin` two hands, `towel` either, that fall to the table); `vision`
-(identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, which is not saved, and the footsteps' switch; `context` `'none'`, `level` 0); `hud` (nothing visible).
+(identity chunk, mode state); `sound` (the full API without audio: state, settings and events, the radio's too, and the footsteps' switch; `context` `'none'`, `level` 0); `hud` (nothing visible).
 
 ## 13. `window.__game`: the debug and verification API
 
@@ -1971,7 +1999,7 @@ game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
                              //   renderer: { id, dither, fine, texels: [group…] },
-                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), clock: { now (ISO, UTC), period, isDevice }, sound: sound.state(), radio: sound.radio.state(), scene, closeup (the open one's id, or null), controls: controls.state(),
+                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), clock: { now (ISO, UTC), period, isDevice }, sound: sound.state(), radio: sound.radio.state(), scene, closeup (the open one's id, or null), near: near.state(), controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)
@@ -2125,7 +2153,7 @@ authored texture, so each surface is given its texels:
 - **Gotchii's skin and lining** (`dressSoft`): the coordinates of his own texture, which are fixed on his skin while he squashes and turns
   inside-out (`geometry.userData.cmPerRepeat` in `gotchii/body.js` gives their size). A facet is lit as one. Each facet of hair and drool is one texel.
 
-A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim. While a tile is drawn the
+A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim; near Gotchii (§10.7) from the pixel at him (`near.lens`), and it changes once, half way. While a tile is drawn the
 thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
 
 **Measured** before the lamp lit the hands (now, for the hand, classic 7.5 / 29.1, the default 6.1 / 19.9, hard bands 6.3 / 4.7; the others keep their order), 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the

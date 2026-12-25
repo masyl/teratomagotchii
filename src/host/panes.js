@@ -7,8 +7,8 @@ const STYLE = `
   .panes iframe { display: block; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; min-height: 0; border: 2px solid transparent; }
   .panes iframe[data-active] { border-color: var(--accent); }`;
 
-/** name(id): what a pane is called. → { windows, active, select(n), next(), ready } */
-export function createPanes({ root, views, name }) {
+/** name(id): what a pane is called; marked(): another one has the keys. → { windows, active, select(n), next(), ready } */
+export function createPanes({ root, views, name, marked = () => {} }) {
   const style = document.createElement('style');
   style.textContent = STYLE;
   const box = document.createElement('div');
@@ -29,6 +29,7 @@ export function createPanes({ root, views, name }) {
   function mark(n) {
     active = n;
     frames.forEach((frame, i) => frame.toggleAttribute('data-active', i === n));
+    marked();
   }
   mark(0);
 

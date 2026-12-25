@@ -70,7 +70,7 @@ const start = await desk();
 try {
   await check('starting stores the game state only, no setting', async () => {
     await g((game) => game.store.save().then(() => null));
-    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'radio', 'three', 'tufts']);
+    assert.deepEqual(Object.keys(await records()).sort(), ['game', 'gotchii', 'objects', 'pane', 'plant', 'three', 'tufts']);
     assert.equal(await g(() => localStorage.getItem('ttg:settings')), null);
   });
 
@@ -91,7 +91,7 @@ try {
       gotchii.flip(true);
       scenes.setLamp(false);
       game.sound.radio.set(true);
-      game.sound.radio.setDial(0.47);
+      game.sound.radio.setDial(0.5);
       game.sound.radio.setVolume(0.8);
       const him = game.interactables.get('gotchii');
       him.onRelease({ spot: game.placement.find(him, { x: 8, z: -20 }) });
@@ -112,6 +112,8 @@ try {
     await new Promise((r) => setTimeout(r, 1500));
     await reload();
     same(changed, await desk());
+    // (A setting: no start anew brings it back.)
+    await g((game) => (game.sound.radio.setVolume(0.6), null));
   });
 
   await check('saved by itself within a second or so, without leaving the page', async () => {
@@ -160,9 +162,9 @@ try {
   });
 
   const broken = {
-    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, radio: { data: null }, game: { data: 7 }, three: { data: null } },
-    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, radio: { data: { dial: 1.2, volume: 0.6 } }, game: { data: { format: 9 } }, three: { data: { said: 'x' } } },
-    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, radio: { version: 0 }, game: { version: 0 }, three: { version: 2 } },
+    'no data': { gotchii: { data: null }, objects: { data: undefined }, scene: { data: 7 }, game: { data: 7 }, three: { data: null } },
+    'wrong numbers': { gotchii: { data: { care: { hunger: 'x' }, wet: NaN } }, objects: { data: { bowl: { spot: ['a', 1, 2], flags: {}, charge: 0 } } }, scene: { data: { id: 'attic' } }, game: { data: { format: 9 } }, three: { data: { said: 'x' } } },
+    'another version': { gotchii: { version: 0 }, objects: { version: 99 }, scene: { version: 'x' }, game: { version: 0 }, three: { version: 2 } },
   };
   for (const [name, change] of Object.entries(broken)) {
     await check(`broken records (${name}): a clean start`, async () => {
@@ -232,6 +234,18 @@ try {
       }
     });
   }
+  await check('the radio of such a save: its dial is a station of the game, how loud it was a setting, once', async () => {
+    const records = before.plain.records.map((record) => (record.key === 'radio' ? { ...record, data: { on: true, dial: 0.47, volume: 0.8 } } : record));
+    const radio = () => g((game) => [game.state().radio, game.link.state.facts.filter((fact) => fact.startsWith('Radio has')), game.debug.errors]);
+    for (const isTold of [false, true]) {
+      await openOld({ ...before.plain, records }, isTold);
+      assert.deepEqual(await radio(), [{ on: true, station: 'bossa', dial: 0.5, volume: 0.8 }, ['Radio has Station "bossa".'], []]);
+      await g((game) => (game.sound.radio.setVolume(0.3), game.sound.radio.tune('funk'), null));
+      await reload();
+      assert.deepEqual((await radio())[0], { on: true, station: 'funk', dial: 0.7, volume: 0.3 });
+      await g((game) => (game.sound.radio.setVolume(0.6), null));
+    }
+  });
   await check('a save from before with a story under way: the story is there and its act begins anew, at the time it stood still at', async () => {
     await openOld(before.story);
     const s = await found();

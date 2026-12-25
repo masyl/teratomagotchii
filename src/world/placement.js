@@ -66,7 +66,7 @@ export function createPlacement(game) {
     eye.fromArray(position);
     front.fromArray(target).sub(eye).normalize();
     const depth = -eye.y * front.y + (z - eye.z) * front.z;
-    return depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    return depth * Math.tan(THREE.MathUtils.degToRad((game.near?.wide ?? camera.fov) / 2)) * camera.aspect;
   }
 
   /**

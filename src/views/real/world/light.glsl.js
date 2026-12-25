@@ -84,6 +84,11 @@ vec3 roomMirror(vec3 p, vec3 d, float rough_) {
   vec3 a = (uProbeTo - p) / d, b = (uProbeFrom - p) / d;
   vec3 t = max(a, b);
   vec3 far = p + d * max(0.0, min(t.x, min(t.y, t.z)));
+  // What looks down sees what it stands on (y = 0: the table, the bed, the sill), long before the floor of the room.
+  if (d.y < -0.001 && p.y > 0.0) {
+    vec3 on = p - d * (p.y / d.y), side = min(on - uNearFrom, uNearFrom + uNearSize - on);
+    far = mix(far, on, smoothstep(-2.0, 2.0, min(side.x, side.z)));
+  }
   vec3 way = mix(far - uProbeAt, d, smoothstep(0.5, 1.0, rough_));
   return textureLod(uProbe, vec3(way.x, way.yz), 5.0 * sqrt(clamp(rough_, 0.0, 1.0)) * sqrt(clamp(rough_, 0.0, 1.0))).rgb;
 }
