@@ -11,6 +11,7 @@ import { createCore } from '../src/game/core.js';
 import { CIRCLED, turnTo } from '../src/core/month.js';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { LEGACY, legacyOf } from '../src/game/legacy.js';
+import { conditionAsked, createCondition, LEVELS, STATES, STEPS } from '../src/game/condition.js';
 import * as read from '../src/game/read.js';
 import { STRINGS } from '../src/i18n/strings.js';
 import { parse, sentence } from '../src/story/lang.js';
@@ -204,6 +205,67 @@ check('a game that was saved while time still made him worse opens as it is, and
   for (let i = 0; i < 8; i++) core.control('pulse', 15);
   assert(core.do('Toma waits.').ok);
   assert.deepEqual(numbersOf(core), [0.9, 0.91, 0.88, 0.61]);
+});
+
+check('his condition is set and read (game/condition.js): four steps, each state by itself, bald, inside out, under a story, saved; a beat that is reached stays reached', () => {
+  const core = game();
+  const link = { get state() { return core.state(); }, control: (name, arg) => core.control(name, arg) };
+  const condition = createCondition(link);
+  const levels = () => Object.values(condition.now().levels).join(' ');
+  assert.deepEqual([condition.now().step, levels()], [null, 'some some some some'], 'a new game is at no step');
+  const read4 = [];
+  for (const id of Object.keys(STEPS)) {
+    assert(condition.step(id).ok);
+    assert.deepEqual([condition.now().step, numbersOf(core)], [id, Object.values(STEPS[id])]);
+    read4.push(levels());
+  }
+  assert.deepEqual(read4, ['none none none none', 'some some some some', 'some lot lot some', 'lot lot lot lot']);
+  for (const [i, what] of STATES.entries()) for (const id of Object.keys(LEVELS)) {
+    const before = numbersOf(core);
+    condition.level(what, id);
+    assert.deepEqual([numbersOf(core), condition.now().levels[what]], [before.with(i, LEVELS[id]), id]);
+  }
+  condition.level('dirt', 'none');
+  assert.equal(condition.now().step, null);
+  // Nothing moves it but what happens to him, and it is saved.
+  for (let i = 0; i < 40; i++) core.control('pulse', 15);
+  assert.equal(levels(), 'lot none lot lot');
+  assert.deepEqual(numbersOf(game({ saved: core.save() })), [1, 0, 1, 1]);
+  core.control('set', 'Gotchii is Bald.');
+  condition.step('bad');
+  assert.deepEqual([condition.now(), numbersOf(core)], [{ step: 'bad', levels: { hunger: 'lot', dirt: 'lot', tangle: 'none', fatigue: 'lot' }, isBald: true }, [1, 1, 0, 1]]);
+  core.control('set', 'Gotchii is not Bald, is Inside Out.');
+  condition.step('neglected');
+  assert.equal(condition.now().step, 'neglected');
+  core.control('pulse', 15);
+  assert.equal(condition.now().levels.fatigue, 'some', 'inside out he rests');
+
+  for (const [name, begin, done] of [['visitor', 'Toma says You Smell.', 'Supper'], ['bedtime', null, null]]) {
+    const told = game();
+    const its = createCondition({ get state() { return told.state(); }, control: (what, arg) => told.control(what, arg) });
+    assert(told.control('open', name).ok);
+    if (begin) assert(told.do(begin).ok);
+    for (const id of Object.keys(STEPS)) assert(its.step(id).ok && its.now().step === id, `${name}: ${id}`);
+    if (!done) continue;
+    const isDone = () => told.state().act.beats.filter((beat) => beat.done).map((beat) => beat.name);
+    its.step('well');
+    const reached = isDone();
+    its.step('bad');
+    assert.deepEqual(isDone(), reached);
+    for (const said of ['Toma takes the Bowl.', 'Toma takes the Spoon.', 'Toma dips the Spoon in the Bowl.', 'Toma feeds Gotchii.', 'Toma dips the Spoon in the Bowl.', 'Toma feeds Gotchii.']) told.do(said);
+    its.step('well');
+    const fed = isDone();
+    its.step('bad');
+    assert.deepEqual([isDone(), told.state().act.phase], [fed, 'stage']);
+    return `visitor: ${JSON.stringify([reached, fed])}`;
+  }
+  return undefined;
+});
+
+check('`condition=` in the address: a step, states of their own, or a step and what differs', () => {
+  assert.deepEqual(conditionAsked(['bad']), { numbers: STEPS.bad, unknown: [] });
+  assert.deepEqual(conditionAsked(['bad', 'dirt:none', 'hunger:some']), { numbers: { ...STEPS.bad, dirt: 0, hunger: 0.5 }, unknown: [] });
+  assert.deepEqual(conditionAsked(['toString', 'dirt:toString', 'dirt', 'nose:lot']), { numbers: {}, unknown: ['toString', 'dirt:toString', 'dirt', 'nose:lot'] });
 });
 
 check('what time does do: a wet skin dries and inside out he rests, as fast as careConfig.js says, whatever the length of a pulse', () => {

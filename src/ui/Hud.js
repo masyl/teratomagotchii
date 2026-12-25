@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
 import { wordsHeld } from './words.js';
 import { hairMenu } from './hairMenu.js';
+import { conditionMenu } from './conditionMenu.js';
 import { thingsAt, wentHome } from './whereabouts.js';
 
 const MODES = ['left', 'right', 'both'];
@@ -266,7 +267,7 @@ export class Hud {
     /** The row of a compact window (compact.css): what moves into it is there only then (twoHomes). */
     this.near = el('div.near', {}, el('div.aside'));
     this.far = el('div.far', {}, rest);
-    this.tools = el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu()));
+    this.tools = el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time(), conditionMenu(this, icon)), el('div.group', {}, vision, lang), el('div.group', {}, density, this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu()));
     this._bind(() => compact.on && this.shelf !== 'tools', (shut) => (this.tools.hidden = shut));
     return el('div.bar', {}, el('div.hands', {}, modes, lock), this.near, this.far, this.tools);
   }

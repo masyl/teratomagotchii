@@ -61,7 +61,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair, tattoo). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair, tattoo, condition). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -105,6 +105,8 @@ function readUrl(search) {
   if (/^[1-4]$/.test(q.get('folder') ?? '')) out.folder = Number(q.get('folder'));
   if (q.get('tattoo')) out.tattoo = q.get('tattoo');
   if (q.get('engine')) out.engine = q.get('engine');
+  // How Gotchii is at the start, over the saved game: a step (`bad`), or his states (`hunger:lot,dirt:none`); game/condition.js.
+  if (q.has('condition')) out.condition = list('condition');
   return out;
 }
 

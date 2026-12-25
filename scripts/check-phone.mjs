@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { pressBar } from './lib/bar.mjs';
 
-const MENUS = ['place', 'time', 'sound', 'skin', 'render', 'reset', 'hair'];
+const MENUS = ['place', 'time', 'sound', 'skin', 'render', 'reset', 'hair', 'condition'];
 const failed = [];
 let count = 0;
 async function check(name, fn) {
@@ -188,7 +188,7 @@ for (const size of [[390, 844], [844, 390]]) {
         }
         const presses = await p.game((game) => ((window.presses = 0), (window.count ??= game.events.on('pointerdown', () => window.presses++)), window.presses));
         const { y, height } = await p.page.locator(`[data-ui="${menu}-menu"]`).boundingBox();
-        await p.tap({ x: menu === 'place' ? size[0] - 30 : 30, y: upright ? Math.max(size[1] / 2, y + height + 30) : size[1] / 2 });
+        await p.tap({ x: ['place', 'condition'].includes(menu) ? size[0] - 30 : 30, y: upright ? Math.max(size[1] / 2, y + height + 30) : size[1] / 2 });
         assert.equal(await p.menu(), null, `${menu} closes`);
         assert.equal(await p.game(() => window.presses), presses, 'the tap does not reach the room');
       }

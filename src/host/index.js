@@ -7,6 +7,7 @@ import { createEvents } from '../core/events.js';
 import { createSettings } from '../core/settings.js';
 import { createStore } from '../core/store.js';
 import { createUpdater, VERSION } from '../core/updater.js';
+import { conditionAsked, conditionSaid, createCondition } from '../game/condition.js';
 import { createCore } from '../game/core.js';
 import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
@@ -123,6 +124,7 @@ async function openPage() {
     again: () => renew('engine', isTroubleKept() ? settings.asked('engine') : DEFAULT_ENGINE),
     restart: () => link.control('reset', 'scene'),
     stories: createStories({ stories, link }),
+    condition: createCondition(link),
     isActive: (pane) => pane === null || panes?.active === pane,
     next: () => panes?.select((panes.active + 1) % ids.length),
     width: () => innerWidth,
@@ -200,6 +202,9 @@ async function createGame(store, ids) {
   if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
+  const { numbers, unknown } = conditionAsked(settings.get('condition') ?? []);
+  if (unknown.length) console.warn(`[ttg] condition: no "${unknown.join(', ')}"`);
+  if (Object.keys(numbers).length) said.push(conditionSaid(numbers));
   // Only the 3D has the music box run by the second.
   if (!ids.includes('3d') && is(core.state(), 'Musicbox is Running')) said.push('Musicbox is not Running.');
   if (said.length) core.control('set', said.join(' '));
