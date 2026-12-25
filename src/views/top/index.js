@@ -13,7 +13,7 @@ import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
 import { widthOf } from './font.js';
-import { cornerOf, crankSays, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
+import { cornerOf, crankSays, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, treatAt, workingHand } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
@@ -34,7 +34,7 @@ const STILL = 160;
 /** A finger's drag has the hand so far above it, px. */
 const ABOVE = 25;
 /** How long the pictures of a deed are, ms. */
-const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300 };
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300, treat: 1500 };
 const SLIDE = 180;
 const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
@@ -61,7 +61,7 @@ function openedWith() {
 }
 
 /** What is seen of a deed, by the name of its action. */
-const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry' };
+const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', 'Giving A Candy': 'treat', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -1065,6 +1065,7 @@ export async function mount({ root, link, page }) {
 
   /** Drops that fall from the sponge, a note of suds. */
   function dropsNow() {
+    if (gesture?.kind === 'treat' && partOf(gesture) < 0.6) return (([x, y]) => [{ kind: 'candy', x: x - 4, y: y - 4 }])(treatAt(ctx, gesture.side, partOf(gesture)));
     if (gesture?.kind !== 'wring' && !(gesture?.kind === 'rub' && kindOf(heldBy(gesture.side) ?? '') === 'Sponge')) return [];
     const tool = hands[gesture.side]?.tool;
     if (!tool) return [];
@@ -1141,7 +1142,7 @@ export async function mount({ root, link, page }) {
     const him = {
       look: isNear ? [clamp(far[0] / 50, -1, 1), clamp(far[1] / 50, -1, 1)] : [0, 0],
       squash: gesture?.kind === 'press' ? 1 : gesture?.kind === 'poke' ? Math.sin(partOf(gesture) * Math.PI) * 0.4 : 0,
-      chew: chewing > time,
+      chew: chewing > time && !(gesture?.kind === 'treat' && partOf(gesture) < 0.6),
       isBlinking: !page.fast && time % 4300 < 130,
       suds: tool === 'Sponge' && is(state, 'Sponge is Wet') ? 1 : 0,
       side: isRub ? gesture.side : 'right',
@@ -1349,6 +1350,7 @@ export async function mount({ root, link, page }) {
     const kind = MOVES[turn.action];
     if (!kind || (kind === 'crank' && state.here !== before.here)) return;
     if (kind === 'feed') chewing = now() + 1300;
+    if (kind === 'treat') chewing = now() + 2000;
     if (gesture?.isMine) return;
     if (gesture?.kind === 'press' && isMine) return;
     if (!isMine) {
@@ -1368,6 +1370,7 @@ export async function mount({ root, link, page }) {
       const holder = ['left', 'right'].find((hand) => kindOf(heldBy(hand) ?? '') === 'Musicbox');
       return show(kind, holder ? other(holder) : heldBy(side) ? other(side) : side);
     }
+    if (kind === 'treat') return show(kind, turn.hand && !heldBy(turn.hand) ? turn.hand : heldBy(side) ? other(side) : side);
     show(kind, turn.hand ?? (kind === 'tuck' && mode === 'both' && !heldBy(end.toLowerCase()) ? end.toLowerCase() : side), { end });
   }
 
@@ -1530,7 +1533,7 @@ export async function mount({ root, link, page }) {
     const isPut = new RegExp(`^Toma puts (.+) on ${state.here}\\.$`).exec(goal);
     // What takes goes to the right hand, or to the left one when that is full; what is done with a thing, to the hand that has it.
     const free = ['right', 'left'].find((hand) => !heldBy(hand));
-    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks|tucks|winds|lifts|puts Gotchii)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
+    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks|tucks|winds|lifts|puts Gotchii|feeds Gotchii at)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
     if (!hand) return null;
     const steps_ = [];
     if (mode !== hand) steps_.push(by === 'keys' ? { press: hand === 'left' ? 'Digit1' : 'Digit2' } : layout.buttons[hand] ? { click: `[data-ui="hand-${hand}"]` } : null);

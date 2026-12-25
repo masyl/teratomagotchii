@@ -45,6 +45,10 @@ export const STYLE = `
   box-shadow: 0 0 0 ${u(0.5)} rgb(60 44 18 / 0.55), ${u(0.35)} ${u(0.75)} 0 ${u(0.5)} rgb(255 255 255 / 0.65), ${u(-0.3)} ${u(-0.5)} 0 ${u(0.6)} rgb(90 68 34 / 0.35), inset ${u(0.4)} ${u(0.9)} ${u(1.2)} rgb(0 0 0 / 0.75), inset ${u(-0.3)} ${u(-0.4)} ${u(0.3)} rgb(255 255 255 / 0.2); }
 .lcd { position: relative; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: ${u(1)} 0; border-radius: ${u(1.2)}; color: var(--ink);
   background: radial-gradient(ellipse 90% 90% at 40% 30%, var(--lcd-high), var(--lcd) 55%, var(--lcd-low)); box-shadow: inset ${u(0.9)} ${u(1.4)} ${u(1.6)} rgb(20 28 10 / 0.6), inset ${u(-0.3)} ${u(-0.4)} ${u(0.8)} rgb(20 28 10 / 0.3); }
+/* The light of the lamp that is within reach falls on the glass; without it the glass is a little darker. */
+.lcd { isolation: isolate; } .lcd::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgb(24 32 26 / 0.2); transition: background-color 160ms; }
+.lcd::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; background: radial-gradient(ellipse 85% 95% at 12% 8%, color-mix(in srgb, var(--high) 90%, var(--amber)), color-mix(in srgb, var(--amber) 34%, transparent) 48%, transparent 90%); transition: opacity 160ms; }
+[data-lit] .lcd::before { background: transparent; } [data-lit] .lcd::after { opacity: 0.6; }
 .dots { display: block; width: ${u(96)}; height: ${u(64)}; filter: drop-shadow(${u(0.22)} ${u(0.5)} ${u(0.16)} rgb(30 40 14 / 0.42)); }
 .segments { display: flex; justify-content: space-between; width: ${u(94)}; height: ${u(6.6)}; }
 .segment { position: relative; height: 100%; aspect-ratio: 1; opacity: 0.09; }

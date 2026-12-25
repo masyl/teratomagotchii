@@ -1,6 +1,9 @@
 /** The sounds of the device, over the shared synth: a click of its own for each control, a voice for whoever speaks, and what Gotchii makes of it. */
+import { makeTune, STEPS } from '../../objects/lullaby.js';
 import { createSynth } from '../shared/synth.js';
 
+/** Five notes that go with one another and with the voices, Hz. */
+const SCALE = [349, 392, 440, 523, 587, 698];
 /** Of a long line only so many letters are voiced: the rest is read. */
 const SPOKEN = 44;
 
@@ -32,7 +35,12 @@ export function createSounds(page) {
   const VOICES = {
     toma: (text) => synth.speak(text.slice(0, SPOKEN), { pitch: 208, type: 'square', gain: 0.07 }),
     other: (text) => synth.speak(text.slice(0, SPOKEN), { pitch: 311, type: 'triangle', gain: 0.12 }),
-    told: () => run([[523, 110], [440, 150]], { type: 'triangle', gain: 0.13 }),
+    // Three soft notes that fall, not the same for every sentence; of one sentence always the same.
+    told: (text) => {
+      const sum = [...text].reduce((all, letter) => (all * 31 + letter.charCodeAt(0)) >>> 0, 7);
+      const from = 2 + (sum % 4);
+      return run([[SCALE[from], 95], [SCALE[from - 1 + ((sum >> 3) % 3)], 95], [SCALE[(sum >> 5) % 2], 170]], { type: 'triangle', gain: 0.12 });
+    },
     refused: () => run([[98, 110], [0, 40], [87, 170]], { type: 'sawtooth', gain: 0.1 }),
     beat: () => run([[523, 90], [659, 90], [784, 180]], { type: 'square', gain: 0.07 }),
     resolved: () => run([[523, 110], [659, 110], [784, 110], [1047, 320]], { type: 'square', gain: 0.08 }),
@@ -68,12 +76,19 @@ export function createSounds(page) {
   /** Gotchii: a short chirp of noise, gliding or not, and what a deed does to him. */
   const chirp = (band, ms = 70, gain = 0.14) => synth.noise({ ms, band, gain });
   const squeak = (freq, slide, ms) => synth.tone({ freq, slide, ms, type: 'sawtooth', gain: 0.05 });
-  /** Two bars at a time of a small tune of our own, on the teeth of a comb: a bright tone with a fifth over it that dies away. */
-  const COMB = [[[784, 0], [659, 330], [523, 660], [587, 990], [659, 1320]], [[698, 0], [587, 330], [494, 660], [523, 990]], [[659, 0], [784, 330], [880, 660], [784, 990], [659, 1320]], [[587, 0], [494, 330], [440, 660], [523, 990]]];
+  /** The lullaby that the box has in every view, two bars at a time, on the teeth of a comb. */
+  const TUNE = makeTune();
   let bar = 0;
   const comb = (from = 0) => {
-    for (const [freq, at] of COMB[bar % COMB.length]) later(from + at, () => synth.tone({ freq, ms: 520, type: 'sine', gain: 0.09 }) + synth.tone({ freq: freq * 3, ms: 130, type: 'sine', gain: 0.02 }));
-    bar += 1;
+    const steps = TUNE.slice(bar * STEPS, (bar + 2) * STEPS);
+    bar = (bar + 2) % (TUNE.length / STEPS);
+    steps.forEach(({ high, low }, i) => {
+      for (const [note, gain] of [[high, 0.09], [low, 0.06]]) {
+        if (note === null) continue;
+        const freq = 440 * 2 ** ((note - 69) / 12);
+        later(from + i * 210, () => synth.tone({ freq, ms: 520, type: 'sine', gain }) + synth.tone({ freq: freq * 3, ms: 130, type: 'sine', gain: gain / 5 }));
+      }
+    });
   };
   const cloth = (at, band = 1500, ms = 200) => later(at, () => chirp(band, ms, 0.08));
   const set = (at) => later(at, () => synth.noise({ ms: 40, band: 340, gain: 0.24 }) + synth.tone({ freq: 175, slide: 120, ms: 60, type: 'triangle', gain: 0.12 }));
@@ -90,6 +105,8 @@ export function createSounds(page) {
     Pressing: () => later(250, () => { squeak(700, 380, 420); later(480, () => squeak(500, 1300, 110)); }),
     'Turning In': () => [0, 260, 520].forEach((at, i) => later(at, () => squeak(300 + i * 160, 420 + i * 200, 200))),
     'Giving A Candy': () => { later(180, () => synth.tone({ freq: 1870, ms: 60, type: 'sine', gain: 0.08 })); [650, 800, 950].forEach((at) => later(at, () => chirp(2300, 40, 0.18))); },
+    // His own steps, soft on the boards; down on the rug at the end.
+    Going: () => [60, 330, 600].forEach((at, i) => later(at, () => synth.noise({ ms: 70, band: 190 + i * 25, gain: 0.26 }) + synth.noise({ ms: 24, band: 900, gain: 0.04 }))),
     Taking: () => { cloth(170, 1100, 60); later(230, () => synth.tone({ freq: 330, slide: 440, ms: 70, type: 'triangle', gain: 0.07 })); },
     'Putting Down': () => set(290),
     // The bed: cloth that is spread, tucked and patted, a coo; what a spring, a switch and a comb of steel make.
@@ -145,7 +162,7 @@ export function createSounds(page) {
     /** isPlaying: the music box goes on, two bars for each deed. */
     deed(name, isRefused, isPlaying = false) {
       if (isRefused || !name) return;
-      const sound = HIS[name] ?? (name.startsWith('Putting Down') ? HIS['Putting Down'] : null);
+      const sound = HIS[name] ?? (name.startsWith('Putting Down') ? HIS['Putting Down'] : name.startsWith('Going To') ? HIS.Going : null);
       sound?.();
       if (isPlaying && !/^(Winding|Letting It Play)$/.test(name)) comb(700);
     },

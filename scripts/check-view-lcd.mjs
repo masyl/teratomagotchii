@@ -8,11 +8,13 @@
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
 import { can, is, plain, visible } from '../src/game/read.js';
+import { DESIGNS } from '../src/game/tattoos.js';
 import { missing } from '../src/views/lcd/font.js';
 import { fit, LAYOUTS } from '../src/views/lcd/fit.js';
 import { drawBars } from '../src/views/lcd/bars.js';
 import { crankOf, deedsOf, gripOf, isLampOn, lampOf, latchOf, nextLine, placeOf, PLACES, planOf, putDown, radioOf, stationOf, targetsOf, tuneOf } from '../src/views/lcd/model.js';
 import { drawScene, lasts } from '../src/views/lcd/scene.js';
+import { STAMPS } from '../src/views/lcd/tattoos.js';
 import { STRINGS } from '../src/views/lcd/strings.js';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
@@ -77,10 +79,17 @@ await pure('every name can be written on the dots, in both languages', () => {
   }
 });
 
+/** All that can be done at the bed, from a new game. */
+const AT_BED = [
+  'Toma goes to the Bed.', 'Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.', 'Toma winds the Musicbox.', 'Toma pokes the Musicbox.', 'Toma pokes the Musicbox.',
+  'Toma takes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma puts the Flashlight on the Bed.', 'Toma puts Gotchii on the Pillow.', 'Toma lifts Gotchii.', 'Toma pokes the Nightstand Lamp.', 'Toma pokes the Nightstand Lamp.',
+  'Toma flips Gotchii.', 'Toma takes the Blanket.', 'Toma puts the Blanket on Gotchii.', 'Toma goes to the Desk.', 'Toma flips Gotchii.', 'Toma feeds Gotchii at the Jar.', 'Toma tunes the Radio.',
+];
 await pure('everything that can be done or said has a way, in every state of the story, whatever is open on the device', () => {
   let count = 0;
   // A quiet game once, a story from its line to its end, and what there is only at the other places.
-  for (const state of [...reference(VISITOR), ...reference(ROUND).filter(({ here }, i, all) => all.findIndex((one) => one.here === here) === i), ...reference(ROUND).slice(-7, -2)]) {
+  for (const state of [...reference(VISITOR), ...reference(ROUND).filter(({ here }, i, all) => all.findIndex((one) => one.here === here) === i), ...reference(ROUND).slice(-7, -2),
+    ...reference(BEDTIME).slice(4, 8), ...reference({ story: null, steps: AT_BED }).filter((_, i) => [5, 6, 9, 10, 13, 19].includes(i))]) {
     const held = Object.values(state.hands).filter(Boolean);
     // The dial and Select alone go through all that can be done, Talk through all that can be said.
     const through = new Set(targetsOf(state).flatMap((on) => deedsOf(state, on).map(({ sentence }) => sentence)));
@@ -230,6 +239,30 @@ await pure('the dots show each state: every place, both hands full, every band, 
   return `dots between two bands: ${looks.join(', ')}`;
 });
 
+await pure('his water tattoos are stamps of nine dots, each another one; what the facts say of him can still be made out', () => {
+  assert.deepEqual(Object.keys(STAMPS), DESIGNS);
+  for (const [id, rows] of Object.entries(STAMPS)) assert(rows.length === 9 && rows.every((row) => /^[.#]{9}$/.test(row)), id);
+  assert.equal(new Set(Object.values(STAMPS).map(String)).size, DESIGNS.length);
+  const core = newGame();
+  const plain = drawScene({ state: core.state(), target: 'Gotchii' });
+  const [one, two] = Object.keys(core.state().tattoos.have);
+  core.control('tattoos', { put: { design: one, at: [-50, -25], turn: 0, size: 1.8 } });
+  const worn = drawScene({ state: core.state(), target: 'Gotchii' });
+  const count = (a, b) => a.bits.reduce((sum, bit, i) => sum + (bit !== b.bits[i] ? 1 : 0), 0);
+  assert(count(plain, worn) > 12 && count(plain, worn) < 90, `${count(plain, worn)} dots`);
+  assert.deepEqual(worn.seen(), plain.seen());
+  core.control('tattoos', { put: { design: two, at: [180, 0], turn: 0, size: 1.8 } });
+  assert.equal(count(worn, drawScene({ state: core.state(), target: 'Gotchii' })), 0, 'one on his back is not seen');
+  // Full of them he is still told by a glance.
+  const [first] = core.state().tattoos.on;
+  const full = Array.from({ length: 24 }, (_, i) => ({ ...first, design: DESIGNS[i], at: [i * 30 - 180, (i % 5) * 25 - 50] }));
+  for (const number of [0.1, 0.5, 0.9]) {
+    core.control('tell', `Gotchii has Hunger ${number}, has Dirt ${number}, has Tangle ${number}, has Fatigue ${number}.`);
+    const state = core.state();
+    for (const beat of [0, 1]) assert.deepEqual(drawScene({ state: { ...state, tattoos: { ...state.tattoos, on: full } }, target: 'Gotchii', beat }).seen(), drawScene({ state: { ...state, tattoos: { ...state.tattoos, on: [] } }, target: 'Gotchii', beat }).seen(), `at ${number}`);
+  }
+  return `${count(plain, worn)} dots`;
+});
 await pure('the device goes into every page and pane, whole dots of the screen, with room beside or over it', () => {
   const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [390, 664, 3], [360, 740, 3], [844, 390, 3], [667, 375, 2], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
   return sizes.map(([width, height, dense = 1]) => {
@@ -245,19 +278,13 @@ await pure('the device goes into every page and pane, whole dots of the screen, 
 });
 
 await pure('what a deed looks like can be drawn at every moment of it', () => {
-  const bed = [
-    'Toma goes to the Bed.', 'Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.', 'Toma winds the Musicbox.', 'Toma pokes the Musicbox.', 'Toma pokes the Musicbox.',
-    'Toma takes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma puts the Flashlight on the Bed.', 'Toma puts Gotchii on the Pillow.', 'Toma takes Gotchii.', 'Toma pokes the Nightstand Lamp.', 'Toma pokes the Nightstand Lamp.',
-    'Toma flips Gotchii.', 'Toma takes the Blanket.', 'Toma puts the Blanket on Gotchii.', 'Toma goes to the Desk.', 'Toma flips Gotchii.', 'Toma feeds Gotchii at the Jar.', 'Toma tunes the Radio.',
-  ];
   const names = new Set();
-  for (const { story, steps } of [VISITOR, BEDTIME, { story: null, steps: bed }]) {
+  for (const { story, steps } of [VISITOR, BEDTIME, { story: null, steps: AT_BED }]) {
     const core = newGame();
     if (story) core.control('open', story);
     for (const step of steps) {
       const before = core.state();
       const { ok, why, refusal, action, hand } = core.do(step);
-      if (!ok && step === 'Toma takes Gotchii.') continue;
       assert(ok, `${step} ${why} ${refusal}`);
       if (step.startsWith('Toma says')) continue;
       assert(lasts(action) > 0, `no picture for ${action}`);
@@ -721,7 +748,7 @@ if (has('desk')) {
 }
 
 // ─── The slider and the wheel, in both sizes: by the mouse and the keys, then by a finger ───
-for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 844], true]]) {
+for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 844], true], [[844, 390], true]]) {
   const h = await launch({ view: 'lcd', query: 'fast=1&fresh=1', size, phone });
   const at = `at ${size.join('x')}`;
   const slider = h.page.locator('[data-ui="lcd-place"]');
@@ -783,6 +810,31 @@ for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 
       assert.match(await last(h).innerText(), /there already/);
       await drive(h, 'lcd', ROUND, { touch: phone });
       if (phone) return;
+      // Neither the slider nor the wheel takes the keys away from the dial and Do.
+      const free = async (what) => {
+        assert.equal(await h.page.evaluate(() => document.activeElement?.closest('.device') === null), true, `${what} keeps the keys`);
+        const { target, here, turn: at } = { target: await h.page.locator('.wheel').getAttribute('aria-activedescendant'), ...(await stateOf(h)) };
+        await key(h, 'ArrowDown');
+        assert.notEqual(await h.page.locator('.wheel').getAttribute('aria-activedescendant'), target, `${what}: the arrows are the dial's`);
+        await key(h, 'ArrowUp', 'Enter');
+        const after = await stateOf(h);
+        assert.deepEqual([after.here, after.turn], [here, at + 1], `${what}: Enter is Do`);
+      };
+      await notch('Window').click();
+      await settled(h);
+      await h.page.evaluate(() => 0);
+      await free('a notch that was pressed');
+      await push(await middle(notch('Window')), await middle(notch('Desk')));
+      await free('the slider that was pushed');
+      const drum = await middle(h.page.locator('[data-ui="lcd-radio"]'));
+      await h.page.mouse.click(...drum);
+      await settled(h);
+      await free('the wheel that was pressed');
+      await push(drum, [drum[0], drum[1] - 40]);
+      await free('the wheel that was turned');
+      await push(drum, [drum[0], drum[1] + 40]);
+      await h.page.mouse.click(...drum);
+      await settled(h);
       for (const [i, place] of PLACES.entries()) {
         await key(h, `Digit${i + 1}`);
         await stands(place);
@@ -796,7 +848,7 @@ for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 
 
     await check(`the slider ${at}: a story asks for a place and its notch is lit; one that shuts a way is refused there, and the thumb goes back`, async () => {
       await h.ttg((ttg) => ttg.link.control('open', 'bedtime').then(() => null));
-      await h.ttg((ttg) => ttg.link.do('Toma says Good Night.').then(() => ttg.link.do('Toma pokes the Lamp.')).then(() => null));
+      for (const step of ['Toma says Good Night.', 'Toma pokes the Lamp.']) await act(h, 'lcd', step, { touch: phone });
       assert.equal((await stateOf(h)).asked, 'Bed');
       assert.deepEqual(await h.page.locator('.notch.asked').evaluateAll((all) => all.map((node) => node.dataset.notch)), ['Bed']);
       await h.shot(`lcd-place-asked-${size[0]}`);
@@ -827,6 +879,9 @@ for (const [size, phone] of !has('places') ? [] : [[[1280, 800], false], [[390, 
       await act(h, 'lcd', 'Toma goes to the Window.', { touch: phone });
       await go('lamp', 'KeyK');
       assert.match(await last(h).innerText(), /cannot get to the lamp/);
+      await go('lamp', 'KeyK');
+      assert.equal(await h.page.locator('.bubble.refused').count(), 1, 'the same refusal again is no second bubble');
+      assert.equal(await h.page.locator('.lcd-view[data-lit]').count(), lamp ? 1 : 0);
       assert.equal(await isOn(), lamp);
       await act(h, 'lcd', 'Toma goes to the Desk.', { touch: phone });
     });
@@ -943,6 +998,47 @@ for (const { size, density, kept, least } of !has('phones') ? [] : [
       await note.tap();
       assert.equal(await h.page.locator('.note').getAttribute('data-open') !== null, true);
       await note.tap();
+    });
+    if (size[0] === 844 && !kept) await check('held sideways, by a finger: the grips, the lamp, the latch, the bars, the grille, the dial and the crank turned; nothing scrolls away', async () => {
+      await h.ttg((ttg) => ttg.link.control('close').then(() => null));
+      const tap = async (name) => (await h.page.locator(`[data-ui="lcd-${name}"]`).tap(), await settled(h));
+      const session = await h.page.context().newCDPSession(h.page);
+      const drag = async (points) => {
+        for (const [i, [x, y]] of points.entries()) await session.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] });
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await settled(h);
+      };
+      const lamp = is(await stateOf(h), 'Lamp is On');
+      await tap('lamp');
+      assert.equal(is(await stateOf(h), 'Lamp is On'), !lamp);
+      await tap('latch');
+      assert.equal(is(await stateOf(h), 'Gotchii is Inside Out'), true);
+      await tap('latch');
+      const dial = await h.page.locator('[data-part="dial"]').boundingBox();
+      const on = () => h.page.locator('.wheel').getAttribute('aria-activedescendant');
+      const was = await on();
+      const middle = [dial.x + dial.width / 2, dial.y + dial.height / 2];
+      await drag([0, 10, 20, 30, 40].map((down) => [middle[0], middle[1] + down]));
+      assert.notEqual(await on(), was, 'the dial turned');
+      await dialTo(h, 'Brush');
+      await tap('pad-left');
+      assert.equal((await stateOf(h)).hands.left, 'Brush');
+      await tap('pad-left');
+      assert.equal((await stateOf(h)).hands.left, null);
+      const barsUp = () => h.page.locator('[data-part="bars"]').evaluate((node) => node.classList.contains('on'));
+      await tap('bars');
+      assert.equal(await barsUp(), true);
+      await tap('bars');
+      assert.equal(await barsUp(), false);
+      const muted = await h.page.evaluate(() => window.__ttg.page.get('mute'));
+      await tap('grille');
+      assert.notEqual(await h.page.evaluate(() => window.__ttg.page.get('mute')), muted);
+      const { x, y, width, height } = await h.page.locator('[data-part="crank"]').boundingBox();
+      const { turn } = await stateOf(h);
+      await drag(Array.from({ length: 20 }, (_, i) => ((i * 20 - 60) * Math.PI) / 180).map((angle) => [x + width / 2 + 22 * Math.cos(angle), y + height / 2 + 22 * Math.sin(angle)]));
+      assert.equal((await stateOf(h)).turn, turn + 1, 'one round');
+      assert.equal(await h.page.evaluate(() => document.querySelector('.lcd-view').scrollTop + scrollY + scrollX), 0);
+      await agrees(h, 'lcd');
     });
   } finally {
     await h.close();
@@ -1149,6 +1245,20 @@ if (has('sound')) {
         await h.page.keyboard.press('Enter');
       });
       assert(poked.some((each) => each.startsWith('sawtooth')), 'he squeaks');
+      // What is done at the bed, on the way there and with the hands, each with a sound of its own.
+      await h.ttg((ttg) => ttg.link.control('close').then(() => null));
+      const deeds = {};
+      for (const step of ['Toma goes to the Bed.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.', 'Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Flashlight.', 'Toma pokes the Flashlight.', 'Toma puts the Flashlight on the Bed.', 'Toma takes the Blanket.', 'Toma puts the Blanket on Gotchii.', 'Toma tucks the Blanket at the Left.', 'Toma winds the Musicbox.', 'Toma goes to the Desk.']) {
+        deeds[step] = await h.page.evaluate(async (sentence) => {
+          window.__heard.length = 0;
+          const { action } = await window.__ttg.link.do(sentence);
+          await new Promise((done) => setTimeout(done, 700));
+          return { action, sounds: [...window.__heard] };
+        }, step);
+        await settled(h);
+      }
+      const silent = Object.values(deeds).filter(({ sounds }) => sounds.filter((each) => !each.startsWith('triangle')).length < 1).map(({ action }) => action);
+      assert.deepEqual(silent, [], 'deeds without a sound');
       // Closing the grille cuts off what sounds, but not its own click.
       await h.page.evaluate(() => {
         window.__closed = [];

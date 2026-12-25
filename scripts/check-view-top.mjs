@@ -3,7 +3,7 @@
  * The view from above (docs/VIEWS.md parts 11 and 13.2). Without a page: how it is divided, its squares and slots against the 3D's, that no two things ever share a
  * square, where an arrow goes, that no hand comes over his face, and that of Toma nothing is drawn but his hands. Then with real clicks, keys and fingers: a story
  * to its end each way, putting things down and finding them again, a surface with no room, the unseen buttons, the five places, beside another view.
- * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | calendar | bed | beside …]
+ * Shots: shots/top-*.png. Part of it: bun scripts/check-view-top.mjs [pure | mouse | keys | reach | moves | places | phone | side | calendar | bed | candy | beside …]
  */
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { PERIODS } from '../src/core/clock.js';
 import { sizeOf } from '../src/core/squares.js';
 import { createCore } from '../src/game/core.js';
 import { can, is } from '../src/game/read.js';
+import { DESIGNS } from '../src/game/tattoos.js';
 import { monthIn } from '../src/story/today.js';
 import { OBJECT_DEFS } from '../src/objects/defs.js';
 import { JAR } from '../src/objects/jar.js';
@@ -341,6 +342,25 @@ async function pure() {
         }
       }
     }
+    // From the jar to his mouth and back.
+    for (const size of PAGES.slice(0, 3)) for (const side of ['left', 'right']) {
+      const { ctx } = ctxOf(coreAt('Desk').state(), size);
+      const target = targetsOf(ctx).find(({ id }) => id === 'Jar');
+      const does = doing(ctx, targetsOf(ctx), side, target.point);
+      assert.equal(does.kind, 'treat');
+      const [hx, hy] = cornerOf(ctx, 'Gotchii');
+      const s = createScreen(ctx.scene.width, ctx.scene.height);
+      const { face: [fx, fy, fw, fh] } = drawHim(createScreen(s.width, s.height), hx + 32, hy + 32, { bands: { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' } });
+      for (let part = 0; part <= 1; part += 0.02) {
+        const hand = handFor(ctx, side, target.point, does, { kind: 'treat', part });
+        s.clear(CLEAR);
+        drawHand(s, side, hand.at.map(Math.round), POSES[hand.pose], { ground: 0 });
+        let covered = 0;
+        for (let j = Math.round(fy); j < fy + fh; j++) for (let i = Math.round(fx); i < fx + fw; i++) covered += Number(s.get(i, j) !== CLEAR);
+        if (covered) over.push(`${size} ${side} candy at ${part.toFixed(2)}: ${covered} px of ${Math.round(fw * fh)}`);
+        looked += 1;
+      }
+    }
     assert.deepEqual(over, []);
     return `${looked} pictures`;
   });
@@ -464,7 +484,7 @@ async function pure() {
     }
     const dir = new URL('../src/views/top/', import.meta.url);
     const files = readdirSync(dir).sort();
-    assert.deepEqual(files, ['bed.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'things.js', 'wall.js', 'window.js']);
+    assert.deepEqual(files, ['bed.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'tattoos.js', 'things.js', 'wall.js', 'window.js']);
     // Nothing that walks, no part of him that is not a hand, in the code or in the texts.
     const figure = /drawToma|\bfeet\b|\bshoes?\b|\bsleeves?\b|\btrousers\b|\bhoodie\b|\bwalk|\bToma(?:'s|’s) (?:head|hair|face|body|back|clothes|shadow)|\b(?:marche|cheveux de Toma|visage de Toma|tête de Toma)/i;
     for (const file of files) for (const [i, line] of readFileSync(new URL(file, dir), 'utf8').split('\n').entries()) {
@@ -544,6 +564,34 @@ async function pure() {
     const allDiffer = (all, what) => assert.equal(new Set(all).size, all.length, what);
     allDiffer([him({}), him({}, {}, { beat: 1 }), him({}, {}, { isBlinking: true }), him({}, {}, { look: [1, 0] }), him({}, {}, { look: [-1, 0.5] }), him({}, {}, { squash: 1 }), him({}, {}, { suds: 1 })], 'what he does');
     allDiffer([him({}), ...Object.keys(low).flatMap((name) => ['middle', 'high'].map((band) => him({ [name]: band }))), ...['wet', 'insideOut', 'tucked', 'asleep'].map((name) => him({}, { [name]: true }))], 'his state');
+  });
+  await check('his water tattoos are on him: before, behind in the mirror, each another one, washed they go', () => {
+    const core = coreAt('Mirror');
+    const put = (design, at, left) => core.control('tattoos', { put: { design, at, turn: 0, size: 1.8, ...(left && { left }) } });
+    const look = (on) => {
+      const { ctx } = ctxOf({ ...core.state(), tattoos: { ...core.state().tattoos, on: on ?? core.state().tattoos.on } }, PAGES[0]);
+      const { screen } = createScene().draw({ ctx, hands: [], him: {} });
+      const { box: [gx, gy, w, h] } = glassOf(ctx.scene);
+      const none = createScene().draw({ ctx: { ...ctx, state: { ...ctx.state, tattoos: { ...ctx.state.tattoos, on: [] } } }, hands: [], him: {} }).screen;
+      let [glass, desk] = [0, 0];
+      for (let y = 0; y < ctx.scene.height; y++) for (let x = 0; x < ctx.scene.width; x++) if (screen.get(x, y) !== none.get(x, y)) x >= gx && x < gx + w && y >= gy && y < gy + h ? glass++ : desk++;
+      return { glass, desk };
+    };
+    const [one, two] = Object.keys(core.state().tattoos.have);
+    put(one, [-60, -30]);
+    const before = look();
+    assert(before.desk > 60 && before.desk < 260 && before.glass === 0, JSON.stringify(before));
+    put(two, [175, -10]);
+    const both = look();
+    assert(both.desk === before.desk && both.glass > 20, JSON.stringify(both));
+    assert(look([{ ...core.state().tattoos.on[0], left: '0'.repeat(128) + 'f'.repeat(128) }]).desk < before.desk * 0.8);
+    const drawn = (design) => {
+      const s = createScreen(110, 110);
+      drawHim(s, 55, 60, { bands: { Hunger: 'low', Dirt: 'low', Tangle: 'low', Fatigue: 'low' }, tattoos: [{ ...core.state().tattoos.on[0], design }] });
+      return s.data.join();
+    };
+    assert.equal(new Set(DESIGNS.map(drawn)).size, DESIGNS.length);
+    return JSON.stringify(both);
   });
   await check('the light: every period has its own colours; by day the sun wanders over the ground, by night there is none; each lamp lights more', () => {
     const looks = PERIODS.map(({ id: period }) => (({ day, dark }) => (isDark(period) ? dark : day).join())(palettes({ skin: 'beige', vision: 'toma', period })));
@@ -1109,6 +1157,18 @@ if (isAsked('moves')) {
       await settled(h);
       assert.deepEqual(await said(h), ['top Toma strokes Gotchii.']);
     });
+    await check('a candy, as it moves: from the jar round to his mouth, and then he chews', async () => {
+      await h.page.mouse.move(...(await over(h, 'Jar')));
+      await h.page.mouse.down();
+      await h.page.mouse.up();
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().gesture === 'treat');
+      await h.page.waitForTimeout(400);
+      await h.shot('top-candy');
+      await h.page.waitForFunction(() => window.__ttg.views[0].now().gesture !== 'treat');
+      await h.shot('top-candy-mouth');
+      await settled(h);
+      await agrees(h, 'top');
+    });
     await check('at the bed, as it moves: the crank goes round, he goes to the pillow, an end is drawn in, each in its time', async () => {
       await say(h, 'top', 'Toma goes to the Bed.');
       for (const [sentence, kind] of [['Toma winds the Musicbox.', 'wind'], ['Toma pokes the Musicbox.', 'crank'], ['Toma puts Gotchii on the Pillow.', 'carry'], ['Toma takes the Blanket.', null], ['Toma puts the Blanket on Gotchii.', null], ['Toma tucks the Blanket at the Left.', 'tuck'], ['Toma lifts Gotchii.', 'carry']]) {
@@ -1208,7 +1268,7 @@ if (isAsked('places')) {
         await h.ttg((ttg) => ttg.link.control('set', 'Clock has Hour 12.'));
         await say(h, 'top', `Toma goes to the ${place}.`);
         const { targets } = await now(h);
-        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp'].includes(one.id))) {
+        for (const { id, thing } of targets.filter((one) => one.id !== 'Gotchii' && !['bulb', 'nightlamp', 'crank'].includes(one.id))) {
           await press(h, 'Escape');
           await listen(h);
           await click(h, await over(h, id));
@@ -1403,6 +1463,59 @@ if (isAsked('bed')) for (const [size, phone] of [[[1280, 800], false], [[390, 84
       await h.page.keyboard.press('ArrowRight');
       await drive(h, 'top', BEDTIME);
       assert.equal((await now(h)).used, 'keys');
+    });
+  });
+}
+
+if (isAsked('candy')) for (const [size, phone] of [[[1280, 800], false], [[390, 844], true], [[844, 390], true]]) {
+  await page({ query: 'fast=1&fresh=1', size, phone }, async (h) => {
+    await check(`a press on the jar gives him a candy, by the hand that is free; a full one puts down what it holds; the last one gone, it is only looked at  ${size.join('x')}`, async () => {
+      const press1 = async () => (phone ? h.page.touchscreen.tap(...(await over(h, 'Jar'))) : click(h, await over(h, 'Jar')));
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma feeds Gotchii at Jar.']);
+      assert.match(await told(h), /candy/i);
+      if (!phone) {
+        // By keys: the arrows to the jar, Enter.
+        await press(h, 'ArrowUp');
+        await listen(h);
+        await say(h, 'top', 'Toma feeds Gotchii at the Jar.');
+        assert.deepEqual([await said(h), (await now(h)).used], [['top Toma feeds Gotchii at Jar.'], 'keys']);
+      }
+      const was = phone ? 11 : 10;
+      // A ball has no mouth: it is said, and none is gone.
+      await say(h, 'top', 'Toma flips Gotchii.');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([(await now(h)).gesture, await has(h, `Jar has Candies ${was}.`)], [null, true]);
+      assert.match(await told(h), /inside out/);
+      await say(h, 'top', 'Toma flips Gotchii.');
+      await say(h, 'top', 'Toma takes the Brush.');
+      const choose = (side) => (phone ? h.page.locator(`[data-ui="hand-${side}"]`).tap() : press(h, side === 'left' ? 'Digit1' : 'Digit2'));
+      await choose('left');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([await said(h), await hands(h)], [['top Toma feeds Gotchii at Jar.'], { left: null, right: 'Brush' }]);
+      await choose('right');
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual([await said(h), (await hands(h)).right], [['top Toma puts Brush on Desk.'], null]);
+      await listen(h);
+      for (let i = 0; i < 20 && !(await has(h, 'Jar is Empty.')); i++) {
+        await press1();
+        await settled(h);
+      }
+      assert.deepEqual(await said(h), Array(was - 1).fill('top Toma feeds Gotchii at Jar.'), 'twelve in all');
+      await h.shot(`top-jar-empty-${size.join('x')}`);
+      await listen(h);
+      await press1();
+      await settled(h);
+      assert.deepEqual(await said(h), ['top Toma looks at Jar.']);
+      await agrees(h, 'top');
     });
   });
 }

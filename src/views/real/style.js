@@ -8,7 +8,7 @@ export const STYLE = `
 .real .picture[data-waits] { background: radial-gradient(ellipse at 42% 38%, #6a4a31 0, #432e20 38%, #21170f 78%, #17100b 100%); }
 .real .picture[data-waits] canvas { filter: brightness(0.5) saturate(0.8); }
 .real .picture[data-waits] ~ .words { text-shadow: 0 0 6px #000, 0 0 2px #000; }
-.real[data-fast] .picture canvas { animation: none; }
+.real[data-fast] .picture canvas { animation: none; transition: none; }
 @keyframes real-in { from { opacity: 0; } }
 .real .menu { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); opacity: 0.72; transition: opacity 0.2s; }
 .real .menu:hover, .real .menu:focus-within { opacity: 1; }

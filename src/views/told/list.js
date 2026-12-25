@@ -2,8 +2,9 @@
  * What Toma can say and do now, as real buttons, with the story and what is so (docs/VIEWS.md part 9). A node stays the same one as long as what it stands
  * for is there: neither a finger on its way down, nor the keys, nor a screen reader loses its place when something else changes.
  */
-import { nameOf, surfaceOf, visible } from '../../game/read.js';
+import { is, nameOf, surfaceOf, visible } from '../../game/read.js';
 import { monthIn } from '../../story/today.js';
+import { wearing } from '../../tattoos/told.js';
 import { SHARED } from '../shared/strings.js';
 import { createStatus } from '../shared/status.js';
 import { groupsOf } from './groups.js';
@@ -154,7 +155,8 @@ export function createList(page, { ask }) {
     const now = JSON.stringify([lang, state.lang, visible(state), state.time, state.act]);
     if (now !== drawnStatus) status.draw(state);
     drawnStatus = now;
-    const from = JSON.stringify([lang, state.lang, state.lines, state.actions, state.act, state.here, state.asked, state.hands, state.time.date, page.touch]);
+    const tattoos = wearing(state.tattoos?.on, state.lang, is(state, 'Gotchii is Inside Out'));
+    const from = JSON.stringify([lang, state.lang, state.lines, state.actions, state.act, state.here, state.asked, state.hands, state.time.date, page.touch, tattoos]);
     if (from === drawn && !isForced) return;
     drawn = from;
 
@@ -173,6 +175,7 @@ export function createList(page, { ask }) {
       ...groups.flatMap(group),
       node('now title', 'h2', { text: say('now') }),
       status.element,
+      ...(tattoos ? [node('tattoos', 'p', { 'data-ui': 'told-tattoos', text: unbroken(tattoos) })] : []),
       ...(page.touch ? [] : [node('keys', 'p', { class: 'keys', text: say('keys') })]),
     ];
     fill(element, all);

@@ -77,6 +77,9 @@ owner's word.
    `Gotchii` (identifier `gotchii`), `Toma`, and the title "Tera Tōma Gotchii".
 2. **Engine.** three.js (Infinite Side Quests' default engine; Hands already uses it). No code and
    no file of that game was read.
+   The owner on 2026-12-24: "I'm surprised that you are still using three js. I had asked at the start of the project to use PlayCanvas, the engine used in the
+   Infinite Side Quest game. Can you validate this decision for both 3D modes and then create this alternate renderer." That game depends on both, three.js as its
+   default; this choice was never put to him and should have been. PlayCanvas becomes a second renderer for both 3D views (tracks `pc-pixel`, `pc-real`).
 3. **The one scene** is Toma's desk top: a table against the back wall, two side walls, a lamp.
 4. **Pixel size.** See parts 4 and 5.
 5. **Hand look.** Flat fill in the skin colour (parts 4 and 5), three dithered tones, a one-pixel dark outline, a slight tint
@@ -1533,6 +1536,7 @@ Repairs of the places in 3D realism after a hard look at them, one release each.
 2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
 3. **In the mirror he is seen in his own light**: the glass throws the lamps back on him, so his back has its colour, its hair and its dirt there.
 4. **One goes all the way round him, at every place**, at nearly the same distance. What stands between fades away, walls and the leaf of the mirror too; its shadow stays. The front view of a place is as it was built, with things before him.
+5. **A ladybird sleeps on the sill under the magnifying glass** (another where the glass lies on an upright screen): the glass shows what is too small to see, twice as large. In 3D realism only; it does nothing.
 
 ## 73. The pixel tattoos, 2026-12-24
 
@@ -1603,8 +1607,30 @@ Decisions taken (all provisional), contract in TATTOOS.md part 8:
 1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
 2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
 3. **A press lays it.** One can turn him and the paper until then.
+4. **The sponge that wets it is the one of the desk**, but wet without the basin, and at every place: he can be tattooed in bed too.
+5. **It is pulled off toward the hand**, from the far corner, so that the hand does not lie over what it uncovers.
 
-## 78. PlayCanvas as a second engine, 2026-12-24
+## 78. A candy, and the pictures from above gone over, 2026-12-24
+
+Decisions taken (all provisional):
+
+1. **The jar from above is glass and shows the candies that are left.** One press on it gives Gotchii one.
+2. **The hands are rounder**, with sinews, folds over the joints and a narrower wrist; nothing behind the wrist, as in part 75.
+3. **The trunk has two old labels on its lid**, a mountain and a boat. They tell nothing about Toma.
+
+## 79. Tattoos in the flat views, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "tatoos have a realist and 2d pixel version."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 9:
+
+1. **The views from above, LCD and told show what he wears**; one puts tattoos on in the two 3D views.
+2. **They lie flat and whole on the small pictures**, wherever round him they are, as long as that is his front.
+3. **On the device each has a small drawing of its own**, nine dots wide: made smaller by a rule, none could be told from another.
+4. **The text describes what is on the paper**, for who has no picture, and says goodbye by name to one that is washed off. Left and right are the player's.
+5. **Inside out, his tattoos are where only he can see them**: from above and on the device they are gone until he is turned back.
+
+## 80. PlayCanvas as a second engine, 2026-12-24
 
 The owner: "I'm surprised that you are still using three js. I had asked at the start of the project to use PlayCanvas, the engine used in the Infinite Side Quest game. Can you validate this decision for both 3D modes and then create this alternate renderer."
 

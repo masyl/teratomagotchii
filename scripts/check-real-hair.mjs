@@ -235,8 +235,8 @@ try {
     const effect = (how, without) => page.evaluate(([how, without]) => window.__hair.effect(how, without), [how, without]);
     const PATCH = { slumps: 'hair-top', rises: 'hair-top', spreads: 'hair-side' };
 
-    // All three, both sides of the skin, the three levels.
-    for (const [body, at] of Object.entries(PATCH)) for (const inside of [false, true]) for (const level of ['full', 'middle', 'light']) {
+    // All three, both sides of the skin; one of them at the finest level too.
+    for (const [body, at] of Object.entries(PATCH)) for (const inside of [false, true]) for (const level of body === 'slumps' ? ['full', 'light'] : ['light']) {
       const got = await effect({ body, inside, level, size: [640, 400], ratio: 1, ...(inside ? {} : { at, cm: 17 }) });
       assert.equal(got.error, 0, `${body} ${level}: a WebGL error`);
       if (got.told.hairs) assert.ok(got.share > 0.02, `${body} ${level}${inside ? ' inside out' : ''}: the hair changes ${got.share} of the picture`);

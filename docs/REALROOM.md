@@ -22,7 +22,7 @@ import { LEVELS } from 'src/views/real/common.js';
 const place = await placeOf('desk');           // 'desk' | 'bed' | 'window' | 'floor' | 'mirror': the scene if it is built, else the bare room there
 const world = createWorld({
   canvas,                                      // null: one is made (world.renderer.domElement)
-  place, size: 'full', level: LEVELS.full,     // size: 'full' | 'middle' | 'light', with the level of the same name
+  place, size: 'full', level: LEVELS.full,     // size: 'full' | 'middle' | 'light', with the level of the same name; or level and own of specOf(choice) (graphics/settings.js), as the view does it
   body, mesh, makers: [createSkin, createParts, createHair], look, seeds,   // Gotchii by BODY.md 8; none: an empty place
   state: { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {} },
 });
@@ -71,7 +71,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 - **The house has what is made once**: canvas and renderer, tiles, the pictures of a frame, the maps of the shadows, Gotchii, the uniforms of the light. A place has its shapes, materials, volumes, cube and lamps. `enter()` puts its light into the shared uniforms; only the place that is `house.here` may draw. `createWorld` without a `house` makes one of its own (the bench, the checks).
 - **Tiles** are lent to a place (`leaseTiles`): one of its own is known by the place's name too, and goes when no place uses it; those of `createRoom.tiles` stay.
 - **Shaders stay**: `house.give(material)` stands in the place of `dispose` and keeps the first material of every shader, so that a place that is built again compiles nothing. What a place disposes of by itself is compiled anew.
-- **How many places stay** beside the one that is shown: `KEPT` in `scene.js`: 2 at `full`, 3 at `middle`, 1 at `light`; the one that he was at the longest ago goes first. Back at one of them is one frame.
+- **How many places stay** beside the one that is shown: by the lesser of model detail and textures, none at Low, 1, 2; for the levels of the benches `KEPT` in `scene.js`: 2 at `full`, 3 at `middle`, 1 at `light`; the one that he was at the longest ago goes first. Back at one of them is one frame.
 - **Before the first picture**: tiles, room, place, then the rays while the shaders compile and two workers make his skin and his hair. Those rays are a sixth of all (`QUICK` in `stage.js`: fewer and one turn, the same three bounces). After 80 pictures, in which it is seen what the machine can draw, the rest follows, a step in every frame (`work`, marked `idle`): some 1300 pictures; when they are late because of it, it rests and `pace.js` has its say first. `settle()`, and so `fast=1`, waits for all of it.
 - **While one waits** the old picture stands still and dimmed under the words; at first there is a plain warm ground. A picture of another canvas comes up over the old one.
 - Another level is another house; the old one goes on until the new one is there. The simple desk has a stage of its own and closes the house.
@@ -90,6 +90,7 @@ await desk.load({ whole: false }); desk.enter();   // it is the one that is show
 | `pane` | the window at night by the lamp: the room in the glass is one soft glow, no streaks and no rings |
 | `glass` | before the mirror he has the colour of skin in the glass too, and is not much darker than from the front |
 | `round` | from eight sides, far and near, at every place, at least four fifths of him are to be seen |
+| `lens` | the reading glass on the sill makes the ladybird under it more than twice as large as it is without it |
 
 ## 3. A place
 
@@ -132,7 +133,7 @@ export const place = {
 | `kit.make(name, more)` | a material: part 5 |
 | `kit.thing(definition, { object, show(own, state) })` | a thing of the shared game. `definition`: **the 3D's own object** (`src/objects/`): id, `rest`, `footprint`, `grab`; there is no second table. `object`: a group whose origin is that of the 3D's thing: hands and marks count on it. `show` is called when its flags change |
 | `kit.every((seconds, world) => …)` | before every frame: the second hand of a clock, what glows by a lamp (`world.sources.now.lamp`: 0..1) |
-| `kit.level` | `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres; use it for the turns of small shapes too |
+| `kit.level` | `own` of the choice (graphics/settings.js: `soft`, `bounce`, `mirror` … may be false there), or `WORLD_LEVELS[size]`; `dense` 1, 0.6, 0.3: how many fibres; use it for the turns of small shapes too |
 | `kit.state` | the facts of part 2 as they are now |
 
 **`still` is what light bounces from.** Its `shape` is a box or two in the place of the real shape: the rays go through every triangle, and the whole room has 800. Give it to what is bigger than a hand and stays (a table, a trunk, a wall), never to things of `kit.thing`. `tint` is the colour in linear light; without it that of the material.
@@ -203,6 +204,18 @@ A mirror behind him lights his back: `place.silver` ({ z, half, from, to }: the 
 
 **He is seen from every side.** The camera goes round him at 0.8 of its distance at least, through walls if it must. What is in the way fades (`SIGHT_GLSL` in `light.glsl.js`, `isInTheWay`; every material of `kit.make` and the picture of what looks which way ask it): what stands between the lens and him, what is within a quarter of that way from the lens, and, once the camera is outside the room or behind `place.back` (z, in the frame of the place), all that is out there. What he lies on and what he wears stay. It works from 9 to 32 degrees beside the front view on, or near him, never in the view that a place was built for; and only for the player's camera: `uSightHow` is 0 while the cube, the maps of the shadows, the mirror and the window's picture of the room are made. So a thing that has faded still throws its shadow. A material that is not of `kit.make` has to ask `isInTheWay(vPoint)` itself.
 
+### 4.8 With less of it
+
+What the Graphics screen turns off (BODY.md 7.5) is left out where it is made, so that it costs neither time nor memory:
+
+- **`soft` off** (`STRAIGHT` in the materials): no veil. A material asks the maps of its lights itself, one look for the still room and five for his shadow, and with `blur` off too the scene is drawn once instead of twice. Who needs the first drawing as a sign (`onBeforeRender` of the mirror's leaf) is called all the same. `uCoarse` widens the slack where the maps are half floats.
+- **`shadows` off**: maps of 4 spots, cleared to "far away" and not drawn.
+- **`bounce` off**: no rays and nothing of triangles for them. `PLAIN` in `volume.js` fills the room's volume in one pass a lamp: a bright patch where it falls, the rest of its light evenly in the room; there is no near volume.
+- **`mirror` off** (`DULL`): no cube; what shines shows the light of the air there. The mirror at the wardrobe keeps a small dull picture, every fourth time.
+- **`glow`, `flesh`, `blur` off**: their pictures are not made.
+- **No `EXT_color_buffer_float`** (most phones): maps in half floats. The meter of the eye is written as bytes on every device.
+- A place that has a uniform of its own gives it a name of its own: without the veil those of the maps are in every material.
+
 ## 5. Materials
 
 `kit.make(name, more)`; the list with all numbers is `MADE_OF` in `materials.js`.
@@ -264,7 +277,7 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ## 7. What is not there yet
 
 - In direct sun ink on paper is pale, and strong colours turn a little neon: give what lies in the sun a duller `colour`.
-- Glass bends nothing behind it, and what stands in water is only lifted, not broken at the surface.
+- Glass bends nothing behind it, but for the snow globe and the reading glass on the sill (that one enlarges the board and what is painted on it, not a thing that lies under it), and what stands in water is only lifted, not broken at the surface.
 - Light that glass and water gather on a table (caustics).
 - Shining things show the place as it is from one spot, `probe`: what lies on the table is in it as if it were flat, and sits a little wrong when it is tall or close.
 - `light` was seen in a phone's size, not on a phone.

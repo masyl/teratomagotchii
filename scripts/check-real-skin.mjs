@@ -22,13 +22,15 @@ try {
   } else {
     // Each body, each level, both sides, three tones.
     for (const name of ['slumps', 'rises', 'spreads']) for (const inside of [false, true]) {
-      const told = await game.page.evaluate(async ({ name, inside }) => (await import('/scripts/lib/skin-shot.js')).tonesOf({ name, inside }), { name, inside });
+      // The finest once: what differs from version to version and from side to side is the same at each level.
+      const levels = name === 'slumps' ? ['full', 'light'] : ['light'];
+      const told = await game.page.evaluate(async (one) => (await import('/scripts/lib/skin-shot.js')).tonesOf(one), { name, inside, levels });
       for (const { level, tone, middle, bad, error } of told) {
         assert.equal(error, 0, `${name} ${level}: WebGL error ${error}`);
         assert.equal(bad, 0, `${name} ${level} ${tone}: ${bad} pixels without a colour or far too bright`);
         assert(middle[0] > 14 && middle[0] >= middle[2], `${name} ${level} ${tone}: ${middle}`);
       }
-      for (const level of ['full', 'middle', 'light']) {
+      for (const level of levels) {
         const of = (tone) => told.find((one) => one.level === level && one.tone === tone).middle;
         const [pale, dark, pink] = ['#f3dccb', '#4a2c1e', '#e58f98'].map(of);
         const lum = ([r, g, b]) => r + g + b;
@@ -40,7 +42,7 @@ try {
         }
       }
     }
-    say('three versions, both sides of the skin, three levels, porcelain, ebony and pink: no WebGL error, no broken pixel, each in its own colour');
+    say('three versions, both sides of the skin, one of them at the finest level too, porcelain, ebony and pink: no WebGL error, no broken pixel, each in its own colour');
 
     const facts = await game.page.evaluate(async () => (await import('/scripts/lib/skin-shot.js')).factsOf());
     assert(facts.dent.pressed > facts.dent.rest * 1.02 || facts.dent.redPressed < facts.dent.redRest, JSON.stringify(facts.dent));

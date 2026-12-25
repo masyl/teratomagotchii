@@ -30,6 +30,9 @@ users". So:
 - A check that fails somewhere else, or failed before you, does not stop you: name it in your report and land.
 - Main moves on while you work. Merge, resolve, land at once: whoever waits merges again.
 - A large feature lands in pieces that each can be seen or played.
+- No polishing of small details. The owner, 2026-12-24, on Gotchii's eyelid, mouth, nail and tooth in 3D realism: "stop improving the small
+  details [...] It too much nit picking for a prototype. We can fix those later". Leave those four as they are until he asks; elsewhere too, repair
+  what is broken or in a player's way, name the rest in a line of your report and go on.
 
 ## Checks: only what you touched
 
