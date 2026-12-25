@@ -7,7 +7,7 @@ import { placeOf } from '../../../body/globe.js';
 import { TATTOOS } from '../../../tattoos/strings.js';
 import { createSynth } from '../../shared/synth.js';
 import { HINTS, SIGNS } from './hints.js';
-import { frameOf, heightsOf, onto, turnFor } from './frame.js';
+import { frameOf, heightsOf, onto, turnFor, under } from './frame.js';
 
 /** How near the camera comes, of its whole way; then so near that the paper is this wide in the picture: of its width, of its height, whichever is less. */
 const NEAR = 0.52;
@@ -111,7 +111,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     const spot = spotAt(on.pointer) ?? (on.frame ? null : [0, 0.1, -0.1, 0.2, -0.2].flatMap((x) => [0.45, 0.55, 0.65, 0.35].map((y) => spotAt([0.5 + x, y]))).find(Boolean));
     if (spot) {
       on.at = placeOf(spot.dir).map((v) => Math.round(v * 100) / 100);
-      on.upright = turnFor(spot, upward());
+      on.upright = turnFor(under(scene().body, on.at), upward());
     }
     if (on.at) rest(isQuick);
   }
@@ -119,7 +119,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
   function rest(isQuick) {
     const { body } = scene();
     on.turn = Math.round(on.upright + on.own);
-    on.frame = frameOf(body.at(on.at), on.turn);
+    on.frame = frameOf(under(body, on.at), on.turn);
     on.high = heightsOf(body, on.frame, SIZE * 1.08, isQuick);
     on.isRough = isQuick;
     show();
@@ -182,7 +182,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
   function laid() {
     if (!on.at) return;
     rest(false);
-    const spot = scene().body.at(on.at);
+    const spot = under(scene().body, on.at);
     const id = page.fast ? null : scene().press(spot, 0.7);
     if (id !== null) setTimeout(() => scene()?.release(id), 220);
     synth.noise({ ms: 90, gain: 0.12, band: 420 });
