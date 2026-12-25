@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Checks that stay near the change, behind the scenes
+
+- Nothing changes on the site with this release.
+- A track checks what it changed and lands. Every check then runs once on the release, by itself, while the work goes on.
+- The big check of everything together can be run in ten parts, and the check of the clock no longer sits through a minute and a half each time.
+
+Known rough edges: a fault that only a far-off check sees is now found shortly after a release and not before it, and repaired by the next one.
 ## 2026-12-24 · Hair
 
 - There is a new button, Hair (key C), with three things to do and one to undo them.

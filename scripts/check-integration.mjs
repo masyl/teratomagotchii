@@ -1,6 +1,7 @@
 /**
  * Every package real, end to end (docs/plan/99-integration.md): what no package could check alone.
  * The player's input goes through the pointer, the keyboard and the HUD.
+ *   --part story,near   these parts only (PARTS), each with browsers of its own; without it, all of them
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -8,6 +9,28 @@ import { installOverlap } from './lib/overlap.mjs';
 import { act as actIn, agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
+
+/** What each part goes through. A track runs the part it touches (ARCHITECTURE §2). */
+const PARTS = {
+  desk: 'the desk, wide',
+  phone: 'the desk, 390x844',
+  places: 'changing place, with two places that only the checks have',
+  mirror: 'the wardrobe mirror, and dressing, combing and cutting him before it',
+  floor: 'the rug: the small TV, the door, the ball',
+  controls: 'the controls at three sizes',
+  story: 'the story, from its line to its end',
+  update: 'a real build, with a new release while it is played',
+  views: 'one game, told and in the room',
+  near: 'the near view',
+};
+const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : Object.keys(PARTS);
+for (const part of asked) {
+  if (PARTS[part]) continue;
+  console.error(`No part "${part}". There are: ${Object.keys(PARTS).join(', ')}`);
+  process.exit(1);
+}
+/** The sizes that a part runs at: none when it is not asked for. */
+const sizes = (part, all) => (asked.includes(part) ? all : []);
 
 const failed = [];
 let count = 0;
@@ -2602,8 +2625,8 @@ async function suite(h, size, narrow) {
   });
 }
 
-const h = await launch({ query: 'mode=right' });
-try {
+const h = asked.includes('desk') && (await launch({ query: 'mode=right' }));
+if (h) try {
   const g = h.game;
   await suite(h, [1280, 800], false);
 
@@ -2755,15 +2778,15 @@ try {
   await h.close();
 }
 
-const small = await launch({ size: [390, 844], query: 'mode=right' });
-try {
+const small = asked.includes('phone') && (await launch({ size: [390, 844], query: 'mode=right' }));
+if (small) try {
   await suite(small, [390, 844], true);
 } finally {
   await small.close();
 }
 
 // Two places more, that only the checks have (lib/places.js), until the game has some.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('places', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
   const wait = (s) => p.game((game, s) => game.time.advance(s), s);
@@ -2851,7 +2874,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The game's own places.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('mirror', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, query: 'mode=right&footsteps=0' });
   try {
@@ -3065,7 +3088,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
 }
 
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('floor', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, query: 'mode=right&footsteps=0' });
   try {
@@ -3182,7 +3205,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The controls at the size of each screen, the phone held sideways too (check-phone goes through all of it, with fingers).
-for (const size of [[1280, 800], [390, 844], [844, 390]]) {
+for (const size of sizes('controls', [[1280, 800], [390, 844], [844, 390]])) {
   const p = await launch({ size, phone: size[0] < 900, query: 'mode=right&lang=fr' });
   try {
     await check(`90 the longest menus fit, the debug panel closes, what is held has its button, a tap beside a close-up closes it (${size.join('x')})`, async () => {
@@ -3215,7 +3238,7 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
 }
 
 // The story (docs/STORY.md part 9), from its line to its end, with the mouse and the keyboard alone.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('story', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const tag = narrow ? ' (390x844)' : '';
   const open = (query) => launch({ size, query: `mode=right&lang=en&footsteps=0${query}` });
@@ -3328,8 +3351,8 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // A real build, served as the live site serves it, with a new release while it is played.
-const site = serveSite();
-try {
+const site = asked.includes('update') && serveSite();
+if (site) try {
   for (const size of [[1280, 800], [390, 844]]) {
     const narrow = size[0] < 720;
     const p = await launch({ url: site.url, size, query: 'mode=right&lang=fr' });
@@ -3377,7 +3400,7 @@ try {
 }
 
 // One game, told and in the room (docs/VIEWS.md): what is done in the one is found in the other, and a story played as text to its end is over in the room.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('views', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1' });
@@ -3741,7 +3764,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The near view, as a player has it (check-near goes through all of it).
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('near', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < size[1];
   const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, near: true, query: 'mode=right&fresh=1&lang=fr&footsteps=0' });
