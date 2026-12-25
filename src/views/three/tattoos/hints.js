@@ -33,13 +33,13 @@ const PICTURES = {
     sponge(put, x, 5 + (i % 2) * 2);
     for (const [dx, dy] of [[1, 6], [4, 7], [7, 6]]) put(x + dx, 5 + dy - (i % 2), 's');
   }),
-  peel: [0, 2, 4, 6].map((far) => (put) => {
+  peel: [2, 5, 8, 11].map((far) => (put) => {
     him(put);
     rows(put, 6, 8, STAR);
-    // What is still down, and the corner that comes up.
-    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (x + (6 - y) < 12 - far * 1.6 && (far > 0 || true)) if (!(x > 0 && y > 0 && x < 6 && y < 6 && STAR[y - 1][x - 1] === 'r')) put(5 + x, 7 + y, 'w');
-    for (let i = 0; i <= far; i++) put(11 - far + i, 7 + far - i - 1, 'e', 2, 2);
-    put(12 - Math.floor(far / 2), 4 - Math.floor(far / 3), 'a', 3, 3);
+    // What is still down, the part that is folded over it, and the fingers on its corner.
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (x + y >= far && STAR[y - 1]?.[x - 1] !== 'r') put(5 + x, 7 + y, 'w');
+    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (x + y >= far && x < far && y < far && x + y < far + 4) put(5 + x, 7 + y, 'e');
+    put(4 + Math.min(9, far), 6 + Math.min(8, far), 'a', 3, 3);
   }),
   there: [0, 1].map((up) => (put) => {
     him(put);

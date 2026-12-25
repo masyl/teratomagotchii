@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos in the pixel 3D: water, and peeling
+
+- Once the paper is pressed on him, Toma has the wet sponge in his hand. Rub until the paper is grey all over and the picture shows through.
+- Then a corner curls up. Take it between the fingers and pull it across: the paper comes off, and the tattoo is on him. Pull too fast and it tears; pull it off half dry and a part stays on the paper.
+- The same with the keys: Enter wets a third, then peels a third. ‹ or Backspace puts the paper somewhere else.
+- Three steps, each with a small moving picture; in 3D realism nothing changed.
+
+Known rough edges: the hand and the sponge are large beside the paper and cover it while one rubs. Over an eye the loose paper goes behind the eyeball. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; nobody has heard the new sounds (pressed on, rubbed, peeled, torn).
+
 ## 2026-12-24 · The pocket device: more to see at each place, and more to hear
 
 - The window has its curtain and its geranium, the mirror its wardrobe and the stickers on the trunk, the rug its door, a cushion and the small TV. There is a cactus on the desk.

@@ -4139,7 +4139,7 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.game((game, id) => (game.tattooing.folder.open(['beasts', 'space', 'tough', 'sweet'].indexOf(id) + 1), null), await p.page.evaluate(async (id) => Object.entries((await import('/src/game/tattoos.js')).PAGES).find(([, ids]) => ids.includes(id))[0], design));
       await wait(0.2);
       await press(`folder-take-${design}`);
-      for (let i = 0; i < 9 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(1));
+      for (let i = 0; i < 14 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(0.5));
       assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
       await press('tattoo-done');
     });
