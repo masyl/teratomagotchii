@@ -5,6 +5,7 @@ import { STATES, growHair } from './grow.js';
 import { downOf, mostOf } from './most.js';
 import { CAST_FRAGMENT, CAST_VERTEX, DOWN_VERTEX, HAIR_FRAGMENT, HAIR_VERTEX, ROOT_FRAGMENT, ROOT_VERTEX, SHADE_VERTEX, WIDE } from './shaders.js';
 import { createSway } from './sway.js';
+import { tellHairs } from '../tattoos/ink.js';
 
 /**
  * Gotchii's hair (docs/BODY.md parts 8 and 10, body-hair): patches, single coarse ones, lashes that are only begun, and the down over all of him.
@@ -45,6 +46,7 @@ export function createHair(at) {
   const nodes = level.segments + 1;
   const grown = at.seeds?.hair ?? growHair({ body, nodes, most: mostOf(level.hairs) });
   const down = body.inside || at.down === false ? { count: 0 } : growDown({ body, mesh, count: downOf(level.hairs) });
+  tellHairs(body, grown);
   const { count, single, locks } = grown;
   const sway = createSway(locks);
 

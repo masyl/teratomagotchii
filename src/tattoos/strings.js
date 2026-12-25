@@ -115,7 +115,7 @@ export const TATTOOS = {
     'tattoos.do.on': 'Tourner le papier vers la droite',
     'tattoos.do.again': 'Mettre le papier ailleurs',
     'tattoos.do.stop': 'Ranger le papier',
-    'tattoos.do.peel': 'Déjà tirer le papier',
+    'tattoos.do.peel': 'Enlever le papier tout de suite',
     'tattoos.do.more': 'Encore un tatouage',
     'tattoos.do.done': 'Fini',
     'tattoos.inside': 'Il est à l’envers en ce moment. Un tatouage a besoin de sa peau.',

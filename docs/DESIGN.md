@@ -1440,7 +1440,8 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
 8. **Who does it well gets a whole one**: at nine tenths wet the paper drinks the rest. Dry holes come only to who pulls it off early, rags only to who tears it off with a jerk. A spoiled one counts too, and washes off.
 9. **What glows needs no charging**: at night, with the lamps off, the moon and the ghost shine. Foil and glitter move their light when one goes round him.
-10. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
+10. **Hair keeps the paper off him**: on his hair a tattoo holds only between the hairs. In this view he always has his usual hair, so shaving does not help there yet.
+11. **Washing takes it off in any view**, three or four times over him, in the pixel 3D only where the sponge rubs; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 
@@ -1513,3 +1514,18 @@ Follows from the owner's hair removal cream (part 66) and his one game with seve
 - When not one hair is left on Gotchii, every view knows it: the text says so and he seems rather proud of it, from above and on the device his head shines.
 - Brushing him then is a deed like any other. There is nothing to brush, he purrs all the same, and a story that wants him brushed goes on.
 - Starting over does not give him his hair back; "His own hair back" and Reset › Gotchii do.
+
+## 71. What keeps him company at the bed, in every view, 2026-12-24
+
+From the owner's plan for one game with several views side by side (part 51). Provisional, until he says otherwise:
+
+- In text too he can be given the hot-water bottle and the plush rabbit beside him, sit on the pillow, and hear the music box; the flashlight goes on and off.
+- Where no seconds go by, the lullaby lasts for three more things that Toma does, and each makes him a little less tired. In the 3D it plays for as long as its spring.
+- Taken along, he leaves all of it at the bed.
+- The pillow is not carried in text: it takes both hands.
+
+## 72. What looked worst at the realistic places, 2026-12-24
+
+Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
+
+1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.

@@ -654,7 +654,7 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.do.on` | Turn the paper to the right | Tourner le papier vers la droite |
 | `tattoos.do.again` | Put the paper somewhere else | Mettre le papier ailleurs |
 | `tattoos.do.stop` | Put the paper back | Ranger le papier |
-| `tattoos.do.peel` | Pull the paper off already | Déjà tirer le papier |
+| `tattoos.do.peel` | Pull the paper off already | Enlever le papier tout de suite |
 | `tattoos.do.more` | One more tattoo | Encore un tatouage |
 | `tattoos.do.done` | Done | Fini |
 | `tattoos.inside` | He is inside out now. A tattoo needs his skin. | Il est à l’envers en ce moment. Un tatouage a besoin de sa peau. |

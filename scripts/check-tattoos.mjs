@@ -58,7 +58,7 @@ await check('saved with the game; a game from before has six; the next day bring
   for (const what of ['scene', 'room', 'gotchii']) core.control('reset', what);
   assert.deepEqual(copy(core.state().tattoos.have), saved.tattoos.have);
 });
-await check('put on him: out of the folder and in the save; soaked it only gets dull, and three or four washings take it off in flakes', () => {
+await check('put on him: out of the folder and in the save; soaked it only gets dull, and three or four washings take it off in flakes, where he is rubbed if that is known', () => {
   const core = game();
   const [id] = Object.keys(core.state().tattoos.have);
   const put = (more) => core.control('tattoos', { put: { design: id, at: [20, 10], turn: -30, ...more } });
@@ -76,6 +76,15 @@ await check('put on him: out of the folder and in the save; soaked it only gets 
   assert(one && one.left !== on[0].left && !/f/.test(one.left));
   for (let i = 0; i < 3; i++) core.do('Toma washes Gotchii.');
   assert.deepEqual(core.state().tattoos.on, []);
+  // Where the view knows the place, there alone: half of it can stay.
+  assert(core.do('Toma dips Sponge in Basin.').ok);
+  const [other] = Object.keys(core.state().tattoos.have);
+  assert(core.control('tattoos', { put: { design: other, at: [0, 0], turn: 0 } }).ok);
+  assert(core.control('tattoos', { rubbed: [[-19, 0], [-24, 8], [-24, -8]] }).ok);
+  assert(core.do('Toma washes Gotchii.').ok);
+  const rows = core.state().tattoos.on[0].left.match(/.{16}/g);
+  const sum = (from, to) => rows.reduce((all, row) => all + [...row.slice(from, to)].reduce((part, spot) => part + parseInt(spot, 16), 0), 0);
+  assert(sum(0, 4) < 0.75 * 15 * 64 && sum(12, 16) === 15 * 64, `${sum(0, 4)} ${sum(12, 16)}`);
 });
 await check('its words: a name for each in both languages, and none says what Toma looks like', () => {
   assert.deepEqual(Object.keys(TATTOOS.en), Object.keys(TATTOOS.fr));
@@ -255,6 +264,7 @@ const fits = (h) => h.page.evaluate(() => {
       await settled(h);
       const first = await laying(h);
       await ui(h, 'laying-turn').click();
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the button keeps the keys');
       await settled(h);
       assert.equal((((await laying(h)).turn - first.turn + 540) % 360) - 180, -15);
       await putOn(h, await handOf(h), [1280, 800], ['tattoos-wet', 'tattoos-peel']);

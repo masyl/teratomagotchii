@@ -8,7 +8,7 @@ import { createSettings } from '../core/settings.js';
 import { createStore } from '../core/store.js';
 import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
-import { timeSaid } from '../game/read.js';
+import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
@@ -76,7 +76,7 @@ async function openPage() {
   let link;
   if (settings.get('link')) link = createRemoteLink(`ws://${location.host}/link`, { by: isAlone ? ids[0] : null });
   else {
-    const made = await createGame(store);
+    const made = await createGame(store, ids);
     ({ core, isNew } = made);
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
   }
@@ -145,7 +145,7 @@ async function openPage() {
  * The game as it was saved; a new one when there is none, or none that can be read. What the
  * address says of it is told to it: the lamp, the bulb, the lamp on the nightstand, the radio and its station, the time, the place, and the story when there is none.
  */
-async function createGame(store) {
+async function createGame(store, ids) {
   const options = { world, stories, lang: settings.get('lang'), today: new Date() };
   const make = (saved) => {
     try {
@@ -174,6 +174,8 @@ async function createGame(store) {
   if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
+  // Only the 3D has the music box run by the second.
+  if (!ids.includes('3d') && is(core.state(), 'Musicbox is Running')) said.push('Musicbox is not Running.');
   if (said.length) core.control('set', said.join(' '));
   goTo(core, settings.get('scene') ?? left.place);
   // They are the game's now, not settings.

@@ -7,15 +7,18 @@ import { DEG, along, cross, dot, times, unit } from '../../../body/globe.js';
 
 /** Paper does not lean with a lid or the side of a tooth: it lies on all that is under it. Azimuth and height, degrees, round its middle. */
 const ROUND = [9, 18].flatMap((far) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * 45 * DEG) * far, Math.sin(i * 45 * DEG) * far]));
-/** at: [az, el] → as body.at() gives it, but its normal is that of the skin all round. */
+/** at: [az, el] → as body.at() gives it, but it looks out and up as the skin all round does, not as the inside of a lip there. */
 export function under(body, at) {
   const spot = body.at(at);
   let sum = [...spot.normal];
-  for (const [x, y] of ROUND) {
+  const round = ROUND.map(([x, y]) => {
     const el = Math.max(-88, Math.min(88, at[1] + y));
-    sum = along(sum, body.at([at[0] + x / Math.max(0.2, Math.cos(el * DEG)), el]).normal, 1);
-  }
-  return { ...spot, normal: unit(sum) };
+    const one = body.at([at[0] + x / Math.max(0.2, Math.cos(el * DEG)), el]);
+    sum = along(sum, one.normal, 1);
+    return one.position;
+  });
+  // The furthest above it and below it.
+  return { ...spot, normal: unit(sum), north: unit(along(round[10], round[14], -1)) };
 }
 
 /** spot: what under() gives; turn: degrees against the clock as one looks at him, from his own up → { position, right, up, out } */

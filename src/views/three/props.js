@@ -1,5 +1,5 @@
 /**
- * The things that a hand takes in the text too (docs/VIEWS.md parts 5.3 and 6): the sponge, the towel, the brush and the spoon, and the blanket (what comes of it on him: bed.js). What a hand does with one in the 3D is
+ * The things that a hand takes in the text too (docs/VIEWS.md parts 5.3 and 6): the sponge, the towel, the brush and the spoon, and those of the bed (how they are to him, and what they do: bed.js). What a hand does with one in the 3D is
  * a sentence (`Toma takes Sponge.`, `Toma dips Sponge in Basin.`, `Toma puts Sponge on Desk.`), and who holds it, at which place it lies, whether it is wet or full is as
  * the game says, whoever did it. Where on the table it lies, and in which slot, is the picture's own (part 10.3).
  *
@@ -10,7 +10,7 @@ import { can, is, value, where } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
-export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket'];
+export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight'];
 /** So many washes are in a sponge. */
 const WATER = 4;
 /** While it is wet at all it looks it. */
@@ -93,7 +93,7 @@ export function createProps(game) {
       }
     } else if (at) {
       const place = idOfPlace(at.spot);
-      if (place && (inHand || now !== place)) objects.lieAt?.(id, place, { slot: game.bed.slotOf(id) ?? undefined });
+      if (place && (inHand || now !== place)) objects.lieAt?.(id, place, game.bed.placeOf(id));
     } else if (inHand) controls.drop(now === 'both' ? 'left' : now, { force: true });
     seen.set(id, stands(id));
   }

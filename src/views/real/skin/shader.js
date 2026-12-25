@@ -341,7 +341,7 @@ void main() {
   shine += grazing * hide * FREE(R) * roomShine(vPoint, R, 0.45) * (1.0 - 0.9 * smoothstep(0.55, 0.9, dot(R, L)));
 
   // Foil: every colour, another one from every side. Glitter: grains that lie each its own way, and flash.
-  if (inkShines > 0.01 && inkKind < 2.5) {
+  if (inkShines > 0.01 && inkKind > 0.5 && inkKind < 2.5) {
     vec3 m = normalize(mix(soft, n, 0.45));
     vec3 to_ = reflect(-V, m);
     float mh = clamp(dot(m, H), 0.0, 1.0);

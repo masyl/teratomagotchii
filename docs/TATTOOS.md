@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, and two of them glow in the dark. Not built yet: hair in the way (part 4, point 6), the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. Not built yet: the pixel versions, the other views.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -58,7 +58,7 @@ on[i] = { id: 't1', kind: 'tattoo', design: 'snail', at: [az, el], turn, size: 1
 ```
 
 `at`: a place of the globe (BODY.md part 2), the same for every shape of him. `turn`: degrees against the clock as one looks at him, from his own up. `size`: half its width, cm. `wear` 0 … 1: how dull. `left`: what is left of it, 16 × 16 spots row by row from its top left, each a digit 0 (gone) … f (whole). The last of the list lies on top.
-**What takes them off**: every `Toma washes Gotchii.`, whichever view it comes from, takes 3 to 6 of 15 from each spot, so three or four take one off; with fewer than 8 spots that hold it is gone. Wetness that comes without washing adds a quarter of itself to `wear`, a new day 0.12. Every reset leaves them, as it leaves the folder.
+**What takes them off**: every `Toma washes Gotchii.`, whichever view it comes from, takes 3 to 6 of 15 from each spot, so three or four take one off. A view that knows where he was rubbed says it before: `core.control('tattoos', { rubbed: [[az, el], …] })`; then the next washing takes 1.8 times as much there and nothing 3.2 cm away (the 3D: `washed` of `src/gotchii/index.js`, `src/views/three/desk.js`); with fewer than 8 spots that hold it is gone. Wetness that comes without washing adds a quarter of itself to `wear`, a new day 0.12. Every reset leaves them, as it leaves the folder.
 
 A pack comes in the turn in which the game's date is one that had none, whoever asked for that turn, and when a saved game is opened on such a date. It is no fact of the text: nothing tells it, no story asks for it. Every reset leaves it.
 
@@ -78,7 +78,7 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 | Step | With a pointer | Keys |
 | --- | --- | --- |
 | `lay` | the camera comes so near that the paper fills a good third of the picture. The paper lies on him under the mouse or the finger, upright in the picture; letting go lays it. ‹ › go round him, the two arrows turn the paper by 15° | arrows, `+` `-`; `R`, `Shift+R`; Enter lays it |
-| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a green button takes the paper off already | Enter wets a third; Backspace goes back |
+| `wet` | the sponge is the pointer: held and rubbed it makes the paper see-through; at nine tenths the rest drinks it. ↩ goes back to `lay`. From 35 % on, a button takes the paper off already | Enter wets a third; Backspace goes back |
 | `peel` | any corner, pulled across; let go, it stays as far as it was peeled; off at 86 % of the way. Faster than 26 cm a second it tears | Enter peels a third |
 | `there` | it is in the game. One more, or done: the camera goes back | Enter: done |
 
@@ -88,7 +88,7 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 
 - `frame.js` (pure): how a flat square lies at a spot of him, and how high the skin stands over it. The same for the paper and for the picture in the skin.
 - `ink.js`: the tattoos in the skin's own shader (`inkOn`): one layer of one texture for each (768, 512 or 384 px by the level), with its flakes already cut out. They are lit, wet and dirty as the skin is, and follow the pose. A picture for the skin is a flat square laid on it at that place, so it is as large and as straight on every shape; it lies on the mean of the skin 18° round (`under` in `frame.js`), not on the slope of a lid.
-- **What the film does** (`skin/shader.js`): pores and furrows darken it, the more the slacker he is there; it is a little smoother than skin. With `wear`, and where he is drawn wide, it cracks in small plates, in some places before others, and loses colour. `SHINES` of `src/tattoos/index.js` says which are special, `shine` of `print()` where: a layer of its own in the texture. Foil (`beetle`) mirrors the room in colours that go with the side one looks from; glitter (`comet`) is grains that lie each its own way; what glows (`moon`, `ghost`) gives a little light always, which one sees when the lamps are off, since the eye opens wide.
+- **What the film does** (`skin/shader.js`): pores and furrows darken it, the more the slacker he is there; it is a little smoother than skin. With `wear`, and where he is drawn wide, it cracks in small plates, in some places before others, and loses colour. `SHINES` of `src/tattoos/index.js` says which are special, `shine` of `print()` where: a layer of its own in the texture. **Hair** (`hairsIn` in `ink.js`): where a hair lies the paper does not reach him, so the print has a gap along each hair that he has in this view; between them it holds. Foil (`beetle`) mirrors the room in colours that go with the side one looks from; glitter (`comet`) is grains that lie each its own way; what glows (`moon`, `ghost`) gives a little light always, which one sees when the lamps are off, since the eye opens wide.
 - `sheet.js`: a maker as in BODY.md part 8 (last in `MAKERS`): the paper, which curls round a roll of 0.42 cm where it is peeled, and the sponge. `look.paper` and `look.sponge` say what there is; without them they cost nothing but their shaders.
 - `laying.js`: the steps, the pointer, the keys, the sounds (`src/views/shared/synth.js`). `hints.js`: the pictures and the look of the card.
 

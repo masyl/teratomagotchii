@@ -3297,6 +3297,13 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
       assert.deepEqual(await p.game((game) => [game.story.act().phase, game.clock.period(), game.story.ask('Tuck Him In has Plays')]), ['open', 'dawn', 'Tuck Him In has Plays 1.']);
+      // A thing of the bed that is used by its button is a deed of the game too.
+      await tap('flashlight');
+      for (const isLit of [true, false]) {
+        await p.page.click(ui('action'));
+        await advance(0.2);
+        assert.equal(await p.game((game) => game.link.state.facts.includes('Flashlight is On.')), isLit, 'the flashlight');
+      }
     });
     await check(`112 the story's buttons and the action button: never over each other, whatever they say, EN and FR${tag}`, async () => {
       const over = await p.game(async (game) => {
@@ -3525,6 +3532,16 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.equal(await worn(), 1);
       for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.', ...Array(4).fill('Toma washes Gotchii.')]) await p.ttg((ttg, one) => ttg.link.do(one).then(() => null), said);
       assert.equal(await worn(), 0);
+    });
+    if (!narrow) await check('140 the wet sponge of the 3D takes a tattoo off where it rubs, and leaves the one on his back', async () => {
+      await visit('mode=right&fresh=1&fast=1', '__game');
+      const on = () => p.game((game) => game.link.state.tattoos.on.map(({ at, left }) => ({ at, left })));
+      await p.game((game) => Promise.all(Object.keys(game.link.state.tattoos.have).slice(0, 2).map((design, i) => game.link.control('tattoos', { put: { design, at: [i * 180, 10], turn: 0 } }))).then(() => null));
+      await p.game(install);
+      await p.game((game) => (play.fresh('right', { dirt: 0.9 }), play.tap('sponge'), play.tap('basin'), play.rub('gotchii', 3), game.say.flush(), null));
+      const [front, back] = await on();
+      assert(back && /^f+$/.test(back.left), JSON.stringify(back));
+      assert(!front || !/^f+$/.test(front.left), 'nothing came off in front');
     });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
