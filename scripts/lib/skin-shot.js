@@ -114,7 +114,8 @@ export function tonesOf({ name, inside }) {
       for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
         const k = (j * w + i) * 4;
         const beside = Math.max(all[k + 5], all[k - 3], all[k + 1 + w * 4], all[k + 1 - w * 4]);
-        // And so is a black one with lit skin on all four sides of it; at his outline the black goes on.
+        // And so is a black one with lit skin close by on all four sides. A slit is empty here, without his parts, and is no fault: it goes on. Ebony is too dark
+        // for this to be seen on, but where a sum fails goes by his form, the same in every tone.
         if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && [4, -4, w * 4, -w * 4].every((step) => [1, 2, 3, 4, 5].some((far) => all[k + 1 + step * far] > 40)))) bad++;
       }
       told.push({ level, tone, middle: mean(picture, 0.5, 0.48), bad, error: stage.renderer.getContext().getError() });
