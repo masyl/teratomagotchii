@@ -113,12 +113,12 @@ for (const size of [[1280, 800], [390, 844]]) {
     assert(gain[0] > gain[1] && gain[1] === 0.94, JSON.stringify(gain));
     passed(say('the lights off; the eye gets used to the bed only'), dark);
 
-    // One more object with the bed for its home, unknown to the layout.
-    await h.page.route('**/src/objects/floor.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `
+    // One more object with the bed for its home, unknown to the layout, after those that the game has.
+    await h.page.route('**/src/objects/floor.js*', async (route) => route.fulfill({ contentType: 'text/javascript', body: `${await (await route.fetch()).text()}
       import { buildSponge } from './builders.js';
-      export const FLOOR_DEFS = [{ id: 'later', nameKey: 'object.towel', category: 'comfort', home: 'bed', build: buildSponge,
+      FLOOR_DEFS.push({ id: 'later', nameKey: 'object.towel', category: 'comfort', home: 'bed', build: buildSponge,
         grab: { hands: 'one', pose: { one: 'grip' }, hold: { one: { offset: [-3, 3, -4], rotation: [90, 0, 0] } } },
-        pickRadius: 4, rest: 2.2, footprint: { half: [5.6, 3.6] }, tip: null, tipRadius: 0, needs: null, takes: null, gives: null, use: null }];` }));
+        pickRadius: 4, rest: 2.2, footprint: { half: [5.6, 3.6] }, tip: null, tipRadius: 0, needs: null, takes: null, gives: null, use: null });` }));
     await h.page.goto(`${new URL(h.page.url()).origin}/?paused=1&footsteps=0&fresh=1&scene=bed`);
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));

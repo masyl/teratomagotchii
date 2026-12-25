@@ -388,6 +388,8 @@ await check('from place to place: what is typed, what is held, what is out of re
   assert.match(type('go'), /1\. Go to the bed\n2\. Go to the window\n3\. Go to the mirror\n4\. Go to the rug$/);
   assert.match(type('take the brush'), /You take/);
   assert.match(type('walk to the window'), /^You go to the window, .*\nOn the windowsill: the plant mister, .*, the geranium, Gotchii\.\nYou hold the brush\.$/s);
+  assert.match(type('look at the window'), /^The window, with a sill/, 'the place, and not its glass');
+  assert.match(type('look at the window glass'), /^Cold glass/);
   assert.equal(type('go to the windowsill'), 'You are there already.');
   assert.equal(type('put the brush on the desk'), 'You cannot get to the desk from here.');
   assert.equal(type('put the brush'), 'You put the brush on the windowsill.');

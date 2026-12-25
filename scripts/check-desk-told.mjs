@@ -182,8 +182,9 @@ check('a candy from the jar feeds him a little, with a free hand; the last one i
   // The room as at the start: twelve again.
   core.control('reset', 'room');
   assert.deepEqual([of(core, 'Candies', 'Jar'), can(core.state(), CANDY)?.name], [12, 'Giving A Candy']);
-  // It is carried as any thing.
-  for (const each of ['Toma takes the Jar.', 'Toma puts the Jar on the Desk.']) does(core, each);
+  // It is carried too, and he is fed from it where it stands then.
+  for (const each of ['Toma takes the Jar.', 'Toma goes to the Bed.', 'Toma puts the Jar on the Bed.', CANDY]) does(core, each);
+  assert.deepEqual([of(core, 'Candies', 'Jar'), is(core.state(), 'Jar is on Bed')], [11, true]);
 });
 
 check('a story that waits for him to be fed hears the candy', () => {
