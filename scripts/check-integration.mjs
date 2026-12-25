@@ -2704,7 +2704,7 @@ if (h) try {
     const seen = {};
     for (const lang of ['en', 'fr']) {
       seen[lang] = await g((game, lang) => (game.i18n.setLang(lang), play.fresh('both'), play.tap('basin'), null), lang).then(texts);
-      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text));
+      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text) && text !== 'three.js'); // three.js is a name
       assert.deepEqual(raw, []);
     }
     assert(seen.fr.some((text) => text.includes('bassine')) && seen.en.some((text) => text.includes('basin')));
