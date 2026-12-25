@@ -107,6 +107,7 @@ export function createFinish(gpu) {
     across = [];
   };
   return {
+    passes: [spread, small, down, up, show],
     vision({ matrix, saturation }) {
       show.uniforms.uSees.value.set(...matrix.flat());
       show.uniforms.uVivid.value = saturation;

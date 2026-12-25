@@ -36,7 +36,7 @@ vec3 fromSource(vec3 p, vec2 r, out vec3 way, out float far) {
 }
 `;
 
-const GATHER = (rays) => /* glsl */ `
+const GATHER = /* glsl */ `
 layout(location = 0) out vec4 oR;
 layout(location = 1) out vec4 oG;
 layout(location = 2) out vec4 oB;
@@ -47,6 +47,7 @@ uniform highp sampler3D uOldR, uOldG, uOldB;
 uniform vec3 uOldFrom, uOldSize;
 uniform vec3 uFrom, uSize;
 uniform vec3 uCount;
+uniform int uRays, uPatches, uShots; // at most 40 and 16 of the last two
 uniform float uLayer, uTurn, uShare, uStraight, uAgain; // uStraight: 1 the light of the source itself, 0 what is thrown back
 uint state;
 float next() { state = state * 747796405u + 2891336453u; uint w = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.0; }
@@ -70,16 +71,15 @@ void main() {
   }
   if (backs > 3) p += leave * (least + 0.3);
   vec3 sum0 = vec3(0.0), sumX = vec3(0.0), sumY = vec3(0.0), sumZ = vec3(0.0);
-  const int RAYS = ${rays};
   float turn = next() * 6.2831853, lift = next();
-  for (int i = 0; i < RAYS && uStraight < 0.5; i++) {
-    float z = 1.0 - 2.0 * (float(i) + lift) / float(RAYS), a = float(i) * 2.39996 + turn;
+  for (int i = 0; i < uRays && uStraight < 0.5; i++) {
+    float z = 1.0 - 2.0 * (float(i) + lift) / float(uRays), a = float(i) * 2.39996 + turn;
     vec3 way = vec3(sqrt(max(0.0, 1.0 - z * z)) * vec2(cos(a), sin(a)), z);
     if (!trace(p, way, 900.0, false, hit) || hit.back) continue;
     vec3 q = p + way * hit.far + hit.n * 0.05;
     vec3 to; float far;
     if (uKind == 4) {
-      vec3 back = hit.tint * uAgain * old(q, hit.n) / float(RAYS);
+      vec3 back = hit.tint * uAgain * old(q, hit.n) / float(uRays);
       sum0 += back; sumX += back * way.x; sumY += back * way.y; sumZ += back * way.z;
       continue;
     }
@@ -87,15 +87,14 @@ void main() {
     float nl = dot(hit.n, to);
     Hit other;
     if (nl <= 0.0 || trace(q, to, far - 0.1, true, other)) light = vec3(0.0);
-    vec3 back = hit.tint * (light * max(nl, 0.0) + uAgain * old(q, hit.n)) / float(RAYS);
+    vec3 back = hit.tint * (light * max(nl, 0.0) + uAgain * old(q, hit.n)) / float(uRays);
     sum0 += back; sumX += back * way.x; sumY += back * way.y; sumZ += back * way.z;
   }
   if (uKind == 4) {
     // The sun makes a few small bright patches, which rays into the blue would miss: so they are looked up from the window, and each lights what is round it.
-    const int PATCHES = 40;
     float turn2 = next();
-    for (int i = 0; i < PATCHES; i++) {
-      vec2 r = vec2(fract((float(i) + 0.5) / float(PATCHES)), fract(float(i) * 0.61803 + turn2));
+    for (int i = 0; i < uPatches; i++) {
+      vec2 r = vec2(fract((float(i) + 0.5) / float(uPatches)), fract(float(i) * 0.61803 + turn2));
       vec3 from = uAt + uAcross * (r.x * 2.0 - 1.0) + uUp * (r.y * 2.0 - 1.0) + uAxis * 40.0;
       if (!trace(from, -uAxis, 900.0, false, hit) || hit.back) continue;
       vec3 q = from - uAxis * hit.far + hit.n * 0.1, d = q - p;
@@ -103,17 +102,16 @@ void main() {
       float face = -dot(way, hit.n);
       Hit other;
       if (face <= 0.0 || trace(p, way, far - 0.2, true, other)) continue;
-      float area = 4.0 * length(cross(uAcross, uUp)) * abs(dot(normalize(cross(uAcross, uUp)), uAxis)) / float(PATCHES);
+      float area = 4.0 * length(cross(uAcross, uUp)) * abs(dot(normalize(cross(uAcross, uUp)), uAxis)) / float(uPatches);
       vec3 back = hit.tint * uStrength * face * area / (4.0 * 3.14159265 * max(far * far, area * 0.5));
       sum0 += back; sumX += back * way.x; sumY += back * way.y; sumZ += back * way.z;
     }
   }
   if (uStraight > 0.5) {
-    const int SHOTS = 16;
-    for (int i = 0; i < SHOTS; i++) {
+    for (int i = 0; i < uShots; i++) {
       vec3 to; float far;
-      vec2 r = vec2((float(i) + next()) / float(SHOTS), fract(float(i) * 0.61803 + next() * 0.2));
-      vec3 light = fromSource(p, r, to, far) * 0.25 / float(SHOTS);
+      vec2 r = vec2((float(i) + next()) / float(uShots), fract(float(i) * 0.61803 + next() * 0.2));
+      vec3 light = fromSource(p, r, to, far) * 0.25 / float(uShots);
       Hit other;
       if (trace(p, to, far - 0.1, true, other)) continue;
       sum0 += light; sumX += light * to.x; sumY += light * to.y; sumZ += light * to.z;
@@ -171,9 +169,9 @@ export const bytesOf = ([w, h, d]) => w * h * d * 3 * 8;
  */
 export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, bounces = 3, coarse = null }) {
   const count = size.map((s) => Math.max(4, Math.round(s / cell)));
-  const uniforms = Object.fromEntries(['uTree', 'uNodes', 'uKind', 'uAt', 'uAxis', 'uAcross', 'uUp', 'uWide', 'uStrength', 'uSky', 'uOldR', 'uOldG', 'uOldB', 'uOldFrom', 'uOldSize', 'uLayer', 'uTurn', 'uShare', 'uStraight', 'uAgain'].map((name) => [name, { value: 0 }]));
+  const uniforms = Object.fromEntries(['uTree', 'uNodes', 'uKind', 'uAt', 'uAxis', 'uAcross', 'uUp', 'uWide', 'uStrength', 'uSky', 'uOldR', 'uOldG', 'uOldB', 'uOldFrom', 'uOldSize', 'uLayer', 'uTurn', 'uRays', 'uPatches', 'uShots', 'uShare', 'uStraight', 'uAgain'].map((name) => [name, { value: 0 }]));
   Object.assign(uniforms, { uFrom: { value: from }, uSize: { value: size }, uCount: { value: count } });
-  const gather = pass(uniforms, GATHER(rays), adds);
+  const gather = pass(uniforms, GATHER, adds);
   const added = pass({ uR: { value: null }, uG: { value: null }, uB: { value: null }, uLayer: { value: 0 }, uTimes: { value: [1, 1, 1] } }, ADD, adds);
   const even = pass({ uR: { value: null }, uG: { value: null }, uB: { value: null }, uLayer: { value: 0 } }, EVEN);
   const layers = new Map();
@@ -189,15 +187,17 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
   };
   wipe(sum);
   return {
-    from, size, count, cell, sum, layers,
+    from, size, count, cell, sum, layers, passes: [gather, added, even],
     bytes: () => bytesOf(count) * (layers.size + 1 + (spare ? 2 : 0)),
     /**
      * The layer of one source, a few layers at a time: a generator, one step a yield. source: { id, kind, at, axis, across, up, wide, strength, sky }; tree: of
      * trace.js. What it throws on things that throw it back is the layer `id`; with `straight` its own light is the layer `id:straight`, for a source that is no key.
+     * quick: { rays, turns, patches, shots } in the place of those of the level: soon there, and a little uneven.
      */
-    *bake(source, tree, { straight = false, slices = 4 } = {}) {
+    *bake(source, tree, { straight = false, slices = 4, quick = null } = {}) {
+      const times = quick?.turns ?? turns;
       const set = (values) => Object.entries(values).forEach(([key, value]) => (uniforms[key].value = value));
-      set({ uTree: tree.texture, uNodes: tree.nodes, uKind: source.kind, uAt: source.window ?? source.at ?? [0, 0, 0], uAxis: source.axis ?? [0, 1, 0], uAcross: source.across ?? [0, 0, 0], uUp: source.up ?? [0, 0, 0], uWide: source.wide ?? 0, uStrength: source.strength, uSky: source.sky ? 1 : 0, uShare: 1 / turns });
+      set({ uTree: tree.texture, uNodes: tree.nodes, uKind: source.kind, uAt: source.window ?? source.at ?? [0, 0, 0], uAxis: source.axis ?? [0, 1, 0], uAcross: source.across ?? [0, 0, 0], uUp: source.up ?? [0, 0, 0], uWide: source.wide ?? 0, uStrength: source.strength, uSky: source.sky ? 1 : 0, uShare: 1 / times, uRays: quick?.rays ?? rays, uPatches: quick?.patches ?? 40, uShots: quick?.shots ?? 16 });
       let previous = null;
       const rounds = coarse || straight ? 1 : bounces;
       const target = volume(count);
@@ -209,7 +209,7 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
         wipe(into);
         const [r, g, bl] = (old ?? sum).textures;
         const [oldFrom, oldSize] = coarse ? [coarse.from, coarse.size] : [from, size];
-        for (let t = 0; t < turns; t++) for (let z = 0; z < count[2]; z++) {
+        for (let t = 0; t < times; t++) for (let z = 0; z < count[2]; z++) {
           // Anything else may have been drawn since the last step.
           set({ uOldR: r, uOldG: g, uOldB: bl, uOldFrom: oldFrom, uOldSize: oldSize, uAgain: old ? 1 : 0, uStraight: straight ? 1 : 0, uLayer: z, uTurn: t + b * 16 });
           gpu.draw(gather, into, z);
@@ -243,8 +243,9 @@ export function createVolume(gpu, { from, size, cell, rays = 64, turns = 2, boun
         }
       }
     },
-    dispose() {
-      for (const one of [...layers.values(), ...(spare ?? []), sum, gather, added, even]) one.dispose();
+    dispose(give = (material) => material.dispose()) {
+      for (const one of [...layers.values(), ...(spare ?? []), sum]) one.dispose();
+      [gather, added, even].forEach(give);
       layers.clear();
     },
   };

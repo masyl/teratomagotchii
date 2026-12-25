@@ -135,7 +135,7 @@ export async function mount({ root, link, page }) {
   const placeShown = () => (light === 'room' && !isBare ? placeOf(state) : null);
   /** The room is too much for this machine. */
   let isBare = false;
-  const facts = () => roomOf(state, { nightstand: page.get('nightstand') });
+  const facts = () => roomOf(state);
   let isTurned = false;
   let saying = 0;
   const has = (what) => Number(value(state, 'Gotchii', what) ?? 0);
@@ -182,6 +182,7 @@ export async function mount({ root, link, page }) {
     low.hidden = ['real.none', 'real.poor'].includes(message);
     const name = nameOfAll();
     picture.setAttribute('aria-label', name);
+    picture.toggleAttribute('data-waits', ['real.wait', 'real.goes'].includes(message));
     if (isTurned) heard.textContent = name;
     isTurned = false;
     status.draw(state);

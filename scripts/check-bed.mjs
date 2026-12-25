@@ -49,11 +49,11 @@ function install() {
       return null;
     },
     of: (id) => objects.get(id),
-    /** What fatigue does in `seconds`, with what the game gives him for the time (inside out he rests by it). */
+    /** What fatigue does in `seconds`, with what the game gives him for the time (inside out, or tucked in, he rests by it). */
     rests(seconds = 5) {
       gotchii.setCare({ fatigue: 0.8 });
       const before = gotchii.care.fatigue;
-      if (gotchii.flipped) game.link.control('pulse', 15);
+      if (gotchii.flipped || gotchii.tucked) game.link.control('pulse', 15);
       time.advance(15);
       return ((gotchii.care.fatigue - before) * seconds) / 15;
     },

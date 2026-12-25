@@ -378,7 +378,7 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 - **Choosing** (`quality=full|middle|light`; without one by itself, `pace.js`): touch devices begin at `light`, others at `full`. The middle of 30 times between two pictures decides, the first forty pictures left out. Over 20 ms, fewer spots are drawn, in five steps down to 0.48 of the width, and the last pass makes them as large as the screen; only with the fewest still too slow does it go to the next level, and says so once. In time for long enough, it goes a step back up, later each time that it did not hold. It does not go up a level. A `quality` that was asked for is kept as it is.
 - With the least of all still under twenty pictures a second, he is taken out of the room and put on the simple desk, beginning again with the best level; when that is too slow as well, it says that the device is too slow and offers the other views.
 - Out of sight it draws nothing. Beside another view that is the one in use, it draws at most eight pictures a second.
-- **The mesh is made, and the hair grown, in a worker** (`weaver.js`): the arrays are handed over without a copy, and kept for each version, side and level. Nothing rough is shown first: the light comes on when he is there, some 3 s after the page began on the owner's Mac.
+- **The mesh is made, and the hair grown, in two workers beside each other** (`weaver.js`): the arrays are handed over without a copy, and kept for each version, side and level. His place is built meanwhile (REALROOM.md 2.2).
 
 ### 7.6 The model for ray tracing (not built yet)
 

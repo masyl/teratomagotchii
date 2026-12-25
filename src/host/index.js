@@ -143,7 +143,7 @@ async function openPage() {
 
 /**
  * The game as it was saved; a new one when there is none, or none that can be read. What the
- * address says of it is told to it: the lamp, the bulb, the radio and its station, the time, the place, and the story when there is none.
+ * address says of it is told to it: the lamp, the bulb, the lamp on the nightstand, the radio and its station, the time, the place, and the story when there is none.
  */
 async function createGame(store) {
   const options = { world, stories, lang: settings.get('lang'), today: new Date() };
@@ -162,8 +162,10 @@ async function createGame(store) {
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
   const left = found ? {} : await leftByRoom(store);
+  // The lamp on the nightstand was a setting for longer than the others.
+  if (!settings.get('fresh')) left.nightstand = settings.get('nightstand');
   const said = [...(left.said ?? [])];
-  for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['radio', 'Radio']]) {
+  for (const [name, thing] of [['lamp', 'Lamp'], ['bulb', 'Bulb'], ['nightstand', 'Nightstand Lamp'], ['radio', 'Radio']]) {
     const isOn = settings.asked(name) ?? left[name];
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
@@ -175,7 +177,7 @@ async function createGame(store) {
   if (said.length) core.control('set', said.join(' '));
   goTo(core, settings.get('scene') ?? left.place);
   // They are the game's now, not settings.
-  for (const name of ['lamp', 'bulb']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
+  for (const name of ['lamp', 'bulb', 'nightstand']) if (settings.asked(name) === undefined && settings.get(name) !== undefined) settings.set(name, undefined);
   const story = settings.get('story');
   if (story && !core.play.hasStory() && !core.control('open', story).ok) console.warn(`[ttg] story: no story "${story}"`);
   return { core, isNew: !found };

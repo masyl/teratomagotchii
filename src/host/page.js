@@ -18,7 +18,6 @@ const KEYS = {
   mute: (value) => value === true,
   views: (value) => viewsOf(value ?? DEFAULT_VIEWS),
   skin: (value) => String(value),
-  nightstand: (value) => value !== false,
 };
 
 /**

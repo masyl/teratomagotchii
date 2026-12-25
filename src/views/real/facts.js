@@ -12,10 +12,10 @@ export const placeOf = (state) => PLACES[state.here] ?? null;
 export const wayTo = (state, name) => (state.here === name ? null : can(state, `Toma goes to ${name}.`)?.sentence ?? null);
 
 /** What the game carries from place to place; all other things are where the place has them. */
-const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon'];
+const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket'];
 
-/** nightstand: the setting of that lamp, which the 3D owns (VIEWS.md 6.1). The game knows no weather: it is fair here. → what `set` of placed.js takes */
-export function roomOf(state, { nightstand }) {
+/** The game knows no weather: it is fair here. → what `set` of placed.js takes */
+export function roomOf(state) {
   const { date, hour, minute } = state.time;
   const isAway = (name) => {
     const at = where(state, name);
@@ -23,11 +23,11 @@ export function roomOf(state, { nightstand }) {
   };
   return {
     hour: hour + minute / 60, weather: 'fair', date: `${date}T12:00:00`,
-    lamp: is(state, 'Lamp is On'), bulb: is(state, 'Bulb is On'), nightstand: Boolean(nightstand), radio: is(state, 'Radio is On'),
+    lamp: is(state, 'Lamp is On'), bulb: is(state, 'Bulb is On'), nightstand: is(state, 'Nightstand Lamp is On'), radio: is(state, 'Radio is On'),
     away: [...new Set([...Object.values(state.hands).filter(Boolean), ...CARRIED.filter(isAway)])].sort(),
     flags: {
       sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
-      blanket: is(state, 'Gotchii is Tucked In') ? { slot: 'gotchii.top', tucked: [1, 1] } : {},
+      blanket: is(state, 'Blanket is on Gotchii') ? { slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.cover' : 'gotchii.top', tucked: ['Left', 'Right'].map((side) => is(state, `${side} End is Tucked`)) } : {},
     },
   };
 }

@@ -3289,6 +3289,10 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
         await tap(await p.game((game, side) => (({ x, y, z }) => [x + side * 5, y - 2, z + 4])(game.gotchii.center()), side));
       }
       assert.deepEqual([await done(), await p.game((game) => game.story.act().phase)], [[true, true, true], 'epilogue']);
+      // Each of it a sentence of the game, for every view.
+      const has = await p.game((game) => ['Blanket is on Gotchii.', 'Left End is Tucked.', 'Right End is Tucked.', 'Gotchii is Tucked In.', 'Toma holds Blanket.'].map((fact) => game.link.state.facts.includes(fact)));
+      assert.deepEqual(has, [true, true, true, true, false]);
+      await agrees(p, '3d');
       await p.shot(`play-story-end${narrow ? '-390x844' : ''}`);
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
@@ -3901,6 +3905,12 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await actIn(p, '3d', 'Toma goes to the Bed.', { touch: narrow });
       await visit('view=real&fast=1&quality=light&light=room&lang=en', '__ttg');
       await there('bed');
+      await p.page.locator('[data-ui="real-place-window"]').click();
+      await there('window');
+      // Back at the place just left at once, in the same canvas.
+      await p.page.locator('[data-ui="real-place-bed"]').click();
+      await there('bed');
+      assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
       await visit('mode=right&lang=en', '__game');

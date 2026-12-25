@@ -400,7 +400,7 @@ export function createMaterials(gpu, tiles, room) {
       }`),
     join: () => pass({ uA: { value: null }, uB: { value: null } }, 'uniform sampler2D uA, uB; out vec4 o; void main() { o = vec4(texture(uA, vUv).rgb + texture(uB, vUv).rgb, 1.0); }'),
   };
-  return { make, clouds, pixel, ...passes, dispose: () => [...made].forEach((one) => one.dispose()) };
+  return { make, clouds, pixel, ...passes, dispose: (give = (material) => material.dispose()) => [...made].forEach((one) => (made.delete(one), give(one))) };
 }
 /** How light a tile is on the whole, for the rays. */
 const TONE = { planks: 0.24, boards: 0.12, wood: 0.72, terry: 0.75, wool: 0.7, soil: 0.05, cotton: 0.85 };

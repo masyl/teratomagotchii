@@ -1,25 +1,20 @@
 import * as THREE from 'three';
-import { REST, poseNumbers } from '../../../body/index.js';
-import { LIGHT_GLSL, createShared, setPose } from '../common.js';
-import { createFinish } from './finish.js';
-import { createGpu, makeRenderer, picture } from './gpu.js';
-import { VERTEX_LIGHT } from '../hair/shaders.js';
-import { HAIR_LIGHT_GLSL, HIS_LIGHT_GLSL } from './his.glsl.js';
+import { ROOM } from '../../../room/plan.js';
+import { createHouse } from './house.js';
 import { createKit, clear } from './kit.js';
-import { KEYS } from './light.glsl.js';
 import { createMaterials } from './materials.js';
 import { createProbe } from './probe.js';
-import { SEEN, createShadows } from './shadows.js';
 import { createRoom } from './room.js';
+import { SEEN } from './shadows.js';
 import { createSources } from './sources.js';
-import { createTiles } from './tiles.js';
 import { gather } from './trace.js';
 import { createVolume } from './volume.js';
-import { ROOM } from '../../../room/plan.js';
 
 /**
  * The stage of the view `real` with a place round it (docs/REALROOM.md part 2): what ../stage.js is, and the room. World space is Gotchii's frame. The room and the place
  * stand round him: `root` is the place's own frame, that of its definition in src/scene/defs/, and is moved so that his spot is the origin.
+ *
+ * It stands in a house (house.js), which has everything that the places share; without one it makes its own. Several can stand in one house: one is shown, `enter()`.
  *
  * It knows no link and no game: `set(state)` gets plain values.
  */
@@ -38,15 +33,17 @@ const FOLLOWS = 0.84;
 /** How far it gets used to the colour of a light: a lamp stays warm, and a grey morning blue. */
 const WHITE = 0.5;
 
-export function createWorld({ canvas = null, level, size = 'full', place, makers = [], body = null, mesh = null, look = {}, seeds = {}, state = {} }) {
+/** What the light is worked out with before the curtain goes up: a sixth of all rays. Then as fine as the level has it, while one looks. */
+const QUICK = { rays: 10, turns: 1, patches: 20, shots: 6 };
+
+/** A house for places of one level (house.js). */
+export const openHouse = ({ canvas, level, size = 'full', makers, look }) => createHouse({ canvas, level, size, own: WORLD_LEVELS[size], makers, look, room: createRoom.tiles });
+
+/** him: a promise of { body, mesh, seeds }: he is not there yet, and the place is built meanwhile. */
+export function createWorld({ house: given = null, canvas = null, level, size = 'full', place, makers = [], body = null, mesh = null, look = {}, seeds = {}, him: coming = null, state = {} }) {
   const own = WORLD_LEVELS[size];
-  const renderer = makeRenderer(canvas);
-  const gpu = createGpu(renderer);
-  const shared = createShared();
-  // His hair draws what throws its shadow only while there is no picture of the shadows: here that is while castHim() is at work.
-  const isCast = new THREE.Texture();
-  shared.uShade.value = isCast;
-  const now = { ...look };
+  const house = given ?? openHouse({ canvas, level, size, makers, look });
+  const { renderer, gpu, shared, light, his, shadows, finish, people, shapes, shades, himself } = house;
   const facts = { hour: 22.5, weather: 'fair', lamp: true, bulb: false, nightstand: false, radio: false, marks: {}, flags: {}, ...state };
 
   // ─── Where he is, and the room round him ───
@@ -58,8 +55,6 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const root = new THREE.Group();
   root.position.copy(him).negate();
   scene.add(root);
-  const people = new THREE.Group(); // Gotchii
-  scene.add(people);
   const roomRoot = new THREE.Group();
   toPlace.decompose(roomRoot.position, roomRoot.quaternion, roomRoot.scale);
   root.add(roomRoot);
@@ -69,7 +64,6 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
   const keyed = ['sun', place.third ?? 'lamp', 'bulb'];
 
   // ─── Light ───
-  const shadows = createShadows(gpu, own);
   const probe = createProbe(gpu);
   const grow = new THREE.Vector3(1, 1, 1);
   const wide = box.clone().expandByVector(grow);
@@ -77,32 +71,30 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     room: createVolume(gpu, { from: wide.min.toArray(), size: wide.getSize(new THREE.Vector3()).toArray(), cell: own.room, rays: own.rays, turns: own.turns }),
   };
   volumes.near = createVolume(gpu, { from: place.near.from, size: place.near.to.map((v, i) => v - place.near.from[i]), cell: own.near, rays: own.rays, turns: own.turns, coarse: volumes.room });
-  const four = () => Array.from({ length: KEYS }, () => new THREE.Vector4());
-  const light = {
-    uKeyAt: { value: four() }, uKeyColour: { value: four() }, uKeyAxis: { value: four() },
-    uRoomFrom: { value: new THREE.Vector3() }, uRoomSize: { value: volumes.room.size }, uNearFrom: { value: new THREE.Vector3() }, uNearSize: { value: volumes.near.size },
-    uCell: { value: [own.room, own.near] }, uHasNear: { value: 0 },
-    uProbe: { value: probe.texture }, uProbeAt: { value: new THREE.Vector3() }, uProbeFrom: { value: new THREE.Vector3() }, uProbeTo: { value: new THREE.Vector3() },
-    uVeil: { value: null }, uVeilDepth: { value: null }, uVeilSize: { value: [1, 1, 1, 1] }, uClip: { value: [1, 700] }, uVeiled: { value: 0 }, uProbing: { value: 0 },
-    uHimAt: { value: new THREE.Vector4() }, uHimTone: { value: new THREE.Vector3() },
-  };
-  for (const [which, a] of [['room', 'uRoom'], ['near', 'uNear']]) volumes[which].sum.textures.forEach((t, i) => (light[`${a}${'RGB'[i]}`] = { value: t }));
-  const his = { ...light, uMain: { value: 0 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack'].map((name) => [name, shadows.uniforms[name]])) };
-  Object.assign(shadows.uniforms, { uKeyAt: light.uKeyAt, uKeyColour: light.uKeyColour });
-
   /** Everything that stands in the place's frame, as the world has it. */
   function seat() {
     root.position.copy(him).negate();
     scene.updateMatrixWorld(true);
+    if (house.here === world) tell();
+  }
+  /** The materials of the whole house shine by the light of this place. */
+  function tell() {
     light.uRoomFrom.value.fromArray(volumes.room.from).sub(him);
     light.uNearFrom.value.fromArray(volumes.near.from).sub(him);
+    light.uRoomSize.value = volumes.room.size;
+    light.uNearSize.value = volumes.near.size;
+    light.uHasNear.value = hasNear;
+    light.uProbe.value = probe.texture;
     light.uProbeAt.value.fromArray(place.probe).sub(him);
     light.uProbeFrom.value.copy(box.min).sub(him);
     light.uProbeTo.value.copy(box.max).sub(him);
+    for (const [which, a] of [['room', 'uRoom'], ['near', 'uNear']]) volumes[which].sum.textures.forEach((t, i) => (light[`${a}${'RGB'[i]}`].value = t));
   }
+  let hasNear = 0;
+  let world = null;
   seat();
 
-  const tiles = createTiles(gpu, { shrink: own.tiles, sharp: own.sharp });
+  const tiles = house.leaseFor(place.id);
   const materials = createMaterials(gpu, tiles, light);
   const roomKit = createKit({ root: roomRoot, materials, tiles, level: own, state: facts });
   const kit = createKit({ root, materials, tiles, level: own, state: facts });
@@ -110,34 +102,43 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
 
   // ─── Work that is done a little in every frame ───
   const work = [];
-  const does = (name, steps, first = false) => {
+  /**
+   * rays: it works in the volumes of the light, one at a time; idle: only while there is time for it. All else goes before those.
+   */
+  const does = (name, steps, { rays = false, idle = false } = {}) => {
     const old = work.findIndex((one) => one.name === name);
     if (old >= 0) work.splice(old, 1)[0].steps.return();
-    work[first ? 'unshift' : 'push']({ name, steps });
+    const after = rays && !idle ? work.findIndex((one) => one.idle && !one.begun) : -1;
+    work.splice(after < 0 ? work.length : after, 0, { name, steps, rays, idle, begun: false });
   };
-  function labour(most) {
+  function next(ahead) {
+    const other = work.find(({ rays }) => !rays);
+    if (other || ahead || work.some(({ idle }) => !idle)) return other ?? work[0];
+    return null;
+  }
+  function labour(most, ahead = true) {
     let n = 0;
-    while (work.length && n < most) {
-      if (work[0].steps.next().done) work.shift();
-      n++;
+    for (let one = next(ahead); one && n < most; one = next(ahead), n++) {
+      one.begun = true;
+      if (one.steps.next().done) work.splice(work.indexOf(one), 1);
     }
     return n;
   }
 
   // ─── What was changed since the last frame ───
   const stale = { sum: true, still: new Set(keyed), his: true, probe: true, meter: true };
-  const cost = { bake: 0 };
 
   /** slices: how much of it is one step. */
-  function* bake(ids, slices = 1) {
+  function* bake(ids, { slices = 1, ...how } = {}) {
     for (const id of ids) {
       const source = sources.all[id];
-      yield* volumes.room.bake(source, tree, { slices });
-      if (!keyed.includes(id)) yield* volumes.room.bake(source, tree, { straight: true, slices });
-      yield* volumes.near.bake(source, tree, { slices });
-      if (!keyed.includes(id)) yield* volumes.near.bake(source, tree, { straight: true, slices });
+      yield* volumes.room.bake(source, tree, { slices, ...how });
+      if (!keyed.includes(id)) yield* volumes.room.bake(source, tree, { straight: true, slices, ...how });
+      yield* volumes.near.bake(source, tree, { slices, ...how });
+      if (!keyed.includes(id)) yield* volumes.near.bake(source, tree, { straight: true, slices, ...how });
       stale.sum = true;
-      light.uHasNear.value = 1;
+      hasNear = 1;
+      if (house.here === world) light.uHasNear.value = 1;
     }
   }
   const levels = () => {
@@ -175,12 +176,8 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
 
   // ─── The eye ───
   const eye = { exposure: 1, goal: 1, from: null, white: [1, 1, 1], whiteGoal: [1, 1, 1] };
-  const meter = {
-    target: picture(2, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
-    pass: null, reads: null,
-  };
+  const meter = { ...house.meter, reads: null };
   function measure() {
-    meter.pass ??= materials.meter(Object.fromEntries(['uStill', 'uStillView', 'uSunFrom'].map((name) => [name, shadows.uniforms[name]])));
     const spot = new THREE.Vector3(...(place.meter ?? [him.x, him.y, him.z])).sub(him);
     meter.pass.uniforms.uSpot.value = [spot.x, spot.y + 1, spot.z];
     gpu.draw(meter.pass, meter.target);
@@ -198,7 +195,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     eye.whiteGoal = c.map((v) => THREE.MathUtils.clamp((mean / v) ** WHITE, 0.6, 1.7));
     if (shadowed.sun !== out[3]) {
       shadowed.sun = out[3];
-      aim();
+      if (house.here === world) aim();
     }
     eye.goal = Math.min(40, (EASY / much) ** FOLLOWS) * (place.exposure ?? 1);
     if (fast) Object.assign(eye, { exposure: eye.goal, white: eye.whiteGoal });
@@ -238,9 +235,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     light.uProbing.value = 0;
     scene.background = back;
   }
-  const small = shadows.view(128, 128);
-  const probed = picture(128, 128, { count: 2, depthBuffer: true });
-  const joined = materials.join();
+  const { small, probed, joined } = house;
   function* reflect() {
     yield* probe.shoot(place.probe.map((v, i) => v - him.getComponent(i)), (camera, face) => {
       Object.assign(camera, { near: 1, far: 9000 });
@@ -252,86 +247,13 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     });
   }
 
-  // ─── Gotchii ───
-  let kinds = [];
-  let web = mesh;
-  let numbers = body && poseNumbers(REST, body.box.most[1]);
-  /** His shapes with the material that throws a shadow, and with one that tells the veil where he is. */
-  const [himself, shapes, shades] = [[], new THREE.Scene(), new THREE.Scene()];
-  const LOOKS = shadows.looks.fragmentShader;
-  function fill() {
-    if (!body) return;
-    web ??= body.mesh({ edge: level.edge });
-    kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
-    for (const kind of kinds) {
-      people.add(kind.object);
-      kind.object.traverse((one) => {
-        for (const material of [one.material].flat()) {
-          const isLit = [material?.fragmentShader?.includes(LIGHT_GLSL), material?.vertexShader?.includes(VERTEX_LIGHT)];
-          if (!isLit.some(Boolean)) continue;
-          if (isLit[0]) material.fragmentShader = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
-          if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
-          Object.assign(material.uniforms, his);
-          material.needsUpdate = true;
-        }
-        const { shade } = one.userData;
-        if (!shade || !one.isMesh) return;
-        const like = (material) => {
-          const copy = one.isInstancedMesh ? null : new THREE.Mesh(one.geometry, material);
-          if (!copy) return;
-          copy.frustumCulled = false;
-          copy.onBeforeRender = one.onBeforeRender;
-          copy.matrixAutoUpdate = false;
-          himself.push(copy);
-          return copy;
-        };
-        const cast = like(shade);
-        if (cast) shades.add(cast);
-        if (one.renderOrder > 1) return; // hair is too thin for a picture half the size
-        const flat = shade.clone();
-        flat.uniforms = shade.uniforms;
-        flat.fragmentShader = LOOKS;
-        const seen = like(flat);
-        if (seen) {
-          seen.userData.own = flat;
-          shapes.add(seen);
-        }
-      });
-    }
-    shadows.uniforms.uHim.value = 1;
-    const { least, most } = body.box;
-    light.uHimAt.value.set(0, most[1] * 0.47, 0, 0.9 * (most[1] * 0.5 * (most[0] - least[0]) * 0.5 * (most[2] - least[2]) * 0.5) ** (1 / 3));
-    light.uHimTone.value.setFromColor(new THREE.Color(now.tone ?? '#d8b89a'));
-  }
-  /** Takes him out → a function that gives back what he had on the card. */
-  function empty() {
-    const old = [kinds, [...himself]];
-    for (const kind of kinds) people.remove(kind.object);
-    for (const one of himself) one.removeFromParent();
-    himself.length = 0;
-    kinds = [];
-    web = null;
-    shadows.uniforms.uHim.value = light.uHimAt.value.w = 0;
-    return () => {
-      for (const kind of old[0]) kind.dispose();
-      for (const one of old[1]) one.userData.own?.dispose();
-    };
-  }
-  const reach = () => {
-    const { least, most } = body.box;
-    return [0, most[1] * 0.47, 0, Math.max(Math.hypot(most[0], most[2]), Math.hypot(least[0], least[2]), most[1] * 0.5) + 2];
-  };
-
   // ─── The picture ───
   const camera = new THREE.PerspectiveCamera(52, 1, 3, 9000);
-  const finish = createFinish(gpu);
-  let [target, view] = [null, null];
   const view_ = { turn: 0, rise: 0, away: 1, spot: null, look: null, free: null };
   let narrow = false;
   let seconds_ = 0;
   let gone = false;
   let perCm = 1;
-  let [sized, fine] = [null, 1];
 
   /** The camera of the place's definition; turned round him, and nearer. */
   function frameCamera() {
@@ -347,7 +269,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half));
       const aim_ = new THREE.Vector3(...to).sub(him);
       const from = new THREE.Vector3(...position).sub(him).sub(aim_);
-      const heart = body ? new THREE.Vector3(0, body.box.most[1] * 0.47, 0) : new THREE.Vector3(0, 4, 0);
+      const heart = house.body ? new THREE.Vector3(0, house.body.box.most[1] * 0.47, 0) : new THREE.Vector3(0, 4, 0);
       const k = THREE.MathUtils.clamp(1 - view_.away, 0, 1);
       // Turned to a side it goes round him and not round what the front view looks at; nearer, it is he who is looked at, and then the spot of him that was meant.
       const aside = Math.abs(Math.sin(THREE.MathUtils.degToRad(view_.turn) / 2));
@@ -370,7 +292,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    perCm = target.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    perCm = house.target.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     materials.pixel.value = 1 / perCm;
   }
 
@@ -390,24 +312,32 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       one.object.visible = !mark?.away;
       one.show(facts.flags[one.id] ?? {}, facts);
     }
+    laidFor = house.mesh;
     world.refresh();
   }
+  /** For whose shape the things under and on him were laid. */
+  let laidFor = null;
 
-  const world = {
-    renderer, shared, gpu, scene, root, roomRoot, box, sources, volumes, tiles, materials, kit, roomKit, shadows, probe, light, stale, eye, work,
-    get kinds() { return kinds; },
-    get mesh() { return web; },
+  world = {
+    house, renderer, shared, gpu, scene, root, roomRoot, box, sources, volumes, tiles, materials, kit, roomKit, shadows, probe, light, stale, eye, work,
+    get kinds() { return house.kinds; },
+    get mesh() { return house.mesh; },
     get things() { return kit.things; },
     get state() { return facts; },
     camera: view_,
     lens: camera,
-    /** Builds the room and the place. A generator inside: `turn()` is waited for between two steps, so that a loader can draw. → how long each part took, ms */
-    async load({ pause = () => new Promise((r) => setTimeout(r)), slice = 7 } = {}) {
+    /**
+     * Builds the room and the place. A generator inside: `pause()` is waited for between two steps, so that a loader can draw. whole: all light as fine as it gets
+     * before it is done, for a still; else a quick one, which gets finer while one looks. The shaders are compiled, and he is made, while the rays are at work.
+     * → how long each part took, ms
+     */
+    async load({ pause = () => new Promise((r) => setTimeout(r)), slice = 7, whole = true } = {}) {
       const told = {};
-      let later = [];
+      const start = performance.now();
+      const since = (from) => Math.round(performance.now() - from);
       const run = async (name, steps) => {
-        const start = performance.now();
-        let [from, longest] = [start, 0];
+        const begun = performance.now();
+        let [from, longest] = [begun, 0];
         for (;;) {
           const before = performance.now();
           if (steps.next().done) break;
@@ -418,18 +348,25 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
             from = performance.now();
           }
         }
-        told[name] = [Math.round(performance.now() - start), Math.round(longest)];
+        told[name] = [since(begun), Math.round(longest)];
       };
-      await run('tiles', tiles.prepare([...new Set([...createRoom.tiles, ...(place.tiles ?? [])])]));
+      const passes = house.warm([...volumes.room.passes, ...volumes.near.passes, ...probe.passes]);
+      // Those of the place are compiled while the room is built.
+      const ownTiles = tiles.prepare((place.tiles ?? []).filter((name) => !createRoom.tiles.includes(name)));
+      ownTiles.next();
+      await run('tiles', tiles.prepare(createRoom.tiles));
       await run('room', createRoom(roomKit, { sources, gpu, without: place.without ?? [], place }));
+      await run('own tiles', ownTiles);
       await run('place', (function* () { yield* place.build?.(kit, world) ?? []; })());
-      const start = performance.now();
-      if (level) fill();
-      seat();
-      renderer.setRenderTarget(probed);
-      await renderer.compileAsync(scene, camera);
-      told.shaders = [Math.round(performance.now() - start)];
       if (gone) return told;
+      seat();
+      const from = performance.now();
+      renderer.setRenderTarget(probed);
+      const compiled = renderer.compileAsync(scene, camera).then(() => (told.shaders = [since(from)]));
+      await passes;
+      if (gone) return told;
+      let later = [];
+      let lit = [];
       await run('rays', (function* () {
         // In the place's own frame: he may be put elsewhere on it.
         root.position.set(0, 0, 0);
@@ -439,24 +376,59 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
         yield;
         sources.set(facts, { fast: true });
         // What shines now, before the curtain goes up; the rest while the place is looked at, a little in every frame.
-        const lit = Object.entries(sources.level).filter(([, l]) => Math.max(...l) > 1e-3).map(([id]) => id);
-        yield* bake(lit, 4);
+        lit = Object.entries(sources.level).filter(([, l]) => Math.max(...l) > 1e-3).map(([id]) => id);
+        yield* bake(lit, { slices: 4, ...(!whole && { quick: QUICK }) });
         later = Object.keys(sources.all).filter((id) => !lit.includes(id) && id !== 'sun');
       })());
       told.triangles = tree?.count;
       told.heavy = tree?.heavy.slice(0, 8).map(([name, n]) => `${name}:${Math.round(n)}`).join(' ');
+      // He is awaited no earlier: the card has begun with the rays meanwhile.
+      const waits = performance.now();
+      if (coming) ({ body, mesh, seeds } = await coming);
+      if (gone) return told;
+      told.waits = [since(waits)];
+      if (body && body !== house.body) {
+        const dressed = performance.now();
+        house.wear(body, mesh, seeds);
+        told.him = [since(dressed)];
+        await house.dress(camera, scene);
+        told.him.push(since(dressed));
+      }
+      await compiled;
       told.traced = [await gpu.done()].map(Math.round);
+      if (gone) return told;
+      world.enter();
       world.refresh();
       lay();
-      await world.settle();
-      if (later.length) does('lamps', bake(later));
+      await world.settle({ whole });
+      if (gone) return told;
+      if (!whole) does('lamps', bake(later, { quick: QUICK }), { rays: true, idle: true });
+      if (!whole) does('finer', bake(lit), { rays: true, idle: true });
+      if (later.length) does('others', bake(later), { rays: true, idle: true });
+      told.all = since(start);
       return told;
     },
-    /** All that waits is done now: for a still, and before the curtain goes up. */
-    async settle() {
+    /** It is the one that is shown: the house shines by its light, and he is here. */
+    enter() {
+      if (house.here === world) return;
+      house.here = world;
+      scene.add(people);
+      narrow_();
+      tell();
+      if (tree) {
+        aim();
+        // The maps of the shadows are those of the place before.
+        keyed.forEach((id) => stale.still.add(id));
+        stale.his = stale.meter = true;
+        // He is another one, or lies there for the first time.
+        if (laidFor !== house.mesh) lay();
+      }
+    },
+    /** All that waits is done now: for a still, and before the curtain goes up. whole: with the light that gets finer while one looks. */
+    async settle({ whole = true } = {}) {
       renew();
-      while (work.length) {
-        labour(24);
+      while (whole ? work.length : work.some(({ idle }) => !idle)) {
+        labour(24, whole);
         await new Promise((r) => setTimeout(r));
         if (gone) return;
         renew();
@@ -473,7 +445,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     set(change, { fast = false } = {}) {
       Object.assign(facts, change);
       if (sources.set(change, { fast }) && tree) {
-        does('sun', bake(['sun']));
+        does('sun', bake(['sun']), { rays: true });
         stale.still.add('sun');
       }
       stale.sum = true;
@@ -488,29 +460,11 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       keyed.forEach((key) => stale.still.add(key)); // its shadow goes with it; what shines sees it when it lies
     },
     size(w, h, ratio = 1) {
-      sized = [w, h, ratio];
-      const k = Math.min(ratio, level?.scale ?? 2) * fine;
-      const [x, y] = [w, h].map((v) => Math.max(1, Math.round(v * k)));
-      renderer.setSize(x, y, false);
-      Object.assign(renderer.domElement.style, { width: `${w}px`, height: `${h}px` });
-      target?.dispose();
-      view?.dispose();
-      target = picture(x, y, { count: 2, samples: level?.samples ?? 4, depthBuffer: true });
-      view = shadows.view(x, y);
-      finish.size(x, y, Boolean(level?.spread && body));
-      camera.aspect = x / y;
-      const slim = camera.aspect < (def.narrow?.aspect ?? 0);
-      if (slim !== narrow) {
-        narrow = slim;
-        if (tree) lay();
-      }
+      house.size(w, h, ratio);
+      narrow_();
     },
     /** With so much of its width drawn: the page makes it as large as it was. */
-    fine(k) {
-      if (k === fine) return;
-      fine = k;
-      if (sized) world.size(...sized);
-    },
+    fine: house.fine,
     /** The colours as Toma sees them: { matrix, saturation } of src/vision/modes.js. */
     vision: (to) => finish.vision(to),
     /** Where the camera is and which way a spot of the picture lies, shares from its top left corner. */
@@ -525,41 +479,28 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       const at = new THREE.Vector3(...point).project(camera);
       return [at.x * 0.5 + 0.5, 0.5 - at.y * 0.5];
     },
-    pose(pose) {
-      numbers = poseNumbers(pose, body.box.most[1]);
-      setPose(shared, numbers);
-      stale.his = true;
-      return numbers;
-    },
-    look(change) {
-      Object.assign(now, change);
-      for (const kind of kinds) kind.update(0, { ...now });
-    },
+    pose: house.pose,
+    look: house.look,
     swap(next, mesh_ = null, ready = {}) {
-      const free = empty();
-      body = next;
-      web = mesh_;
-      seeds = ready;
-      // The new one is there before the old one is given back: they share their shaders, which are not made again then.
-      fill();
-      free();
-      world.pose(REST);
+      house.wear(next, mesh_, ready);
       if (tree) lay(); // what lies under or on him goes by his shape
     },
-    frame(seconds = 0, { labours = 1 } = {}) {
+    /** labours: so many steps of the work that waits; ahead: also of that which can wait longer. */
+    frame(seconds = 0, { labours = 1, ahead = true } = {}) {
       seconds_ += seconds;
       shared.uSeconds.value += seconds;
-      for (const kind of kinds) kind.update(seconds, now);
+      const { target, view, kinds } = house;
+      for (const kind of kinds) kind.update(seconds, house.now);
       roomKit.update(seconds, world);
       kit.update(seconds, world);
       if (sources.step(seconds)) stale.sum = true;
       renew();
-      labour(labours);
+      labour(labours, ahead);
       eye.exposure *= (eye.goal / eye.exposure) ** (1 - Math.exp(-seconds / (eye.goal < eye.exposure ? 0.25 : 0.7)));
       eye.white = eye.white.map((v, i) => v + (eye.whiteGoal[i] - v) * (1 - Math.exp(-seconds / 0.8)));
 
       if (stale.his && himself.length) {
-        const ball = reach();
+        const ball = house.reach();
         keyed.forEach((id, k) => {
           const s = sources.all[id];
           if (!light.uKeyColour.value[k].w) return;
@@ -569,7 +510,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
             shared.uLampAt.value = from.toArray();
             shared.uShade.value = null;
             renderer.render(shades, from_);
-            shared.uShade.value = isCast;
+            shared.uShade.value = house.isCast;
             shared.uLampAt.value = kept;
           });
         });
@@ -594,6 +535,7 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
     },
     /** What each part of a frame costs, for the bench. median(run): ms. */
     costs(median) {
+      const { target, view } = house;
       frameCamera();
       const out = {
         veil: median(() => shadows.veil(camera, view), view.veil),
@@ -611,27 +553,33 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       return out;
     },
     /** What is on the card now, bytes. */
-    bytes: () => {
-      const { width: w, height: h } = target ?? { width: 0, height: 0 };
-      return {
-        tiles: tiles.bytes, volumes: volumes.room.bytes() + volumes.near.bytes(), shadows: shadows.bytes, probe: probe.bytes,
-        pictures: w * h * (16 + (level?.samples ?? 4) * 20) + (view?.bytes ?? 0) + finish.bytes,
-      };
-    },
+    bytes: () => ({ tiles: tiles.bytes, volumes: volumes.room.bytes() + volumes.near.bytes(), shadows: shadows.bytes, probe: probe.bytes, pictures: house.pictureBytes }),
     dispose() {
       gone = true;
       for (const { steps } of work.splice(0)) steps.return();
-      empty()();
+      if (house.here === world) house.here = null;
+      if (people.parent === scene) scene.remove(people);
       roomRoot.userData.free?.();
-      clear(root);
+      clear(root, house.give);
       tree?.dispose();
-      for (const one of [target, view, small, probed, joined, meter.target, meter.pass, finish, probe, shadows, volumes.near, volumes.room, materials, tiles, gpu]) one?.dispose();
-      renderer.dispose();
+      for (const one of [probe, volumes.near, volumes.room, materials]) one.dispose(house.give);
+      tiles.dispose();
+      if (!given) house.dispose();
     },
   };
+  function narrow_() {
+    const { target } = house;
+    if (!target) return;
+    camera.aspect = target.width / target.height;
+    const slim = camera.aspect < (def.narrow?.aspect ?? 0);
+    if (slim === narrow) return;
+    narrow = slim;
+    if (tree) lay();
+  }
   /** The part of the picture he is in, for the passes that are his alone: [x, y, w, h], or null. */
   function himBox() {
-    const [x, y, z, r] = reach();
+    const [x, y, z, r] = house.reach();
+    const { target } = house;
     const middle = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
     if (-middle.z < r * 1.2) return null;
     const px = (perCm * r * 1.15) / -middle.z;
@@ -670,6 +618,6 @@ export function createWorld({ canvas = null, level, size = 'full', place, makers
       meter.reads = Promise.all([meter.reads, readMeter(false)]);
     }
   }
-  if (body) world.pose(REST);
+  if (!given) world.enter();
   return world;
 }

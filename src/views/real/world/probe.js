@@ -51,7 +51,7 @@ export function createProbe(gpu) {
   const eye = new THREE.PerspectiveCamera(90, 1, 1, 900);
   const face = picture(EDGE, EDGE);
   return {
-    texture: smooth.texture, bytes: Math.round(EDGE * EDGE * 6 * 8 * (4 / 3)) * 2,
+    passes: [copy, dull], texture: smooth.texture, bytes: Math.round(EDGE * EDGE * 6 * 8 * (4 / 3)) * 2,
     /** One side a step. at: from where, world space; draw(camera, target): the picture of the room, all its light together, in one target. */
     *shoot(at, draw) {
       for (let side = 0; side < 6; side++) {
@@ -82,6 +82,9 @@ export function createProbe(gpu) {
       smooth.viewport.set(0, 0, EDGE, EDGE);
       smooth.texture.generateMipmaps = true;
     },
-    dispose: () => [raw, smooth, copy, dull, face].forEach((one) => one.dispose()),
+    dispose(give = (material) => material.dispose()) {
+      [raw, smooth, face].forEach((one) => one.dispose());
+      [copy, dull].forEach(give);
+    },
   };
 }

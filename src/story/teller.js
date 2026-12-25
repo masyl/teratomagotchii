@@ -314,12 +314,13 @@ export function createTeller(play, { lang = 'en' } = {}) {
 
   // ─── What is done to things ───
 
-  /** The things that these words may mean: one, several, or none. */
-  function named(typed) {
+  /** What can be named here, with the words for each. */
+  const callable = () => play.things().map(({ name, text, words: others }) => ({ name, text: wordsOf(text ?? ''), calls: [name, text, ...listOf(others)].map(wordsOf) }));
+  /** The things that these words may mean: one, several, or none. all: those of `callable`. */
+  function named(typed, all) {
     if (!typed.length) return [];
     if (typed.length === 1 && it.has(typed[0]) && lastThing) return [lastThing];
     if (typed.length === 1 && him.has(typed[0])) return ['Gotchii'];
-    const all = play.things().map(({ name, text, words: others }) => ({ name, calls: [name, text, ...listOf(others)].map(wordsOf) }));
     const exact = all.filter(({ calls }) => calls.some((call) => same(call, typed)));
     return (exact.length ? exact : all.filter(({ calls }) => calls.some((call) => typed.every((word) => call.includes(word))))).map(({ name }) => name);
   }
@@ -349,13 +350,15 @@ export function createTeller(play, { lang = 'en' } = {}) {
   }
 
   /** What was typed after the verb → { things: the two names, wrong: what is no thing here, unclear: [names] }. */
-  function readThings(typed) {
+  function readThings(typed, all = callable()) {
     const parts = [[]];
+    // `the lamp on the nightstand` is one thing.
+    const isOne = typed.some((word) => between.has(word)) && all.some(({ text }) => same(text, typed));
     for (const word of typed) {
-      if (between.has(word)) parts.push([]);
+      if (!isOne && between.has(word)) parts.push([]);
       else parts.at(-1).push(word);
     }
-    const found = parts.filter((part) => part.length).map((part) => ({ part, names: named(part) }));
+    const found = parts.filter((part) => part.length).map((part) => ({ part, names: named(part, all) }));
     if (found[0]?.names.length === 1) [lastThing] = found[0].names;
     return { things: found.map(({ names }) => names[0]), wrong: found.find(({ names }) => !names.length)?.part, unclear: found.find(({ names }) => names.length > 1)?.names, startsBetween: parts.length > 1 && !parts[0].length };
   }
@@ -406,8 +409,9 @@ export function createTeller(play, { lang = 'en' } = {}) {
     found.sort((a, b) => b.least - a.least);
     if (found[0]?.each.name === TURNING) return toDay(found[0].rest.filter((word) => !between.has(word)));
     let refused = null;
+    const near = found.length ? callable() : [];
     for (const { least } of found) {
-      const level = found.filter((one) => one.least === least).map((one) => ({ ...one, ...readThings(one.rest) }));
+      const level = found.filter((one) => one.least === least).map((one) => ({ ...one, ...readThings(one.rest, near) }));
       const right = level.filter(({ each, things, wrong, unclear, startsBetween }) => !wrong && !unclear && fits(each, things, startsBetween));
       // `put` alone asks what, rather than dip the sponge; `look` alone is whole.
       const asks = right.filter(({ each, things }) => each.open && !things.length);
