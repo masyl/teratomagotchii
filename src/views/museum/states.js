@@ -3,9 +3,12 @@
  *   own    what its behaviour is laid down with, as a saved game has it (`it.own.lay`); or (game) → that
  *   says   what the game in memory is told of it
  *   pose   what its body is shown with while no hand has it (`body.userData.show`)
+ *   set    how it is set, as the game has it (`it.set`: src/views/three/tools.js); or (game) → that
  *   does   once, with the thing }
  * What is not here has no other way to be. The word of a state is `state.<id>` (strings.js), or `label`, a string of the game.
  */
+import { CARD } from '../../game/photos.js';
+import { BLANK, SHEET } from '../../game/sheet.js';
 import * as THREE from 'three';
 import { PICTURE } from '../../objects/photo.js';
 import { takePicture } from '../../render/snapshot.js';
@@ -47,14 +50,14 @@ export const STATES = {
   rabbit: [{ id: 'sits' }, { id: 'one', pose: { hold: 'one' } }, { id: 'talks', pose: { hold: 'one', talk: 1 } }],
   musicbox: [{ id: 'still', does: (it) => it.run({ wound: 0, stopped: false }) }, { id: 'wound', does: (it) => it.run({ wound: 1, stopped: false }) }],
   flashlight: [{ id: 'off', does: (it) => it.light(false) }, { id: 'on', does: (it) => it.light(true) }],
-  handfan: [{ id: 'off', own: { on: false } }, { id: 'on', own: { on: true } }],
+  handfan: [{ id: 'off', set: false }, { id: 'on', set: true }],
   controller: [{ id: 'still' }, { id: 'held', pose: { down: Array(12).fill(1) } }],
   mister: [{ id: 'still' }, { id: 'pulled', pose: { pull: 1 } }],
   globe: [{ id: 'still' }, { id: 'snow', does: (it) => it.shake(1) }],
   scissors: [{ id: 'open', pose: { open: 1 } }, { id: 'closed', pose: { open: 0 } }],
-  markers: INKS.map((_, colour) => ({ id: ['blue', 'red', 'green', 'black'][colour] ?? String(colour + 1), own: { colour } })),
-  paper: [{ id: 'blank' }, { id: 'drawn', own: { marks: drawing([22, 21]) } }],
-  photo: [{ id: 'picture', own: (game) => ({ picture: pictureOf(game), seen: 1 }) }, { id: 'fresh', own: (game) => ({ picture: pictureOf(game), seen: 0 }) }, { id: 'coming', own: (game) => ({ picture: pictureOf(game), seen: 0.4 }) }, { id: 'drawn', own: (game) => ({ picture: pictureOf(game), seen: 1, marks: drawing([40, 43]) }) }],
+  markers: INKS.map((_, colour) => ({ id: ['blue', 'red', 'green', 'black'][colour] ?? String(colour + 1), set: colour })),
+  paper: [{ id: 'blank', set: BLANK }, { id: 'drawn', set: drawing(SHEET) }],
+  photo: [{ id: 'picture', own: (game) => ({ picture: pictureOf(game), seen: 1 }) }, { id: 'fresh', own: (game) => ({ picture: pictureOf(game), seen: 0 }) }, { id: 'coming', own: (game) => ({ picture: pictureOf(game), seen: 0.4 }) }, { id: 'drawn', own: (game) => ({ picture: pictureOf(game), seen: 1 }), set: (game) => ({ picture: pictureOf(game), marks: drawing(CARD), isDeveloped: true }) }],
   note: Array.from({ length: NOTES }, (_, i) => ({ id: String(i + 1), label: `note.${i + 1}`, own: { says: i + 1 } })),
   hat: [{ id: 'lies', does: (it) => it.beCut(false) }, ...hand(12), { id: 'worn', pose: { lies: 'gotchii.hat' } }, { id: 'eyes', pose: { lies: 'gotchii.eyes' } }, { id: 'holes', does: (it) => it.beCut(true), pose: { lies: 'gotchii.eyes' } }],
   sock: [{ id: 'lies' }, { id: 'worn', pose: { lies: 'gotchii.sock' } }, { id: 'bag', pose: { lies: 'gotchii.bag', full: 1 } }],

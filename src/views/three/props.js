@@ -34,6 +34,9 @@ export function createProps(game) {
   const sentHome = new Set();
   /** Those of which the game was told where they are, and has not answered yet: until then the picture is right. */
   const toldOf = new Map();
+  /** Those that were in the game at some time; and whether the picture is compared with it for the first time. */
+  const inGame = new Set();
+  let isFound = false;
   /** The game changed while a close-up was over the room. */
   let isLate = false;
 
@@ -101,8 +104,10 @@ export function createProps(game) {
     if (!at && id.startsWith('photo-')) {
       held.delete(id);
       seen.set(id, null);
-      return void (isMade(id) && objects.discard?.(id));
+      // One that the game never had is no photo of the game: it hangs in the museum.
+      return void (isMade(id) && (isFound || inGame.has(id)) && objects.discard?.(id));
     }
+    inGame.add(id);
     const now = stands(id);
     const inHand = held.has(id);
     // What he wears goes with him, in the picture too: until that is where the game has him it is left as it is.
@@ -179,18 +184,22 @@ export function createProps(game) {
       // What the address asked for lies here now: that is so in the game too.
       const asked = (game.settings?.get('spawn') ?? []).filter((id) => PROPS.includes(id) && objects.homeOf?.(id) !== scenes.current.id && !where(link.state, nameOf(id))?.hand && objects.list.some((it) => it.id === id && !it.heldBy.length) && where(link.state, nameOf(id))?.spot !== nameOf(scenes.current.id));
       if (asked.length) set(asked.map((id) => `${nameOf(id)} is on ${nameOf(scenes.current.id)}.`).join(' '));
+      isFound = true;
       showAll();
+      isFound = false;
     },
     tell,
     /** Something else is done with one of them: said after what was done before it. */
     does,
     /** The game is told of it another way, and the picture is right until it has answered. */
     waitsFor(id, answer) {
+      inGame.add(id);
       toldOf.set(id, (toldOf.get(id) ?? 0) + 1);
       return answer.then((turn) => (toldOf.get(id) > 1 ? toldOf.set(id, toldOf.get(id) - 1) : toldOf.delete(id), turn));
     },
     /** It is gone for good. */
     gone(id) {
+      inGame.delete(id);
       held.delete(id);
       seen.set(id, null);
     },

@@ -74,16 +74,20 @@ function thing(game, it, more) {
   const { objects, link } = game;
   const { def } = it;
   const ownOf = (state) => (typeof state?.own === 'function' ? state.own(game) : state?.own);
+  const put = (state, spot) => {
+    objects.put(it, { ...spot, yaw: 0 }, ownOf(state));
+    if (state?.set !== undefined) it.set(typeof state.set === 'function' ? state.set(game) : state.set);
+  };
   return {
     id: it.id, it, theme: def.made ?? def.category ?? 'other', name: nameIn(it.nameKey), where: whereOf(def), file: DEFINED.get(it.id) ?? 'src/objects/index.js', half: it.footprint.half, states: statesOf(it.id),
     object3D: it.object3D, body: it.body, canTake: true, ...more,
     get isHere() {
       return objects.list.includes(it);
     },
-    bring: (spot, state) => objects.put(it, { ...spot, yaw: 0 }, ownOf(state)),
+    bring: (spot, state) => put(state, spot),
     takeAway: () => objects.takeAway(it),
     be(state, spot) {
-      objects.put(it, { ...spot, yaw: 0 }, ownOf(state));
+      put(state, spot);
       if (state.says) link.control('set', state.says);
       state.does?.(it);
     },
