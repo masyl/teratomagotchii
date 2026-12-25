@@ -620,7 +620,7 @@ check('the save: found again as it was, without the world', () => {
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'marks', 'rules', 'session', 'story']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'marks', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;

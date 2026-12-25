@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { FIRST } from '../src/body/first/index.js';
+import { FIRST, SHAPES } from '../src/body/first/index.js';
 import { createBody } from '../src/body/index.js';
 import { visible } from '../src/game/read.js';
 import { createCamera } from '../src/views/real/camera.js';
@@ -84,7 +84,7 @@ await check('its words: the same in both languages, none empty, and none says wh
     assert(text.trim(), key);
     assert(!/toma/i.test(text), `${key}: ${text}`);
   }
-  for (const id of FIRSTS) assert(STRINGS.en[`real.first.${id}`] && STRINGS.en[`real.name.${id}`], id);
+  for (const id of Object.keys(SHAPES)) assert(STRINGS.en[`real.first.${id}`] && STRINGS.en[`real.name.${id}`], id);
   for (const id of Object.keys(LIGHTS)) assert(STRINGS.en[`real.light.${id}`] && STRINGS.en[`real.name.${id}`], id);
 });
 await check('its pace: less of the picture when it is late, more again when there is room, and a simpler one only at the end', () => {
@@ -118,10 +118,10 @@ await check('its pace: less of the picture when it is late, more again when ther
   assert.equal(fast.fine, 1);
   return `${changes} changes in three minutes on the edge`;
 });
-await check('the camera: all the way round, 3° to 85°, and close to every side of all three it never stands in him', () => {
+await check('the camera: all the way round, 3° to 85°, and close to every side of all four it never stands in him', () => {
   let nearest = Infinity;
-  for (const first of FIRSTS) {
-    const body = createBody(FIRST[first]);
+  for (const first of Object.keys(SHAPES)) {
+    const body = createBody(SHAPES[first]);
     const at = { turn: 0, rise: 12, away: 1, spot: null };
     const camera = createCamera({ at, ground: (from, way) => body.hit(from, way) });
     camera.home(first, true);
@@ -247,9 +247,9 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
     await check('only the chosen one is seen: the others are behind "Other shapes", which Esc, its button and a choice close', async () => {
       const list = ui(h, 'real-shapes');
       const pressed = () => page.locator('[data-ui="real-shapes"] .row [aria-pressed="true"]').textContent();
-      assert.deepEqual([await list.isVisible(), await page.locator('[data-ui="real-set"] button').count()], [false, 2], 'one button, and the light');
+      assert.deepEqual([await list.isVisible(), await page.locator('[data-ui="real-set"] button').count()], [false, 3], 'one button, the light, and the folder of tattoos');
       await ui(h, 'real-shapes-open').click();
-      assert.deepEqual(await page.locator('[data-ui="real-shapes"] .row button').allTextContents(), ['Slumped', 'Upright', 'Spread out']);
+      assert.deepEqual(await page.locator('[data-ui="real-shapes"] .row button').allTextContents(), ['Slumped', 'Round', 'Upright', 'Spread out']);
       assert.equal(await pressed(), 'Slumped');
       await h.shot('view-real-shapes');
       await page.keyboard.press('Escape');
@@ -348,6 +348,24 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       await h.ready();
       await ready(h);
       assert.equal((await now(h)).first, 'slumps');
+    });
+    await check('the round one, as in the pixel 3D: by the address, by the key 4, kept over a reload; both eyes wide open and nothing else on him than hair and a mouth', async () => {
+      const open = async (more) => {
+        await page.evaluate((one) => history.replaceState(null, '', `?view=real&fast=1&quality=middle&paused=1${one}`), more);
+        await page.reload();
+        await h.ready();
+        await ready(h);
+      };
+      await open('&first=round');
+      assert.equal((await now(h)).first, 'round');
+      await open('');
+      assert.equal((await now(h)).first, 'slumps', 'the address is not kept');
+      await page.keyboard.press('4');
+      await settled(h);
+      assert.match(await named(h), /^Gotchii on the desk, round, in lamplight, seen from the front: big round eyes, a small open mouth with one tooth, hair$/);
+      await h.shot('view-real-round');
+      await open('');
+      assert.deepEqual([(await now(h)).first, (await kept(h)).shape], ['round', 'round']);
     });
     await check('the radio of the desk plays on here as in the other views, and he adds nothing to it', async () => {
       assert.equal((await h.ttg((ttg) => ttg.radio.state())).isLoaded, false, 'off, so not loaded');
@@ -489,7 +507,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
         boxes.push(box);
       }
       await ui(h, 'real-shapes-open').tap();
-      for (const name of ['real-slumps', 'real-rises', 'real-spreads', 'real-shapes-close']) {
+      for (const name of ['real-slumps', 'real-round', 'real-rises', 'real-spreads', 'real-shapes-close']) {
         const box = await ui(h, name).boundingBox();
         assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= boxes[0].y && box.height >= 44 && box.width >= 44, `${name} ${JSON.stringify(box)}`);
       }

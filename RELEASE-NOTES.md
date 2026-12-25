@@ -9,7 +9,44 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Three to six dabs take off one of the three patches he is born with; about thirteen make him wholly bald. A Gotchii without a hair never has tangles.
 - The way back is **His own hair back**, or Reset › Gotchii.
 
-Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. The back of his head is hard to reach until he can be turned freely. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
+
+- "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
+- He is healthy and friendly: no scar, no nail, no tooth out of place. He blinks softly with both eyes and looks at the pointer now and then.
+- The key 4 shows him, and once chosen he is there again at the next visit. Slumped is still the one who opens.
+
+Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
+## 2026-12-24 · Water tattoos: 24 designs and a folder to leaf through
+
+- In 3D realism there is a new button, **Tattoos**. It opens a ring binder with four pages of plastic pockets: beasts, space, tough, odd and sweet. There are 24 water tattoos, all drawn for this game: a snail with somebody at home, a rocket whose captain is a chicken, a cloud that puts out its tongue, a ghost in odd socks.
+- Six of them are yours when you first open it, by chance. The others are grey outlines. Every new day in the game brings a pack of three, doubles too, and the button says how many are new.
+- Turn the pages with the numbers at the side, the two arrows, the arrow keys, or by dragging the page. T opens and shuts the folder.
+- One is foil, one has glitter, and two are printed to glow in the dark.
+- The folder belongs to your game and is saved with it. Starting over leaves it as it is.
+
+Known rough edges: you cannot put them on Gotchii yet, that comes next; until then foil, glitter and glow are only printed, they do not shine. The folder is in 3D realism alone. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. It makes no sound.
+## 2026-12-24 · A new version waits for a held key too
+
+- A press on a button of the bar while you held a key could make the game think that you had let go of the key, and a new version did not wait for it. It does now.
+
+Known rough edges: after any reload his numbers are rounded to a hundredth, as before; what a hand did in its last moment and is less than that is gone. Tried in Chrome with a mouse, also with the clock running; not with a finger, nor in Safari or Firefox.
+
+## 2026-12-24 · Turn him round
+
+- In the pixel 3D Gotchii can be turned round on his mat, as far as you like, both ways. Near him there are two round arrows: tap one and he turns a little, hold it and he goes on turning. The keys ← and → do the same.
+- You can go near him with empty hands: press the **loupe** beside him. Look at him from every side, poke him, stroke him. ✕ or Esc goes back.
+- When he is turned away, the small button with his face, **Face me**, turns him back to you.
+- The left arrow turns his face to the left. Before, with a tool in the hand, the key ← went round him the other way.
+
+Known rough edges: when you go back from near he turns his face to you again; dragging him round with a finger or the mouse comes next. His back was hardly ever seen, and may show faults. On a phone the loupe lies over a small part of what stands behind him. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · A new version waits for your hand
+
+- When a new version comes while you wash, brush, draw, drag or hold a key, the game now waits until you let go and your hand has been still for a moment. Then it says "Updating…", saves, and comes back once, as you left it. Before, it could reload in the middle of a stroke.
+- If you begin another stroke while it says "Updating…", it waits for that one too.
+- Open games always did get the new versions. The check that said otherwise read it wrongly; it now proves it, also with a browser that keeps the old file.
+
+Known rough edges: this holds from the next release on; a game that is open now takes this one in the old way. The razor and the hair cream are not in your hand after the reload, take them again from the menu; what they did to his hair stays. Something looked at from close by is closed by the reload. Who never lets go stays on the old version. Not verified: a real phone, Safari and Firefox.
 
 ## 2026-12-24 · The check of the realistic places, behind the scenes
 

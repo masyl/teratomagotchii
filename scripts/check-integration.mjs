@@ -3371,11 +3371,26 @@ if (site) try {
           const { version, gotchii, objects, lamp } = game.state();
           return { version, desk: { care: Object.values(gotchii.care).map((v) => +v.toFixed(2)), lamp, things: objects.map(({ id, position, flags }) => ({ id, flags, at: id === 'sponge' ? null : position.map((v) => +v.toFixed(2)) })) } };
         });
-        const before = await read();
+        let before = await read();
         assert(before.desk.things.find(({ id }) => id === 'sponge').flags.wet && !before.desk.lamp);
         const next = site.release();
-        const loaded = p.page.waitForEvent('load', { timeout: 10000 });
-        await p.game((game) => void game.updater.check());
+        const loaded = p.page.waitForEvent('load', { timeout: 20000 });
+        if (narrow) await p.game((game) => void game.updater.check());
+        else {
+          // It comes while he is washed: the hand ends that first.
+          const { x, y } = await p.game((game) => game.debug.screenOf('gotchii'));
+          await p.page.mouse.move(x, y);
+          await p.page.mouse.down();
+          await p.game((game) => (game.updater.check(), game.time.advance(0.3)));
+          for (let i = 0; i < 12; i++) {
+            await p.page.mouse.move(x + Math.sin(i) * 40, y);
+            await p.game((game) => void game.time.advance(1 / 30));
+          }
+          await p.page.mouse.up();
+          await p.game((game) => void game.time.advance(1.5));
+          before = await read();
+          assert.equal(await p.page.locator(ui('updating')).textContent(), '');
+        }
         await p.page.waitForFunction(() => document.querySelector('[data-ui="updating"]').textContent);
         await p.shot(`release-notice${narrow ? '-390x844' : ''}`);
         const rect = (id) => p.page.locator(ui(id)).boundingBox();
@@ -3387,6 +3402,11 @@ if (site) try {
         const after = await read();
         await p.shot(`release-after${narrow ? '-390x844' : ''}`);
         assert.equal(after.version, next);
+        // The game counts in hundredths: what of a stroke is less than one is nowhere yet.
+        if (!narrow) {
+          assert(after.desk.care.every((v, i) => Math.abs(v - before.desk.care[i]) < 0.011), JSON.stringify([after.desk.care, before.desk.care]));
+          after.desk.care = before.desk.care;
+        }
         assert.deepEqual(after.desk, before.desk);
         assert.equal(await p.page.locator(ui('updating')).isVisible(), false);
       });
@@ -3468,6 +3488,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         await agrees(p, '3d');
         await p.shot(`views-place-${place.toLowerCase()}${narrow ? '-390x844' : ''}`);
       }
+    });
+    if (!narrow) await check('130 a new day on the calendar of the text brings three tattoos, and they are in the folder of the view real', async () => {
+      await visit('view=told&fast=1', '__ttg');
+      const have = () => p.ttg((ttg) => ({ ...ttg.link.state.tattoos.have }));
+      const all = (counts) => Object.values(counts).reduce((sum, many) => sum + many, 0);
+      const before = all(await have());
+      await p.ttg((ttg) => ttg.link.do('Toma goes to the Desk.').then(() => ttg.link.do('Toma turns the Calendar "2027-02-02".')).then(() => null));
+      const counts = await have();
+      assert.equal(all(counts), before + 3);
+      await visit('view=real&fast=1&quality=light&light=lamp&folder=1', '__ttg');
+      const shown = {};
+      for (const key of ['1', '2', '3', '4']) {
+        await p.page.keyboard.press(key);
+        Object.assign(shown, await p.ttg((ttg) => ttg.views[0].folder.have));
+      }
+      assert.deepEqual(Object.fromEntries(Object.entries(shown).filter(([, many]) => many)), counts);
     });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
@@ -3913,6 +3949,17 @@ for (const size of sizes('near', [[1280, 800], [390, 844]])) {
       await wait(1);
       assert.deepEqual([await view(), await p.game((game) => [game.near.on, game.state().controls.holding.right])], [wide, [false, 'brush']]);
       assert.equal(await p.page.locator('[data-ui="near-closer"]').textContent(), 'Plus près');
+      // With empty hands, by the loupe: an arrow turns him.
+      await p.game((game) => (game.controls.drop('all', { force: true }), game.time.advance(1.5), null));
+      const press = (name) => { const button = p.page.locator(`[data-ui="${name}"]`); return narrow ? button.tap() : button.click(); };
+      await press('near-look');
+      await wait(1);
+      await press('near-left');
+      await wait(1);
+      assert.deepEqual(await p.game((game) => [game.near.on, game.near.turned]), [true, -45]);
+      await press('near-close');
+      await wait(1);
+      assert.deepEqual(await view(), wide);
       await agrees(p, '3d');
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };

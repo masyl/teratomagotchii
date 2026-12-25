@@ -5,6 +5,7 @@
 import { parse, thingId, verbId } from '../story/lang.js';
 import { createPlay } from '../story/play.js';
 import { legacyOf } from './legacy.js';
+import { createTattoos } from './tattoos.js';
 
 const FORMAT = 2;
 const LANGS = ['en', 'fr'];
@@ -37,9 +38,9 @@ const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
 /**
  * world: [text, …] the text world, lowest first; stories: { name: text } that `open` knows by name; saved: what save() gave, or null for a new game (one
  * of the 3D game as it was before this, the record `story`, gives its story text and what was played); today: the device's date and time now, or
- * whatever a new game is to start at. Throws on a save it cannot read.
+ * whatever a new game is to start at; random: what the tattoos are drawn with. Throws on a save it cannot read.
  */
-export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date() }) {
+export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved = null, today = new Date(), random = Math.random }) {
   const born = Date.now();
   /** The device's time, as `today` has it. */
   const device = () => new Date(today.getTime() + Date.now() - born);
@@ -62,7 +63,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    engine.restore({ ...saved, format: 1 });
+    const { tattoos: _, ...played } = saved;
+    engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
   } else if (saved?.format === 1) {
@@ -71,6 +73,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   } else throw new Error('the saved game cannot be read: its format is not known');
   // So that the first turn holds only what comes of it.
   engine.update();
+  const tattoos = createTattoos({ saved: saved?.tattoos, date: play.time().date, random });
+  tattoos.day(play.time().date);
 
   // ─── What comes out ───
 
@@ -87,6 +91,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       actions: play.actions(),
       lines: play.lines(),
       story: play.story(),
+      tattoos: tattoos.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
     });
@@ -108,6 +113,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const stands = play.time();
     const isPut = ['date', 'hour', 'minute'].some((word) => stands[word] !== before.time[word]);
     if (answer.sentence !== 'pulse' && !play.hasStory() && (isPut || before.story)) measure();
+    tattoos.day(stands.date);
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -202,6 +208,12 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     /** Plain facts, said as a rule says them whatever story is loaded: a tool of a view, that no sentence of Toma's stands for. */
     set: (text) => engine.enact(text),
     back: (to) => engine.rollback(to),
+    /** 'seen': the folder of tattoos was opened. It is no part of a story, and nothing starts it over. */
+    tattoos(what) {
+      if (what !== 'seen') return { ok: false, why: `there is no "${what}" for the tattoos` };
+      tattoos.seen();
+      return { ok: true };
+    },
   };
 
   const core = {
@@ -233,7 +245,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save() };
     },
     play,
   };

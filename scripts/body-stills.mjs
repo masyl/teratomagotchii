@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
  * Clay pictures of Gotchii's body, without a browser (scripts/lib/clay.mjs) → shots/body-<name>.png, each from the front, his left, the back and his right.
- *   bun scripts/body-stills.mjs [names…] [--inside] [--closer] [--rough] [--size 420]      the versions of src/body/first/; none named: all three, and a sheet of them
+ *   bun scripts/body-stills.mjs [names…] [--inside] [--closer] [--rough] [--size 420]      the versions of src/body/first/; none named: all, and a sheet of them
  */
 import { join } from 'node:path';
 import { createBody, prove } from '../src/body/index.js';
-import { FIRST } from '../src/body/first/index.js';
+import { SHAPES as FIRST } from '../src/body/first/index.js';
 import { drawClay, savePng, stack } from './lib/clay.mjs';
 
 const args = process.argv.slice(2);
