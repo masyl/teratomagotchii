@@ -36,7 +36,9 @@ shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The
 | `bun run publish:site` | build, and upload to https://teratomagotchii.helpinghands.dev (`scripts/publish.sh`); open games then reload themselves (§4) |
 | `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
 | `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
-| `bun run check:all [names]` | every check, one after another, and a table of how each went with its time (`scripts/run-checks.mjs`, below); about twenty minutes |
+| `bun run check:all [names] [--jobs n]` | every check, one after another or n side by side, and a table of how each went with its time (`scripts/run-checks.mjs`, below) |
+| `bun scripts/check-integration.mjs --part story,near` | these parts of the integration check; its parts are listed at its top. Without `--part`, all of them |
+| `scripts/sweep.sh` | every check on the released main, in a worktree of its own; `scripts/land.sh` starts it (below) |
 
 `scripts/smoke.mjs` options: `--only a,b` (load these packages for real and stub all others),
 `--stub a,b` (stub these), `--query "k=v&k=v"`, `--size 1280x800`, `--eval "<js>"` (repeatable; the
@@ -53,9 +55,13 @@ await h.shot('gotchii-idle');                    // shots/gotchii-idle.png
 await h.close();                                 // throws if h.errors.length
 ```
 
-**Everything together.** A track runs the checks near its change; `bun run check:all` runs them all, strictly one after another: the
-self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
-being there. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
+**Near the change, then everything once.** A track runs the checks near its change and the part of the integration check it touches
+(CLAUDE.md, "Checks"). Everything runs after the release: `scripts/land.sh` starts `scripts/sweep.sh`, which runs `check:all --jobs 2` on main in the
+worktree `teratomagotchii-wt/sweep`, at a low priority, one sweep at a time, always the newest release. `.git/sweep/log` of the main checkout has a line for each,
+"ok" or "FAIL" with the names, `<commit>.md` the table, `<commit>/` what the failed checks printed. A failure is repaired by a release of its own.
+
+**`bun run check:all`** runs the self-tests (`rig`, `control`), the build, the smoke test, then every `scripts/check-*.mjs`, found by its name, so a new check joins by
+being there; each part of the integration check counts as one, and `check-time` runs with its minute and a half of real time. `bun run check:all ball smoke` runs these only. What fails runs once more at the end, alone, since other tracks load the
 machine; the table says "pass", "pass, 2nd run" or "FAIL" (both times). The output of each is in `shots/checks/<name>.log`, of a second
 run in `<name>.2.log`. Exit code 1 when a check failed twice. One that runs longer than 30 minutes (`TTG_CHECK_LIMIT=<minutes>` for another limit; what
 the harness waits for the machine does not count) is stopped with its browser, counts as failed, "FAIL, timed out", and the next one starts. A check must therefore end with an exit code other than 0 when it fails.
