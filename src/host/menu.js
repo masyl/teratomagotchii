@@ -1,4 +1,5 @@
 /** The one control that every view has (docs/VIEWS.md part 7.3): a button and its list. Every entry is a real button; the browser keeps it on top of everything. */
+import { LEVELS, STATES, STEPS } from '../game/condition.js';
 import { VIEWS } from '../views/index.js';
 import { VISION_MODES } from '../vision/modes.js';
 import { paper } from '../views/shared/paper.js';
@@ -26,7 +27,9 @@ const STYLE = `
   [data-ui='page-menu'] header button { min-width: 36px; padding: 0; font-size: 16px; line-height: 1; text-align: center; }
   [data-ui='page-menu'] header + h3 { margin-top: 0; }
   [data-ui='page-menu'] p { color: var(--soft); margin: 6px 0 0; }
-  [data-ui='page-menu'] .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }`;
+  [data-ui='page-menu'] .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  [data-ui='page-menu'] .state { display: grid; grid-template-columns: 5em repeat(3, 1fr); margin-top: 6px; }
+  [data-ui='page-menu'] .state button { padding-inline: 4px; text-align: center; }`;
 
 /** page, and which view of it asks → { element, toggle() } */
 export function createMenu(page, { view, pane }) {
@@ -96,6 +99,34 @@ export function createMenu(page, { view, pane }) {
     ]);
   }
 
+  /** How Gotchii is now, and a press sets it. The room in 3D has its own beside the time; 3D realism shows nothing of it. */
+  function drawCondition() {
+    const now = VIEWS[view].draws ? null : shared.condition.now();
+    if (!now) return;
+    const change = (press) => () => Promise.resolve(press()).then(draw);
+    section(say('condition.label'), Object.keys(STEPS).map((id) => button(`condition-${id}`, say(`condition.${id}`), change(() => shared.condition.step(id)), { pressed: now.step === id })));
+    for (const what of STATES) {
+      const row = document.createElement('div');
+      row.className = 'row state';
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', say(`care.${what}`));
+      const label = document.createElement('span');
+      label.textContent = say(`care.${what}`);
+      const isOff = what === 'tangle' && now.isBald;
+      const levels = Object.keys(LEVELS).map((id) => {
+        const node = button(`condition-${what}-${id}`, say(`condition.${id}`), change(() => shared.condition.level(what, id)), { pressed: now.levels[what] === id, disabled: isOff });
+        node.setAttribute('aria-label', say('text.pair', { label: say(`care.${what}`), value: say(`condition.${id}`) }));
+        return node;
+      });
+      row.append(label, ...levels);
+      list.append(row);
+    }
+    if (!now.isBald) return;
+    const words = document.createElement('p');
+    words.textContent = say('condition.bald');
+    list.append(words);
+  }
+
   function draw() {
     const focused = document.activeElement?.dataset?.menu;
     opener.textContent = `☰ ${say('menu.open')}`;
@@ -116,6 +147,7 @@ export function createMenu(page, { view, pane }) {
     const beside = others.map((id) => button(`beside-${id}`, viewName(say, id), () => shared.show([...shared.views, id])));
     if (beside.length) section(say('menu.beside'), beside);
     if (pane !== null) section('', [button('close-pane', say('menu.close'), () => shared.show(shared.views.filter((_, i) => i !== pane)))]);
+    drawCondition();
     drawStories();
     section(say('lang.label'), LANGS.map((lang) => button(`lang-${lang}`, say(`lang.${lang}`), () => page.set('lang', lang), { pressed: page.get('lang') === lang })));
     section(say('vision.label'), Object.keys(VISION_MODES).map((mode) => button(`vision-${mode}`, say(`vision.${mode}`), () => page.set('vision', mode), { pressed: page.get('vision') === mode })));

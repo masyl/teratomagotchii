@@ -1657,3 +1657,8 @@ Decisions taken (all provisional):
 3. **What is no worsening goes on with time**: a wet skin dries, he rests inside out and a little tucked in, cut hair grows back.
 4. **The way his hair was done stays** until something undoes it (part of the comb, above). Cut hair beside him no longer makes him dirtier while it lies there.
 5. **"Let time pass" is gone from the bar.** In words "Wait a few hours" is still there, and moves the clock alone; so does the crank of the device.
+6. **The selector is called "Gotchii's condition"** (« État de Gotchii »). It has four steps for all of him: "Well cared for", "A little neglected", "Neglected", "In a sorry state" (« Bien soigné », « Un peu négligé », « Négligé », « Dans un sale état »);
+   below them hunger, dirt, tangles and fatigue one by one: none, some, a lot. The step he is at is marked, none when he is between two.
+7. **In the pixel 3D it is a button of its own beside the time**, a heart, with the key E; in the told view, from above and on the device it is in the menu "Views". 3D realism shows nothing of his condition and has none.
+8. **"Neglected" is dirtier and more tangled than it is hungry and tired**, so that each step looks different in every view.
+9. **It works during a story too.** A task that is done stays done; the next ones ask of him what they always did.

@@ -395,11 +395,15 @@ page.shared                            // what the panes have in common: for src
 ```
 
 `page.menu()` lists: the views (this one, another in its place, another beside it, close this pane), the stories to begin (and none), the language, the vision, the sound
-(on or off, volume), "Start over" (`control('reset', 'scene')`, asked twice), the version. Its heading, "Settings" with the button that closes it (`done`), stays in sight while the list is scrolled. Each view puts it where it suits it and
+(on or off, volume), Gotchii's condition, "Start over" (`control('reset', 'scene')`, asked twice), the version. Its heading, "Settings" with the button that closes it (`done`), stays in sight while the list is scrolled. Each view puts it where it suits it and
 answers the key `O` by opening it (`page.key`). Every entry is a real `<button>`, `data-menu="<id>"`: `show-<view>`, `beside-<view>`, `close-pane`, `lang-<id>`,
 `vision-<id>`, `story-<name>`, `story-none`, `mute`, `quieter`, `louder`, `reset`, `done`; the button that opens it is `data-ui="page-menu-open"`. Its list is a popover: the browser lays it over
 everything, whatever the view does with `transform` or `overflow`. The stories are those of `src/game/texts.js`, by the names they give themselves in their own text
 (`src/host/stories.js`); the one that is loaded is marked, another is asked twice while one is on the stage, and the loaded one always, since it starts over, and one that text cannot play to its end yet is there and cannot be pressed. A change of views stores them and loads the page anew.
+**Gotchii's condition** (`src/game/condition.js`, DESIGN.md part 81): four steps for all of him (`condition-<step>`: `well` 0; `little` 0.35; `neglected` 0.6 of hunger and fatigue, 0.75 of dirt and tangle; `bad` 1), then each of the four states
+(`condition-<state>-<level>`: `none` 0, `some` 0.5, `lot` 1). What is pressed is read from the state: a step when all four numbers are within 0.05 of it, else none; a level by `bandOf`. A press is `control('set', 'Gotchii has Hunger 1, has Dirt 1, …')`, so it is one turn for every
+view and for a terminal, is saved, and works under a story, whose beats that are done stay done. Bald, Tangle does not count and its row is off (`Nothing To Tangle`). Inside out he goes on resting. The page menu leaves the section out in the 3D, which has a menu of its own beside the time, and in `real`,
+which shows nothing of it. `page.shared.condition` is `createCondition(link)`: `now()`, `step(id)`, `level(state, id)`; `condition=` in the address: ARCHITECTURE.md §2.
 In the 3D it is the ☰ at the end of the bar, on a phone at the end of its drawer (`src/views/three/menu.css`: 36 px at least).
 
 | Shared, in every view | The 3D's own |

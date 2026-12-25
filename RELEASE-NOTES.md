@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Gotchii's condition, in the menus
+
+- You choose how Gotchii is: "Well cared for", "A little neglected", "Neglected" or "In a sorry state", all of him at once. Below that hunger, dirt, tangles and fatigue one by one: none, some or a lot.
+- In the room in 3D it is the heart beside the time, or the key E; then 1 to 4 for the steps and 5 to 8 for the four states. In the told view, from above and on the device it is in the menu "Views" (O).
+- It shows how he is now, he changes at once in every view, and it is saved. It works during a story too.
+- To begin with it: `condition=bad`, or `condition=hunger:lot,dirt:none`, in the address.
+
+Known rough edges: the told view and the device have words for three levels only, so small differences are seen in the room alone. Nobody has tried it on a real phone, nor with a screen reader.
+
 ## 2026-12-24 · Time makes Gotchii no worse
 
 - Gotchii no longer gets hungry, dirty, tangled or tired because time goes by: not by the minute, not by the hour, not when an act ends, not while you are away. Only what happens to him does that: what a story says, or what is done to him.
