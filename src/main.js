@@ -114,6 +114,7 @@ async function boot(game, canvas) {
       console.warn(`[ttg] ${part}: the saved game cannot be shown as it is:`, err);
     }
   }
+  game.sound.begin();
   game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));

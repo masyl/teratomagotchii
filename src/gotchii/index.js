@@ -343,6 +343,8 @@ export function createGotchii(game) {
     },
     /** What the game says of him, and what a hand is in the middle of (ledger.js; src/views/three/desk.js). */
     show: ledger.show,
+    /** The water tattoos on him, `state.tattoos.on` (tattoos.js). */
+    tattoo: (on) => body.tattoos.set(on),
     ahead: ledger.ahead,
     /** So many seconds went by in the game, and he is so after them: it shows over as many here; short hair gets less of its tangle. */
     live: (seconds, facts) => ledger.live(seconds, facts, { slower: tangles() }),
@@ -849,6 +851,7 @@ export function createGotchii(game) {
       asleep: gotchii.asleep,
       heldBy: [...it.heldBy],
       position: object.position.toArray(),
+      tattoos: body.tattoos.count,
     }),
 
     update(dt) {
@@ -1187,7 +1190,7 @@ export function createGotchii(game) {
   function draw(dt) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
-    body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
+    body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining, object, camera: game.camera });
     hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
     groom.draw(dt, showSkin && comfort.veil < 0.6 && dress.sock < 0.5);
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;

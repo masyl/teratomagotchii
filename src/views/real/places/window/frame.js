@@ -22,7 +22,7 @@ const FOCUS = /* glsl */ `
       vec2 on = vPoint.xy - vec2(0.0, uFloor) + to.xy * ((uPaneAt - vPoint.z) / min(to.z, -0.05));
       float a = sin(on.y * 0.31 + 1.7 * sin(on.x * 0.13)) + 0.5 * sin(on.y * 0.83 + on.x * 0.35), b = sin(on.x * 0.21 + 1.3 * sin(on.y * 0.17 + 2.0)) + 0.4 * sin(on.x * 0.71 - on.y * 0.2);
       // Nothing where no sun comes in: by the lower rail, the mullion, the sides.
-      float comes_ = smoothstep(5.8, 7.0, on.y) * smoothstep(0.0, 0.5, abs(on.x - uSpan.y) - 5.4) * smoothstep(uSpan.x, uSpan.x + 1.0, on.x) * smoothstep(uSpan.z, uSpan.z - 1.0, on.x);
+      float comes_ = smoothstep(5.8, 7.0, on.y) * smoothstep(0.0, 0.5, abs(on.x - uPaneSpan.y) - 5.4) * smoothstep(uPaneSpan.x, uPaneSpan.x + 1.0, on.x) * smoothstep(uPaneSpan.z, uPaneSpan.z - 1.0, on.x);
       float wave = pow(max(0.0, 1.0 - abs(a * 0.55 + b * 0.35)), 5.0);
       vec3 got = key * max(0.0, dot(flat_, to)) * s.tint * 0.32;
       light += got * seen.y * 0.45 * wave;
@@ -37,7 +37,7 @@ const FOCUS = /* glsl */ `
   }`;
 
 export function* frame(kit) {
-  const focus = { uPaneAt: { value: 0 }, uSpan: { value: new THREE.Vector3() }, uFloor: { value: 0 }, uGlobe: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() } };
+  const focus = { uPaneAt: { value: 0 }, uPaneSpan: { value: new THREE.Vector3() }, uFloor: { value: 0 }, uGlobe: { value: new THREE.Vector4() }, uLens: { value: new THREE.Vector4() } };
   const { x: [x0, x1], y: [y0, y1], deep } = WINDOW;
   const [w, h, x, y] = [x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2];
   const at = -deep + 3;
@@ -151,7 +151,7 @@ export function* frame(kit) {
   kit.every(() => {
     group.getWorldPosition(lies);
     focus.uPaneAt.value = lies.z - deep + 3;
-    focus.uSpan.value.set(x0 + 5 + lies.x, x + lies.x, x1 - 5 + lies.x);
+    focus.uPaneSpan.value.set(x0 + 5 + lies.x, x + lies.x, x1 - 5 + lies.x);
     focus.uFloor.value = y0 + lies.y;
     for (const [id, one, r, y] of [['globe', focus.uGlobe, 3.9, 0], ['magnifier', focus.uLens, 3.2, 0]]) {
       const object = kit.things.get(id)?.object;

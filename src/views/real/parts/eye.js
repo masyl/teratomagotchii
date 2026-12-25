@@ -281,7 +281,7 @@ export function createEye(at, part, live, keep) {
 
   const ball = opening?.ball ?? part.size;
   const id = part.id;
-  const size = level.samples ? (level.scale >= 2 ? 2048 : 1024) : 512;
+  const size = level.eye ?? (level.samples ? (level.scale >= 2 ? 2048 : 1024) : 512);
   const picture = (canvas, round) => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.NoColorSpace;

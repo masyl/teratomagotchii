@@ -1133,10 +1133,10 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 Decisions taken for the device (all provisional):
 
 1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
-2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands coming in from the top. Never Toma himself.
+2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands as he sees them himself, up to the wrist, the fingers away from him. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
-5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. The slider of the places and the radio are moulded on it and still closed: they open in the next release.
+5. **What stands on the shell is a short way**: everything can be done with the dial, Select and Do too. A slider goes from place to place, a wheel with the stations printed on it is the radio.
 6. **Each control moves as such a part does**: grips of rubber that stay pressed in while the hand is full, a switch that slides, a lever, a crank with a ratchet, a button that stays down, a plate behind the holes of the speaker. Each has a word printed under it, a click and a key.
 7. **A control shows how things are and keeps nothing.** It moves by itself when a story moves what it stands for, and springs back when it may not go.
 8. **The crank is time**: once round is the next part of the day, or the end of the act. While a story holds the time it is folded in.
@@ -1530,3 +1530,60 @@ Repairs of the places in 3D realism after a hard look at them, one release each.
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
 2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
+3. **In the mirror he is seen in his own light**: the glass throws the lamps back on him, so his back has its colour, its hair and its dirt there.
+
+## 73. The pixel tattoos, 2026-12-24
+
+The owner's words (the whole of it in part 64):
+
+> tatoos have a realist and 2d pixel version. start with the realist ones.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
+
+1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
+2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
+3. **They lie in his skin**, in its light and in Toma's eyes, but a third brighter than their inks, so that one knows them by lamplight.
+4. **With 24 on him the folder says so before one begins**, with a picture.
+
+## 74. 3D realism begins low, 2026-12-24
+
+The owner:
+
+> The 3D realism should start on lower graphics setting to load on phones and tablets.
+>
+> Add a Graphics screen for the resolution and toggles for various costly rendering techniques. The default setting should be a lower ppi. And include 3 level of details for the models/mesh
+
+> after adding the graphics settings, run the browser tests at lower graphic settings to keep the test/biild velocity
+
+> a low setting should be more like 50k
+
+(the last of the triangles of a whole picture: place, room, things and Gotchii together.)
+
+Decisions taken (all provisional):
+
+1. **Everybody begins at Low**, computers too: one spot to a CSS px, small textures, sharp-edged shadows, light that does not bounce, little hair.
+2. **It never goes above what was chosen**, only below when pictures are late, and back.
+3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
+4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.
+5. **The Graphics screen** has a button of its own at the top right: Low, Medium, High, the resolution, model detail, textures, nine switches, "Adjust by itself", and "Back to Low". On a phone it covers the lower half, so that one sees on him what a switch does.
+
+## 75. Only the hands, 2026-12-24
+
+The owner's words (22:15):
+
+> Let's do some clean up: Remove the toggle and code for the forearms. we will only keep the hands
+
+This replaces his toggle for the forearms (part 6, part 7.1) and the forearms in every later part, the view from above among them (part 52). Decisions taken (all provisional):
+
+1. **In the pixel 3D** the hands look as they did with the toggle off, for every player, also one who had never switched it. Key B does nothing there now.
+2. **From above** each hand ends just behind the wrist, in dots, and its shadow with it.
+3. **On the device's screen** the hand came down on an arm from the top edge. It is a hand alone now, its outline broken off at the wrist.
+
+## 76. He is put to bed from above, 2026-12-24
+
+From the owner's words on the view from above (part 52). Provisional, until he says otherwise:
+
+1. **The blanket goes round his head and leaves his face free**, with an end hanging down on each side. One hand can do it, or both.
+2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
+3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
+4. **The blanket is green and white checks in this view too**, as the words say.
