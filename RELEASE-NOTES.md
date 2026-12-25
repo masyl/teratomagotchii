@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · What is drawn on the two tubes
+
+- The hair cream shows a head with hairs now, and the hair removal cream a smooth round one. The drawing was on the first tube before, but where nobody could see it.
+
+Known rough edges: in the hand the fist hides most of a tube; its colour tells more than its drawing.
+
 ## 2026-12-24 · Hair removal cream
 
 - A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
@@ -10,6 +16,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The way back is **His own hair back**, or Reset › Gotchii.
 
 Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
 
 - "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
