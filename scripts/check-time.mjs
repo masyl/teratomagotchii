@@ -2,9 +2,9 @@
 /**
  * Time is the game's (docs/VIEWS.md part 5.1), in every view the same: without a story the clock runs with the device and Gotchii's numbers go as fast as
  * careConfig.js says, inside out, under a blanket and with short hair too; nothing goes by twice, and the room says nothing back; under a story all of it
- * stands still; "Let time pass" in the bar. By pulses that the check gives, then for a minute and a half as a player has it, room and text side by side.
+ * stands still; "Let time pass" in the bar. By pulses that the check gives, then, asked for, for a minute and a half as a player has it, room and text side by side.
  * → shots/time-*.png
- *   --quick   without the minute and a half
+ *   --whole   with the minute and a half, which takes that long (the sweep after a release does it, ARCHITECTURE §2)
  */
 import assert from 'node:assert/strict';
 import { CARE } from '../src/gotchii/careConfig.js';
@@ -264,7 +264,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await h.shot(`time-beside-${size[0]}`);
     });
 
-    if (phone || process.argv.includes('--quick')) continue;
+    if (phone || !process.argv.includes('--whole')) continue;
     await check('for a minute and a half as a player has it: the clock with the device, he as fast as ever, once, in both', async () => {
       await page.goto(`${new URL(page.url()).origin}/?view=3d,told&fresh=1&footsteps=0&lang=en`);
       await h.ready();

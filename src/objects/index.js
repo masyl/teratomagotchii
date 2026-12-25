@@ -3,6 +3,7 @@ import { clamp, damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createTufts } from './tufts.js';
+import { createHairTools } from './hairTools.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
 import { CANDIES, JAR } from './jar.js';
@@ -24,6 +25,7 @@ export function createObjects(game) {
   const { scenes, interactables, world, events, placement, slots } = game;
   const drips = createDrips(game);
   const tufts = createTufts(game);
+  const hairTools = createHairTools(game);
   let time = 0;
 
   const _v = new THREE.Vector3();
@@ -704,11 +706,14 @@ export function createObjects(game) {
     list,
     get,
     reset() {
+      hairTools.putAway();
       reset();
       tufts.reset();
     },
     /** Cut hair on the table (tufts.js). */
     tufts,
+    /** The razor and the hair cream, in a hand or nowhere (hairTools.js). */
+    hairTools,
     /** How full a thing that is dipped is, 0..1, as the game has it: the sponge, the spoon. */
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     makeRoom,
