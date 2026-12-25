@@ -9,6 +9,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - His skin does not come through the sock any more when he is shaken.
 
 Known rough edges: on the high and on the flat shape the hole of the sock is where the round one has his face, so his eyes or his mouth stay under it, and the hat sits askew on the high one. Not tried on a real phone.
+## 2026-12-25 · The camera and its photos, in every view
+
+- Take the instant camera in any view and take a picture of Gotchii: "Take a picture of Gotchii" on the text screen and on the little device, a press on him or the button from above. The photo lies there in all the views.
+- A photo is grey at first: shake it, or give it a moment. Then carry it, put it down at another place, or tear it up. From above you see what is on it.
+- There are twelve sheets of film. When all are used, tear one up and the camera has a sheet again.
+- The photos you have already are still there, where they were.
+- What Toma draws on the paper from the text screen, the little device or from above looks like Gotchii now: flat, with one large eye and a small one.
+
+Known rough edges: a photo taken in the pixel 3D shows what the camera saw; one taken in another view is always the same plain picture of his face. The little device shows every photo alike. A photo stuck on the mirror is simply on the trunk in the other views. 3D realism shows no photos yet. After a reload a photo that was half grey starts from the step where it was. The new sounds from above have not been heard by anybody. Not tried on a real phone.
 ## 2026-12-25 · Editor: his flesh follows the slider
 
 - In the editor, every slider of his flesh (taller, wider, sag, strokes) and of how a part or his skin looks is in the next picture, and he keeps all his triangles and hairs while it moves. Before, a coarse Gotchii stood in until the slider was let go.
@@ -33,7 +42,7 @@ Known rough edges: an address of the museum that was kept from the last hour wit
 - From above, rub the comb or a marker over him, or press on him with one of the others. The button switches the fan, changes the comb's style or the marker's colour, shakes the globe, and takes a fresh sheet of paper.
 - It is one game: comb his hair in spikes in one view, and it stands in spikes in all of them. What is drawn on the paper is seen from above and in the pixel 3D, and the fan that you left running still runs.
 
-Known rough edges: outside the pixel 3D a drawing is always the same, a face on the paper and a star on him. The pictures of the little device do not show that the fan runs or that the paper is drawn on, and 3D realism shows neither. The camera and the game controllers still only work in the pixel 3D. The sounds from above are new, and nobody has heard them. Not tried on a real phone.
+Known rough edges: outside the pixel 3D a drawing is always the same, a face on the paper and a star on him. The pictures of the little device do not show that the fan runs or that the paper is drawn on, and 3D realism shows neither. The game controllers still only work in the pixel 3D. The sounds from above are new, and nobody has heard them. Not tried on a real phone.
 ## 2026-12-25 · 3D realism: his light in the mirror at Low
 
 - At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.

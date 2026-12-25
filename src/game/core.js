@@ -8,8 +8,9 @@ import { createOwnBody } from './body.js';
 import { createHair } from './hair.js';
 import { createInk } from './ink.js';
 import { legacyOf } from './legacy.js';
+import { createPhotos } from './photos.js';
 import { createSheet } from './sheet.js';
-import { OWNS, paperOf, takenOver } from './takeover.js';
+import { OWNS, paperOf, photosOf, takenOver } from './takeover.js';
 import { createTattoos } from './tattoos.js';
 import { warmthAfter } from './warmth.js';
 
@@ -76,7 +77,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, paper: ______, ...played } = saved;
+    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, paper: ______, photos: _______, ...played } = saved;
     engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
@@ -91,6 +92,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   const hair = createHair({ saved: saved?.hair, before: before?.gotchii });
   const ink = createInk({ saved: saved?.ink, before: before?.gotchii?.ink });
   const paper = createSheet({ saved: saved?.paper === undefined ? null : (saved.paper ?? ''), before: paperOf(before?.objects) });
+  const photos = createPhotos({ saved: saved?.photos ?? null, before: photosOf(before?.objects) });
   const body = createOwnBody({ saved: saved?.body });
   /** What is plain to see of his hair is so for the text, whatever was forgotten, gone back to or said meanwhile → the rules that happened */
   function sayHair() {
@@ -112,6 +114,9 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   /** And of the paper. */
   const sayPaper = () => (engine.facts().includes('Paper is Drawn On.') === !paper.isBlank ? [] : engine.enact(`Paper is ${paper.isBlank ? 'not ' : ''}Drawn On.`).happened);
   sayPaper();
+  /** And of the photos: each is somewhere, in every view. */
+  const sayPhotos = () => ((owed) => (owed.length ? engine.enact(owed.join(' ')).happened : []))(photos.owed(engine.facts(), play.place()));
+  sayPhotos();
   const old = takenOver(before, saved?.format === FORMAT ? saved.owns ?? 0 : 0, (thing) => Object.values(play.hands()).includes(thing));
   if (old.length) {
     const { ok, why } = engine.enact(old.join(' '));
@@ -137,6 +142,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       hair: hair.look(),
       ink: ink.look(),
       paper: paper.look(),
+      photos: photos.look(),
       body: body.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
@@ -182,10 +188,14 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     if (isDone('Toma draws on Gotchii.')) ink.star(colour);
     if (isDone('Toma draws on Paper.')) paper.draw(colour);
     if (isDone('Toma changes Paper.')) paper.clear();
+    if (isDone('Toma pokes Camera.') && answer.action === 'Taking A Picture') photos.take(play.place());
+    for (const said of answer.moments) if (said.startsWith('Toma tears Photo ')) photos.tear(said.slice(11, -1));
+    if (answer.sentence === 'pulse') photos.develop();
     hair.tangled(his(facts, 'Tangle'), his(before.facts, 'Tangle'));
     sayHair();
     sayInk();
     sayPaper();
+    sayPhotos();
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -330,6 +340,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const why = paper.set(given);
       return why ? { ok: false, why } : { ok: true, happened: sayPaper() };
     },
+    /** One photo as a view has it: { name, picture, marks, isDeveloped }, a new one at the place where Toma is; isGone: it is torn (photos.js). */
+    photo(given) {
+      const why = photos.set(given, play.place());
+      return why ? { ok: false, why } : { ok: true, happened: sayPhotos() };
+    },
     /** How warm his skin is, 0..1, by a view that knows it by the second; until the next pulse nobody else counts it (warmth.js). */
     warmth(given) {
       if (!(given >= 0 && given <= 1)) return { ok: false, why: 'a number from 0 to 1 is missing' };
@@ -392,7 +407,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), paper: paper.save(), body: body.save(), owns: OWNS };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), paper: paper.save(), photos: photos.save(), body: body.save(), owns: OWNS };
     },
     play,
   };

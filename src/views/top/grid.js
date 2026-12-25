@@ -25,7 +25,7 @@ const SIZES = {
   Gotchii: [4, 4], Basin: [5, 5], Bowl: [4, 4], Sponge: [3, 2], Towel: [3, 3], Brush: [5, 2], Spoon: [5, 2],
   Blanket: [3, 2], Pillow: [4, 4], Bottle: [3, 2], Rabbit: [2, 2], Musicbox: [3, 2], Flashlight: [2, 2], Jar: [2, 2], Hat: [3, 3], Sock: [3, 2],
   Mister: [2, 2], Handfan: [2, 2], Magnifier: [4, 2], Globe: [2, 2], Comb: [3, 2], Scissors: [3, 2], Camera: [3, 2],
-  Ball: [2, 2], Markers: [3, 2], Paper: [3, 3], Controller: [3, 2], Controllertwo: [3, 2],
+  Ball: [2, 2], Markers: [3, 2], Paper: [3, 3], Controller: [3, 2], Controllertwo: [3, 2], Photo: [2, 2],
 };
 const PARCEL = [2, 2];
 /** What stays where it stands, and what is on the wall or along it and takes no squares. */
@@ -36,7 +36,7 @@ export const WALL = ['Lamp', 'Radio', 'Calendar', 'Bulb', 'Nightstand Lamp'];
 
 /** The name in the tables of a thing of the game: `Music Box` → `Musicbox`. */
 const kinds = new Map(Object.keys(SIZES).map((name) => [name.toLowerCase(), name]));
-export const kindOf = (thing) => kinds.get(thing.replaceAll(' ', '').toLowerCase()) ?? null;
+export const kindOf = (thing) => kinds.get(thing.replace(/^Photo .+/, 'Photo').replaceAll(' ', '').toLowerCase()) ?? null;
 export const squaresOf = (thing, quarter = 0) => (([w, d]) => (quarter % 2 ? [d, w] : [w, d]))(SIZES[kindOf(thing)] ?? PARCEL);
 const footprintOf = (thing) => ({ half: squaresOf(thing).map((n) => (n * SQUARE) / 2), round: ['Gotchii', 'Basin', 'Bowl'].includes(kindOf(thing)) });
 

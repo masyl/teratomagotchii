@@ -128,7 +128,7 @@ function behave(game, it) {
     light.intensity = FLASH.light;
     glow = 1;
     const picture = takePicture(game, { matrix: lens, fov: FOV, size: PICTURE, hide: [it.object3D, last?.object3D].filter(Boolean) });
-    game.objects.produce('photo', { slot: 'camera.out', own: { picture, seen: 0 } }).own.eject(MOTOR);
+    game.objects.produce('photo', { slot: 'camera.out', own: { picture } }).own.eject(MOTOR);
     busy = BUSY;
     motor = MOTOR;
     say('shutter');

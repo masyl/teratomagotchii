@@ -2,17 +2,16 @@ import * as THREE from 'three';
 import { INKS } from '../util/inks.js';
 import { clamp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
-import { isPicture, pixelsOf } from '../render/snapshot.js';
 import { isStuck, ON_GLASS } from './onGlass.js';
-import { blank, flatSheet, isMarks } from './sheet.js';
+import { BARE as EMPTY, CARD, isPicture, pixelsOf } from '../game/photos.js';
+import { flatSheet } from './sheet.js';
 
 /** The photos of the instant camera (ARCHITECTURE §9.8): a fixed number of them, each is on the desk once it was taken. */
 
 /** How many can be kept. */
 export const PHOTOS = 12;
-/** The picture, texels each way; and the whole card: its borders, as wide as the picture's place says. */
+/** The picture, texels each way. (The whole card, `CARD`: with its borders, as wide as the picture's place says.) */
 export const PICTURE = 32;
-const CARD = [40, 43];
 const CORNER = [4, 4];
 /** One texel, cm: about one pixel of the game on the table. */
 const TEXEL = 0.175;
@@ -33,7 +32,6 @@ const TILT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),
 
 const PAPER = [240, 234, 220];
 const UNSEEN = [92, 104, 98];
-const EMPTY = blank(CARD);
 const ink = INKS.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
 
 /** The face of a photo; `show` paints it when something changed. */
@@ -104,6 +102,8 @@ function buildPhoto() {
 
 function behave(game, it) {
   let picture = null;
+  /** Laid down just now: the game says what is on it (src/views/three/tools.js). */
+  let isNew = true;
   /** 0..1: how much of the picture has come. */
   let seen = 1;
   let marks = EMPTY;
@@ -133,6 +133,15 @@ function behave(game, it) {
       /** Another photo may lie on it: a pile. Not while it is in the camera, in a hand, or on the mirror. */
       slots: { over: { open: () => !it.heldBy.length && it.slot !== 'camera.out' && !isStuck(it.slot) } },
       casts: () => !it.slot,
+      setting: () => (isNew ? null : { picture, marks, isDeveloped: seen === 1 }),
+      set(to) {
+        picture = isPicture(to.picture, PICTURE) ? to.picture : null;
+        marks = to.marks;
+        if (to.isDeveloped) seen = 1;
+        else if (seen === 1) seen = 0;
+        isNew = false;
+        go(0);
+      },
     },
     draw(from, to, colour, near) {
       const next = it.drawable ? sheet.line(marks, from, to, colour, near) : null;
@@ -161,14 +170,15 @@ function behave(game, it) {
       left = 0;
     },
     idle: go,
+    /** own: { picture }, just out of the camera, or { seen }, how far it was when it was saved. */
     lay(own) {
-      picture = isPicture(own?.picture, PICTURE) ? own.picture : null;
-      seen = Number.isFinite(own?.seen) ? clamp(own.seen) : 1;
-      marks = isMarks(own?.marks ?? '', CARD) ? own.marks : EMPTY;
+      isNew = !own?.picture;
+      if (own?.picture) [picture, marks, seen] = [own.picture, EMPTY, 0];
+      if (Number.isFinite(own?.seen)) seen = clamp(own.seen);
       waits = left = shaking = sure = 0;
       go(0);
     },
-    save: () => ({ picture, seen: Math.floor(seen * 50) / 50, ...(marks !== EMPTY && { marks }) }),
+    save: () => (seen < 1 ? { seen: Math.floor(seen * 50) / 50 } : undefined),
     view: () => ({ picture, seen, marks, inside: SLIDE.from * left * left * (3 - 2 * left), shaken: shaking ? Math.sin(shaking * 38) * (shaking / SHAKE.time) : 0 }),
   };
 }
