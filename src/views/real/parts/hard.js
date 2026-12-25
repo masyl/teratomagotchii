@@ -3,6 +3,7 @@ import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, definesFor } from '../common.js
 import { hem, laidOn, sheet, some, trickle, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { dice } from './life.js';
+import { nearOf } from './near.js';
 import { createStain } from './stain.js';
 
 /**
@@ -200,11 +201,11 @@ function tooth(at, part, keep) {
     outline: (j) => { const a = (j / 84) * TAU; const r = shape.wide(a, neck) * 0.96; return [r * Math.cos(a), r * Math.sin(a)]; }, much: (j) => ramp(0, 0.3, proud) * (0.85 + 0.15 * Math.sin((j / 84) * TAU * 3 + gumWave) - 0.1 * Math.cos((j / 84) * TAU * 2)),
   });
   // Where it comes through, it is wet.
-  const lay = laidOn(at.body, part);
+  const [lay, skin] = [laidOn(at.body, part), nearOf(at.body, part)];
   const path = Array.from({ length: 72 }, (_, j) => {
     const a = (j / 72) * TAU;
     const r = shape.wide(a, neck) * 0.96;
-    const here = at.body.at(at.body.beside(part.id, r * Math.cos(a), r * Math.sin(a)));
+    const here = skin(r * Math.cos(a), r * Math.sin(a));
     here.position = lay(r * Math.cos(a), r * Math.sin(a), 0.06 * s + 0.016);
     const inward = here.position.map((v, k) => part.position[k] - v);
     const n = here.normal.map((v, k) => v - (inward[k] / r) * 0.5);
@@ -227,8 +228,9 @@ function nail(at, part, keep) {
   const random = dice(body.recipe.seed, part.id);
   const [r1, r2, r3] = [random() * 6, random() * 6, random() * 6];
   // How far the skin is drawn out there: the nail is as large as it says.
-  const middle = body.at(body.beside(part.id, 0, 0)).position;
-  const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...body.at(body.beside(part.id, x, y)).position.map((v, a) => v - middle[a])) / 0.3);
+  const skin = nearOf(body, part);
+  const middle = skin(0, 0).position;
+  const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...skin(x, y).position.map((v, a) => v - middle[a])) / 0.3);
   const [wide, long] = [s * 0.74, s];
   const [ROWS, HALF] = [some(44).length, some(30).length];
   const thick = 0.012 + 0.012 * grown;
@@ -255,7 +257,7 @@ function nail(at, part, keep) {
     }
     const end = Math.max(ramp(0.97, 1, v), ramp(0.94, 1, Math.abs(u)));
     h -= top ? thick * 0.5 * end : thick * (1 - 0.5 * end);
-    const here = body.at(body.beside(part.id, x / kx, y / ky));
+    const here = skin(x / kx, y / ky);
     local.push(u, v, top ? 1 : 0);
     return here.position.map((p, a) => p + here.normal[a] * h);
   };

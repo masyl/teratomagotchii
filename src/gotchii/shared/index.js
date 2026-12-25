@@ -2,6 +2,7 @@ import { createBody } from '../../body/index.js';
 import recipe from '../../body/first/round.js';
 import { Color } from 'three';
 import { PALETTE } from '../../palette.js';
+import { cardOf } from '../../body/card.js';
 import { fitsWeb } from '../../body/web.js';
 import { createInside, fitSkin, makeSkin } from './make.js';
 import { createSharedFace } from './face.js';
@@ -59,7 +60,7 @@ export async function createModel({ triangles, hairs, of = recipe }) {
   /** The same skin for another body, or another skin. */
   const refit = (old, next, order) => {
     if (!fitsWeb(old.mesh.web, next.caps)) return makeSkin(order);
-    fitSkin(old, next);
+    fitSkin(old, next, cardOf());
     return old;
   };
   /** Only what is seen is made: his inside when he is turned. */

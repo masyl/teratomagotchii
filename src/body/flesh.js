@@ -134,6 +134,17 @@ export function createFlesh({ strokes = [], cast = null } = {}, gain = 1) {
   }
 
   const flesh = {
+    /** All of it as numbers, for the graphics card (card.js): of each stroke its middle and reach; its way and how much; `broad`, 0 for a round one; core, 1 / (1 − core), which kind, steps. */
+    get numbers() {
+      const rows = new Float32Array(n * SIZE);
+      for (let i = 0, o = 0; i < n; i++, o += SIZE) {
+        for (let k = 0; k < 4; k++) rows[o + k] = d[o + k];
+        for (let k = 4; k < 8; k++) rows[o + k] = d[o + k + 2];
+        for (let k = 8; k < 12; k++) rows[o + k] = d[o + k + 2];
+        rows.set([d[o + 4], d[o + 5], kind[i], steps[i] || 1], o + 12);
+      }
+      return { rows, count: n, lattice: lattice && { ...lattice.numbers, gain: gain / CAST_STEP } };
+    },
     /** How many strokes a point goes through at most. */
     count: n,
     /** Of each stroke a word: the same first words, the same way so far. */
@@ -218,8 +229,12 @@ function through(values, nodes) {
 }
 
 /** The lattice of a cast: how far each node of a cube round the ball was moved, read between them by the cubic spline through all of them. */
+const read = new Map();
 function readCast({ nodes, half, data }) {
-  const m = through(decode(data), nodes);
+  const m = read.get(data) ?? through(decode(data), nodes);
+  // While he is shaped it is the same one again and again.
+  read.clear();
+  read.set(data, m);
   const cell = (2 * half) / (nodes - 1);
   const w = new Float64Array(12);
   const out = new Float64Array(3);
@@ -256,6 +271,7 @@ function readCast({ nodes, half, data }) {
   }
   const scale = 1 / CAST_STEP;
   return {
+    numbers: { nodes, half, cell, values: m, data },
     move(q, gain) {
       const s = shift(q);
       for (let a = 0; a < 3; a++) q[a] += s[a] * scale * gain;

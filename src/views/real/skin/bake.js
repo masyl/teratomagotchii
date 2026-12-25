@@ -322,12 +322,33 @@ const SEEN = {
   fragmentShader: 'in vec4 vSeen; out vec4 o; void main() { o = vSeen; }',
 };
 
+/** The square on a side of the cube that holds these spots of the globe ([{ dir, angle }]) → [x, y, wide, high] in pixels of `size`, or null: none of them is on it. */
+function squareOf(side, spots, size) {
+  let [x0, y0, x1, y1] = [1, 1, -1, -1];
+  for (const { dir, angle } of spots) {
+    const { east, north } = frameAt(dir);
+    const box = [9, 9, -9, -9];
+    for (let i = 0; i < 24; i++) {
+      const [c, s] = [Math.cos((i / 12) * Math.PI) * Math.sin(angle), Math.sin((i / 12) * Math.PI) * Math.sin(angle)];
+      const [x, y, z] = dir.map((v, a) => v * Math.cos(angle) + east[a] * c + north[a] * s);
+      // As onCube() has it.
+      const [u, v, w] = [[-z, -y, x], [z, -y, -x], [x, z, y], [x, -z, -y], [x, -y, z], [-x, -y, -z]][side];
+      if (w < 0.05) continue;
+      [box[0], box[1], box[2], box[3]] = [Math.min(box[0], u / w), Math.min(box[1], v / w), Math.max(box[2], u / w), Math.max(box[3], v / w)];
+    }
+    if (box[0] >= 1 || box[1] >= 1 || box[2] <= -1 || box[3] <= -1) continue;
+    [x0, y0, x1, y1] = [Math.min(x0, box[0]), Math.min(y0, box[1]), Math.max(x1, box[2]), Math.max(y1, box[3])];
+  }
+  const [left, low, right, high] = [x0, y0, x1, y1].map((v, i) => Math.min(size, Math.max(0, Math.round((v * 0.5 + 0.5) * size) + (i < 2 ? -2 : 2))));
+  return x1 > x0 && y1 > y0 && right > left && high > low ? [left, low, right - left, high - low] : null;
+}
+
 /** The materials of the bakes before this one: renderer → Map(shader → material). */
 const last = new WeakMap();
 
 /** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. → { relief, flesh, marks, sky, run(renderer), again(), isDone, dispose() }
  * again(body): his flesh is another one, on the same spots: all of it is made once more, a few pieces at each `run(renderer, pieces)`, the maps where they are and `sky` in another
- * texture, when `isDone`. */
+ * texture, when `isDone`. again(body, 'maps', spots): those maps only at these spots of the globe, [{ dir, angle }], which is a few pieces: for a part that is moved along. */
 export function createBake({ geometry, body, size }) {
   const { seed } = body.recipe;
   let { surface = {} } = body.recipe;
@@ -391,18 +412,24 @@ export function createBake({ geometry, body, size }) {
         scene.add(one);
       }
     };
-    /** Draws the list on all six sides; what makes it smaller comes last. */
+    /** Draws the list on all six sides, or on what is asked for of them; what makes it smaller comes last. */
     function* around(target, ...list) {
       const smaller = target.texture.generateMipmaps;
       list.forEach((one, i) => { one.renderOrder = i; });
+      const squares = [0, 1, 2, 3, 4, 5].map((side) => (at ? squareOf(side, at, target.width) : true));
+      const end = squares.findLastIndex(Boolean);
       for (let side = 0; side < 6; side++) {
+        if (!squares[side]) continue;
         show(list);
         uSide.value = side;
-        target.texture.generateMipmaps = smaller && side === 5;
+        target.scissorTest = Boolean(at);
+        if (at) target.scissor.set(...squares[side]);
+        target.texture.generateMipmaps = smaller && side === end;
         renderer.setRenderTarget(target, side);
         renderer.clear();
         renderer.render(scene, camera);
         target.texture.generateMipmaps = smaller;
+        target.scissorTest = false;
         yield;
       }
     }
@@ -416,7 +443,10 @@ export function createBake({ geometry, body, size }) {
     const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
     yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), VESSEL, most));
     if (part === 'flesh') return;
-    const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
+    const height = at && high ? high : cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter });
+    // While a part is moved along it is asked for with each picture.
+    if (at) high = height;
+    else keep(height);
     yield* around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
     yield* around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
     if (marks) yield* around(marks, ...inkedOf().map((mark) => lines(strips([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1]), PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
@@ -471,6 +501,8 @@ export function createBake({ geometry, body, size }) {
 
   /** What is still to be done, and whether anything ever was. */
   let [task, begun, isWanted, part] = [null, false, true, null];
+  /** Where on the globe, when it is not everywhere; and the heights that were made for that. */
+  let [at, high] = [null, null];
   /** pieces: so many of them now; what is not done goes on with the next picture. */
   function run(renderer, pieces = Infinity) {
     if (!isWanted) return;
@@ -492,14 +524,16 @@ export function createBake({ geometry, body, size }) {
     get isMaps() { return isWanted && part !== null; },
     get isDone() { return !isWanted; },
     /** Without a body: what is being made is given up. only: 'flesh', what colours his skin and nothing else; 'maps': without the sky. */
-    again(to, only = null) {
+    again(to, only = null, spots = null) {
       task?.return();
       task = null;
       isWanted = Boolean(to);
       part = only;
+      at = spots;
+      if (to && !at) high = void high?.dispose();
       if (to) ({ surface = {} } = (body = to).recipe);
     },
-    dispose: () => [{ dispose: () => task?.return() }, relief, flesh, marks, ...skies, cloud].forEach((one) => one?.dispose()),
+    dispose: () => [{ dispose: () => task?.return() }, relief, flesh, marks, ...skies, cloud, high].forEach((one) => one?.dispose()),
   };
 }
 /** What `sky` adds up to for a spot that sees everything: the sum of its cosines. */

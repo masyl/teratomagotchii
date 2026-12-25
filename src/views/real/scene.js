@@ -2,6 +2,7 @@ import { SHAPES } from '../../body/first/index.js';
 import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
+import { cardOf } from '../../body/card.js';
 import { fitsWeb } from '../../body/web.js';
 import { createCamera } from './camera.js';
 import { LEVELS, webOf } from './common.js';
@@ -203,7 +204,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
       if (!fitsWeb(mesh.web, bare.caps)) return false;
       // These lists are not those of the one before any more.
       for (const key of woven.keys()) if (key.startsWith('mesh ')) woven.delete(key);
-      bare.fit(mesh);
+      bare.fit(mesh, cardOf());
     }
     const next = want.cut ? bodyWith(bare, recipe) : bare;
     if (!isStill) {

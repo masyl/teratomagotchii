@@ -6,6 +6,7 @@ import { RADIUS, ball, dot } from './globe.js';
  *
  * createWeb({ rows, fine, caps }) → { globe, index, count, drawn, … }
  *   rows: an edge of the twenty sides of the ball has so many triangles; fine: 1, 2, 3: each ring and each step of a patch in so many.
+ *   inPatches: where in the index the patches begin, and after them the seams.
  *   globe: three numbers to a spot; index: three spots to a triangle, `drawn` numbers of it, the rest is room; a triangle that a patch covers has the same spot three times.
  * layWeb(web, caps): the same kinds of caps in the same order (fitsWeb), somewhere else or of another size.
  */
@@ -88,7 +89,7 @@ export function createWeb({ rows, fine, caps }) {
     from += patch.count;
     return from - patch.count;
   });
-  const web = { rows, fine, kinds, spots, faces, first, globe, index, count, covered: [], placed: [], drawn: faces };
+  const web = { rows, fine, kinds, spots, inPatches: base.index.length, faces, first, globe, index, count, covered: [], placed: [], drawn: faces };
   return layWeb(web, caps);
 }
 

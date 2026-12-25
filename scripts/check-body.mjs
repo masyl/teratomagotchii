@@ -60,10 +60,11 @@ const WORKED = {
 };
 
 check('pure: no three.js, no DOM, nothing from outside but its own files', () => {
-  const files = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js'));
+  // The formula for the graphics card is handed in by whoever follows him: nothing here asks for it.
+  const files = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js') && f !== 'card.js');
   for (const file of files) {
     const text = readFileSync(join(root, file), 'utf8');
-    for (const [, from] of text.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\.?\/(?!.*\.\.\/\.\.)/, `${file}: ${from}`);
+    for (const [, from] of text.matchAll(/from '([^']+)'/g)) assert(/^\.\.?\/(?!.*\.\.\/\.\.)/.test(from) && !from.endsWith('/card.js'), `${file}: ${from}`);
     assert.doesNotMatch(text.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ''), /\b(document|window|navigator|Date|Math\.random|requestAnimationFrame|import\()\b/, file);
   }
   return `${files.length} files`;
