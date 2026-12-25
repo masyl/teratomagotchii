@@ -567,6 +567,8 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 
 | Key | English | Français |
 | --- | --- | --- |
+| `real.why` | What went wrong: {why} | Ce qui n’a pas marché : {why} |
+| `real.lowest` | The last start did not come to its picture, so it begins with the lowest graphics now. | La dernière fois, l’image n’est pas venue : on commence donc avec les graphismes les plus simples. |
 | `real.shapes` | Other shapes | Autres formes |
 | `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
 | `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |

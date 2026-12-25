@@ -63,13 +63,15 @@ function ribbon(pieces) {
  */
 export function fibres(kit, geometry, material, { per = 60, spots = null, lean = 0.35, comb = null, vary = 0.4, clump = 0, pieces = 3, keep = null, seed = 7, ...own } = {}) {
   const { dense } = kit.level;
-  const list = spots ?? roots(geometry, per * dense, { seed, keep });
+  const many = kit.level.fibres ?? dense;
+  // Bristles stand at spots of their own and stay; the nap of a cloth can be left out.
+  const list = spots ?? (many ? roots(geometry, per * many, { seed, keep }) : []);
   const random = chance(seed + 99);
   const mesh = new THREE.InstancedMesh(ribbon(pieces), material, list.length);
   mesh.geometry.setAttribute('root', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(({ uv }) => uv)), 2));
   mesh.geometry.setAttribute('skin', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(({ n, skin = n }) => skin.toArray())), 3));
   const [x, y, z, side, m] = [...Array.from({ length: 4 }, () => new THREE.Vector3()), new THREE.Matrix4()];
-  const wide = Math.min(2, dense ** -0.5);
+  const wide = Math.min(2, (many || 1) ** -0.5);
   const wave = (v, k) => Math.sin(v.x * k + 1.3 * Math.sin(v.z * k * 0.7)) + Math.sin(v.z * k * 1.1 + v.y * k) * 0.8;
   list.forEach(({ p, n, long = 1 }, i) => {
     const angle = clump ? 3 * wave(p, 2.4 / clump) + random() * 1.2 : random() * Math.PI * 2;
@@ -92,7 +94,8 @@ export function fibres(kit, geometry, material, { per = 60, spots = null, lean =
   mesh.name = name;
   mesh.position.set(...at);
   mesh.rotation.set(...turn.map((v) => THREE.MathUtils.degToRad(v)), 'YXZ');
-  mesh.computeBoundingSphere();
+  if (list.length) mesh.computeBoundingSphere();
+  else mesh.visible = false;
   mesh.renderOrder = 1;
   parent.add(mesh);
   return mesh;

@@ -3932,6 +3932,10 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
+      // Without a level in the address and without a choice: the lowest preset, on this desktop too.
+      await visit('view=real&fast=1&lang=en', '__ttg');
+      await there('window');
+      assert.deepEqual(await p.page.evaluate(() => { const { level, size: [w, h] } = window.__ttg.views[0].picture; return [level, w <= innerWidth && w * h <= 1.3e6]; }), ['low', true]);
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);

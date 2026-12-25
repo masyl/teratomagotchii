@@ -59,6 +59,8 @@ export const STRINGS = {
     'real.name.round': 'round',
     'real.part.round': 'big round eyes',
     'real.part.smile': 'a small open mouth with one tooth',
+    'real.why': 'What went wrong: {why}',
+    'real.lowest': 'The last start did not come to its picture, so it begins with the lowest graphics now.',
   },
   fr: {
     'real.shapes': 'Autres formes',
@@ -119,5 +121,7 @@ export const STRINGS = {
     'real.name.round': 'rond',
     'real.part.round': 'de grands yeux ronds',
     'real.part.smile': 'une petite bouche ouverte avec une seule dent',
+    'real.why': 'Ce qui n’a pas marché : {why}',
+    'real.lowest': 'La dernière fois, l’image n’est pas venue : on commence donc avec les graphismes les plus simples.',
   },
 };

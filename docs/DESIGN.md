@@ -1543,3 +1543,24 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
 2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
 3. **They lie in his skin**, in its light and in Toma's eyes, but a third brighter than their inks, so that one knows them by lamplight.
 4. **With 24 on him the folder says so before one begins**, with a picture.
+
+## 74. 3D realism begins low, 2026-12-24
+
+The owner:
+
+> The 3D realism should start on lower graphics setting to load on phones and tablets.
+>
+> Add a Graphics screen for the resolution and toggles for various costly rendering techniques. The default setting should be a lower ppi. And include 3 level of details for the models/mesh
+
+> after adding the graphics settings, run the browser tests at lower graphic settings to keep the test/biild velocity
+
+> a low setting should be more like 50k
+
+(the last of the triangles of a whole picture: place, room, things and Gotchii together.)
+
+Decisions taken (all provisional):
+
+1. **Everybody begins at Low**, computers too: one spot to a CSS px, small textures, sharp-edged shadows, light that does not bounce, little hair.
+2. **It never goes above what was chosen**, only below when pictures are late, and back.
+3. **When something fails it tries once more simply, then the simple desk, then it says in words what went wrong**, short enough to be read out.
+4. **A start that did not come to its picture makes the next one the lowest of all**, and says so.

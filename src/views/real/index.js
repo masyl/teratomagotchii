@@ -9,6 +9,8 @@ import { createStatus } from '../shared/status.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { createFolder } from './folder.js';
 import { FOLDER_STYLE } from './folder-style.js';
+import { LOWEST, askedChoice, choiceFrom, ratioOf, stepsFrom } from './graphics/settings.js';
+import { createStartNote } from './graphics/start.js';
 import { LIGHTS } from './lights.js';
 import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
@@ -61,13 +63,13 @@ function kept() {
     return {};
   }
 }
-/** WebGL 2 with pictures of half floats, and not worked out by the processor. isAsked: a level was asked for by name, so it is tried all the same. */
-function canShow(isAsked) {
+/** WebGL 2 with pictures of half floats, and not worked out by the processor. isAsked: a level was asked for by name, so it is tried all the same → what is missing, or null. */
+function whatIsMissing(isAsked) {
   const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !isAsked });
-  if (!gl) return false;
-  const good = Boolean(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) && gl.getParameter(gl.MAX_SAMPLES) >= 4;
+  if (!gl) return 'no WebGL 2';
+  const good = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
   gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return good;
+  return good ? null : 'no half-float pictures';
 }
 
 export async function mount({ root, link, page }) {
@@ -79,7 +81,15 @@ export async function mount({ root, link, page }) {
   let first = pick('first', FIRSTS, FIRSTS[0], 'shape');
   // `light` of the record is from before there was a room, and says nothing about it.
   let light = [query.get('light'), own.seen].find((one) => SEEN.includes(one)) ?? 'room';
-  const quality = pick('quality', LEVELS, null);
+  // The levels as the benches have them, by their names: for the checks. They are no choice of a player, and nothing of them is kept.
+  const quality = LEVELS.find((name) => name === query.get('quality')) ?? null;
+  /** How fine the picture is (graphics/settings.js): what the player chose, else the lowest preset, on every device. */
+  let choice = choiceFrom(own.graphics);
+  /** What the view may go down to by itself when pictures are late. */
+  let adjusts = own.adjusts !== false;
+  if (query.get('adjusts')) adjusts = query.get('adjusts') !== '0';
+  const askedFor = askedChoice(query, choice);
+  if (askedFor) choice = askedFor;
   /** Kept as they are chosen; what the address said is not a choice. */
   function keep(change) {
     Object.assign(own, change);
@@ -90,6 +100,13 @@ export async function mount({ root, link, page }) {
     }
   }
 
+  /** A start that did not come to its picture: the next one begins with less. */
+  const startNote = createStartNote({ kept: own.start, keep: (start) => keep({ start }) });
+  let trouble = own.trouble ?? null;
+  if (startNote.before && !quality && !askedFor) {
+    choice = LOWEST;
+    keep({ graphics: choice });
+  }
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
   const shapes = createShapes({ page, names: LISTED, choose });
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
@@ -115,8 +132,10 @@ export async function mount({ root, link, page }) {
   const laying = createLaying({ page, picture, scene: () => scene, toggled: over, put: (tattoo) => link.control('tattoos', { put: tattoo }), more: () => folder.open() });
   const note = make('p', { class: 'note', 'data-ui': 'real-note' });
   const text = make('p');
+  /** What went wrong, short enough to be read out to somebody. */
+  const why = make('p', { class: 'why', 'data-ui': 'real-why' });
   const again = make('button', { type: 'button', 'data-ui': 'real-again', hidden: true });
-  const words = make('div', { class: 'words', 'data-ui': 'real-words', role: 'status' }, [text, again]);
+  const words = make('div', { class: 'words', 'data-ui': 'real-words', role: 'status' }, [text, why, again]);
   /** Says anew what is seen when he has been turned, for who hears the page. */
   const heard = make('p', { class: 'unseen', 'aria-live': 'polite', 'data-ui': 'real-heard' });
   const status = createStatus(page);
@@ -128,9 +147,11 @@ export async function mount({ root, link, page }) {
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
-  /** Begun before the game is there: this is most of what has to come over the wire. */
-  const code = Promise.all([import('./scene.js'), import('./touch.js')]);
-  code.catch(() => {}); // whoever waits for it says so
+  /** Begun before the game is there: this is most of what has to come over the wire. Not where it is of no use. */
+  let code = null;
+  const fetched = () => (code ??= Promise.all([import('./scene.js'), import('./touch.js')]));
+  let missing = whatIsMissing(quality !== null);
+  if (!missing) fetched().catch(() => {}); // whoever waits for it says so
   await link.ready;
   let state = link.state;
   let scene = null;
@@ -142,6 +163,7 @@ export async function mount({ root, link, page }) {
   const facts = () => roomOf(state);
   let isTurned = false;
   let saying = 0;
+  let said = null;
   const has = (what) => Number(value(state, 'Gotchii', what) ?? 0);
   const lookOf = () => ({
     tone: hexOf(page.get('skin')), dirt: has('Dirt'), wet: has('Wetness'), tangle: has('Tangle'), tired: Math.max(0, (has('Fatigue') - 0.3) / 0.7),
@@ -178,8 +200,9 @@ export async function mount({ root, link, page }) {
     lamp.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${ICONS[light]}</svg>`;
     lamp.append(say(`real.light.${light}`));
     lamp.setAttribute('aria-label', say('real.light', { name: say(`real.light.${light}`) }));
-    note.textContent = say('real.note');
+    note.textContent = say(said ?? 'real.note');
     text.textContent = message ? say(message) : '';
+    why.textContent = ['real.none', 'real.poor', 'real.lost'].includes(message) && trouble ? say('real.why', { why: trouble }) : '';
     again.textContent = say('real.again');
     again.hidden = message !== 'real.lost';
     // Nothing to choose where he cannot be shown.
@@ -201,33 +224,56 @@ export async function mount({ root, link, page }) {
     draw();
   };
 
+  /** In the place of the note for a moment. */
+  function sayFor(key) {
+    said = key;
+    clearTimeout(saying);
+    saying = setTimeout(() => ((said = null), draw()), SAID);
+    draw();
+  }
+
   // ─── The picture ───
+  const isFixed = () => quality !== null || !adjusts;
+  const levelsNow = () => (quality ? [quality] : stepsFrom(choice));
   let off = [];
   async function start() {
     tell('real.wait');
-    if (!canShow(quality !== null)) return tell('real.none');
-    const [{ createScene }, { createTouch }] = await code;
+    if (missing) missing = whatIsMissing(quality !== null);
+    if (missing) {
+      trouble = missing;
+      return tell('real.none');
+    }
+    const [{ createScene }, { createTouch }] = await fetched();
     if (isGone) return undefined;
-    isBare = false;
+    // The start before this one did not even come up on the lowest level: he is on the simple desk now.
+    isBare = startNote.before > 1;
+    if (startNote.before > 2 && !isAgain) {
+      startNote.forget();
+      return tell('real.lost');
+    }
+    startNote.begin();
     // Beside other views it takes no more than a part of the machine.
     const isAlone = page.shared.views.length < 2;
-    const levels = quality ? [quality] : page.touch ? ['light'] : isAlone ? LEVELS : LEVELS.slice(1);
+    const levels = levelsNow();
     scene = createScene({
-      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: quality !== null, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside,
+      box: picture, first, light: light === 'room' ? 'lamp' : light, place: placeShown(), facts: facts(), levels, isFixed: isFixed(), isOne: page.touch, fast: page.fast, vision: page.get('vision'), isUsed: () => page.audible, look: lookOf(), inside: lookOf().inside,
       on: {
         first() {
+          startNote.end();
+          if (startNote.before) sayFor('real.lowest');
           if (['real.wait', 'real.goes'].includes(message)) message = null;
           draw();
-          if (isAlone && !page.fast && !page.touch) setTimeout(() => scene?.ahead(), 1500);
+          // On the lowest level nothing is fetched before it is asked for.
+          if (isAlone && !page.fast && !page.touch && levels[0].kept !== 0) setTimeout(() => scene?.ahead(), 1500);
         },
         still() {
           isTurned = scene.now !== null && hasMoved;
           if (isTurned) draw();
         },
-        level() {
-          note.textContent = say('real.simpler');
-          clearTimeout(saying);
-          saying = setTimeout(draw, SAID);
+        level: () => sayFor('real.simpler'),
+        trouble(words) {
+          trouble = words;
+          keep({ trouble });
         },
         going: () => tell('real.goes'),
         bare() {
@@ -244,6 +290,7 @@ export async function mount({ root, link, page }) {
         poor: () => end('real.poor'),
         lost(error) {
           if (error) console.warn(`view real: ${error.stack ?? error}`);
+          startNote.end();
           end('real.lost');
         },
       },
@@ -266,7 +313,7 @@ export async function mount({ root, link, page }) {
   }
   function resize() {
     const [w, h] = [picture.clientWidth, picture.clientHeight];
-    if (w && h) scene?.size(w, h, devicePixelRatio || 1);
+    if (w && h) scene?.size(w, h, quality ? devicePixelRatio || 1 : ratioOf(choice.ppi, w, h, devicePixelRatio || 1));
   }
 
   // ─── What is asked of it ───
@@ -298,8 +345,13 @@ export async function mount({ root, link, page }) {
   lamp.addEventListener('click', change);
   [...places.children].forEach((button, i) => button.addEventListener('click', () => go(names[i])));
   let starting = null;
+  /** Asked for with a press: then it is tried, whatever was before. */
+  let isAgain = false;
   const begin = () => (starting = start());
-  again.addEventListener('click', begin);
+  again.addEventListener('click', () => {
+    isAgain = true;
+    begin();
+  });
 
   const HELD = { ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['rise', 1], ArrowDown: ['rise', -1], Equal: ['near', -1], NumpadAdd: ['near', -1], Minus: ['near', 1], NumpadSubtract: ['near', 1] };
   const PRESSED = { ...Object.fromEntries(FIRSTS.map((name, i) => [`Digit${i + 1}`, () => choose(name)])), Digit0: goBack, KeyK: change, KeyT: () => folder.open(), KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
@@ -363,6 +415,7 @@ export async function mount({ root, link, page }) {
     }),
     () => ['keydown', 'keyup', 'blur'].forEach((type, i) => removeEventListener(type, [onKeyDown, onKeyUp, letGo][i])),
     () => watch.disconnect(),
+    () => startNote.leave(),
     () => clearTimeout(saying),
     () => menu.remove(),
   ];
