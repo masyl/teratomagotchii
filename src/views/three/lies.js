@@ -29,7 +29,8 @@ export function createLies(game) {
   function lying(it) {
     const host = it.slot && slots.hostOf(it);
     const { x, z, yaw } = it.spot ?? {};
-    if (!it.slot && !it.spot) return null;
+    // (A thing may be made in a slot that there is not: then it is nowhere.)
+    if (!it.slot && ![x, z].every(Number.isFinite)) return null;
     return it.slot ? { at: [host?.object3D.position.x ?? it.object3D.position.x, host?.object3D.position.z ?? it.object3D.position.z, 0], slot: it.slot } : { at: [x, z, (yaw ?? 0) * DEGREES] };
   }
   const keyOf = (it) => ((lies) => lies && (lies.slot ?? lies.at.map((n) => n.toFixed(1)).join()))(lying(it));

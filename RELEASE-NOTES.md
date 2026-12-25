@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Repairs: things and where they lie
+
+- From above, what is put beside Gotchii counts as beside him again.
+- A thing that was made but lies nowhere yet can no longer stop the pixel 3D.
+- The razor, the creams and Gotchii himself stay in the hand over a reload, as everything else in a hand; the checks say so now.
+
 ## 2026-12-25 · The daylight belongs to the game
 
 - Whether the daylight is let in at the window (`daylight=0` in the address) is kept with the game now, so it is dark from above too, and "Look around" says so. What was set before is taken over.

@@ -2821,7 +2821,9 @@ for (const size of sizes('places', [[1280, 800], [390, 844]])) {
       await p.game((game) => game.ready.then(() => null));
       await p.game(install);
       await p.game(installOverlap);
-      assert.deepEqual((await read()).brush, brush);
+      // (The game has it to a hundredth of a degree.)
+      const tidy = ({ x, z, yaw }) => [x, z, yaw].map((n) => +n.toFixed(3));
+      assert.deepEqual(tidy((await read()).brush), tidy(brush));
       await go();
       await go();
       s = await read();
@@ -4399,10 +4401,11 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.page.goto(p.page.url().replace('fresh=1', ''));
       await p.page.waitForFunction(() => window.__game?.ready);
       await p.game((game) => game.ready.then(() => null));
-      assert.deepEqual(await read(), { ...creamed, held: null });
+      // What is in a hand is there after a reload.
+      assert.deepEqual(await read(), creamed);
       await press('hair');
       await press('hair-own');
-      assert.deepEqual([await read(), await p.game((game) => [game.gotchii.groom.isOwn, game.debug.errors])], [{ held: null, menu: 'hair', patches: 3, long: 0, shorn: 0 }, [true, []]]);
+      assert.deepEqual([await read(), await p.game((game) => [game.gotchii.groom.isOwn, game.debug.errors])], [{ held: 'cream', menu: 'hair', patches: 3, long: 0, shorn: 0 }, [true, []]]);
       // The hair removal cream, on the front of his head: bare, and so it stays, grown and after a reload.
       const spots = () => p.game((game) => [game.gotchii.groom.bald.length, game.gotchii.groom.locks().length]);
       await press('hair-remover');
@@ -4451,6 +4454,9 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.ready();
       await wait(1);
       assert.deepEqual(await him(), was);
+      // The tool of before is in the hand still: he is touched with a bare one.
+      await p.game((game) => (game.objects.hairTools.putAway(), null));
+      await wait(0.5);
       const { x, y } = await p.game((game) => game.debug.screenOf(game.gotchii.center().toArray()));
       await p.game((game) => ((window.felt = []), game.events.on('felt', ({ how }) => window.felt.push(how)), null));
       if (narrow) await p.page.touchscreen.tap(x, y);

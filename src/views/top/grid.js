@@ -318,6 +318,11 @@ export function createSpots(storage) {
       }
       for (const [thing, { spot, lie }] of Object.entries(was)) if (!lie) kept[thing] ??= spot;
       const spots = layOut(state, form, kept);
+      // On the squares next to his it lies beside him, however it came there.
+      for (const [thing, spot] of Object.entries(spots)) {
+        if (spots.Gotchii?.c === undefined || spot.slot || spot.c === undefined || !FITS[kindOf(thing)]?.includes('gotchii.side')) continue;
+        if (besides(form, spots, thing).some(({ c, r, quarter }) => c === spot.c && r === spot.r && quarter === (spot.quarter ?? 0))) spots[thing] = { ...spot, slot: 'gotchii.side' };
+      }
       last[key] = Object.fromEntries(Object.entries(spots).filter(([thing, spot]) => !STAYS.includes(kindOf(thing)) && spot.band === undefined && !SLOTS[spot.slot]?.isSaid).map(([thing, spot]) => [thing, { spot, lie: state.lies?.[thing]?.on === state.here ? JSON.stringify(state.lies[thing]) : null }]));
       return spots;
     },
