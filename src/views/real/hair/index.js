@@ -4,6 +4,7 @@ import { growDown } from './down.js';
 import { STATES, growHair } from './grow.js';
 import { FEW, downOf, mostOf } from './most.js';
 import { CAST_FRAGMENT, CAST_VERTEX, DOWN_VERTEX, HAIR_FRAGMENT, HAIR_VERTEX, ROOT_FRAGMENT, ROOT_VERTEX, SHADE_VERTEX, WIDE } from './shaders.js';
+import { createSeats } from './seat.js';
 import { createSway } from './sway.js';
 import { tellHairs } from '../tattoos/ink.js';
 
@@ -41,13 +42,17 @@ function pictureOf(data, size = 4) {
 }
 
 export function createHair(at) {
-  const { body, mesh, shared, level } = at;
+  let { body } = at;
+  const { mesh, shared, level } = at;
   const isCalm = (body.recipe.surface?.calm ?? 0) > 0.5;
   const nodes = level.segments + 1;
   const grown = at.seeds?.hair ?? growHair({ body, nodes, most: mostOf(level.hairs) });
   const down = body.inside || at.down === false ? { count: 0 } : growDown({ body, mesh, count: downOf(level.hairs) });
   tellHairs(body, grown);
-  const { count, single, locks } = grown;
+  const { count, single } = grown;
+  const locks = grown.locks.map(({ root, tip, normal, ...lock }) => ({ ...lock, root: [...root], tip: [...tip], normal: [...normal] }));
+  /** As they lie on another shape of him than the one they grew on: lists of his own (seat.js). */
+  let [mine, seats] = [grown, null];
   const sway = createSway(locks);
 
   const [lines, about, swaying, order] = [pictureOf(grown.lines), pictureOf(grown.about), pictureOf(sway.offset), pictureOf(Float32Array.from({ length: Math.max(1, count) }, (_, i) => i), 1)];
@@ -98,7 +103,10 @@ export function createHair(at) {
 
   // ─── From the back to the front ───
   const middles = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) middles[i * 3 + a] = grown.lines[(i * nodes + (nodes >> 1)) * 4 + a];
+  function halve() {
+    for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) middles[i * 3 + a] = mine.lines[(i * nodes + (nodes >> 1)) * 4 + a];
+  }
+  halve();
   const last = new THREE.Vector3(999, 0, 0);
   const away = new Float32Array(count);
   const keys = new Uint16Array(count);
@@ -169,6 +177,29 @@ export function createHair(at) {
         swaying.image.data.set(sway.offset);
         swaying.needsUpdate = true;
       }
+    },
+    /** The same hairs on another shape of his flesh; `hair`: what grew there. false: it is another head of hair, that has to be made. */
+    follow({ body: next, seeds: { hair: its } }, isStill) {
+      if (its !== at.seeds?.hair || down.count || (next.recipe.surface?.calm ?? 0) > 0.5 !== isCalm) return false;
+      if (isStill) {
+        tellHairs(next, mine);
+        if (!seats) body = next;
+        return true;
+      }
+      if (!seats) {
+        mine = { ...grown, lines: grown.lines.slice(), about: grown.about.slice(), locks };
+        seats = createSeats(mine, body);
+      }
+      body = next;
+      seats.move(next);
+      tellHairs(next, mine);
+      halve();
+      last.set(999, 0, 0);
+      for (const [picture, data] of [[lines, mine.lines], [about, mine.about]]) {
+        picture.image.data.set(data);
+        picture.needsUpdate = true;
+      }
+      return true;
     },
     /** How far the farthest tip is from its place, cm. */
     swayed: 0,

@@ -139,6 +139,10 @@ export function createHair({ saved = null, before = null } = {}) {
       if (!isBrushed) loosen(CARE.hair.brush);
       isBrushed = false;
     },
+    /** The comb went through all of it, that way. */
+    combed: (style) => void change({ patches: hair.patches.map((patch) => ({ ...patch, style, set: 1 })) }),
+    /** The scissors went over all of it. */
+    trimmed: () => void change({ patches: hair.patches.map((patch) => ({ ...patch, locks: patch.locks.map(([az, el, long, name]) => [az, el, Math.min(long, Math.max(CARE.scissors.least, long * CARE.scissors.leaves)), name]) })) }),
     /** He was washed, and is so wet now. */
     washed: (wet) => wet > CARE.wet.eases.to && loosen(0.5),
     /** So much of his hair is in knots now, and was before: no style outlasts it. */

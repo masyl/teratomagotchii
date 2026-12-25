@@ -114,8 +114,8 @@ void main() {
     tone: (colour) => own.uTone.value.set(colour),
     focus: (cm) => (own.uFocus.value = cm),
     /** Who lies on it: how much of the room he keeps from the wood. */
-    under({ box }, { position }) {
-      const { data, from, wide } = contactOf(position, box);
+    under({ box }, { position, contact }) {
+      const { data, from, wide } = contact ?? contactOf(position, box);
       open.image.data.set(data);
       open.needsUpdate = true;
       own.uOpenAt.value.set(...from, wide);

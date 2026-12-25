@@ -325,21 +325,26 @@ const SEEN = {
 /** The materials of the bakes before this one: renderer → Map(shader → material). */
 const last = new WeakMap();
 
-/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. like: another bake, whose maps this one shows as they are; only what each spot sees round it is its own. → { relief, flesh, marks, sky, run(renderer), dispose() } */
+/** geometry: of the skin, with all its attributes. size: of one side of a cube, pixels. like: another bake, whose maps this one shows as they are; only what each spot sees round it is its own. → { relief, flesh, marks, sky, run(renderer), again(), isDone, dispose() }
+ * again(body): his flesh is another one, on the same spots: all of it is made once more, a few pieces at each `run(renderer, pieces)`, the maps where they are and `sky` in another
+ * texture, when `isDone`. */
 export function createBake({ geometry, body, size, like = null }) {
-  const { surface = {}, seed } = body.recipe;
+  const { seed } = body.recipe;
+  let { surface = {} } = body.recipe;
   const cube = (n, more = {}) => new THREE.WebGLCubeRenderTarget(n, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, ...more });
-  const inked = (surface.marks ?? []).filter(({ line, left = 1 }) => line && left > 0);
+  const inkedOf = () => (surface.marks ?? []).filter(({ line, left = 1 }) => line && left > 0);
   const relief = like ? null : cube(size);
   const flesh = like ? null : cube(size);
-  const marks = inked.length && !like ? cube(Math.min(size, 1024)) : null;
+  const marks = inkedOf().length && !like ? cube(Math.min(size, 1024)) : null;
   for (const one of [relief, flesh, marks]) if (one) one.texture.anisotropy = 4;
   const count = geometry.attributes.position.count;
-  const sky = new THREE.WebGLRenderTarget(SKY_WIDE, Math.ceil(count / SKY_WIDE), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  const skies = [];
+  const skyAt = (i) => (skies[i] ??= new THREE.WebGLRenderTarget(SKY_WIDE, Math.ceil(count / SKY_WIDE), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }));
+  /** The one that was made last. */
+  let sky = skyAt(0);
   // The spots alone, without the triangles. It has the skin's own lists: so it goes with it, not before.
   const cloud = new THREE.BufferGeometry();
   for (const key of ['position', 'normal']) cloud.setAttribute(key, geometry.attributes[key]);
-  let done = false;
 
   const three = (v) => new THREE.Vector3(...v);
   const filled = (n, list, none) => Array.from({ length: n }, (_, i) => list[i] ?? none.clone());
@@ -368,10 +373,10 @@ export function createBake({ geometry, body, size, like = null }) {
     };
   }
 
-  function run(renderer) {
-    if (done) return;
-    done = true;
+  /** What there is to do, one picture into a map after the other. */
+  function* work(renderer) {
     const own = [];
+    try {
     const keep = (one) => (own.push(one), one);
     const uSide = { value: 0 };
     const flat = { glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthTest: false, depthWrite: false };
@@ -379,9 +384,6 @@ export function createBake({ geometry, body, size, like = null }) {
     const material = (vertexShader, fragmentShader, uniforms, more = {}) => keep(new THREE.ShaderMaterial({ ...flat, vertexShader, fragmentShader, uniforms: { uSide, ...uniforms }, ...more }));
     const scene = new THREE.Scene();
     const camera = new THREE.Camera();
-    const before = { target: renderer.getRenderTarget(), side: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), auto: renderer.autoClear, colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
-    renderer.autoClear = false;
-    renderer.setClearColor(0x000000, 0);
     const show = (list) => {
       scene.clear();
       for (const one of list) {
@@ -390,19 +392,20 @@ export function createBake({ geometry, body, size, like = null }) {
       }
     };
     /** Draws the list on all six sides; what makes it smaller comes last. */
-    const around = (target, ...list) => {
+    function* around(target, ...list) {
       const smaller = target.texture.generateMipmaps;
       list.forEach((one, i) => { one.renderOrder = i; });
-      show(list);
       for (let side = 0; side < 6; side++) {
+        show(list);
         uSide.value = side;
         target.texture.generateMipmaps = smaller && side === 5;
         renderer.setRenderTarget(target, side);
         renderer.clear();
         renderer.render(scene, camera);
+        target.texture.generateMipmaps = smaller;
+        yield;
       }
-      target.texture.generateMipmaps = smaller;
-    };
+    }
     const lines = (list, numbers, fragment, more) => {
       const made = strips(list, numbers);
       const one = keep(new THREE.BufferGeometry());
@@ -412,21 +415,23 @@ export function createBake({ geometry, body, size, like = null }) {
     };
 
     if (!like) {
-      const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
-      around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
-      around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
       const most = { blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
-      around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
-      if (marks) around(marks, ...inked.map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
+      yield* around(flesh, new THREE.Mesh(geometry, material(OVER_GLOBE, FLESH, places)), lines(vessels(body), ({ red }, wide, { deep, much }) => [deep, red, much, 0], VESSEL, most));
+      if (isFlesh) return;
+      const height = keep(cube(size, { type: THREE.HalfFloatType, format: THREE.RedFormat, generateMipmaps: false, minFilter: THREE.LinearFilter }));
+      yield* around(height, new THREE.Mesh(geometry, material(OVER_GLOBE, HEIGHT, places)));
+      yield* around(relief, new THREE.Mesh(geometry, material(OVER_GLOBE, RELIEF, { uHeight: { value: height.texture }, uStep: { value: 2 / size } })));
+      if (marks) yield* around(marks, ...inkedOf().map((mark) => lines([{ points: penned(mark) }], () => [...new THREE.Color(mark.ink ?? '#000000').toArray(), mark.left ?? 1], PEN, { blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })));
     }
 
     // From many sides, all round: which spots are seen from there.
     const nearest = keep(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+    const into = skyAt(begun && sky === skies[0] ? 1 : 0);
     const uFrom = { value: new THREE.Matrix4() };
     const uTo = { value: new THREE.Vector3() };
     const him = new THREE.Mesh(geometry, keep(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, uniforms: { uFrom }, ...LOOK })));
-    const spots = new THREE.Points(cloud, material(SEEN.vertexShader, SEEN.fragmentShader, { uFrom, uTo, uSize: { value: [sky.width, sky.height] }, uNearest: { value: nearest.texture } }, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
-    renderer.setRenderTarget(sky);
+    const spots = new THREE.Points(cloud, material(SEEN.vertexShader, SEEN.fragmentShader, { uFrom, uTo, uSize: { value: [into.width, into.height] }, uNearest: { value: nearest.texture } }, { transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
+    renderer.setRenderTarget(into);
     renderer.clear();
     const { least, most: top } = body.box;
     const middle = three(least).add(three(top)).multiplyScalar(0.5);
@@ -447,13 +452,13 @@ export function createBake({ geometry, body, size, like = null }) {
       renderer.clear();
       renderer.render(scene, camera);
       show([spots]);
-      renderer.setRenderTarget(sky);
+      renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(into);
       renderer.render(scene, camera);
+      if (i % 4 === 3) yield;
     }
-    scene.clear();
-    renderer.setClearColor(before.colour, before.alpha);
-    renderer.autoClear = before.auto;
-    renderer.setRenderTarget(before.target, before.side, before.level);
+    sky = into;
+    } finally {
     // Its shaders stay on the card for the next one that is made in this picture: else they were made again each time, which takes longer than all the rest.
     if (!last.has(renderer)) last.set(renderer, new Map());
     for (const one of own) {
@@ -462,11 +467,39 @@ export function createBake({ geometry, body, size, like = null }) {
         last.get(renderer).set(one.fragmentShader, one);
       } else one.dispose();
     }
+    }
+  }
+
+  /** What is still to be done, and whether anything ever was. */
+  let [task, begun, isWanted, isFlesh] = [null, false, true, false];
+  /** pieces: so many of them now; what is not done goes on with the next picture. */
+  function run(renderer, pieces = Infinity) {
+    if (!isWanted) return;
+    task ??= work(renderer);
+    const before = { target: renderer.getRenderTarget(), side: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), auto: renderer.autoClear, colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
+    renderer.autoClear = false;
+    renderer.setClearColor(0x000000, 0);
+    for (let i = 0; isWanted && i < (begun ? pieces : Infinity); i++) isWanted = !task.next().done;
+    begun = true;
+    if (!isWanted) task = null;
+    renderer.setClearColor(before.colour, before.alpha);
+    renderer.autoClear = before.auto;
+    renderer.setRenderTarget(before.target, before.side, before.level);
   }
 
   return {
-    relief: (like ?? { relief: relief.texture }).relief, flesh: (like ?? { flesh: flesh.texture }).flesh, marks: like ? like.marks : marks?.texture ?? null, sky: sky.texture, run,
-    dispose: () => [relief, flesh, marks, sky, cloud].forEach((one) => one?.dispose()),
+    relief: (like ?? { relief: relief.texture }).relief, flesh: (like ?? { flesh: flesh.texture }).flesh, marks: like ? like.marks : marks?.texture ?? null, run,
+    get sky() { return sky.texture; },
+    get isDone() { return !isWanted; },
+    /** Without a body: what is being made is given up. only: 'flesh', what colours his skin and nothing else. */
+    again(to, only = null) {
+      task?.return();
+      task = null;
+      isWanted = Boolean(to);
+      isFlesh = only === 'flesh';
+      if (to) ({ surface = {} } = (body = to).recipe);
+    },
+    dispose: () => [{ dispose: () => task?.return() }, relief, flesh, marks, ...skies, cloud].forEach((one) => one?.dispose()),
   };
 }
 /** What `sky` adds up to for a spot that sees everything: the sum of its cosines. */

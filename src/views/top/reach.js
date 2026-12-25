@@ -118,11 +118,28 @@ export const TOOLS = {
   Towel: { sentence: 'Toma dries Gotchii.', isRubbed: true },
   Brush: { sentence: 'Toma brushes Gotchii.', isRubbed: true },
   Spoon: { sentence: 'Toma feeds Gotchii.', isRubbed: false },
+  Comb: { sentence: 'Toma combs Gotchii.', isRubbed: true },
+  Markers: { sentence: 'Toma draws on Gotchii.', isRubbed: true },
+  Mister: { sentence: 'Toma mists Gotchii.' },
+  Handfan: { sentence: 'Toma fans Gotchii.' },
+  Magnifier: { sentence: 'Toma studies Gotchii.' },
+  Ball: { sentence: 'Toma rolls Ball.' },
+  Scissors: { sentence: 'Toma trims Gotchii.', other: { fact: 'Hat is on Gotchii', sentence: 'Toma cuts Hat.' } },
+};
+/** What a held thing does by itself, at the button: the sentence for it, and its short label. */
+export const WORKS = {
+  Flashlight: ['Toma pokes Flashlight.', 'do.switch.short'],
+  Handfan: ['Toma pokes Handfan.', 'do.switch.short'],
+  Comb: ['Toma changes Comb.', 'do.change.short'],
+  Markers: ['Toma opens Markers.', 'do.change.short'],
+  Globe: ['Toma shakes Globe.', 'do.shake.short'],
+  Paper: ['Toma changes Paper.', 'do.fresh.short'],
 };
 /** What a tool is dipped into, while that is of use. */
 const DIPS = {
   Sponge: { host: 'Basin', sentence: 'Toma dips Sponge in Basin.', isOfUse: (state) => !is(state, 'Sponge is Wet') },
   Spoon: { host: 'Bowl', sentence: 'Toma dips Spoon in Bowl.', isOfUse: (state) => !is(state, 'Spoon is Loaded') },
+  Markers: { host: 'Paper', sentence: 'Toma draws on Paper.', isOfUse: () => true },
 };
 /** What has a switch. */
 const SWITCHES = ['Lamp', 'Radio', 'Nightstand Lamp'];
@@ -158,7 +175,7 @@ export function doing(ctx, targets, side, aim) {
     const kind = kindOf(held);
     const tool = TOOLS[kind];
     const dip = DIPS[kind];
-    if (thing === 'Gotchii' && tool) return { kind: tool.isRubbed ? 'rub' : 'feed', side, target, sentence: tool.sentence };
+    if (thing === 'Gotchii' && tool) return { kind: tool.isRubbed ? 'rub' : tool.isRubbed === false ? 'feed' : 'use', side, target, sentence: tool.other && is(state, tool.other.fact) ? tool.other.sentence : tool.sentence };
     if (kind === 'Blanket' && thing === 'Gotchii') return { kind: 'cover', side, target, slot: 'gotchii.cover', sentence: 'Toma puts Blanket on Gotchii.' };
     // The hat: over his face it goes down to there, higher up it sits on his head.
     if (kind === 'Hat' && thing === 'Gotchii') return (([, y]) => (aim[1] > y + 26 ? { kind: 'cover', side, target, slot: 'gotchii.eyes', sentence: 'Toma pulls Hat on Gotchii.' } : { kind: 'cover', side, target, slot: 'gotchii.hat', sentence: 'Toma puts Hat on Gotchii.' }))(cornerOf(ctx, 'Gotchii'));
@@ -217,6 +234,18 @@ export const HOLD = {
   Pillow: { grip: [46, 44], work: [32, 28], pose: 'grip' },
   Bottle: { grip: [40, 15], work: [18, 15], pose: 'grip' },
   Rabbit: { grip: [20, 20], work: [16, 14], pose: 'grip' },
+  Mister: { grip: [22, 14], work: [4, -8], pose: 'grip' },
+  Handfan: { grip: [18, 20], work: [16, 2], pose: 'grip' },
+  Magnifier: { grip: [48, 17], work: [15, 15], pose: 'pinch' },
+  Globe: { grip: [24, 24], work: [16, 6], pose: 'grip' },
+  Comb: { grip: [42, 10], work: [14, 20], pose: 'pinch' },
+  Scissors: { grip: [38, 16], work: [6, 14], pose: 'pinch' },
+  Camera: { grip: [38, 18], work: [24, 14], pose: 'grip' },
+  Ball: { grip: [22, 20], work: [16, 14], pose: 'grip' },
+  Markers: { grip: [36, 16], work: [2, 12], pose: 'pinch' },
+  Paper: { grip: [38, 34], work: [22, 20], pose: 'pinch' },
+  Controller: { grip: [38, 18], work: [24, 14], pose: 'grip' },
+  Controllertwo: { grip: [38, 18], work: [24, 14], pose: 'grip' },
   // Its crank is on the side of the other hand.
   Musicbox: { grip: [37, 20], work: [26, 14], pose: 'grip' },
   Flashlight: { grip: [18, 24], work: [16, 8], pose: 'grip' },
@@ -271,7 +300,7 @@ export function restOf({ scene, state }, side, busy = null) {
 
 /**
  * Where a hand is while it aims at a point → { at: the middle of its back, pose, tool: [x, y] of the picture of what it holds, or null }.
- * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'dip' | 'wring' | 'cup' | 'hem' | 'tuck' | 'wind' | 'crank' | 'carry' | 'treat', by: [x, y], part: 0..1 } or null.
+ * on: { target, kind } as doing() gives it; gesture: { kind: 'poke' | 'press' | 'stroke' | 'rub' | 'feed' | 'use' | 'dip' | 'wring' | 'cup' | 'hem' | 'tuck' | 'wind' | 'crank' | 'carry' | 'treat', by: [x, y], part: 0..1 } or null.
  */
 export function handFor(ctx, side, aim, on, gesture = null) {
   const { state, spots } = ctx;
@@ -366,7 +395,7 @@ export function hintOf(ctx, does, tool) {
     return { thing: does.thing, slot, at: cornerOf(ctx, SLOTS[slot].host) };
   }
   if (does.kind === 'cover') return { thing: ctx.state.hands[does.side], slot: does.slot, at: cornerOf(ctx, 'Gotchii') };
-  if (!['dip', 'rub', 'feed'].includes(does.kind) || !can(ctx.state, does.sentence)) return null;
+  if (!['dip', 'rub', 'feed', 'use'].includes(does.kind) || !can(ctx.state, does.sentence)) return null;
   return { thing: ctx.state.hands[does.side], isHeld: true, at: tool };
 }
 export { NEAR, other, WALL };

@@ -272,8 +272,16 @@ export function createTree(points, index) {
     if (to - from > 6) {
       const wide = [0, 1, 2].map((a) => box[a + 3] - box[a]);
       const a = wide.indexOf(Math.max(...wide));
-      order.subarray(from, to).sort((i, j) => middle[i * 3 + a] - middle[j * 3 + a]);
-      const half = (from + to) >> 1;
+      // Who is on this side of the middle of the box goes before the others; where all are on one side, half of them.
+      const cut = (box[a] + box[a + 3]) / 2;
+      let half = from;
+      for (let i = from; i < to; i++) {
+        const f = order[i];
+        if (middle[f * 3 + a] >= cut) continue;
+        order[i] = order[half];
+        order[half++] = f;
+      }
+      if (half === from || half === to) half = (from + to) >> 1;
       node.left = build(from, half);
       node.right = build(half, to);
     }
@@ -288,6 +296,29 @@ export function createTree(points, index) {
     else {
       near(box, found, node.left);
       near(box, found, node.right);
+    }
+  }
+  /** The same triangles, somewhere else: the boxes go with them, the tree stays. */
+  function move(to) {
+    points = to;
+    // Who is in a box was put behind it.
+    for (let n = nodes.length; n--;) {
+      const { box, from, to: end, left, right } = nodes[n];
+      if (left) {
+        for (let a = 0; a < 3; a++) {
+          box[a] = Math.min(left.box[a], right.box[a]);
+          box[a + 3] = Math.max(left.box[a + 3], right.box[a + 3]);
+        }
+        continue;
+      }
+      box.fill(Infinity, 0, 3).fill(-Infinity, 3);
+      for (let i = from; i < end; i++) for (let k = 0; k < 3; k++) {
+        const p = points[index[order[i] * 3 + k]];
+        for (let a = 0; a < 3; a++) {
+          if (p[a] < box[a]) box[a] = p[a];
+          if (p[a] > box[a + 3]) box[a + 3] = p[a];
+        }
+      }
     }
   }
   const stack = [];
@@ -332,7 +363,7 @@ export function createTree(points, index) {
     }
     return hits.sort((a, b) => a.away - b.away);
   }
-  return { ray, near };
+  return { move, ray, near };
 }
 
 /** The pairs of triangles that go through each other, up to `most` of them: none in a body that holds. */
@@ -420,4 +451,68 @@ export function measure({ dirs, points, index }) {
     stretch[v * 2 + 1] = least[v] / (weight[v] || 1);
   }
   return { position: Float32Array.from(points.flat()), globe: Float32Array.from(dirs.flat()), normal, stretch, index: Uint32Array.from(index) };
+}
+
+/** What the triangles of a mesh hold, cm³: three numbers to a spot. */
+export function volumeIn(p, index) {
+  let sum = 0;
+  for (let f = 0; f < index.length; f += 3) {
+    const [a, b, c] = [index[f] * 3, index[f + 1] * 3, index[f + 2] * 3];
+    sum += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) + p[a + 1] * (p[b + 2] * p[c] - p[b] * p[c + 2]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+  }
+  return sum / 6;
+}
+
+let sums = new Float64Array(0);
+/** `measure` again for a mesh whose spots have moved: its `normal` and `stretch`, in place. The same numbers, with nothing made anew. */
+export function remeasure({ position: p, globe: g, index, normal, stretch }) {
+  const n = p.length / 3;
+  if (sums.length < n * 3) sums = new Float64Array(n * 3);
+  sums.fill(0, 0, n * 3);
+  normal.fill(0);
+  const corner = (ux, uy, uz, vx, vy, vz) => Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy + uz * vz) / (Math.sqrt((ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz)) || 1))));
+  for (let f = 0; f < index.length; f += 3) {
+    const [i, j, k] = [index[f] * 3, index[f + 1] * 3, index[f + 2] * 3];
+    const [ux, uy, uz] = [p[j] - p[i], p[j + 1] - p[i + 1], p[j + 2] - p[i + 2]];
+    const [vx, vy, vz] = [p[k] - p[i], p[k + 1] - p[i + 1], p[k + 2] - p[i + 2]];
+    const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    const size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    // The same two sides on the ball: g1 along x, g2 in the plane of x and y.
+    const [ax, ay, az] = [7 * (g[j] - g[i]), 7 * (g[j + 1] - g[i + 1]), 7 * (g[j + 2] - g[i + 2])];
+    const [bx, by, bz] = [7 * (g[k] - g[i]), 7 * (g[k + 1] - g[i + 1]), 7 * (g[k + 2] - g[i + 2])];
+    const a = Math.sqrt(ax * ax + ay * ay + az * az);
+    const b = (ax * bx + ay * by + az * bz) / (a || 1);
+    const d = Math.sqrt(Math.max(0, bx * bx + by * by + bz * bz - b * b));
+    let [hi, lo] = [1, 1];
+    if (a * d > 1e-14) {
+      const [sx, sy, sz] = [ux / a, uy / a, uz / a];
+      const [tx, ty, tz] = [(vx - sx * b) / d, (vy - sy * b) / d, (vz - sz * b) / d];
+      const [E, F, G] = [sx * sx + sy * sy + sz * sz, sx * tx + sy * ty + sz * tz, tx * tx + ty * ty + tz * tz];
+      const root = Math.sqrt(((E - G) / 2) ** 2 + F * F);
+      hi = Math.sqrt((E + G) / 2 + root);
+      lo = Math.sqrt(Math.max(0, (E + G) / 2 - root));
+    }
+    const wi = corner(ux, uy, uz, vx, vy, vz);
+    const wj = corner(vx - ux, vy - uy, vz - uz, -ux, -uy, -uz);
+    const wk = Math.PI - wi - wj;
+    for (let c = 0; c < 3; c++) {
+      const at = c === 0 ? i : c === 1 ? j : k;
+      const w = c === 0 ? wi : c === 1 ? wj : wk;
+      normal[at] += (nx / size) * w;
+      normal[at + 1] += (ny / size) * w;
+      normal[at + 2] += (nz / size) * w;
+      sums[at] += hi * w;
+      sums[at + 1] += lo * w;
+      sums[at + 2] += w;
+    }
+  }
+  for (let v = 0; v < n; v++) {
+    const o = v * 3;
+    const l = Math.sqrt(normal[o] ** 2 + normal[o + 1] ** 2 + normal[o + 2] ** 2) || 1;
+    normal[o] /= l;
+    normal[o + 1] /= l;
+    normal[o + 2] /= l;
+    stretch[v * 2] = sums[o] / (sums[o + 2] || 1);
+    stretch[v * 2 + 1] = sums[o + 1] / (sums[o + 2] || 1);
+  }
 }

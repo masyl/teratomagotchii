@@ -76,9 +76,8 @@ function behave(game, it) {
   const rng = mulberry32(53);
   const gusts = createSpecks(game, { name: 'gust', count: 16, size: 0.32, color: '#e9e2d2', emissive: '#5a5448' });
   let on = false;
-  // For the checks and to show someone: ?handfan=1, until the player switches it, or a reset.
-  let started = false;
-  let asked = new URLSearchParams(location.search).get('handfan');
+  /** Laid down just now: the game says whether it runs (src/views/three/tools.js). */
+  let isNew = true;
   /** How fast it goes, 0..1; where its blades are; how much of the next streak is due. */
   let pace = 0;
   let turnOf = 0;
@@ -96,7 +95,7 @@ function behave(game, it) {
   /** thing → how long the wind has had it. */
   const pushed = new Map();
 
-  const runs = () => (asked !== null ? asked === '1' : on);
+  const runs = () => on;
 
   /** The wind around `point`, 0..1, for something of that `radius`. */
   function strengthAt(point, radius = 0) {
@@ -168,7 +167,6 @@ function behave(game, it) {
   }
 
   function run(dt) {
-    started = true;
     pace = damp(pace, runs() ? 1 : 0, runs() ? BLADES.starts : BLADES.stops, dt);
     if (!runs() && pace < 0.02) pace = 0;
     turnOf = (turnOf + pace * BLADES.turns * Math.PI * 2 * dt) % (Math.PI * 2);
@@ -213,8 +211,7 @@ function behave(game, it) {
     idle: run,
     actionKey: 'action.light',
     action() {
-      on = !runs();
-      asked = null;
+      on = !on;
       game.events.emit('act', { id: it.id, what: on ? 'on' : 'off' });
     },
     cut() {
@@ -226,16 +223,21 @@ function behave(game, it) {
       gusts.clear();
       pushed.clear();
     },
-    lay(own) {
-      if (started && !own) asked = null;
-      on = !!own?.on;
-      pace = runs() ? 1 : 0;
+    lay() {
+      isNew = true;
+      on = false;
+      pace = 0;
       gusts.clear();
       pushed.clear();
     },
-    save: () => ({ on: runs() }),
     view: () => ({ turn: turnOf, on: runs() }),
     thing: {
+      setting: () => (isNew ? null : on),
+      set(isOn) {
+        on = isOn;
+        if (isNew) pace = on ? 1 : 0;
+        isNew = false;
+      },
       /** The speed of its air at `point`, cm/s. */
       windAt: (point, target) => target.copy(axis).multiplyScalar(WIND.speed * strengthAt(point)),
       /** Its wind there, 0..1, and how much of it gets to Gotchii: what is sprayed into it is carried to him. */

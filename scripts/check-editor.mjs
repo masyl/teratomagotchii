@@ -96,7 +96,9 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const now = () => h.ttg((ttg) => {
     const { recipe, from, refused, isFine, triangles, hairs } = ttg.views[0].now;
     const { least, most } = ttg.views[0].scene.body.box;
-    return { recipe, from, refused, isFine, triangles, hairs, high: most[1] - least[1] };
+    const { globe, position } = ttg.views[0].scene.shown.mesh;
+    const some = (list) => Array.from({ length: 200 }, (_, i) => Array.from(list.subarray(Math.floor((i * globe.length) / 600) * 3, Math.floor((i * globe.length) / 600) * 3 + 3))).flat();
+    return { recipe, from, refused, isFine, triangles, hairs, high: most[1] - least[1], globe: some(globe), position: some(position) };
   });
   const settled = () => h.ttg((ttg) => ttg.views[0].settled());
   /** Drags a slider to a share of its way, in some steps. */
@@ -127,15 +129,31 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), size[0]);
       await h.shot(`editor-${where}`);
     });
-    await check(`${where}: a slider makes him taller while it moves, and fine when it is let go; undo and redo`, async () => {
+    await check(`${where}: a slider makes him taller, in the next picture and as fine as he is; undo and redo`, async () => {
       const before = await now();
       const during = await slide('flesh.taller', 0.85);
-      assert(!during.isFine && during.high > before.high + 1, `${before.high} → ${during.high}, ${JSON.stringify(during.recipe.flesh.strokes.at(-1))}`);
+      // Three places of the slider: so many pictures until he is as each of them says.
+      const waits = await h.ttg(async (ttg) => {
+        const { scene, now: { recipe } } = ttg.views[0];
+        const all = [];
+        for (const sag of [1, 1.2, 1.4]) {
+          const { drawn } = scene;
+          scene.show({ ...recipe, flesh: { ...recipe.flesh, sag } }, { isDragged: true });
+          while (scene.shown.want.recipe.flesh.sag !== sag) await new Promise(requestAnimationFrame);
+          all.push(scene.drawn - drawn, scene.shown.mesh.index.length / 3);
+        }
+        scene.show(recipe);
+        return all;
+      });
+      assert(waits.every((v, i) => (i % 2 ? v === before.triangles : v <= 2)), `${waits}`);
+      await settled();
+      assert.equal(during.triangles, before.triangles, 'no other triangles while it moves');
+      assert(during.high > before.high + 1, `${before.high} → ${during.high}, ${JSON.stringify(during.recipe.flesh.strokes.at(-1))}`);
       const after = await now();
       assert(after.isFine && Math.abs(after.high - during.high) < 0.2);
-      const fine = createBody(after.recipe).mesh(webOf(specOf(askedChoice(new URLSearchParams('graphics=lowest'), choiceFrom(null))).level));
-      // Not to the last one: Bun and the browser round a sine differently.
-      assert(Math.abs(after.triangles / (fine.index.length / 3) - 1) < 0.01, `let go, he is as fine as the level says: ${after.triangles}, ${fine.index.length / 3}`);
+      const flat = createBody(after.recipe).many(after.globe);
+      const miss = after.position.reduce((most, v, i) => Math.max(most, Math.abs(v - flat[i])), 0);
+      assert(miss < 0.01 && after.triangles === before.triangles, `he is where one made anew is: ${miss} cm off, ${after.triangles} triangles`);
       await h.shot(`editor-taller-${where}`);
       await press('editor-undo');
       await settled();

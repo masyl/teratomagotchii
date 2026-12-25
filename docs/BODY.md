@@ -162,7 +162,7 @@ Eyes so large have little skin round them: where a cap is less than 1.6 times as
 ```js
 import { createBody } from 'src/body/index.js';
 const body = createBody(recipe, { inside: false, lying: true });   // about 50 ms; throws when the recipe is not valid
-// Beside it: `rough: { edge, lips }` measures him on one coarse mesh, `body.rough`; `measured: other.measured, web: a mesh of him` makes the same body in 1 ms (VIEWS.md part 16, editor).
+// Beside it: `measured: other.measured, web: a mesh of him` makes the same body in 1 ms; `like: the body before` one whose recipe was changed, in 3 ms (3.7).
 ```
 
 `inside`: he is inside out. `lying: false`: he is held, and has no flat underside.
@@ -225,6 +225,7 @@ Measured on the owner's Mac (Apple M5), one thread. `check-body.mjs` allows seve
 | `many`, 10 000 | 9 ms | 25 ms |
 | `hit` | 27 µs, posed 82 µs | 0.5 ms |
 | `mesh` with thickness: 0.35 / 0.2 / 0.12 cm | 0.4 / 0.6 / 1.0 s | 1.5 s, in a worker (7.5) |
+| another shape on the same triangles (3.7): Low, page and picture | 20 to 35 ms | the next picture |
 
 ### 3.6 The material: between gel and starch
 
@@ -255,6 +256,22 @@ motion.feel = { soft: 2 };                    // `feel` of a recipe: at any time
 
 A short poke leaves almost nothing, a long press leaves a dent: that difference is the material, and must survive every later change of the numbers.
 **How it looks** (for the skin): taut where `stretch` is high (smoother, paler, shinier, pores drawn out), fine creases where it is low; a dense, dull filling with light only in the last centimetre; pale under a pressing finger and flushed after it (`pressedAt` says where).
+
+### 3.7 Another recipe, in the next picture
+
+He is a formula over the globe, and his triangles are only where it is asked. So a recipe that is changed while one looks does not make him anew: his triangles stay, and their spots move.
+
+```js
+const next = createBody(recipe, { inside, like: body })   // 3 ms: where he lies is worked out, his size and the triangles for rays are taken from the one before
+next.fit(mesh)                                            // the mesh of the one before, in place: positions, normals, stretch; his size, from what the triangles hold (`mesh.full`: their share of him)
+stage.follow(next, { hair }, isStill)                     // the picture, and the room of 3D realism (`house.follow`): false: it has to be `swap()`
+stage.rest({ thickness, contact, isHurried })             // he stays like that: what a worker found out comes in softly, in 0.35 s
+```
+
+- **For** strokes, `sag`, how a part looks, scars, moles and mottling (`isStill`: only those, his skin is where it was). A hole, a lid or a collar that moves or gets another size has triangles of its own round it, and is made anew, as is hair that changes.
+- **`follow.js`** asks each kind of part 8 for `follow({ body, mesh, … }, isStill)`. The skin sends its lists again. The hair keeps for each of its points the place on its sheet and the height over it, and is laid on the sheets of the new shape (`hair/seat.js`): the same hairs, and back on the first shape they are where they grew. Eyes, teeth, nails and what lies in a slit are few points and are made again, with their drawings kept and their life going on (`at.was`). The formula of the lids goes on with the same uniforms (`carryLiving`).
+- **What is known only of all of him** comes after he is let go: how thick he is behind each spot and what he keeps from the ground, from a worker; which spots see the sky, and the maps of his skin where it wrinkles, on the graphics card, three pieces with each picture.
+- **The same spots** as of a body made anew, within 0.01 mm at the four shapes (`check-body.mjs`).
 
 ## 4. Orifices
 

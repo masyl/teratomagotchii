@@ -149,7 +149,8 @@ export function pictureOf({ design, left }, size, hairy = null) {
 }
 
 /** level: of common.js. → { uniforms, set(list), dispose() }; list: `state.tattoos.on`, or like it. */
-export function createInk({ body, level }) {
+export function createInk({ body: first, level }) {
+  let body = first;
   const size = level.print ?? (level.edge <= 0.12 ? 768 : level.edge <= 0.5 ? 512 : 384);
   const four = () => Array.from({ length: MOST }, () => new THREE.Vector4());
   const none = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
@@ -209,6 +210,11 @@ export function createInk({ body, level }) {
         uniforms.uInkUp.value[i].set(...up, SHINES[one.design] ? KINDS[SHINES[one.design]] + BESIDE * (shown.length + where.indexOf(one.design)) : 0);
         layer(i, `${one.design} ${one.left} ${known ? [one.at, one.turn] : ''}`, () => pictureOf(one, size, hairsIn(body, frame, one.size, size)));
       });
+    },
+    /** The same ones on another shape of him. */
+    follow(next) {
+      body = next;
+      last = null;
     },
     dispose() {
       uniforms.uInks.value.dispose();

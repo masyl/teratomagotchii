@@ -1,4 +1,5 @@
 import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
+import { overlapping } from '../../body/recipe.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from '../real/camera.js';
@@ -10,12 +11,13 @@ import { createBake } from '../real/skin/bake.js';
 import { createStage } from '../real/stage.js';
 import { createGround } from './ground.js';
 import { createWire } from './wire.js';
-import { hairOf, mapsOf, skinOf } from './keys.js';
+import { keysOf } from './keys.js';
 import { WORK } from './weave.js';
 
 /**
- * Him alone on the editor stage, in a body that is changed while one looks (docs/VIEWS.md, editor). The slow work is done by workers: while a slider moves, a coarse skin
- * of the newest value and never of two at a time; when it is let go, the fine one. Only what the change touches is made again (keys.js). Everything of three.js comes in here.
+ * Him alone on the editor stage, in a body that is changed while one looks (docs/VIEWS.md, editor). While his triangles stay (keys.js), a change is in the next picture: he follows it,
+ * as fine as he is. Another place or size of a hole, a lid or hair is made by workers: while a slider moves, a coarse skin of the newest value and never of two at a time; when it is
+ * let go, the fine one. Everything of three.js comes in here.
  */
 
 /** He, without the paper of the tattoos; and the lines of his triangles. */
@@ -23,7 +25,7 @@ const HIM = [...MAKERS.slice(0, 3), createWire];
 /** ms that a poke lasts; and pictures that are timed. */
 const POKE = 130;
 const TIMED = 7;
-/** So many skins and heads of hair are kept: to go back and forth between them at once. */
+/** So many heads of hair are kept: to go back and forth between them at once. */
 const KEPT = 6;
 
 /** One worker, one job at a time → ask(what, given): a promise. Where none comes up the page does it itself. */
@@ -72,7 +74,7 @@ function createKept(most) {
 export function createScene({ box, level, look, light = 'lamp', ground: colour, vision, fast, isUsed, on }) {
   const at = { turn: 0, rise: 14, away: 1, spot: null };
   const [quick, fine, other, judge] = [createHand(), createHand(), createHand(), createHand()];
-  const [skins, meshes, hairs] = [createKept(KEPT), createKept(KEPT), createKept(KEPT)];
+  const hairs = createKept(KEPT);
   const motion = createMotion();
   let floor = null;
   // What the makers hold: it is changed, not replaced.
@@ -88,46 +90,75 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   /** { bake, maps, skin: keys }: those that the next ones may be shown with. */
   let baked = null;
   const spent = [];
+  /** For who gives it back before it has had its time. */
+  const lent = (bake, dispose = () => {}) => Object.create(bake, { dispose: { value: dispose } });
   const bakeFor = (keys, isCoarse) => ({ geometry, body: of, size: wide }) => {
-    if (baked && baked.maps === keys.maps && baked.mesh === keys.mesh) return { ...baked.bake, run() {}, dispose() {} };
+    if (baked && baked.maps === keys.maps && baked.mesh === keys.mesh) return lent(baked.bake);
     // A coarse one shows the maps of the last fine one: they stick to the globe, and only a hole that moves is a little off until he is let go.
     if (isCoarse && baked && baked.bake.marks === null === !of.recipe.surface?.marks?.length) {
       const bake = createBake({ geometry, body: of, size: wide, like: baked.bake });
-      return { ...bake, dispose: () => spent.push(bake) };
+      return lent(bake, () => spent.push(bake));
     }
     const bake = createBake({ geometry, body: of, size: isCoarse ? Math.min(wide, 256) : wide });
     if (baked) spent.push(baked.bake);
     baked = { bake, maps: keys.maps, mesh: keys.mesh };
-    return { ...bake, dispose() {} };
+    return lent(bake);
   };
 
   // ─── Made anew ───
   const nodes = () => level.segments + 1;
   const how = () => (level.triangles ? { triangles: level.triangles } : webOf(level));
   const wovenAs = () => Object.values(how()).join();
-  async function make(want) {
+  /** Only where his skin is, or how something on it looks, is another: he follows, with the next picture. */
+  const canFollow = ({ keys }) => Boolean(stage && shown?.isFine && shown.keys.web === keys.web && shown.keys.hair === keys.hair && shown.woven === wovenAs());
+  function follow(want) {
     const { recipe, inside, isDragged } = want;
-    const keys = { skin: skinOf(recipe, inside), hair: hairOf(recipe, inside), maps: mapsOf(recipe, inside) };
-    const [mesh, hair] = [`${keys.skin} ${wovenAs()}`, `${keys.hair} ${level.segments} ${level.hairs}`];
+    const isStill = shown.keys.skin === want.keys.skin;
+    const next = createBody(recipe, { inside, like: body, ...(isStill && { measured: shown.measured }) });
+    if (!isStill) next.fit(shown.mesh);
+    if (!stage.follow(next, { hair: shown.hair, bake: () => null }, isStill)) return void ((shown.isFine = false), scene.show(recipe, want));
+    body = next;
+    motion.feel = recipe.feel;
+    if (baked) Object.assign(baked, { maps: want.keys.maps, mesh: `${want.keys.skin} ${wovenAs()}` });
+    shown = { ...shown, want, keys: want.keys, measured: next.measured, isWhole: !isDragged };
+    if (!isDragged && shown.rested !== restOf(want)) rest(want);
+    told(want);
+  }
+  /** What is not known at once of him as he is now comes in a moment later, softly. */
+  function rest(want) {
+    const { mesh, measured, web } = shown;
+    const { position, normal } = mesh;
+    resting = other.ask('rest', { recipe: want.recipe, inside: want.inside, measured, web: { globe: web.globe, index: web.index }, mesh: { position, normal } })
+      .then((found) => { if (!isGone && wanted === want && shown?.mesh === mesh) (shown.rested = restOf(want)), stage?.rest({ ...found, isHurried: fast }), (isDirty = true); })
+      .catch(trouble);
+  }
+  let resting = null;
+  const restOf = ({ keys }) => keys.skin + keys.maps;
+  function told(want) {
+    on.shown({ isFine: shown.isWhole, isDragged: want.isDragged, ms: performance.now() - want.since, triangles: shown.mesh.index.length / 3, hairs: shown.hair.count });
+  }
+  async function make(want) {
+    if (canFollow(want)) return undefined;
+    const { recipe, inside, isDragged, keys } = want;
+    const hair = `${keys.skin} ${keys.hair} ${level.segments} ${level.hairs}`;
     const isStale = () => isGone || wanted !== want;
     const message = { recipe, inside, nodes: nodes() };
     const show = (parts) => put(want, keys, parts);
     // With the skin that is there already, nothing has to wait for a coarse one.
-    if (shown?.keys.skin === keys.skin && shown.isFine) {
+    if (shown?.keys.skin === keys.skin && shown.isFine && shown.woven === wovenAs()) {
       const { measured, web, mesh: skin } = shown;
       if (shown.keys.hair === keys.hair && (shown.isWhole || isDragged)) return show({ measured, web, mesh: skin, hair: shown.hair, isFine: true, isWhole: shown.isWhole });
       const tufts = isDragged ? await quick.ask('tufts', { ...message, measured, web }) : await hairs(hair, () => other.ask('hair', { ...message, measured, web, most: mostOf(level.hairs) }));
       return isStale() && !isDragged ? undefined : show({ measured, web, mesh: skin, hair: tufts, isFine: true, isWhole: !isDragged });
     }
-    const rough = await skins(`${keys.skin} ${keys.hair}`, () => quick.ask('rough', message));
-    want.wrong = rough.wrong;
+    const rough = await quick.ask('rough', message);
     if (isGone) return undefined;
     const { measured, mesh: web } = rough;
     const isNew = shown?.keys.skin !== keys.skin || shown.keys.hair !== keys.hair;
     if (isNew && (isDragged || wanted === want)) show({ measured, web, mesh: web, hair: rough.hair, isFine: false, isWhole: false });
     if (isDragged || isStale()) return undefined;
     const [finer, grown] = await Promise.all([
-      meshes(mesh, () => fine.ask('mesh', { ...message, measured, web, how: how() })),
+      fine.ask('mesh', { ...message, measured, web, how: how() }),
       hairs(hair, () => other.ask('hair', { ...message, measured, web, most: mostOf(level.hairs) })),
     ]);
     return isStale() ? undefined : show({ measured, web, mesh: finer, hair: grown, isFine: true, isWhole: true });
@@ -143,10 +174,10 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     if (stage) stage.swap(next, mesh, seeds);
     else open(next, mesh, seeds);
     if (fast && look.asleep) lids();
-    shown = { want, keys, measured, web, mesh, hair, isFine, isWhole };
+    shown = { want, keys, measured, web, mesh, hair, isFine, isWhole, woven: isFine ? wovenAs() : null, rested: isWhole ? restOf(want) : null };
     draw(0);
     for (const bake of spent.splice(0)) bake.dispose();
-    on.shown({ isFine: isWhole, isDragged: want.isDragged, ms: performance.now() - want.since, triangles: mesh.index.length / 3, hairs: hair.count });
+    told(want);
   }
   /** Where nothing moves by itself his lids are at once where they would come to. */
   function lids() {
@@ -223,6 +254,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     if (!stage || !isUsed()) return void (last = null);
     const seconds = Math.min(0.1, (time - (last ?? time - 16)) / 1000);
     last = time;
+    if (shown && wanted !== shown.want && canFollow(wanted)) follow(wanted);
     draw(Math.max(1e-4, seconds));
   }
   frame = requestAnimationFrame(onFrame);
@@ -232,7 +264,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     /** isDragged: it goes on changing: a coarse one, soon. */
     show(recipe, { inside = false, isDragged = false } = {}) {
       const before = wanted;
-      wanted = { recipe, inside, isDragged, since: performance.now() };
+      wanted = { recipe, inside, isDragged, since: performance.now(), keys: keysOf(recipe, inside) };
       if (before && !before.isDragged) before.leave?.();
       if (!isWorking) working = work().catch(trouble);
     },
@@ -259,7 +291,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
       if (!isOther && next.triangles === level.triangles && next.hairs === level.hairs) return;
       Object.assign(level, next);
       if (isOther) close();
-      else if (shown) shown = { ...shown, isFine: false, isWhole: false, keys: { ...shown.keys, hair: null } };
+      else if (shown) shown = { ...shown, isWhole: false, keys: { ...shown.keys, hair: null } };
       if (wanted) scene.show(wanted.recipe, wanted);
     },
     /** A finger pokes him where he is nearest. */
@@ -296,8 +328,10 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     },
     /** What is wrong with his shape, in the words of prove(): [] when nothing is. */
     prove: (recipe) => judge.ask('proved', { recipe }),
+    /** Of the one in the picture: two of his parts share skin. */
+    get isNear() { return overlapping(body?.caps ?? []).length > 0; },
     /** Of the one in the picture: whether his skin goes through itself. */
-    crossed: () => (shown ? judge.ask('crossed', { web: { position: shown.web.position, index: shown.web.index } }) : Promise.resolve(false)),
+    crossed: () => (shown ? judge.ask('crossed', { recipe: shown.want.recipe, inside: shown.want.inside, measured: shown.measured, web: { globe: shown.web.globe, index: shown.web.index } }) : Promise.resolve(false)),
     pointer() {},
     hit(x, y) {
       if (!stage || !body) return null;
@@ -320,7 +354,11 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     get drawnSize() { return [canvas?.width ?? 0, canvas?.height ?? 0]; },
     get stage() { return stage; },
     async settled() {
-      while (isWorking && !isGone) await working;
+      while (!isGone && (isWorking || (shown && wanted !== shown.want))) {
+        await working;
+        if (shown && wanted !== shown.want && canFollow(wanted)) follow(wanted);
+      }
+      await resting;
       if (fast && isDirty) draw(0);
     },
     dispose() {

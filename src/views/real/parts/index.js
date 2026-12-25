@@ -9,7 +9,7 @@ export { withLiving } from './living.js';
 /** Looked up so often, s: whether an eye is in the lamp. */
 const LOOKS = 0.3;
 
-/** What is hard or wet on him (docs/BODY.md 8.1): eyes, teeth, bones, nails, things, what lies in the slit. at: part 8.2. → { object, update(seconds, look), dispose() } */
+/** What is hard or wet on him (docs/BODY.md 8.1): eyes, teeth, bones, nails, things, what lies in the slit. at: part 8.2; at.was: the same of the shape of him before this one. → { object, update(seconds, look), dispose() } */
 export function createParts(at) {
   const { body, shared } = at;
   const live = livingOf(at);
@@ -19,7 +19,7 @@ export function createParts(at) {
   atShare(at.level.cut, () => {
   for (const part of body.parts) {
     if (['under', 'deep'].includes(part.seen)) continue;
-    if (part.kind === 'eye') eyes.push({ part, step: createEye(at, part, live, keep).step, light: 0.5, left: 0 });
+    if (part.kind === 'eye') eyes.push({ part, step: createEye(at, part, live, keep).step, light: 0.5, left: 0, ...at.was?.lightOf(part.id) });
     else if (part.kind === 'mouth' || part.kind === 'orifice') slits.push(createSlit(at, part, live, keep));
     else HARD[part.kind]?.(at, part, keep);
   }
@@ -48,5 +48,12 @@ export function createParts(at) {
     keep.wet.value = body.inside ? 1 : look.wet ?? 0;
   }
   update(0, at.look);
-  return { object: keep.group, update, dispose: keep.dispose };
+  return {
+    object: keep.group, update, dispose: keep.dispose, lives: keep.lives,
+    /** While he changes it is not looked again. */
+    lightOf(id) {
+      const { light, left } = eyes.find(({ part }) => part.id === id) ?? { light: 0.5, left: 0 };
+      return { light, left: Math.max(left, LOOKS) };
+    },
+  };
 }

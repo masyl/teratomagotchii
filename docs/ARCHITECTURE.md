@@ -91,7 +91,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
-Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`, `editor`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
+Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`, `editor`, `museum`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
 `mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
@@ -158,7 +158,8 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
-| `props` | `src/views/three/props.js` | the sponge, the towel, the brush, the spoon and the blanket: what a hand does with them as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
+| `props` | `src/views/three/props.js` | every thing that a hand takes in the text too (`PROPS`): what a hand does with it as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
+| `tools` | `src/views/three/tools.js` | how the hand fan, the comb, the markers and the paper are, as the game has it, and said when a hand of the room changes it. Such a thing has `setting()` (null: laid down just now) and `set(to)` |
 | `bed` | `src/views/three/bed.js` | the blanket on Gotchii and its two ends, as the game has them, and said when a hand or the picture changes them |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
@@ -1089,7 +1090,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
   worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. It lies over his water tattoos (`src/gotchii/tattoos.js`). `gotchii.ink` is how many triangles' worth there is.
-- Saved: the open colour, the drawing, and, by the game, his ink (`state.ink`, VIEWS.md part 6.5; `gotchii.kept`, `src/gotchii/kept.js`, says it and follows it). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
+- Saved, by the game: the open colour (`Markers has Colour`), the drawing (`state.paper`; both through `src/views/three/tools.js`) and his ink (`state.ink`, VIEWS.md part 6.5; `gotchii.kept`, `src/gotchii/kept.js`, says it and follows it). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 
 **`controller` and `controller-2`** (`src/objects/controller.js`; every number of how he plays is in `PLAY`). One body in two colours. The primary action presses a button (event `act`).
@@ -1252,7 +1253,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 
 **Hand fan** (`handfan`, `src/objects/handfan.js`).
 
-- The primary action switches it (`act` `on`, `off`); the blades take a moment. It runs in the hand, on its foot, and in a reload. `handfan=0|1` in the address sets it until the player switches it.
+- The primary action switches it (`act` `on`, `off`); the blades take a moment. It runs in the hand, on its foot, and in a reload. That it runs is a fact of the game (`Handfan is On`), and `handfan=0|1` in the address is told to it.
 - **The wind** goes along its +X, a cone 40 cm long. `windAt(point, target)` → the speed of the air there, cm/s: the spray and the drops ask it. `carries(point)` 0..1: how much of what is let go there gets to him.
   Nothing stops it: it goes through things. In the hand the fan turns, 0.6 rad at most, to him or to a light thing within 10 cm of the place pointed at.
 - **On him**: `gotchii.blow({ way, amount, dt, by })` each frame: `applyCare` `air` (lowers `wet`), heat, faster while damp, `felt` `blow`, `soothe` of the warmth (where "too long and he is cold" will come in).
@@ -1334,7 +1335,7 @@ it goes along to another place with him, stays on him there, and is home again a
   Put down, or with a reset or a cut that lays it down, it is a sock again; after a reload it is a sock in the hand, as the game has it, so nothing of the puppet is saved.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
-`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
+`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address is told to the game, which has the style (`Comb has Style`). Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
 - **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set }`; `arrange` moves each lock from where it stands by itself to where the
@@ -1788,6 +1789,16 @@ With a tool for fine work in the hand, or to look at him with empty hands, the r
 - **Finer**: a line, a snip (§9.6, §9.11), and a slower move counts as rubbing (`MOTION.rubSpeed` × 0.55). Brush and comb still work on a whole patch of hair.
 - With `fast=1`, or when the device asks for less motion, it is a cut. Its state is `game.state().near`; only the setting is saved.
 
+### 10.8 A bare stage (`game.stage`)
+
+`start({ …, stage })` (src/main.js) runs the pixel 3D without the bedroom, for a view that shows things by themselves (VIEWS.md part 16, museum). `stage` is
+
+- `def`: its one scene, in the form of `src/scene/defs/`; its `fixtures()` hides the room's group and adds its own; `lightAt(point, eye)`, when it has one, lights the hands in the place of the room's;
+- `packages`: `{ key: (game) => … }` in the place of the packages of that name (`game.loaded[key]` is `'stage'`);
+- `update(dt)`: last in each frame, after everything else has moved.
+
+On it no object is at home: `game.objects` starts empty, `objects.all` is the catalog, `objects.put(it, { x, z, yaw }, own)` brings one or lays it down anew as `own` says, `objects.takeAway(it)` takes it off. `controls.give(it, side)` puts it in a hand, with `'both'` in both. Such a view brings a link, settings and a store of its own (`createOwnGame`, `src/views/shared/ownGame.js`) and has `owns: true`.
+
 ## 11. Vision, sound, text and HUD (packages `vision`, `sound` and `hud`)
 
 **Vision** (`src/vision/`): modes in `src/vision/modes.js`, each a 3×3 colour matrix and a
@@ -2091,6 +2102,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
 | `src/game/body.js`, `src/views/editor/**`, `scripts/check-editor.mjs` | editor | the view `editor`: a bare stage on which everything that he is made of is changed while one looks (VIEWS.md part 16, editor) |
+| `src/views/museum/**`, `src/views/shared/ownGame.js`, `scripts/check-museum.mjs` | museum | the view `museum`: every object in a row on a bare table (VIEWS.md part 16, museum) |
 | `src/tattoos/**`, `src/gotchii/tattoos.js`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `src/views/three/tattoos/**`, `src/objects/tattooTools.js`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) and in the 3D (part 8) |
 | `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs`, `scripts/check-real-seen.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |

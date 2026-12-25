@@ -8,7 +8,8 @@ import { createOwnBody } from './body.js';
 import { createHair } from './hair.js';
 import { createInk } from './ink.js';
 import { legacyOf } from './legacy.js';
-import { OWNS, takenOver } from './takeover.js';
+import { createSheet } from './sheet.js';
+import { OWNS, paperOf, takenOver } from './takeover.js';
 import { createTattoos } from './tattoos.js';
 import { warmthAfter } from './warmth.js';
 
@@ -40,6 +41,10 @@ function freeze(value) {
 }
 /** A number of his, of these facts. */
 const his = (facts, what) => Number(facts.find((fact) => fact.startsWith(`Gotchii has ${what} `))?.split(' ')[3].slice(0, -1) ?? 0);
+/** A word that a thing has, of these facts. */
+const wordOf = (facts, thing, what) => /"(.*)"\.$/.exec(facts.find((fact) => fact.startsWith(`${thing} has ${what} "`)) ?? '')?.[1] ?? null;
+/** The markers, in the order of src/util/inks.js. */
+const INK_NAMES = ['blue', 'red', 'green', 'black'];
 const wholeMinute = (date) => Math.floor(date.getTime() / MINUTE) * MINUTE;
 
 /**
@@ -71,7 +76,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
 
   if (saved === null) setTime(today);
   else if (saved?.format === FORMAT) {
-    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, ...played } = saved;
+    const { tattoos: _, hair: __, ink: ___, owns: ____, body: _____, paper: ______, ...played } = saved;
     engine.restore({ ...played, format: 1 });
     ahead = Number.isFinite(saved.ahead) ? saved.ahead : 0;
     if (!play.hasStory()) setTime(new Date(today.getTime() + ahead));
@@ -85,6 +90,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
   tattoos.day(play.time().date);
   const hair = createHair({ saved: saved?.hair, before: before?.gotchii });
   const ink = createInk({ saved: saved?.ink, before: before?.gotchii?.ink });
+  const paper = createSheet({ saved: saved?.paper === undefined ? null : (saved.paper ?? ''), before: paperOf(before?.objects) });
   const body = createOwnBody({ saved: saved?.body });
   /** What is plain to see of his hair is so for the text, whatever was forgotten, gone back to or said meanwhile → the rules that happened */
   function sayHair() {
@@ -103,6 +109,9 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     return engine.facts().includes('Gotchii is Drawn On.') === so ? [] : engine.enact(`Gotchii is ${so ? '' : 'not '}Drawn On.`).happened;
   }
   sayInk();
+  /** And of the paper. */
+  const sayPaper = () => (engine.facts().includes('Paper is Drawn On.') === !paper.isBlank ? [] : engine.enact(`Paper is ${paper.isBlank ? 'not ' : ''}Drawn On.`).happened);
+  sayPaper();
   const old = takenOver(before, saved?.format === FORMAT ? saved.owns ?? 0 : 0, (thing) => Object.values(play.hands()).includes(thing));
   if (old.length) {
     const { ok, why } = engine.enact(old.join(' '));
@@ -127,6 +136,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       tattoos: tattoos.look(),
       hair: hair.look(),
       ink: ink.look(),
+      paper: paper.look(),
       body: body.look(),
       act: play.act(),
       time: { ...play.time(), device: !play.hasStory() && ahead === 0 },
@@ -165,9 +175,17 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       hair.washed(wet(facts));
       ink.washed(who);
     }
+    const isDone = (what) => answer.moments.includes(what);
+    if (isDone('Toma combs Gotchii.')) hair.combed(wordOf(facts, 'Comb', 'Style'));
+    if (isDone('Toma trims Gotchii.')) hair.trimmed();
+    const colour = Math.max(0, INK_NAMES.indexOf(wordOf(facts, 'Markers', 'Colour')));
+    if (isDone('Toma draws on Gotchii.')) ink.star(colour);
+    if (isDone('Toma draws on Paper.')) paper.draw(colour);
+    if (isDone('Toma changes Paper.')) paper.clear();
     hair.tangled(his(facts, 'Tangle'), his(before.facts, 'Tangle'));
     sayHair();
     sayInk();
+    sayPaper();
     state = look();
     const { kind, sentence: said, hand, ok, why, refusal, action, telling: told, moments, happened } = answer;
     const changed = differences(before.facts, state.facts);
@@ -236,6 +254,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     /** What was played and what happened are forgotten; the story stays, and begins where it began. Without one Toma stays where he is: it is that place that starts over. */
     scene(kept = [], left = () => []) {
       const here = play.place();
+      if (!play.hasStory() && (here === 'Floor' || engine.facts().includes(`Paper is on ${here}.`))) paper.clear();
       engine.reset();
       const all = [...kept, ...left()];
       const again = () => all.forEach((fact) => engine.keep(fact));
@@ -306,6 +325,11 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const why = ink.set(given, who);
       return why ? { ok: false, why } : { ok: true, happened: sayInk() };
     },
+    /** What is drawn on the paper now, by a view that has the marker in its hand: all of the sheet (sheet.js). Without a story, a reset of the place where it lies or belongs gives a fresh one. */
+    paper(given) {
+      const why = paper.set(given);
+      return why ? { ok: false, why } : { ok: true, happened: sayPaper() };
+    },
     /** How warm his skin is, 0..1, by a view that knows it by the second; until the next pulse nobody else counts it (warmth.js). */
     warmth(given) {
       if (!(given >= 0 && given <= 1)) return { ok: false, why: 'a number from 0 to 1 is missing' };
@@ -368,7 +392,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       // A rule that never happened and does not wait is what an unknown one is.
       const lean = (part) => part && { ...part, rules: part.rules.filter(({ count, was }) => count || was) };
       const { marks, ...rest } = lean(engine.save({ own: true }));
-      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), body: body.save(), owns: OWNS };
+      return { ...rest, format: FORMAT, marks: { act: lean(marks.act), lines: marks.lines.map(lean) }, ahead, tattoos: tattoos.save(), hair: hair.save(), ink: ink.save(), paper: paper.save(), body: body.save(), owns: OWNS };
     },
     play,
   };

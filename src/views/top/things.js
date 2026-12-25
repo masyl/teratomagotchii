@@ -7,16 +7,8 @@ import { drawHat, drawSock, wearHat, wearSock } from './clothes.js';
 import { kindOf, SQUARE, squaresOf } from './grid.js';
 import { CLEAR } from './palette.js';
 import { createScreen, dithers } from './screen.js';
-import { shadow, solid } from './solid.js';
-
-/** The height of a slab with round corners and a soft edge, for solid(). */
-const slab = (x, y, wide, high, { corner = 5, edge = 4, thick = 5 } = {}) => (px, py) => {
-  const [dx, dy] = [Math.max(x + corner - px, px - (x + wide - corner), 0), Math.max(y + corner - py, py - (y + high - corner), 0)];
-  const inside = corner - Math.hypot(dx, dy);
-  if (inside <= 0 || px < x || py < y || px > x + wide || py > y + high) return null;
-  const near = Math.min(px - x, x + wide - px, py - y, y + high - py, dx || dy ? inside : Infinity);
-  return thick * Math.sqrt(1 - (1 - Math.min(1, near / edge)) ** 2);
-};
+import { shadow, slab, solid } from './solid.js';
+import { SHADES as TOY_SHADES, TOYS } from './toys.js';
 
 /** A round vessel seen from above and a little from the front. body: four colours of its side, dark to light; rim: [colour, its light]. */
 function vessel(s, cx, cy, rx, ry, deep, { body, rim, wall = 3, foot = 0.72 }) {
@@ -215,6 +207,8 @@ export const THINGS = {
   // ─── The mirror's ───
   Hat: { squares: [3, 3], draw: drawHat },
   Sock: { squares: [3, 2], draw: drawSock },
+  // ─── The mirror's, the window's and the rug's: toys.js ───
+  ...TOYS,
   // ─── The bed's ───
   Blanket: {
     squares: [3, 2],
@@ -428,6 +422,7 @@ const SLOTTED = {
 const SHADES = {
   Sponge: [27, 26, 24, 8], Towel: [29, 38, 25, 11], Brush: [42, 24, 39, 7], Spoon: [38, 20, 36, 5], Blanket: [27, 27, 25, 8], Pillow: [36, 50, 33, 12], Bottle: [27, 25, 24, 7],
   Hat: [25, 38, 23, 9], Sock: [27, 25, 24, 7], Rabbit: [18, 27, 16, 6], Musicbox: [25, 27, 24, 6], Flashlight: [18, 24, 16, 5], Jar: [20, 27, 16, 6], Basin: [45, 61, 39, 22], Bowl: [37, 48, 29, 16],
+  ...TOY_SHADES,
 };
 export function shade(s, thing, x, y, quarter = 0) {
   const [cx, cy, rx, ry] = SHADES[kindOf(thing)] ?? [18, 26, 16, 6];

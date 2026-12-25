@@ -11,6 +11,8 @@ import {
   KINDS, MATERIAL, RADIUS, REST, VOLUME, angle, applyPose, ball, createBody, createMotion, dirOf, placeOf, poseNumbers, prove, seenOf, settle, sunkOf, tidy, unpose, validate, volumeOf,
 } from '../src/body/index.js';
 import { crossings } from '../src/body/mesh.js';
+import { growHair } from '../src/views/real/hair/grow.js';
+import { createSeats } from '../src/views/real/hair/seat.js';
 import { EYES, MOUTH } from '../src/gotchii/face.js';
 import { BLOTCHES, placeOf as pixelPlace } from '../src/gotchii/patches.js';
 import { REST_HEIGHT, RADIUS as PIXEL_RADIUS, makeAnchor } from '../src/gotchii/shape.js';
@@ -382,6 +384,39 @@ check('a mesh of so many triangles: the number asked for, closed, his volume, fi
     assert.ok(lips > 0.08 && lips < 0.45, `${name} with ${triangles}: ${lips} of him at lips and lids`);
     return through.length;
   }).join('/');
+}));
+
+check('another shape on the same triangles: every spot, his size and his normals as if he were made anew; his hair goes along, and comes back to where it was', () => all((recipe) => {
+  const from = createBody(recipe);
+  const mesh = from.mesh({ edge: 1.4, lips: 2 });
+  const was = structuredClone(mesh);
+  const other = { ...recipe, flesh: { ...recipe.flesh, sag: (recipe.flesh.sag ?? 0) > 1 ? 1 : 1.5, strokes: [...recipe.flesh.strokes, press([0, 60], 30, 12, 0.2, [0, 1, 0], 0.2)] } };
+  const truth = createBody(other);
+  const to = createBody(other, { like: from });
+  to.fit(mesh);
+  const flat = truth.many(mesh.globe);
+  const most = (a, b) => a.reduce((sum, v, i) => Math.max(sum, Math.abs(v - b[i])), 0);
+  const miss = most(flat, mesh.position);
+  // 0.1 mm, in cm.
+  assert(miss < 0.01, `${miss} cm off`);
+  assert(most(truth.box.most, to.box.most) < 0.05, `${truth.box.most} ${to.box.most}`);
+  const hair = growHair({ body: from, nodes: 9, most: 500 });
+  const lines = hair.lines.slice();
+  const seats = createSeats(hair, from);
+  seats.move(to);
+  for (let i = 0; i < hair.count; i++) {
+    const root = Array.from(hair.lines.subarray(i * 36, i * 36 + 3));
+    const { depth } = to.where(root);
+    // The lashes begin at the edge of a lid, under what is plain skin there.
+    if (hair.sheet[i] >= 0) assert(Math.abs(depth) < 3, `hair ${i} begins ${depth} % deep`);
+  }
+  seats.move(from);
+  assert(most(lines, hair.lines) < 1e-4, 'back where it grew');
+  const hits = [from, to].map((body) => body.rays([30, 8, 3], [-1, 0, 0]).map(({ position }) => position));
+  assert(hits[1].length && hits[1].every((p) => Math.abs(p[1] - 8) < 1e-3), 'rays meet the new one');
+  from.fit(mesh);
+  assert(most(was.position, mesh.position) < 1e-3 && most(was.normal, mesh.normal) < 0.03, `${most(was.position, mesh.position)} ${most(was.normal, mesh.normal)}`);
+  return `${(miss * 10).toFixed(3)} mm`;
 }));
 
 check('speed', () => {

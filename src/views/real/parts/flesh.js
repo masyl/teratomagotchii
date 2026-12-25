@@ -229,7 +229,14 @@ export function keeper(at, live) {
   /** 1: all of him is wet, as his inside is. */
   const wet = { value: at.body.inside ? 1 : 0 };
   let still = null;
+  const lives = at.was?.lives ?? new Map();
   return {
+    /** How each of them lives on, by its name: from the ones before, when he is made again while one looks (`at.was`). */
+    lives,
+    lifeOf(id, make) {
+      if (!lives.has(id)) lives.set(id, make());
+      return lives.get(id);
+    },
     group, own, tone, wet, live,
     /** What throws the shadow of a thing whose points only follow the pose. */
     stillShade() {

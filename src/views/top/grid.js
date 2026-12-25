@@ -24,6 +24,8 @@ export const FORMS = {
 const SIZES = {
   Gotchii: [4, 4], Basin: [5, 5], Bowl: [4, 4], Sponge: [3, 2], Towel: [3, 3], Brush: [5, 2], Spoon: [5, 2],
   Blanket: [3, 2], Pillow: [4, 4], Bottle: [3, 2], Rabbit: [2, 2], Musicbox: [3, 2], Flashlight: [2, 2], Jar: [2, 2], Hat: [3, 3], Sock: [3, 2],
+  Mister: [2, 2], Handfan: [2, 2], Magnifier: [4, 2], Globe: [2, 2], Comb: [3, 2], Scissors: [3, 2], Camera: [3, 2],
+  Ball: [2, 2], Markers: [3, 2], Paper: [3, 3], Controller: [3, 2], Controllertwo: [3, 2],
 };
 const PARCEL = [2, 2];
 /** What stays where it stands, and what is on the wall or along it and takes no squares. */
@@ -84,12 +86,16 @@ export const HOMES = {
   wide: {
     Desk: { Gotchii: [10, 3], Basin: [2, 0], Bowl: [18, 0], Sponge: [2, 6], Towel: [6, 6], Brush: [17, 7], Spoon: [17, 5], Jar: [11, 0] },
     Bed: { Gotchii: [10, 3], Pillow: [16, 0], Rabbit: [7, 2], Musicbox: [2, 3], Flashlight: [21, 6], Bottle: [4, 6], Blanket: [16, 6] },
-    Mirror: { Gotchii: [10, 3], Hat: [17, 2], Sock: [16, 6] },
+    Window: { Gotchii: [10, 3], Mister: [18, 2], Handfan: [5, 0], Magnifier: [3, 4], Globe: [16, 6] },
+    Mirror: { Gotchii: [10, 3], Hat: [17, 2], Sock: [16, 6], Camera: [4, 1], Comb: [5, 4], Scissors: [6, 7] },
+    Floor: { Gotchii: [10, 3], Ball: [17, 6], Markers: [5, 7], Paper: [4, 3], Controller: [18, 2], Controllertwo: [6, 0] },
   },
   upright: {
     Desk: { Gotchii: [4, 5], Basin: [0, 0], Bowl: [8, 0], Sponge: [0, 5], Towel: [0, 8], Brush: [6, 12], Spoon: [7, 10], Jar: [5, 0] },
     Bed: { Gotchii: [4, 5], Pillow: [1, 0], Rabbit: [10, 3], Musicbox: [8, 0], Flashlight: [0, 8], Bottle: [0, 5], Blanket: [7, 10] },
-    Mirror: { Gotchii: [4, 5], Hat: [9, 3], Sock: [8, 10] },
+    Window: { Gotchii: [4, 5], Mister: [9, 4], Handfan: [1, 2], Magnifier: [0, 6], Globe: [8, 10] },
+    Mirror: { Gotchii: [4, 5], Hat: [9, 3], Sock: [8, 10], Camera: [0, 2], Comb: [0, 6], Scissors: [1, 10] },
+    Floor: { Gotchii: [4, 5], Ball: [8, 10], Markers: [1, 11], Paper: [0, 6], Controller: [9, 3], Controllertwo: [0, 2] },
   },
 };
 const HIS = { wide: [10, 3], upright: [4, 5] };

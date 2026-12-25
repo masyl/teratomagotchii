@@ -41,30 +41,32 @@ function buildComb() {
 
 function behave(game, it) {
   let style = 0;
-  // For the checks and to show someone: ?comb=spike, until the player chooses, or a reset.
-  let asked = STYLES.indexOf(new URLSearchParams(location.search).get('comb'));
-  let started = false;
+  /** Laid down just now: the game says which way it combs (src/views/three/tools.js). */
+  let isNew = true;
   /** The button says what it combs now. */
   const name = () => void (it.actionKey = `action.comb.${STYLES[style]}`);
   return {
     actionKey: 'action.comb.part',
     action() {
-      asked = -1;
       style = (style + 1) % STYLES.length;
       name();
       game.events.emit('act', { id: it.id, what: 'style', by: 'player' });
     },
     /** More for `applyCare`. */
-    held: () => void (started = true),
-    idle: () => void (started = true),
     how: () => ({ style: STYLES[style] }),
-    lay(own) {
-      // The first one is at the start; what is saved comes after it, and the address goes before that.
-      if (started && !own) asked = -1;
-      style = asked >= 0 ? asked : Math.max(0, STYLES.indexOf(own?.style));
+    lay() {
+      isNew = true;
+      style = 0;
       name();
     },
-    save: () => (style ? { style: STYLES[style] } : undefined),
+    thing: {
+      setting: () => (isNew ? null : STYLES[style]),
+      set(to) {
+        isNew = false;
+        style = Math.max(0, STYLES.indexOf(to));
+        name();
+      },
+    },
   };
 }
 
