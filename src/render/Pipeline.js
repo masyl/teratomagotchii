@@ -6,13 +6,17 @@ import { displayColor } from '../palette.js';
 import { CLOSEUP_LAYER, HANDS_LAYER, WORLD_LAYER } from './layers.js';
 import { Marks } from './Marks.js';
 
+/** The engine that draws: three.js, or PlayCanvas with `engine=pc` in the address (a trial, src/pc/pixel). Only the one asked for is loaded. */
+const ENGINES = { pc: () => import('../pc/pixel/index.js'), both: () => import('../pc/pixel/both.js') };
+const { createRenderer } = await (ENGINES[new URLSearchParams(globalThis.location?.search).get('engine')] ?? (() => import('./threeRenderer.js')))();
+
 const nearest = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, colorSpace: THREE.NoColorSpace };
 
 /** The world and the hands on one pixel grid, one composite to the canvas (ARCHITECTURE §5). */
 export class Pipeline {
   constructor({ canvas, world, camera, settings, events, time }) {
     Object.assign(this, { canvas, world, camera, settings, events, time });
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false });
+    this.renderer = createRenderer({ canvas, antialias: false, alpha: false, depth: false });
     this.renderer.setPixelRatio(1);
     this.renderer.toneMapping = THREE.NoToneMapping;
 
