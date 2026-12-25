@@ -1,6 +1,7 @@
 /**
  * Looking to the sides of the place (ARCHITECTURE §11): a button in each lower corner and the keys ← →. A button shows only when
- * there is something further on that side, and none while a close-up is open.
+ * there is something further on that side, and none while a close-up is open or the
+ * camera is near Gotchii: there they turn him (src/near/).
  */
 const ORDER = ['left', 'front', 'right'];
 
@@ -10,15 +11,13 @@ export function sideButtons(hud, icon) {
   /** The look further to that side, or null. */
   const further = (step) => {
     const { current, looking } = game.scenes;
-    if (game.near?.on) return 'around'; // of him: there is always more
-    if (game.closeups?.current || !current?.def?.looks) return null;
+    if (game.near?.on || game.closeups?.current || !current?.def?.looks) return null;
     const name = ORDER[Math.max(0, ORDER.indexOf(looking ?? 'front')) + step];
     return name && current.def.looks[name] ? name : null;
   };
   const go = (step) => {
     const name = further(step);
-    if (name === 'around') game.near.around(step);
-    else if (name) hud._look(name);
+    if (name) hud._look(name);
   };
   addEventListener('keydown', (e) => {
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.code];
@@ -26,7 +25,7 @@ export function sideButtons(hud, icon) {
     go(step);
   });
   return [['left', -1, '←'], ['right', 1, '→']].map(([side, step, key]) => {
-    const button = hud._button(`turn-${side}`, { name: () => hud._t('text.key', { label: hud._t(game.near?.on ? `near.${side}` : `look.${side}`), key }), onClick: () => go(step) }, icon(side === 'left' ? 'before' : 'after'));
+    const button = hud._button(`turn-${side}`, { name: () => hud._t('text.key', { label: hud._t(`look.${side}`), key }), onClick: () => go(step) }, icon(side === 'left' ? 'before' : 'after'));
     button.classList.add('turn', side);
     hud._bind(() => !further(step), (none) => (button.hidden = none));
     return button;

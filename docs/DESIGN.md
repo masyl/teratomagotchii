@@ -1419,3 +1419,16 @@ Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
 1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
 2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
 3. **The keys 1, 2 and 3 go on working** without the menu.
+
+## 65. Turning Gotchii round, 2026-12-24
+
+The owner's words:
+
+> after that, ability to turn Gotchii on it axis to allow grooming and examination of 360 degree
+
+Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md) part 10.7:
+
+1. **He is turned on his mat, any angle**, by two round arrows beside him: a tap is a step, holding goes on. The keys ← and → do the same.
+2. **A loupe beside him brings the player near with empty hands**, to look at every side of him, poke and stroke him. A tool can come and go meanwhile.
+3. **Left is left**: the left arrow takes his face to the left of the picture. Before, it was the player who went round him to the left.
+4. **One press on his face brings it back.**
