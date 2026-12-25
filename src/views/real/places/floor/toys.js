@@ -27,10 +27,10 @@ function ball(kit) {
       // Paint on rubber: it cracks where the ball gives, and comes off in flakes.
       float worn_ = smoothstep(0.53, 0.60, at.cloud.r * 0.45 + at.fine.a * 0.62), crack = smoothstep(0.035, 0.0, cells(at.cm * 1.6 + 30.0, ivec2(128), 5, 1.0).w) * band;
       s.tint = mix(s.tint, vec3(0.70, 0.62, 0.43) * plain, band * (1.0 - 0.75 * worn_)); s.tint = mix(s.tint, vec3(0.075, 0.13, 0.30) * plain, line_ * (1.0 - 0.9 * smoothstep(0.44, 0.58, at.fine.g * 0.6 + at.cloud.b * 0.4)));
-      s.tint *= 1.0 - 0.35 * crack; float ridge = smoothstep(0.05, 0.0, abs(abs(h) - 0.90)); s.tint *= 1.0 - 0.25 * ridge;
+      s.tint *= 1.0 - 0.10 * crack; float ridge = smoothstep(0.05, 0.0, abs(abs(h) - 0.90)); s.tint *= 1.0 - 0.25 * ridge;
       float seam = smoothstep(0.035, 0.0, abs(d.x) * 3.0); s.tint *= 1.0 + 0.16 * seam; s.rough += 0.1 * seam; tilt.x += 0.35 * smoothstep(0.07, 0.0, abs(d.x * 3.0)) * sign(d.x);
       float plug = length(d.xz * 3.0) + step(d.y, 0.0) * 9.0; s.tint *= 1.0 - 0.6 * smoothstep(0.04, 0.0, abs(plug - 0.42)) - 0.5 * smoothstep(0.1, 0.05, plug);
-      float scuff = smoothstep(0.55, 0.75, at.fine.b * 0.6 + at.cloud.a * 0.5); s.tint = mix(s.tint, vec3(0.30, 0.20, 0.17), 0.35 * scuff); s.coat *= 1.0 - scuff; s.rough += 0.16 * scuff;`,
+      float scuff = smoothstep(0.55, 0.75, at.fine.b * 0.6 + at.cloud.a * 0.5) * smoothstep(0.90, 0.62, abs(d.y)); s.tint = mix(s.tint, vec3(0.30, 0.20, 0.17), 0.35 * scuff); s.coat *= 1.0 - scuff; s.rough += 0.16 * scuff;`,
   });
   kit.put(sphere(3, { sides: cuts(kit, 50) }), red, { parent: skin, name: 'ball' });
   kit.thing(definition('ball'), { object, show: ({ turn }) => skin.quaternion.copy(turn ? new THREE.Quaternion(...turn) : start) });
@@ -51,7 +51,7 @@ function markers(kit) {
     spun.rotation.y = i * 2.1 + 0.7;
     const ink = new THREE.Color(colour);
     kit.put(turned(barrel, { sides, parts: 2 }), kit.make('plastic', {
-      colour: '#e6e1d2', rough: [0.75, 0], age: [0, 0.05, 0.7, 0.35], own: 'uniform vec3 uInk;', uniforms: { uInk: { value: ink } },
+      colour: '#d9d3c2', scale: 0.3, bump: 0.25, rough: [0.75, 0], age: [0, 0.05, 0.7, 0.35], own: 'uniform vec3 uInk;', uniforms: { uInk: { value: ink } },
       surface: `
         float y = at.local.y, turn_ = atan(at.local.x, at.local.z);
         s.tint = mix(s.tint, uInk * 0.9, smoothstep(2.88, 2.92, y));
@@ -60,9 +60,9 @@ function markers(kit) {
         // The ink got out where the nib goes in.
         s.tint = mix(s.tint, uInk * 0.6, 0.8 * smoothstep(-3.05, -3.6, y + 0.4 * (at.fine.g - 0.5)));`,
     }), { parent: spun, name: `pen-${i}` });
-    const plastic = kit.make('newPlastic', { colour, rough: [0.75, 0], age: [0, 0.08, 0.4, 0], surface: 'float r_ = 0.5 + 0.5 * cos(atan(at.local.x, at.local.z) * 14.0); float g_ = smoothstep(-2.75, -2.95, at.local.y) * smoothstep(-4.1, -3.8, at.local.y); s.tint *= 1.0 - 0.4 * r_ * g_; tilt.x += 0.3 * g_ * sin(atan(at.local.x, at.local.z) * 14.0);' });
+    const plastic = kit.make('newPlastic', { colour, scale: 0.3, bump: 0.25, rough: [0.75, 0], age: [0, 0.08, 0.4, 0], surface: 'float r_ = 0.5 + 0.5 * cos(atan(at.local.x, at.local.z) * 14.0); float g_ = smoothstep(-2.75, -2.95, at.local.y) * smoothstep(-4.1, -3.8, at.local.y); s.tint *= 1.0 - 0.4 * r_ * g_; tilt.x += 0.3 * g_ * sin(atan(at.local.x, at.local.z) * 14.0);' });
     const lid = kit.put(turned(cap, { sides, parts: 2 }), plastic, { parent: spun, name: `cap-${i}` });
-    const nib = kit.put(turned([[0, -4.88], [0.10, -4.82, 0.06], [0.25, -4.45, 0.08], [0.26, -4.0]], { sides: 14, parts: 2 }), kit.make('cotton', { colour, soft: 0.1, fuzz: 0.1 }), { parent: spun, name: `nib-${i}` });
+    const nib = kit.put(turned([[0, -4.88], [0.10, -4.82, 0.06], [0.25, -4.45, 0.08], [0.26, -4.0]], { sides: 14, parts: 2 }), kit.make('cotton', { colour, scale: 0.25, soft: 0.1, fuzz: 0.1 }), { parent: spun, name: `nib-${i}` });
     return { pen, lid, nib };
   });
   // The band goes round twice, and crosses itself.

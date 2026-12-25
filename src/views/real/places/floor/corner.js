@@ -25,16 +25,16 @@ export function* cushion(kit) {
     p.x *= k; p.z *= k;
   } });
   const teal = {
-    colour: '#42696c', scale: 0.55, bump: 0.6, fuzz: 0.75, soft: 0.4, age: [0, 0.2, 0.35, 0.1],
+    colour: '#466466', scale: 0.8, bump: 1.4, fuzz: 0.75, soft: 0.4, age: [0, 0.2, 0.35, 0.1],
     surface: `
       // Velveteen: dark straight on, light where it turns away; bald where he sits.
       float r_ = length(at.local.xz), bald = smoothstep(4.0, 7.0, r_) * smoothstep(11.5, 8.0, r_) * smoothstep(0.35, 0.65, at.cloud.r + 0.3 * at.fine.g - 0.1) * step(2.3, at.local.y);
       s.tint *= mix(0.66, 1.12, bald); s.fuzz *= 1.0 - 0.7 * bald;
-      float brushed = smoothstep(0.40, 0.60, at.fine.r * 0.6 + at.cloud.b * 0.4); s.tint *= 0.86 + 0.26 * brushed;`,
+      float brushed = smoothstep(0.25, 0.75, at.fine.r * 0.5 + at.cloud.b * 0.5); s.tint *= 0.88 + 0.22 * brushed;`,
   };
   const piping = pipe(Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * Math.PI * 2, k = 14.15 * (1 + 0.018 * Math.sin(a * 3 + 1) + 0.012 * Math.sin(a * 7)); return [k * Math.sin(a), 2.4 + 0.12 * Math.sin(a * 5), k * Math.cos(a)]; }), 0.32, { sides: 6, steps: cuts(kit, 100), closed: true });
   kit.put(merge([[shape, {}], [piping, {}]]), kit.make('cotton', teal), { parent: at, still: { shape: new THREE.CylinderGeometry(12, 13, 4.2, 10).translate(0, 2.1, 0), tint: [0.06, 0.15, 0.16] }, name: 'cushion' });
-  kit.put(turned([[0, 0.75], [0.7, 0.68, 0.3], [1.2, 0.3, 0.2], [1.1, 0], [0, 0]].reverse(), { sides: cuts(kit, 20), parts: 2 }), kit.make('cotton', { colour: '#b7a368', surface: 's.tint *= 1.0 - 0.4 * smoothstep(0.8, 1.2, length(at.local.xz));' }), { parent: at, at: [0, 2.55, 0], name: 'button' });
+  kit.put(turned([[0, 0.75], [0.7, 0.68, 0.3], [1.2, 0.3, 0.2], [1.1, 0], [0, 0]].reverse(), { sides: cuts(kit, 20), parts: 2 }), kit.make('cotton', { colour: '#b7a368', surface: 's.tint *= 1.0 - 0.4 * smoothstep(0.8, 1.2, length(at.local.xz));' }), { parent: at, at: [0, 2.8, 0], name: 'button' });
   yield;
 }
 
@@ -71,7 +71,7 @@ export function* plate(kit) {
   const at = kit.group(kit.root, [x - 64, y + 71.4, WALL]);
   at.name = 'plate';
   const cream = kit.make('plastic', {
-    colour: '#ddd3ba', edges: true, under: '#c9bb94', age: [0.15, 0.35, 0.85, 0.75],
+    colour: '#d3cab3', scale: 0.5, bump: 0.5, edges: true, under: '#c9bb94', age: [0.15, 0.35, 0.85, 0.75],
     // Grey where hands feel for the switches in the dark.
     surface: 'float dark_ = exp(-pow((at.local.y + 4.0) / 4.0, 2.0)) * smoothstep(0.25, 0.7, at.cloud.a + 0.3 * at.fine.r); s.tint *= 1.0 - 0.30 * dark_;',
   });
@@ -83,17 +83,17 @@ export function* plate(kit) {
   ]), cream, { parent: at, still: { shuts: false }, name: 'plate' });
   const digits = { value: new THREE.Vector2(2, 0) };
   kit.put(block([8, 4.5, 0.3], 0.08, { parts: 1 }), kit.make('newPlastic', {
-    colour: '#2a1712', rough: [0.35, 0], coat: 1, coatRough: 0.06, age: [0, 0.2, 0.5, 0], uniforms: { uDigits: digits }, own: SEVEN,
+    colour: '#2a1712', scale: 0.3, bump: 0.03, rough: [0.3, 0], coat: 1, coatRough: 0.06, age: [0, 0.2, 0.5, 0], uniforms: { uDigits: digits }, own: SEVEN,
     surface: `
       vec2 p = (at.local.xy - vec2(-1.7, -1.35)) / 1.35; p.x -= p.y * 0.10;
       float lit = seven(p, int(uDigits.x)) + seven(p - vec2(1.45, 0.0), int(uDigits.y)) + smoothstep(0.2, 0.16, abs(length(p - vec2(2.95, 1.82)) - 0.17) + 0.09);
-      s.glow = vec3(1.0, 0.36, 0.07) * (0.022 + 0.85 * min(lit, 1.0)) * step(0.1, at.local.z);`,
-  }), { parent: at, at: [0, 4, 1.02], still: { shuts: false }, name: 'plate-window' });
+      s.glow = vec3(1.0, 0.36, 0.07) * (0.006 + 0.26 * min(lit, 1.0)) * step(0.1, at.local.z);`,
+  }), { parent: at, at: [0, 4, 1.13], still: { shuts: false }, name: 'plate-window' });
   yield;
   // Rockers, a neon in each window over them: it burns while the light is off.
   const switches = [-2.4, 2.4].map((px, i) => {
     const rocker = kit.put(block([2.5, 4.3, 1.1], 0.22, { parts: 3 }), cream, { parent: at, at: [px, -4.2, 1.2], still: { shuts: false }, name: `rocker-${i}` });
-    const neon = kit.make('glow', { colour: '#7a4a30', rough: [0.7, 0], glow: [0, 0, 0] });
+    const neon = kit.make('newPlastic', { colour: '#8a4a2c', rough: [0.5, 0], scale: 0.3, bump: 0.05, glow: [0, 0, 0] });
     kit.put(block([0.9, 0.9, 0.3], 0.14, { parts: 2 }), neon, { parent: at, at: [px, -0.95, 1.24], casts: false, name: `neon-${i}` });
     return { rocker, neon, key: ['bulb', 'lamp'][i], was: null };
   });
@@ -105,7 +105,7 @@ export function* plate(kit) {
       if (one.was === facts[one.key]) continue;
       one.was = facts[one.key];
       one.rocker.rotation.x = one.was ? -0.13 : 0.13;
-      one.neon.set({ glow: one.was ? [0.05, 0.02, 0.01] : [2.6, 0.72, 0.16] });
+      one.neon.set({ glow: one.was ? [0, 0, 0] : [0.35, 0.085, 0.015] });
     }
   };
 }

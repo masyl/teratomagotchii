@@ -4,7 +4,7 @@ import { soften } from '../../world/shapes.js';
 /** Shapes that this place needs and world/shapes.js has not: mouldings that go round a field, and slabs with an outline of their own. uv in cm, `edge` as there. */
 
 /** How finely round things are cut at this level: a number of pieces for `full`, fewer for the others. */
-export const cuts = (kit, n) => Math.max(4, Math.round(n * (kit.level.dense > 0.8 ? 1 : kit.level.dense > 0.5 ? 0.8 : 0.55)));
+export const cuts = (kit, n) => Math.max(4, Math.round(n * (kit.level.dense > 0.8 ? 1 : kit.level.dense > 0.5 ? 0.66 : 0.55)));
 
 const build = ({ position, uv, edge, index }) => {
   const geometry = new THREE.BufferGeometry();

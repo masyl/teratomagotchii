@@ -171,7 +171,7 @@ export function* telly(kit, world, hall) {
         float edge_ = smoothstep(0.0, 0.035, min(min(m.x, 1.0 - m.x), min(m.y, 1.0 - m.y) * 0.75));
         c *= edge_ * (1.0 - 0.55 * dot(u - 0.5, u - 0.5) * 2.0) * (0.96 + 0.08 * sin(uClock * 1.1 + m.y * 5.0));
         vec3 dot0 = vec3(0.75, 0.85, 1.0) * exp(-pow((m.y - 0.5) / 0.012, 2.0)) * smoothstep(0.5 * uLine + 0.02, 0.5 * uLine, abs(m.x - 0.5)) * 3.0;
-        s.glow = uLine < 1.0 ? dot0 : c * 2.1 * uOn;
+        s.glow = uLine < 1.0 ? dot0 : c * 0.95 * uOn;
       }`,
   });
   kit.put(glass, tube, { parent: set, at: [sx, sy, 6.75], still: { shuts: false }, casts: false, name: 'tv-tube' });
@@ -194,8 +194,8 @@ export function* telly(kit, world, hall) {
     [foil, { at: [-8.1, 41.2, -1] }],
   ]), wire, { parent: set, name: 'aerial' });
   // ─── The console's small lamp, and the leads ───
-  const small = kit.make('glow', { colour: '#5a1a14', rough: [0.6, 0], glow: [0, 0, 0] });
-  kit.put(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), small, { parent: set, at: [4.4, 2.7, 6.98], casts: false, seen: false, name: 'console-lamp' });
+  const small = kit.make('newPlastic', { colour: '#7a2018', rough: [0.4, 0], bump: 0.05, coat: 1, coatRough: 0.1, glow: [0, 0, 0] });
+  kit.put(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), small, { parent: set, at: [4.4, 2.7, 6.98], casts: false, name: 'console-lamp' });
   // In the place's own frame: the socket is on the wall (corner.js).
   const [y0, sides] = [FLOOR + 0.24, cuts(kit, 6)];
   const plug = (x) => [[block([2.0, 2.5, 2.6], 0.5, { parts: 2 }), { at: [x, 14.2, -44.7] }], [turned([[0.42, 0], [0.32, 0.9], [0.24, 1.4]], { sides, parts: 1 }), { at: [x, 12.4, -44.3], turn: [180, 0, 0] }]];

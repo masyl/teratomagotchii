@@ -6,6 +6,6 @@
  *   flags.door  { feet: [x, x] }    whoever stands behind the door: where, cm from its middle; null: that foot is in the air or further on
  *   flags.plate { temperature }     what the thermostat shows, °C
  */
-export const factsOf = ({ flags = {}, lamp, bulb }) => ({
-  telly: Boolean(flags.telly?.on), feet: flags.door?.feet ?? [null, null], temperature: Math.round(flags.plate?.temperature ?? 20), lamp: Boolean(lamp), bulb: Boolean(bulb),
+export const factsOf = ({ flags = {}, lamp, bulb, hour = 12 }) => ({
+  telly: Boolean(flags.telly?.on), feet: flags.door?.feet ?? [null, null], temperature: Math.round(flags.plate?.temperature ?? 20), lamp: Boolean(lamp), hour, bulb: Boolean(bulb),
 });

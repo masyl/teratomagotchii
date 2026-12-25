@@ -17,7 +17,7 @@ float lozenge(vec2 c) {
 }
 vec3 pattern(vec2 c) {
   vec2 e2 = min(c, vec2(80.0, 48.0) - c); float m = min(e2.x, e2.y), run = e2.x < e2.y ? c.y : c.x;
-  vec3 red = hex(0x8c4650), gold = hex(0xb98a40), field = hex(0x713644), dark = hex(0x351c28), pale = hex(0xc9b98f);
+  vec3 red = hex(0x8c4650), gold = hex(0xa67c42), field = hex(0x713644), dark = hex(0x432430), pale = hex(0xb5a585);
   if (m < 1.7) return red;
   if (m < 2.15) return dark;
   if (m < 4.4) return abs(fract(run / 2.8) - 0.5) * 3.2 + 0.25 > (m - 2.15) ? gold : red;
@@ -39,7 +39,12 @@ void paint(vec2 p, inout Paint s) {
   vec2 bent = p + 0.16 * vec2(bumps(u * vec2(10.0, 6.0), ivec2(10, 6), 3), bumps(u * vec2(12.0, 5.0), ivec2(12, 5), 4));
   vec2 k = floor(bent / size), f = fract(bent / size) - 0.5, c = (k + 0.5) * size;
   vec3 h = rand(ivec2(k), 7);
-  vec3 col = pattern(clamp(c, vec2(0.02), cm - 0.02));
+  // Whoever knotted it counted wrong here and there, and the whole was pulled out of square since.
+  vec2 off_ = vec2(bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 51), bumps(u * vec2(5.0, 3.0), ivec2(5, 3), 52)) * 0.9 + (step(0.93, h.xy) - step(h.xy, vec2(0.07))) * 0.24;
+  vec3 col = pattern(clamp(c + off_ * smoothstep(0.0, 5.0, min(min(c.x, 80.0 - c.x), min(c.y, 48.0 - c.y))), vec2(0.02), cm - 0.02));
+  // Faded, and the red ran into the light wools when it was washed.
+  float fade = clamp(0.30 + 0.9 * rough(u * vec2(5.0, 3.0), ivec2(5, 3), 4, 61), 0.08, 0.72);
+  col = mix(col, vec3(0.235, 0.120, 0.105), 0.62 * fade);
   // The wool was dyed in several pots, and the sun was on one end.
   col *= 1.0 + 0.22 * rough(vec2(u.x * 26.0, u.y * 2.0), ivec2(26, 2), 3, 11) + 0.20 * (h.x - 0.5);
   col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(1.15, 1.0, 0.86), 0.16 + 0.16 * h.y);
@@ -103,22 +108,22 @@ export function* rug(kit, hall) {
     const u = side * (LONG / 2);
     const from = new THREE.Vector3(u + side * 0.45, lies(u, v) - 0.02, v + 0.25 * (random() - 0.5));
     const aim = (random() - 0.5) * 1.1 + 0.25 * Math.sin(v * 0.6 + side);
-    if (!gone) knots.push([new THREE.SphereGeometry(0.2, 5, 3), { at: [from.x, from.y, from.z], size: [1.5, 0.85, 0.95] }]);
+    if (!gone) knots.push([new THREE.SphereGeometry(0.17, 6, 4), { at: [from.x - side * 0.05, from.y - 0.02, from.z], size: [1.9, 0.75, 1.15], turn: [0, (-side * aim * 180) / Math.PI / 2, 0] }]);
     const drop = Math.max(0, from.y - FLOOR - 0.06);
-    for (let i = 0; i < (gone ? 3 : dense > 0.5 ? 13 : 7); i++) {
+    for (let i = 0; i < (gone ? 3 : dense > 0.5 ? 14 : 7); i++) {
       const long = (gone ? 0.35 : 1) * (0.72 + 0.4 * random());
-      const way = new THREE.Vector3(side, -drop / 3, aim + 0.55 * (random() - 0.5)).normalize();
+      const way = new THREE.Vector3(side, -drop / 3, aim + 0.28 * (random() - 0.5)).normalize();
       threads.push({ p: from.clone().add(new THREE.Vector3(side * 0.1, 0.10 * (random() - 0.4), 0.22 * (random() - 0.5))), n: way, skin: up, uv: [v * 3 + i, i], long });
     }
   }
-  const cotton = { colour: '#b9a980', age: [0, 0.2, 0.7, 0.3] };
+  const cotton = { colour: '#a89d88', age: [0, 0.25, 0.8, 0.1] };
   if (dense > 0.5) kit.put(merge(knots), kit.make('cotton', cotton), { ...at, name: 'rug-knots' });
-  fibres(kit, null, kit.make('cotton', { ...cotton, fibre: [3.1, 0.05, 0.5, 0.35] }), { spots: threads, lean: 0.05, vary: 0.2, pieces: 3, ...at, name: 'rug-fringe' });
+  fibres(kit, null, kit.make('cotton', { ...cotton, fibre: [2.7, 0.052, 0.6, 0.12] }), { spots: threads, lean: 0.05, vary: 0.2, pieces: 3, ...at, name: 'rug-fringe' });
   yield;
   if (dense < 0.5) return;
   // Loose wool that stands off it, most of it at the front, where one looks.
   const stray = [];
-  for (let i = 0; i < 2600 * dense; i++) {
+  for (let i = 0; i < 1150 * dense; i++) {
     const [u, v] = [(random() - 0.5) * LONG, (0.5 - random() ** 1.4) * WIDE];
     stray.push({ p: new THREE.Vector3(u, lies(u, v) + 0.19, v), n: up, uv: [u + LONG / 2, v + WIDE / 2] });
   }

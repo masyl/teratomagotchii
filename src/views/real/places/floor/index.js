@@ -11,7 +11,7 @@ import { toys } from './toys.js';
 export const place = {
   ...BARE.floor,
   /** The eye rests between him and the door, not on the darkest spot of the rug; little of a sunny noon ever gets here. */
-  meter: [-8, 0, -24], sunny: 0.012, exposure: 1,
+  meter: [-8, 0, -24], sunny: 0.012, exposure: 1.15,
   without: ['rug', 'telly', 'door'],
   *build(kit, world) {
     const hall = createHall(kit);
