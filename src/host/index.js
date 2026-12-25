@@ -10,7 +10,7 @@ import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
 import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
-import { DEFAULT_ENGINE, engineFor, engineTrouble, forgetTrouble, isTroubleKept, onEngineTrouble, useEngine } from '../render/engine.js';
+import { chooseEngine, DEFAULT_ENGINE, engineFor, engineReady, engineTrouble, forgetTrouble, isTroubleKept, onEngineTrouble } from '../render/engine.js';
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
@@ -42,7 +42,8 @@ else openPage();
 async function mount(id, { link, page, ...own }) {
   try {
     if (VIEWS[id].draws) {
-      useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+      chooseEngine(own.settings.get('engine'));
+      if (id !== 'real') engineReady().catch(() => {}); // whoever waits for it says so. The view real asks first whether the device can draw at all.
       const fell = () => page.get('engine') !== DEFAULT_ENGINE && showNotice(page, 'engine.fell', FELL);
       onEngineTrouble(fell);
       if (engineTrouble()) fell();

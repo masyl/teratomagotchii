@@ -13,7 +13,7 @@ const THINGS = ['sponge', 'basin', 'towel', 'brush', 'spoon', 'bowl', 'jar'];
 /** What this place may add to the simple room at most (REALROOM part 5): triangles, draws, MB of tiles. */
 const MOST = { full: [200e3, 60, 40], middle: [120e3, 60, 10], light: [60e3, 40, 3] };
 
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', engine: true, size: [900, 600] });
 try {
   for (const size of sizes) {
     const one = await game.page.evaluate(async ({ size, THINGS }) => {

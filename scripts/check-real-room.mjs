@@ -28,7 +28,7 @@ for (const file of [...files('src/views/real/world'), ...files('src/views/real')
 const PLACES = process.argv.includes('--bench') ? ['desk', 'bed', 'window', 'floor', 'mirror'] : ['desk', 'bed', 'window', 'floor', 'mirror', 'proof', 'samples'];
 /** What the simple room and its light may be at most: [MB without the pictures, triangles]. */
 const MOST = { full: [330, 260e3], middle: [130, 240e3], light: [45, 220e3] };
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', engine: true, size: [900, 600] });
 try {
   const told = await game.page.evaluate(async ({ PLACES, bench }) => {
     const { createWorld, placeOf } = await import('/src/views/real/world/index.js');

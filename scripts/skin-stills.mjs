@@ -37,7 +37,7 @@ const shots = args.map((text) => {
 });
 
 mkdirSync('shots', { recursive: true });
-const game = await launch({ view: 'told', size: [1200, 900] });
+const game = await launch({ view: 'told', engine: true, size: [1200, 900] });
 try {
   const pictures = [];
   for (const [i, shot] of shots.entries()) {

@@ -5,7 +5,7 @@
  */
 import { launch } from './lib/harness.mjs';
 
-const game = await launch({ view: 'told', size: [800, 600] });
+const game = await launch({ view: 'told', engine: true, size: [800, 600] });
 let bad = 0;
 const check = (name, ok, more = '') => (console.log(`${ok ? 'ok  ' : 'BAD '} ${name}${more ? `  (${more})` : ''}`), (bad += ok ? 0 : 1));
 try {

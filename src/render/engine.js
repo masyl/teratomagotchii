@@ -9,6 +9,7 @@ const ENGINES = {
 export const ENGINE_NAMES = Object.keys(ENGINES);
 export const DEFAULT_ENGINE = 'three';
 
+let asked_ = DEFAULT_ENGINE; // for the first one that is waited for
 let name = null;
 let loading = null;
 let Made = null;
@@ -36,7 +37,7 @@ export function isTroubleKept() {
 }
 /** PlayCanvas could not draw here: three.js is the engine from now on, and begins to load. Whoever has a picture by the old one hears of it. */
 export function engineFailed(why) {
-  if (name === DEFAULT_ENGINE) return;
+  if (engineName() === DEFAULT_ENGINE) return;
   trouble = String(why).slice(0, 200);
   try {
     sessionStorage.setItem(NOTE, trouble);
@@ -90,9 +91,11 @@ export function useEngine(asked) {
   return (loading = mine);
 }
 
+/** The one to load when one is waited for, if none is loaded by then. */
+export const chooseEngine = (asked) => (asked_ = asked);
 /** To be waited for before the first renderer is made. */
-export const engineReady = () => (name ? loading : useEngine(DEFAULT_ENGINE));
-export const engineName = () => name;
+export const engineReady = () => (name ? loading : useEngine(asked_));
+export const engineName = () => name ?? engineFor(asked_);
 
 /** What `new THREE.WebGLRenderer(options)` gives (three.js, beside this). */
 export function makeRenderer(options) {

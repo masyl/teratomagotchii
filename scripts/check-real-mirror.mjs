@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', engine: true, size: [900, 600] });
 try {
   const told = await game.page.evaluate(async () => {
     const { createWorld, placeOf } = await import('/src/views/real/world/index.js');
@@ -141,7 +141,7 @@ try {
     assert(one.hatOn > 1 && one.eyes > 1 && one.holes > 0.2 && one.sock > 1, `${size}: hat or sock on him is not seen`);
     assert(one.hatOff < 0.6, `${size}: the hat does not come off again`);
     assert(one.open > 0.005 && one.photo > 0.05, `${size}: scissors or photo do not show their state`);
-    assert.deepEqual(one.left.map((n, i) => n - (k + 1) * [4, 0, 3, 0, 0][i]), [0, 0, 0, 0, 0], `${size}: left on the card ${one.left}`);
+    assert.deepEqual(one.left.map((n, i) => n - (k + 1) * (process.env.TTG_ENGINE === 'playcanvas' ? 0 : [4, 0, 3, 0, 0][i])) /* three.js keeps a few of its own; PlayCanvas gives all back */, [0, 0, 0, 0, 0], `${size}: left on the card ${one.left}`);
   });
 } finally {
   await game.close();

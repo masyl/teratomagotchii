@@ -56,7 +56,7 @@ const isPicture = ({ mean, spread }, what) => assert(mean > 25 && mean < 200 && 
 }
 
 if (process.argv.includes('--bench')) {
-  const h = await launch({ view: 'told', size: [1280, 800] });
+  const h = await launch({ view: 'told', engine: true, size: [1280, 800] });
   try {
     const told = await h.page.evaluate(async () => {
       const [{ PRESETS, SWITCHES, specOf }, { createWorld, placeOf }, { createBody }, { FIRST }, { weave }, { createSkin }, { createParts }, { createHair }] = await Promise.all(['graphics/settings.js', 'world/index.js', '../../body/index.js', '../../body/first/index.js', 'weave.js', 'skin/index.js', 'parts/index.js', 'hair/index.js'].map((one) => import(new URL(one, `${location.origin}/src/views/real/`).pathname)));

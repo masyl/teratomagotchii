@@ -1,4 +1,5 @@
 import { Vector3 } from 'three-core';
+import { listed } from './textures.js';
 
 /** The lights of a scene for three's own materials (lit.js): how many of each kind, for their programs, and what each of them is, as the camera has it. */
 
@@ -25,16 +26,18 @@ export function createLights(device, textures, say) {
     const [name, ...fields] = KINDS[kind];
     return (slots[kind][i] ??= Object.fromEntries(fields.map((field) => [field, { scope: scopeOf(`${name}[${i}].${field}`), data: NUMBERS.has(field) ? 0 : new Float32Array(3) }])));
   }
-  const number = (slot, field, value) => slot[field].scope.setValue(value);
+  const number = (slot, field, value) => slot[field].scope.value !== value && slot[field].scope.setValue(value);
   function three(slot, field, x, y, z) {
     const { scope, data } = slot[field];
+    // Said once: every program would ask for it again.
+    if (scope.value === data && data[0] === Math.fround(x) && data[1] === Math.fround(y) && data[2] === Math.fround(z)) return;
     [data[0], data[1], data[2]] = [x, y, z];
     scope.setValue(data);
   }
   const vector = (slot, field, v) => three(slot, field, v.x, v.y, v.z);
   const colour = (slot, field, { r, g, b }, k) => three(slot, field, r * k, g * k, b * k);
-  const ambient = new Float32Array(3);
-  let matrices = new Float32Array(0);
+  const ambient = { all: { scope: scopeOf('ambientLightColor'), data: new Float32Array(3) } };
+  let [matrices, wereAt] = [new Float32Array(0), ''];
 
   return {
     /** lights: those that the camera sees; put in the order of their numbers. → { point, spot, dir, hemi, map, key } */
@@ -57,12 +60,12 @@ export function createLights(device, textures, say) {
       const view = camera.matrixWorldInverse;
       const next = { point: 0, spot: 0, dir: 0, hemi: 0 };
       const maps = [];
-      ambient.fill(0);
+      const all = [0, 0, 0];
       for (const light of lights) {
         const kind = kindOf(light);
         const { color, intensity } = light;
         if (kind === 'ambient') {
-          for (const [i, v] of [color.r, color.g, color.b].entries()) ambient[i] += v * intensity;
+          for (const [i, v] of [color.r, color.g, color.b].entries()) all[i] += v * intensity;
           continue;
         }
         if (!kind) continue;
@@ -87,9 +90,12 @@ export function createLights(device, textures, say) {
         light.shadow.updateMatrices(light);
         maps.push(light);
       }
-      scopeOf('ambientLightColor').setValue(ambient);
+      three(ambient, 'all', ...all);
       if (!maps.length) return;
-      scopeOf('spotLightMap[0]').setValue(maps.map(({ map }) => textures.of(map) ?? textures.nothing('flat')));
+      scopeOf('spotLightMap[0]').setValue(listed(maps.map(({ map }) => textures.of(map) ?? textures.nothing('flat'))));
+      const are = maps.flatMap(({ shadow }) => shadow.matrix.elements).join();
+      if (are === wereAt && scopeOf('spotLightMatrix[0]').value === matrices) return;
+      wereAt = are;
       if (matrices.length !== maps.length * 16) matrices = new Float32Array(maps.length * 16);
       maps.forEach(({ shadow }, i) => matrices.set(shadow.matrix.elements, i * 16));
       scopeOf('spotLightMatrix[0]').setValue(matrices);

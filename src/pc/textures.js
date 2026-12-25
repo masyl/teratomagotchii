@@ -20,6 +20,18 @@ const FORMATS = {
   [RedFormat]: [PIXELFORMAT_R8, PIXELFORMAT_R16F, PIXELFORMAT_R32F], [RGFormat]: [PIXELFORMAT_RG8, PIXELFORMAT_RG16F, PIXELFORMAT_RG32F],
   [RGBAFormat]: [PIXELFORMAT_RGBA8, PIXELFORMAT_RGBA16F, PIXELFORMAT_RGBA32F],
 };
+/** PlayCanvas 2.25 forgets the depth of a target with several samples a spot and leaves it on the card, unless another target may share it. */
+class Target extends RenderTarget {
+  destroy() {
+    const own = this.impl && !this.impl.msaaDepthBufferKey ? this.impl._glMsaaDepthBuffer : null;
+    const { gl } = this.device ?? {};
+    super.destroy();
+    if (own) gl?.deleteRenderbuffer(own);
+  }
+}
+
+/** One picture is no list for the engine: a list is told anew at every draw. */
+export const listed = (all) => (all.length === 1 ? all[0] : all);
 const hasCopies = (texture) => texture.minFilter !== NearestFilter && texture.minFilter !== LinearFilter;
 function formatOf(texture) {
   if (texture.isDepthTexture) return PIXELFORMAT_DEPTH;
@@ -124,7 +136,7 @@ export function createTextures(device, info, watch) {
     const key = layer * 32 + mip;
     let it = one.layers.get(key);
     if (!it) {
-      it = new RenderTarget({
+      it = new Target({
         name: 'target', colorBuffers: one.colours, layer, mipLevel: mip, samples: Math.max(1, target_.samples),
         ...(one.deep && mip === 0 ? { depthBuffer: one.deep } : { depth: target_.depthBuffer && mip === 0 }),
       });
@@ -134,6 +146,8 @@ export function createTextures(device, info, watch) {
   }
   return {
     of, target, nothing,
+    /** Whether that is still one of its targets here. */
+    has: (target_, it) => [...(targets.get(target_)?.layers.values() ?? [])].includes(it),
     /** After a picture: from what each of its smaller copies is made. */
     finish(target_, it) {
       if (it.samples > 1) it.resolve(true, !!target_.depthTexture);
