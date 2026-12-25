@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The check of the skin colours, behind the scenes
+
+- Nothing changes on the site with this release: the skin menu colours the hands and Gotchii as it did.
+- The check of it looked at a spot in the shade beside his eye, where pink and beige are nearly the same, and how far he was in a breath decided. It now looks at bare skin in the light of the lamp, and he holds his breath for it.
+
+Known rough edges: none known.
+
 ## 2026-12-24 · Checks that stay near the change, behind the scenes
 
 - Nothing changes on the site with this release.

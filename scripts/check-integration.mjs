@@ -442,13 +442,13 @@ async function suite(h, size, narrow) {
   /** The colours of the right hand and of Gotchii, what they are told and what is on the canvas. */
   const skins = () =>
     g((game) => {
-      game.time.advance(1 / 60);
+      game.time.frame(0); // paused, so it takes the new colour and no time: he has not breathed since the last picture
       const mean = (target, r) => game.debug.colorAt(target, r);
-      const cheek = game.gotchii.center();
-      cheek.x -= 4; // up in the lamp's light: in the shade below, pink and beige are close and a few dithered pixels decide
-      cheek.y += 1;
-      cheek.z += 5;
-      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(cheek, 4) }; // wide: he breathes, and that moves a dithered pixel or two
+      const temple = game.gotchii.center(); // bare skin in the lamp's light, clear of the eye, the hair and the shade under them, where pink and beige are close
+      temple.x -= 5;
+      temple.y += 3;
+      temple.z += 3.9;
+      return { hex: game.skin.hex, lit: game.handLook.params.lit, hand: mean(game.hands.right.markerWorld('palm_center')), body: mean(temple, 4) };
     });
   const far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
