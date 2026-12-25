@@ -330,6 +330,7 @@ the languages from the table above.
 | `view.lcd` | The device | L’appareil |
 | `view.real` | 3D realism | Réalisme 3D |
 | `view.editor` | Editor | Éditeur |
+| `view.museum` | Museum | Musée |
 | `view.coming` | {name} (coming) | {name} (à venir) |
 | `menu.open` | Views | Vues |
 | `menu.title` | Settings | Réglages |

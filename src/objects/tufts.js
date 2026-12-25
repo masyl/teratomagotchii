@@ -136,6 +136,8 @@ export function createTufts(game) {
       }
       return nearest;
     },
+    /** One by itself, that lies nowhere (the museum). */
+    sample: (red = false) => new THREE.Mesh(geometry, red ? wool : hair),
     /** This place is clean again (Reset › Scene). */
     reset: clear,
     /** How many lie here. */

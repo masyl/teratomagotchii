@@ -148,7 +148,7 @@ export function createMenu(page, { view, pane }) {
     if (beside.length) section(say('menu.beside'), beside);
     if (pane !== null) section('', [button('close-pane', say('menu.close'), () => shared.show(shared.views.filter((_, i) => i !== pane)))]);
     drawCondition();
-    drawStories();
+    if (!VIEWS[view].aside) drawStories();
     section(say('lang.label'), LANGS.map((lang) => button(`lang-${lang}`, say(`lang.${lang}`), () => page.set('lang', lang), { pressed: page.get('lang') === lang })));
     section(say('vision.label'), Object.keys(VISION_MODES).map((mode) => button(`vision-${mode}`, say(`vision.${mode}`), () => page.set('vision', mode), { pressed: page.get('vision') === mode })));
     const volume = page.get('volume');
@@ -161,7 +161,7 @@ export function createMenu(page, { view, pane }) {
       level,
       button('louder', say('menu.louder'), () => page.set('volume', Math.round((volume + LOUDER) * 10) / 10), { disabled: volume >= 1 }),
     ]);
-    section('', [
+    section('', VIEWS[view].aside ? [] : [
       button('reset', say(isSure ? 'menu.reset.sure' : 'menu.reset'), () => {
         if (isSure) {
           list.hidePopover();
