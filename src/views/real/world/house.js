@@ -51,14 +51,14 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
 
   // ─── Shaders stay ───
   const held = new Set();
-  const keepers = [];
+  const keepers = new Set();
   /** In the place of `dispose`: the first material of every shader stays, so that nobody has to wait for that shader again. */
   function give(material) {
+    if (keepers.has(material)) return;
     const programs = [...(renderer.properties.get(material).programs?.values() ?? [])];
-    if (gone || !programs.some((program) => !held.has(program))) return material.dispose();
+    if (gone || !programs.some((program) => !held.has(program))) return void material.dispose();
     programs.forEach((program) => held.add(program));
-    keepers.push(material);
-    return undefined;
+    keepers.add(material);
   }
   let gone = false;
 

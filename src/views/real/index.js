@@ -170,6 +170,7 @@ export async function mount({ root, link, page }) {
     low.hidden = ['real.none', 'real.poor'].includes(message);
     const name = nameOfAll();
     picture.setAttribute('aria-label', name);
+    picture.toggleAttribute('data-waits', ['real.wait', 'real.goes'].includes(message));
     if (isTurned) heard.textContent = name;
     isTurned = false;
     status.draw(state);

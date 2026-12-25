@@ -351,23 +351,19 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
         told[name] = [since(begun), Math.round(longest)];
       };
       const passes = house.warm([...volumes.room.passes, ...volumes.near.passes, ...probe.passes]);
-      await run('tiles', tiles.prepare([...new Set([...createRoom.tiles, ...(place.tiles ?? [])])]));
+      // Those of the place are compiled while the room is built.
+      const ownTiles = tiles.prepare((place.tiles ?? []).filter((name) => !createRoom.tiles.includes(name)));
+      ownTiles.next();
+      await run('tiles', tiles.prepare(createRoom.tiles));
       await run('room', createRoom(roomKit, { sources, gpu, without: place.without ?? [], place }));
+      await run('own tiles', ownTiles);
       await run('place', (function* () { yield* place.build?.(kit, world) ?? []; })());
       if (gone) return told;
       seat();
       const from = performance.now();
       renderer.setRenderTarget(probed);
       const compiled = renderer.compileAsync(scene, camera).then(() => (told.shaders = [since(from)]));
-      if (coming) ({ body, mesh, seeds } = await coming);
-      if (gone) return told;
-      if (body && body !== house.body) {
-        const dressed = performance.now();
-        house.wear(body, mesh, seeds);
-        await house.dress(camera, scene);
-        told.him = [since(dressed)];
-      }
-      await Promise.all([compiled, passes]);
+      await passes;
       if (gone) return told;
       let later = [];
       let lit = [];
@@ -384,9 +380,21 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
         yield* bake(lit, { slices: 4, ...(!whole && { quick: QUICK }) });
         later = Object.keys(sources.all).filter((id) => !lit.includes(id) && id !== 'sun');
       })());
-      if (gone) return told;
       told.triangles = tree?.count;
       told.heavy = tree?.heavy.slice(0, 8).map(([name, n]) => `${name}:${Math.round(n)}`).join(' ');
+      // He is awaited no earlier: the card has begun with the rays meanwhile.
+      const waits = performance.now();
+      if (coming) ({ body, mesh, seeds } = await coming);
+      if (gone) return told;
+      told.waits = [since(waits)];
+      if (body && body !== house.body) {
+        const dressed = performance.now();
+        house.wear(body, mesh, seeds);
+        told.him = [since(dressed)];
+        await house.dress(camera, scene);
+        told.him.push(since(dressed));
+      }
+      await compiled;
       told.traced = [await gpu.done()].map(Math.round);
       if (gone) return told;
       world.enter();
@@ -397,7 +405,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       if (!whole) does('lamps', bake(later, { quick: QUICK }), { rays: true, idle: true });
       if (!whole) does('finer', bake(lit), { rays: true, idle: true });
       if (later.length) does('others', bake(later), { rays: true, idle: true });
-      told.all = [since(start)];
+      told.all = since(start);
       return told;
     },
     /** It is the one that is shown: the house shines by its light, and he is here. */

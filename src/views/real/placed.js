@@ -29,12 +29,15 @@ export async function createPlaced({ house, place: id, size, level, him, facts }
   }
   const { away: _, ...first } = facts;
   const world = createWorld({ house, place, size, level, him, state: first });
+  let took = null;
   const aimed = () => Object.assign(world.camera, camera, { rise: camera.rise - rise });
   return {
     renderer: world.renderer, camera, rise,
     /** ahead: whether what can wait is worked at too. */
     busy: (ahead) => world.work.some(({ idle }) => ahead || !idle),
     get things() { return [...world.things.values()].map(({ id: thing, object }) => ({ id: thing, seen: object.visible })); },
+    /** How long each part of making it took, ms. */
+    get took() { return took; },
     size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, vision: world.vision, settle: world.settle, dispose: world.dispose, enter: world.enter,
     /** Its light is the room's. */
     light() {},
@@ -43,7 +46,7 @@ export async function createPlaced({ house, place: id, size, level, him, facts }
     frame: (seconds, ahead = true) => (aimed(), world.frame(seconds, { ahead })),
     /** whole: with all its light, for a still. */
     async ready(whole) {
-      await world.load({ whole });
+      took = await world.load({ whole });
       const more = change(facts);
       if (more) world.set(more, { fast: true });
     },
