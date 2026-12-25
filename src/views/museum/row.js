@@ -20,8 +20,8 @@ const THERE = 0.03;
 const LEAP = 90;
 /** After this long without the wheel it stops at an object, s. */
 const REST = 0.16;
-/** A row that was pushed stops at the next one from here on, cm. */
-const PUSHED = 4;
+/** A row that was pushed so far goes at least one on, however far away that is, cm. */
+const PUSHED = 5;
 /** What is turned is this much over the table, cm. */
 const OVER = 0.6;
 /** Lower than this part of its width it is flat. */
@@ -59,6 +59,7 @@ export function createRow(game, { exhibits, table, signOf, free, moved }) {
   let rests = Infinity; // s since the wheel or a finger moved it
   let push = 0;
   let isHeld = false; // by a finger
+  let slid = 0; // cm since it last stood
   let middle = slots[0];
   let far = 0; // of the last frame
 
@@ -246,9 +247,11 @@ export function createRow(game, { exhibits, table, signOf, free, moved }) {
     },
     /** By a finger or the wheel, cm. It stops by itself afterwards. */
     slide(by, { isFinger = false } = {}) {
+      if (!isHeld && rests > REST) slid = 0;
       at += by;
       target = at;
       far += by;
+      slid += by;
       push = by;
       rests = 0;
       isHeld = isFinger;
@@ -258,7 +261,10 @@ export function createRow(game, { exhibits, table, signOf, free, moved }) {
       isHeld = false;
       push = speed * 0.18;
       rests = REST;
-      const slot = nearest(at, clamp(push, -LENGTH / 4, LENGTH / 4) + Math.sign(push) * PUSHED * (Math.abs(push) > 0.5));
+      let slot = nearest(at, clamp(push, -LENGTH / 4, LENGTH / 4));
+      const from = nearest(at - slid);
+      if (slot === from && Math.abs(slid) > PUSHED) slot = slots[(from.index + Math.sign(slid) + slots.length) % slots.length];
+      slid = 0;
       row.stopAt(at + wrap(slot.x - at));
     },
     jump(x) {

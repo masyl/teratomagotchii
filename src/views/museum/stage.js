@@ -12,7 +12,7 @@ const GRID = { x: -38, z: -20.4, cols: 21, rows: 12 };
 /** The middle of what is on show, from the back, cm. */
 export const ROW_Z = GRID.z + 5 * CELL;
 /** How far the table top reaches to each side and to the back and front, cm. */
-const TOP = { half: 140, back: -27, front: 46 };
+export const TABLE = { half: 140, back: -27, front: 46 };
 /** cm of the table that one tile of its pattern covers. */
 const TILE = 8 * CELL;
 const LIT = {
@@ -34,7 +34,7 @@ function wood() {
       for (let row = 0; row < 4; row++) put((row * 25 + 8) % 64, row * 16, '#8b7a69', 1, 16);
     },
   });
-  map.repeat.set((2 * TOP.half) / TILE, (TOP.front - TOP.back) / TILE);
+  map.repeat.set((2 * TABLE.half) / TILE, (TABLE.front - TABLE.back) / TILE);
   return map;
 }
 
@@ -69,9 +69,9 @@ export function createTable() {
   const over = new THREE.PointLight('#ffffff', 1, 0, 0);
   over.position.set(-22, 60, 34);
   const map = wood();
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * TOP.half, TOP.front - TOP.back).rotateX(-Math.PI / 2), worldMaterial({ map }));
-  top.position.set(0, -0.02, (TOP.front + TOP.back) / 2);
-  const edge = box([2 * TOP.half, 3, 0.5], '#6b5a4c', { at: [0, -1.5, TOP.back] });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * TABLE.half, TABLE.front - TABLE.back).rotateX(-Math.PI / 2), worldMaterial({ map }));
+  top.position.set(0, -0.02, (TABLE.front + TABLE.back) / 2);
+  const edge = box([2 * TABLE.half, 3, 0.5], '#6b5a4c', { at: [0, -1.5, TABLE.back] });
   const root = group('museum', top, edge, sky, over);
   let now = 'day';
   function shine() {

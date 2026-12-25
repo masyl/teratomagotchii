@@ -1739,7 +1739,7 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 
 > also, queue work for a zoo and a museum for game objects (zoo and museum in game dev lingo. The museum show all objects in a row on a sort of infinite table. And the zoo is a series of thematic stages that showcase object combinations with gotchii so that you can play with and test without being bothered by other objects or a busy context/scene. accessible through the menua
 
-The museum is built (VIEWS.md part 16, museum), the zoo comes after it. Decisions taken (all provisional):
+The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), the zoo comes after it. Decisions taken (all provisional):
 
 1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée »), and later "Zoo".
 2. **Bare**: a table, even light, nobody there, no story and no passing event.

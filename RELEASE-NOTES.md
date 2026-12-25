@@ -7,6 +7,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.
 
 Known rough edges: a first visit at High takes 11 to 12 seconds instead of 20 on the same Mac, and each later one about 0.3 seconds more than it did.
+## 2026-12-25 · The museum in 3D realism
+
+- In the museum there is a button "3D realism": the same row, at the same place, as 3D realism has it. 45 of the 99 objects are there: the things of the desk, the bed, the window, the rug and the mirror. Turn them, come nearer, change the light, and see the sponge wet, the spoon full or a photo as it develops.
+- What 3D realism does not have yet stands there by its name, with "not in 3D realism yet". So does a state it cannot show.
+- A short push of the table now always goes at least one object on, however large the one in the middle is.
+
+Known rough edges: in 3D realism the objects are to look at; "Take it" is in the pixel 3D only. The razor, the cream, the tufts, the loose candies, the tattoos and the fixed things of the room are not in it. The first time takes a few seconds. Nobody has tried it on a real phone.
 
 ## 2026-12-25 · The museum: the things of the room
 
