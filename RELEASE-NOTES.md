@@ -11,6 +11,56 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
 
+## 2026-12-24 · The game thinks less about a sentence
+
+- Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.
+
+Known rough edges: none known; measured on one computer, not on a phone.
+## 2026-12-24 · Pixel tattoos: brighter, and six drawn better
+
+- The pixel tattoos are brighter than the skin they lie on, so that one still knows them in the lamplight and in Toma's eyes.
+- Drawn better: the tooth has a halo that floats and two roots, the beetle has legs, horns and a wide smile, the duckling under the cat is one, the cow has a face, the mushroom greets with its hat, and the moon sleeps under a cap with a tail.
+
+Known rough edges: on the lower side of him, in his own shade, a tattoo stays dark (but the moon and the ghost). On a phone from afar one sees only a coloured spot. Looked at in a desktop Chrome, not on a real phone.
+
+## 2026-12-24 · 3D realism begins low
+
+- **3D realism now begins with simple graphics on every device**, so that phones and tablets can load it: fewer dots, smaller textures, plain shadows, little hair. He looks a little plainer than before; a screen where you can turn things up comes next. Until then `graphics=medium` or `graphics=high` in the address does it.
+- It no longer needs things that many phones do not have. When something fails, it tries once more with less, then puts him on the simple desk, and only then gives up, with one line that says what went wrong.
+- If the last start never got to its picture, the next one begins with the lowest graphics of all, and says so.
+
+Known rough edges: the bristles of the brush stand up straighter at the low level; shadows have hard edges. Nobody has tried it on a real iPhone, iPad or in Safari: a tablet was imitated in a desktop Chrome with what it lacks taken away. If it does not start on yours, please tell us the small line under the message.
+## 2026-12-24 · Pixel tattoos
+
+- The tattoos that were put on Gotchii in 3D realism are now seen on him in the pixel 3D too, at the same place, as pixel art: all 24, each drawn anew by hand. They bend and squash with him, his hair lies over them, and where one rubs him with the wet sponge they come off in flakes.
+- The beetle's foil changes colour as he turns, the comet's tails glitter, the moon and the ghost shine in the dark.
+- With 24 tattoos on him the folder now says so before one starts, with a picture of the sponge: wash some off first.
+
+Known rough edges: on a phone, from afar, a tattoo is only ten pixels wide: one sees a colourful spot, and what it is only from near. They are put on in 3D realism only. The first drawings of all 24; some will still get better. His eyes, mouth and hair sit elsewhere in 3D realism, so a tattoo may be half under them in the pixel 3D. Looked at in a desktop Chrome, not on a real phone.
+
+## 2026-12-24 · No sound of taking when nothing is taken
+
+- When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.
+
+Known rough edges: hardly anybody will have heard it, since a browser is silent until the first touch of the page; an older browser that does not tell of that touch may have played it. Nobody has listened: a check in a desktop Chrome says so.
+
+## 2026-12-24 · 3D realism: a quieter window at night
+
+- In the window at night the lit room stood in the glass as pale wavy streaks, with a rippled ring and a dark block over the roofs. Now it is a soft glow, and one sees the town and its lit windows through it.
+- The finger marks on the glass are fainter, and by night the dust on it no longer shines.
+
+Known rough edges: with the ceiling light on, the town is dim, as from a lit room. Things on the sill are not mirrored in the glass. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The music box left behind runs down
+
+- Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
+
+Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
+## 2026-12-24 · Tattoos: the paper comes off over an eye, and no update in the middle
+
+- On the round Gotchii the paper often reaches over an eye. Pulling or rubbing it there turned him round instead; now it works anywhere on the paper, and a finger's breadth beside it.
+- A new version no longer loads while a tattoo is half on him. It waits until that is done, or until nothing was touched for two minutes.
+
+Known rough edges: a paper that reaches over an eye has a ragged edge there. Checked in a desktop Chrome with simulated fingers, not on a real phone.
 ## 2026-12-24 · From above, the sponge and the towel are back in their places
 
 - In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.

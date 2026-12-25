@@ -104,7 +104,7 @@ async function openPage() {
   const page = createPage({ shared, view: ids[0] });
   const updates = createEvents();
   /** For the view that has settings and records of its own, here or in a pane. */
-  const own = { settings, store, isNew, updates, updater: createUpdater({ config: CONFIG, settings, store, events: updates }) };
+  const own = { settings, store, isNew, updates, updater: createUpdater({ config: CONFIG, settings, store, events: updates, isMidway: () => ttg.views.some((view) => view?.midway) }) };
   const ttg = { link, page, ids, own, views: [], panes: [], select: (n) => panes?.mark(n) };
   window.__ttg = ttg;
   followLang(link, page);

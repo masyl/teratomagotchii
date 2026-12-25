@@ -67,6 +67,8 @@ const one = (got, name, floor = HEARD) => {
 try {
   // --- Picked up and put down ---
   await h.page.mouse.click(640, 780);
+  // The audio device may take longer to open than a sound may be late, on a busy machine.
+  await h.page.waitForFunction(() => window.__game.sound.state().context === 'running');
   for (const id of THINGS) {
     await fresh(id === 'gotchii' ? 'both' : 'right');
     await listen();
@@ -320,15 +322,17 @@ try {
   await silent();
   console.log(`ok    ${many} of 60 effects at once, live peak ${peak.toFixed(2)}`);
 
-  // Nothing at all before the first gesture, then the first click wakes the sound.
+  // Nothing at all before the first gesture, also with the spoon in the hand from before (it is put back there, not taken); then the first click wakes the sound.
   await h.page.reload();
   await h.page.waitForFunction(() => window.__game?.ready);
   await g((game) => game.ready.then(() => null));
   await wait(300);
-  assert.equal(await g((game) => game.sound.state().context), 'none');
+  assert.deepEqual(await g((game) => [game.sound.state().context, game.sound.played, game.state().controls.holding.right]), ['none', [], 'spoon']);
   await h.page.mouse.click(640, 780);
   await h.page.waitForFunction(() => window.__game.sound.state().context === 'running', null, { timeout: 3000 });
-  // It rests after a longer silence.
+  // The spoon is laid down, unheard, and the game waits. It rests after a longer silence.
+  await fresh('right');
+  await g((game) => game.time.pause());
   await h.page.waitForFunction(() => window.__game.sound.state().context === 'suspended', null, { timeout: 15000 });
   // And is awake in time for the next thing.
   await g((game) => game.time.resume());

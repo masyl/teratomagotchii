@@ -12,6 +12,16 @@ export const pass = (uniforms, fragmentShader, more = {}) =>
     depthTest: false, depthWrite: false, ...more,
   });
 
+/** What a shader has against it is said as three.js does, and remembered: `renderer.broken`, one line, for who looks for another way (../scene.js). */
+export function watchShaders(renderer) {
+  renderer.broken = null;
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    const told = [gl.getProgramInfoLog(program), gl.getShaderInfoLog(vertex), gl.getShaderInfoLog(fragment)].map((one) => one?.trim()).filter(Boolean).join(' · ');
+    renderer.broken ??= `shader: ${told.slice(0, 160) || 'not compiled'}`;
+    if (!gl.isContextLost()) console.error(`view real: a shader was not compiled: ${told}`);
+  };
+}
+
 /** A renderer as the view `real` wants it (docs/BODY.md 7.3); three is only imported in here. */
 export function makeRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ ...(canvas && { canvas }), antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -20,6 +30,7 @@ export function makeRenderer(canvas) {
   const gl = renderer.getContext();
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no half-float pictures here');
   gl.getExtension('OES_texture_float_linear');
+  watchShaders(renderer);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass encodes
   return renderer;
 }
@@ -33,6 +44,8 @@ export function createGpu(renderer) {
   const gl = renderer.getContext();
   return {
     renderer, gl,
+    /** Whether it can draw into whole floats: phones and tablets have half ones only. */
+    floats: Boolean(gl.getExtension('EXT_color_buffer_float')),
     dispose: () => CORNERS.dispose(),
     /** Draws a pass into a target (null: the canvas), into a layer or a side of it, and into one of its smaller copies. */
     draw(material, target = null, layer = 0, mip = 0) {

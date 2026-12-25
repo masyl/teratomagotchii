@@ -551,7 +551,8 @@ for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
       await other('Toma pokes Nightstand Lamp.');
       assert.deepEqual([await facts(), await isLit()], [['Blanket is on Bed.', LIT], true]);
       await agrees(h, '3d');
-      await h.game((game) => (game.link.control('back'), game.time.advance(1), null));
+      assert.equal(await h.game((game) => game.link.control('back', 'act').then(({ ok, why }) => ok || why)), true);
+      await after(1);
       assert.equal(await isLit(), (await facts()).includes(LIT));
       await agrees(h, '3d');
     });
@@ -625,6 +626,13 @@ for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
       assert.deepEqual(await box(), [true, true, true]);
       await after(40);
       assert.deepEqual(await box(), [false, false, false], 'run down');
+      // Left behind it goes down with what he does elsewhere, and is silent when he comes back.
+      await other('Toma winds Musicbox.', 'Toma goes to Desk.');
+      assert.deepEqual(await so('Musicbox is On', 'Musicbox is Running'), [true, false]);
+      await other('Toma strokes Gotchii.', 'Toma strokes Gotchii.', 'Toma strokes Gotchii.', 'Toma strokes Gotchii.');
+      assert.deepEqual(await so('Musicbox is On', 'Musicbox is Wound'), [false, false], 'down while he was away');
+      await other('Toma goes to Bed.');
+      assert.deepEqual(await box(), [false, false, false], 'silent when he is back');
       const lit = async () => [...(await so('Flashlight is On')), await h.game((game) => game.objects.get('flashlight').isLit())];
       await does('Toma takes the Flashlight.');
       await does('Toma pokes the Flashlight.');
