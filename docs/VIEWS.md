@@ -55,6 +55,7 @@ product), made in code, with every text in English and French.
 | `src/game/read.js` | pure helpers over a `State` (part 4.3) | no |
 | `src/game/texts.js` | browser only: the world texts and the stories, `?raw` | no |
 | `src/game/legacy.js` | what a 3D package may still report (part 6.2) | no |
+| `src/game/tattoos.js`, `src/tattoos/` | which water tattoos one has; their drawings and names, for every view (TATTOOS.md part 6) | no |
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
