@@ -1,4 +1,5 @@
 /** The windowsill from above, deep, of painted wood: the lower sashes behind it, with the sky of the hour, curtains at both sides. */
+import { GLASS } from '../../game/pane.js';
 import { drawWall, leafHigh } from './desk.js';
 import { BACK, EDGE } from './grid.js';
 import { isDark } from './light.js';
@@ -29,7 +30,7 @@ export function windowWall(frame, { beats = null } = {}) {
   add('geranium', 'Geranium', null, [drape + 3, gy - 45, 36, 44]);
   const post = Math.round(width / 2);
   add('handle', null, null, [post - 9, back - 20, 26, 22]);
-  add('street', null, null, [drape + 41, 4, post - drape - 52, back - 14]);
+  add('street', 'Pane', null, [drape + 41, 4, post - drape - 52, back - 14]);
   const mid = Math.round(width * 0.72);
   if (beats) add('story', null, [mid - 17, Math.max(5, back - 46)], [mid - 18, Math.max(3, back - 48), 36, leafHigh(beats) + 3]);
   return all;
@@ -79,6 +80,19 @@ export function drawWindow(s, frame, how) {
   for (const [part, isLeft] of [[0.17, false], [0.215, true], [0.6, false]]) {
     const x = Math.round(width * part);
     BIRD.forEach((row, j) => [...row].forEach((dot, i) => dot === '#' && s.put(x + (isLeft ? 6 - i : i), wire(x + 3) - 6 + j, 12)));
+  }
+  // The fog on the glass, and what a finger drew in it: a pixel for a square, the lower part of each pane in the middle of the one here. What is wider here has the fog of the edge.
+  if (how.pane) {
+    const [from, high, half] = [drapeOf(frame), back - 12, GLASS[0] >> 1];
+    for (let x = from; x < width - from; x++) {
+      const isLeft = x < width / 2;
+      const middle = Math.round(isLeft ? (from + width / 2) / 2 : (width / 2 + width - from) / 2);
+      const column = Math.max(0, Math.min(half - 1, x - middle + (half >> 1))) + (isLeft ? 0 : half + 1);
+      for (let y = 0; y < high; y++) {
+        const much = Number(how.pane[Math.max(0, GLASS[1] - high + y) * GLASS[0] + column]);
+        if (much && dithers(x, y, 0.28 + 0.17 * much)) s.put(x, y, (x + y) % 5 ? 15 : 7);
+      }
+    }
   }
   // The frame: a post in the middle and the lower rail.
   const post = Math.round(width / 2);

@@ -65,6 +65,8 @@ export function createSounds(page) {
     'Drawing On Him': () => rub(4200),
     'Drawing On Paper': () => rub(5000),
     Watering: () => [0, 260, 520].forEach((at) => later(at, () => noise({ ms: 220, gain: 0.07, band: 6000 }))),
+    Fogging: () => [0, 230, 460].forEach((at) => later(at, () => noise({ ms: 240, gain: 0.07, band: 6000 }))),
+    'Drawing In The Fog': () => rub(1900),
     Misting: () => noise({ ms: 260, gain: 0.07, band: 6000 }),
     Fanning: () => noise({ ms: 700, gain: 0.05, band: 700 }),
     'Starting The Fan': () => tone({ freq: 90, slide: 180, ms: 320, type: 'sawtooth', gain: 0.03 }),

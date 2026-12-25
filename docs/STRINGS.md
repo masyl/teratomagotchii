@@ -537,8 +537,6 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.curtain.line` | Heavy, and a bit dusty. It smells of the street. | Lourd, et un peu poussiéreux. Il sent la rue. |
 | `own.glass` | the glass of water | le verre d’eau |
 | `own.glass.line` | Water from yesterday, with a hair in it. His. | De l’eau d’hier, avec un poil dedans. Un des siens. |
-| `own.street` | the street | la rue |
-| `own.street.line` | Roofs, and three pigeons on a wire. They look back. | Des toits, et trois pigeons sur un fil. Ils te regardent aussi. |
 | `own.stickers` | the stickers | les autocollants |
 | `own.stickers.line` | An egg, a fish and a moon. They were there when the wardrobe came. | Un œuf, un poisson et une lune. Ils étaient déjà là quand la garde-robe est arrivée. |
 | `own.nightlamp` | the lamp on the nightstand | la lampe de chevet |

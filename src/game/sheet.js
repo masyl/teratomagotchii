@@ -11,7 +11,7 @@ export const BLANK = '.'.repeat(SHEET[0] * SHEET[1]);
 export const isSheet = (marks) => typeof marks === 'string' && marks.length === BLANK.length && new RegExp(`^[.0-${INKS.length - 1}]*$`).test(marks);
 
 /** Gotchii, as Toma draws him: flat, one large eye and a small one, a tooth, three tufts. (No picture may look like Toma himself: docs/VIEWS.md part 11.) */
-const FACE = ['#...#....#', '.#..#...#.', '..######..', '.#......#.', '#.###....#', '#.#.#..#.#', '#.###....#', '.#...##.#.', '..######..'];
+export const FACE = ['#...#....#', '.#..#...#.', '..######..', '.#......#.', '#.###....#', '#.#.#..#.#', '#.###....#', '.#...##.#.', '..######..'];
 /** Where on the sheet there is room for one. */
 const ROOM = [[1, 1], [12, 1], [1, 11], [12, 11]];
 const square = ([x0, y0], x, y) => (y0 + y) * SHEET[0] + x0 + x;

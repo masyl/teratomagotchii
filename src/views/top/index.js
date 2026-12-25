@@ -62,9 +62,9 @@ function openedWith() {
 
 /** What is seen of a deed, by the name of its action. */
 const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', 'Giving A Candy': 'treat', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry',
-  Combing: 'rub', 'Drawing On Him': 'rub', 'Drawing On Paper': 'dip', Misting: 'use', Fanning: 'use', Studying: 'use', Trimming: 'use', 'Cutting The Hat': 'use', 'Rolling The Ball': 'use', 'Taking A Picture': 'use', Watering: 'use' };
+  Combing: 'rub', 'Drawing On Him': 'rub', 'Drawing On Paper': 'dip', Misting: 'use', Fanning: 'use', Studying: 'use', Trimming: 'use', 'Cutting The Hat': 'use', 'Rolling The Ball': 'use', 'Taking A Picture': 'use', Watering: 'use', Fogging: 'use' };
 /** What a tool goes into, where that is not his mush. */
-const INTO = { Watering: 'Geranium', Soaking: 'Basin', 'Drawing On Paper': 'Paper' };
+const INTO = { Watering: 'Geranium', Fogging: 'Pane', Soaking: 'Basin', 'Drawing On Paper': 'Paper' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../util/math.js';
 import { mulberry32 } from '../util/rng.js';
+import { GLASS, MOST } from '../game/pane.js';
 import { WINDOW } from './plan.js';
 
 /**
@@ -21,12 +22,11 @@ const PEN = 1.05;
 const DROP = { speed: [5, 15], hangs: [0.3, 1.6], most: 5, from: 0.95 };
 /** What moves on the glass moves in steps. */
 const STEP = 1 / 15;
-const DIGITS = 9;
 /** What an empty hand counts as. */
 const MIST = { def: { use: { kind: 'mist' } } };
 
 export function createPane(game) {
-  const { events, store, room } = game;
+  const { events, room } = game;
   const rng = mulberry32(211);
   const fog = new Float32Array(W * H);
   const pixels = new Uint8Array(W * H * 4).fill(255);
@@ -44,6 +44,8 @@ export function createPane(game) {
   /** Those on the glass: x, y in texels, from the lower left. */
   let drops = [];
   let changed = true;
+  /** Whether a finger drew in it since it was last clear. */
+  let isDrawn = false;
   let clock = 0;
   const between = ([a, b]) => lerp(a, b, rng());
 
@@ -58,6 +60,13 @@ export function createPane(game) {
     }
   }
   const at = (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? fog[Math.floor(y) * W + Math.floor(x)] : 0);
+
+  /** The fog of one square of the game's glass: two texels each way, from the top. */
+  function mean(column, row) {
+    let [sum, n] = [0, 0];
+    for (let y = H - 1 - row * 2; y >= Math.max(0, H - 2 - row * 2); y--) for (let x = column * 2; x < Math.min(W, column * 2 + 2); x++) (sum += fog[y * W + x]), n++;
+    return n ? sum / n : 0;
+  }
 
   function drop(x, y) {
     if (drops.length < DROP.most && x > 1 && x < W - 2 && y > 10 && y < H) drops.push({ x, y, hangs: between(DROP.hangs), speed: between(DROP.speed), side: 0 });
@@ -159,7 +168,7 @@ export function createPane(game) {
         });
       }
       if (!wiped) return;
-      changed = true;
+      changed = isDrawn = true;
       events.emit('draw', { id: 'finger', on: 'pane', speed });
       // What the finger pushes together runs down sooner or later.
       if (rng() < 0.008 * Math.min(16, wiped)) drop(b.x, b.y - PEN / AREA.cm);
@@ -201,6 +210,20 @@ export function createPane(game) {
     reset() {
       fog.fill(0);
       drops = [];
+      isDrawn = false;
+      paint();
+    },
+    /** How the glass is, in the game's squares (src/game/pane.js): it is told so (src/views/three/tools.js). */
+    setting() {
+      if (!mesh.visible) return { marks: '', isDrawn: false };
+      let marks = '';
+      for (let row = 0; row < GLASS[1]; row++) for (let column = 0; column < GLASS[0]; column++) marks += Math.round((mean(column, row) / FOG.full) * MOST);
+      return /[1-9]/.test(marks) ? { marks, isDrawn } : { marks: '', isDrawn: false };
+    },
+    set(to) {
+      drops = [];
+      isDrawn = to.isDrawn;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) fog[y * W + x] = (Number(to.marks[((H - 1 - y) >> 1) * GLASS[0] + (x >> 1)] ?? 0) / MOST) * FOG.full;
       paint();
     },
     /** For the checks: how much of the glass is fogged, 0..1, how many drops, whether it is fogged at a point (world), and a point of it (cm from its lower left). */
@@ -209,15 +232,5 @@ export function createPane(game) {
     point: (x, y) => world(x / AREA.cm, y / AREA.cm, new THREE.Vector3()).toArray(),
   };
 
-  store.register('pane', {
-    version: 1,
-    save: () => ({ fog: mesh.visible ? Array.from(fog, (f) => Math.round((f / FOG.full) * DIGITS)).join('') : '' }),
-    load({ fog: text }) {
-      if (text !== '' && !(typeof text === 'string' && text.length === W * H && /^\d+$/.test(text))) throw new Error('that is no fog');
-      drops = [];
-      for (let i = 0; i < fog.length; i++) fog[i] = (Number(text[i] ?? 0) / DIGITS) * FOG.full;
-      paint();
-    },
-  });
   return { mesh, pane };
 }

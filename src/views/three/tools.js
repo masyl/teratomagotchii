@@ -1,5 +1,5 @@
 /**
- * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper, what is on a photo; and the geranium on the sill. The game has
+ * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper, what is on a photo; and the geranium on the sill and the glass behind it. The game has
  * it (src/story/world/, src/game/sheet.js, src/game/photos.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
  */
 import { is, value } from '../../game/read.js';
@@ -63,6 +63,32 @@ export function createTools(game) {
     } else if (!isLike(here, there) && (all || now - lastPlant >= EVERY)) sayPlant(here);
   }
   let lastPlant = -EVERY;
+  /** The glass of the window: here it dries by itself while Toma is before it, and that is told now and then; what was done to it elsewhere is shown. */
+  const FOG_EVERY = 2;
+  let lastGlass = -FOG_EVERY;
+  let glassOf = null;
+  let glassSaid = null;
+  let glassWaits = 0;
+  function tellGlass(all) {
+    const [it, there] = [game.room?.part?.('window')?.pane, link.state.pane];
+    if (!it?.setting || !there || glassWaits) return;
+    const isBefore = game.scenes?.current?.id === 'window';
+    if (glassOf !== there.of || (!isBefore && glassSaid !== there.marks)) {
+      it.set(there);
+      [glassOf, glassSaid] = [there.of, there.marks];
+      return;
+    }
+    if (!isBefore || !(all || now - lastGlass >= FOG_EVERY)) return;
+    lastGlass = now;
+    const here = it.setting();
+    if (here.marks === glassSaid) return;
+    glassSaid = here.marks;
+    glassWaits += 1;
+    link.control('pane', here).then(({ ok, why }) => {
+      glassWaits -= 1;
+      if (!ok) console.warn(`[ttg] the game did not take how the glass is: ${why}`);
+    });
+  }
   const isSame = (a, b) => a === b || (a !== null && b !== null && typeof a === 'object' && a.picture === b.picture && a.marks === b.marks && a.isDeveloped === b.isDeveloped);
 
   events.on('act', ({ id, what }) => {
@@ -90,6 +116,7 @@ export function createTools(game) {
   function tell(all = true) {
     if (!isReady) return;
     tellPlant(all);
+    tellGlass(all);
     for (const [id, { of, tell: say_, isSlow }] of Object.entries(TOOLS)) {
       const it = objects.get?.(id);
       if (!it?.setting) continue;

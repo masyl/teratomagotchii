@@ -8,6 +8,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The pixel 3D shows him a little sooner: his skin is made in a third of the time.
 
 Known rough edges: the edge of his lips is a little thinner than before. With the finest shared model a change takes about 75 ms. The other model, "as before", is still always the same round one. Not tried on a real phone.
+## 2026-12-25 · The foggy window, in every view
+
+- The glass of the window is one glass for all the views now. Fog it with the plant mister: a press on the window from above, "Fog the window with the mister" on the text screen and on the little device, sprayed by hand in the pixel 3D as before.
+- Then draw in the fog with a free hand. In the pixel 3D the finger draws what you like, and the view from above shows it; in the other views Toma draws Gotchii's face, and the pixel 3D shows that.
+- It dries in about five minutes, by the clock of the game.
+
+Known rough edges: from above only the lower half of the glass is in the picture, so what is drawn high up is not seen there. 3D realism does not show the fog yet. The new sounds from above have not been heard by anybody.
+
 ## 2026-12-25 · Editor: his hair follows the slider
 
 - The place, the size and the length of a patch of hair are in the next picture, with the hairs that he has. When the slider is let go the patch grows as it will be; that is nearly the same.

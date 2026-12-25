@@ -51,6 +51,27 @@ Window World {
         has Refusal "You need the plant mister in your hand."
         when { Toma mists the Geranium. Toma holds the Mister. }
 
+    // The glass. The fog on it, and what is drawn in it: src/game/pane.js.
+    Pane belongs at Window Back Middle.
+    Window Back Middle is a Mark of the Window.
+    Pane is at the Window,
+        has Text "the window glass",
+        has Words "window glass, window pane, panes, window",
+        has Description "Cold glass, with the street behind it. Whatever breathes or sprays on it fogs it up.",
+        has Refusal "It is part of the window."
+    Pane Seen Fogged has Telling "It is fogged, as if somebody were waiting for a finger."
+        when { Toma looks at the Pane. Pane is Fogged. Pane is not Drawn On. }
+    Pane Seen Drawn On has Telling "Somebody has drawn in the fog. It will be gone in a few minutes."
+        when { Toma looks at the Pane. Pane is Drawn On. }
+    Fogging is an Action, has Text "Fog the window with the mister", has Words "fog, spray, mist",
+        has Telling "Pshht, from one side to the other. The street is gone behind the fog.",
+        has Refusal "You need the plant mister in your hand."
+        when { Toma mists the Pane. Toma holds the Mister. }
+    Drawing In The Fog is an Action, has Text "Draw Gotchii in the fog", has Words "draw, draw on, finger, write",
+        has Telling "The glass squeaks under your finger. One big eye, one small one, three tufts. He looks at it for a long time.",
+        has Refusal "The glass has to be fogged first, and one hand free."
+        when { Toma draws on the Pane. Pane is Fogged. Toma has Free Hands at least 1. }
+
     // ─── What they do. The pixel 3D does it by the second and with its own hands: it says none of the deeds on him, only the switch and the shaking ───
     Misting is an Action, has Text "Mist Gotchii", has Words "mist, spray",
         has Telling "Pshht. He blinks in a fine cool cloud, and every hair of his has a drop on it.",
@@ -98,6 +119,18 @@ Window World In French {
     Watering has Text "Arroser le géranium au vaporisateur", has Words "arroser, arrose, vaporiser, vaporise",
         has Telling "Pschitt, pschitt, pschitt. Les gouttes coulent des feuilles jusque dans le pot, et la terre devient foncée.",
         has Refusal "Il te faut le vaporisateur à plantes en main."
+    Pane has Text "la vitre",
+        has Words "vitre, fenêtre, carreau",
+        has Description "Une vitre froide, et la rue derrière. Tout ce qui souffle ou vaporise dessus l'embue.",
+        has Refusal "Elle fait partie de la fenêtre."
+    Pane Seen Fogged has Telling "Elle est embuée, comme si elle attendait un doigt."
+    Pane Seen Drawn On has Telling "Quelqu'un a dessiné dans la buée. Dans quelques minutes, il n'en restera rien."
+    Fogging has Text "Embuer la vitre au vaporisateur", has Words "embuer, embue, vaporiser, vaporise",
+        has Telling "Pschitt, d'un bord à l'autre. La rue disparaît derrière la buée.",
+        has Refusal "Il te faut le vaporisateur à plantes en main."
+    Drawing In The Fog has Text "Dessiner Gotchii dans la buée", has Words "dessiner, dessine, écrire, écris, doigt",
+        has Telling "La vitre crisse sous ton doigt. Un gros œil, un petit, trois touffes. Il le regarde longtemps.",
+        has Refusal "Il faut d'abord embuer la vitre, et garder une main libre."
     Mister has Text "le vaporisateur à plantes",
         has Words "vaporisateur, vaporisateur à plantes",
         has Description "Un vaporisateur blanc à gâchette rouge, avec une feuille sur l'étiquette. C'est pour le géranium.",
