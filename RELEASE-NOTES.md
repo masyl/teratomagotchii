@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · A new version waits for a held key too
+
+- A press on a button of the bar while you held a key could make the game think that you had let go of the key, and a new version did not wait for it. It does now.
+
+Known rough edges: after any reload his numbers are rounded to a hundredth, as before; what a hand did in its last moment and is less than that is gone. Tried in Chrome with a mouse, also with the clock running; not with a finger, nor in Safari or Firefox.
+
 ## 2026-12-24 · A new version waits for your hand
 
 - When a new version comes while you wash, brush, draw, drag or hold a key, the game now waits until you let go and your hand has been still for a moment. Then it says "Updating…", saves, and comes back once, as you left it. Before, it could reload in the middle of a stroke.

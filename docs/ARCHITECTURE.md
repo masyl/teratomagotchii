@@ -157,7 +157,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `props` | `src/views/three/props.js` | the sponge, the towel, the brush and the spoon: what a hand does with them as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
-| `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`: auto-update, below |
+| `updater` | `src/core/updater.js` | `version`, `on`, `set(on)`, `check()`, `watch(window)`: auto-update, below |
 | `i18n` | `src/i18n/i18n.js` | `t(key, vars)`, `date(date, options)` (a date in words, options as for `toLocaleDateString`; in French the first of a month is "1er"), `lang`, `langs`, `setLang(lang)` |
 | `skin` | `src/core/skin.js` | the one skin colour, below |
 | `world`, `camera` | main | the `THREE.Scene` and the camera |
