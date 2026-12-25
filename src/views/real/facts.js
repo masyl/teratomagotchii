@@ -30,6 +30,7 @@ export function roomOf(state) {
     away: [...new Set([...Object.values(state.hands).filter(Boolean), ...CARRIED.filter(isAway)])].sort(),
     flags: {
       pane: { fog: fogOf(state.pane?.marks) },
+      plate: { temperature: value(state, 'Thermostat', 'Degrees') ?? 20 },
       telly: { on: is(state, 'Television is On') },
       ...(state.plant && { plant: state.plant }),
       sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },

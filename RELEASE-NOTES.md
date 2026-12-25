@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The thermostat, in every view
+
+- The thermostat beside the door is one for all the views: "Turn the thermostat up" and "down" are in the list of things to do on the text screen, from above and on the little device, a degree at a time. In the pixel 3D its dial stands where it was left, and turning it there counts everywhere.
+- When it is very warm or cold in the room, the text says so when Toma looks around.
+
+Known rough edges: it is seen in the pixel 3D only, and it still does nothing to Gotchii.
+
 ## 2026-12-25 · The weather, in every view
 
 - When it rains or storms in the pixel 3D (the sounds Rain and Storm in the menu Sound), it does so in every view: drops run down the window in 3D realism, the sky is grey and no sun falls in from above, there are streaks on the little device, and the text says it when Toma looks around.

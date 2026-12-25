@@ -746,6 +746,14 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       await after(1);
       assert.deepEqual([await here(), await known()], [['fair', ''], 'Window has Weather "fair".']);
     });
+    await check(`the thermostat: turned in another view it stands so here, turned here the game knows (${where})`, async () => {
+      const here = () => h.game((game) => { game.time.advance(1); return [game.room.temperature, game.link.state.facts.find((fact) => fact.startsWith('Thermostat has Degrees'))]; });
+      await other('Toma raises Thermostat.');
+      assert.deepEqual(await here(), [21, 'Thermostat has Degrees 21.']);
+      await h.game((game) => ((game.room.temperature = 17), game.time.advance(1), null));
+      await after(1);
+      assert.deepEqual(await here(), [17, 'Thermostat has Degrees 17.']);
+    });
     await check(`the geranium: watered in another view it stands up here, sprayed here the game knows (${where})`, async () => {
       const here = () => h.game((game) => { game.time.advance(4); return { ...game.room.part('window').plant.state(), game: game.link.state.plant, isThirsty: game.link.state.facts.includes('Geranium is Thirsty.') }; });
       await other('Toma goes to Window.');

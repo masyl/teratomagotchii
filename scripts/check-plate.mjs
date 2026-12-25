@@ -300,10 +300,11 @@ for (const size of [[1280, 800], [390, 844]]) {
       await load('lang=en&temperature=26&look=right');
       assert.deepEqual([(await state()).temperature, await looking()], [26, 'right']);
       await h.shot(`plate-26${tag}`);
+      // What the address said is the game's from then on, as with the lamps; what makes no sense changes nothing.
       await load('lang=en&temperature=soup');
-      assert.equal((await state()).temperature, 20);
+      assert.equal((await state()).temperature, 26);
       await load('lang=en');
-      assert.deepEqual([(await state()).temperature, await looking()], [17, 'front'], 'the address was not stored');
+      assert.deepEqual([(await state()).temperature, await looking()], [26, 'front'], 'the look of the address was not stored, the degrees are the game’s');
       const s = await g((game) => {
         void game.scenes.look('right', { duration: 0 });
         game.closeups.open('plate');

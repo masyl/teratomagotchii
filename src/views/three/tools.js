@@ -82,6 +82,20 @@ export function createTools(game) {
       set(`Window has Weather "${here}".`).then(() => (skyWaits -= 1));
     }
   }
+  /** How warm the room is: the degrees of the thermostat. */
+  let warm = value(link.state, 'Thermostat', 'Degrees');
+  let warmWaits = 0;
+  function tellWarm() {
+    const there = value(link.state, 'Thermostat', 'Degrees');
+    if (warmWaits || !Number.isFinite(there) || !game.room) return;
+    const here = game.room.temperature;
+    if (there !== warm) game.room.temperature = warm = there;
+    else if (here !== there) {
+      warm = here;
+      warmWaits += 1;
+      set(`Thermostat has Degrees ${here}.`).then(() => (warmWaits -= 1));
+    }
+  }
   /** The glass of the window: here it dries by itself while Toma is before it, and that is told now and then; what was done to it elsewhere is shown. */
   const FOG_EVERY = 2;
   let lastGlass = -FOG_EVERY;
@@ -137,6 +151,7 @@ export function createTools(game) {
     tellPlant(all);
     tellGlass(all);
     tellWeather();
+    tellWarm();
     for (const [id, { of, tell: say_, isSlow }] of Object.entries(TOOLS)) {
       const it = objects.get?.(id);
       if (!it?.setting) continue;

@@ -327,6 +327,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (done) | bindings; `pending`, `accept`, `decline`; the record `scene`; the report |
 | `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
+| `Thermostat has Degrees 20` | text (`room.story`) | record `game` | the same; `room.temperature` shows it, and what is turned on the plate is told (`src/views/three/tools.js`) | done 2026-12-25 | the setting `temperature`, taken over once |
 | `Window has Weather "rain"` (`fair`, `rain`, `storm`) | text (`room.story`) | record `game` | the same; in the pixel 3D it is what the ambient sounds say, their own setting, and that is told; one that a story says is heard there (`src/views/three/tools.js`) | done 2026-12-25 | |
 | `Pane is Fogged`, `is Drawn On`; the fog on the glass of the window and what a finger drew in it | the core (`src/game/pane.js`, `state.pane`: part 6.5) | record `game` (`pane`) | the same; the pixel 3D dries it by itself while Toma is before it, and says how it is (`src/views/three/tools.js`); its drops are its own | done 2026-12-25 | the record `pane` |
 | `Television is On` | text (`floor.story`); the game on its screen: `src/room/telly.js` | record `game` | the same; `room.telly` shows it | done 2026-12-25 | the setting `telly`, taken over once |
@@ -579,7 +580,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 
 ### 10.3 Stays in the 3D alone for now
 
-What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate and the thermostat, the daylight's picture, footsteps and notes under the door,
+What the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the game on the small TV, the fort and the shadow puppets, the wall plate from close by, the daylight's picture, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **lifting Gotchii** (he is where Toma is, or on the pillow, once he is let go). They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -588,13 +589,13 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
 
-1. **The thermostat**: the setting `temperature` → a number of the room, with a deed for a degree more or less. (The switches on the plate are the lamp and the bulb: shared.) The daylight let in or kept out, the setting `daylight`, goes the same way.
-2. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-3. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
-4. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
-5. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
-6. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
-7. **The notes under the door**: which ones came, and which were read.
+1. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+2. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
+3. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
+4. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
+5. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
+6. **The notes under the door**: which ones came, and which were read.
+7. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
 Not state, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
