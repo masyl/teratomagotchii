@@ -8,7 +8,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - What 3D realism does not have yet stands there by its name, with "not in 3D realism yet". So does a state it cannot show.
 - A short push of the table now always goes at least one object on, however large the one in the middle is.
 
-Known rough edges: in 3D realism the objects are to look at; "Take it" is in the pixel 3D only. The razor, the cream, the tufts, the loose candies, the tattoos and the fixed things of the room are not in it. The first time takes a few seconds. Nobody has tried it on a real phone.
+Known rough edges: in 3D realism the objects are to look at; "Take it" is in the pixel 3D only. The razor, the cream, the tufts, the loose candies, the tattoos and the fixed things of the room are not in it. The first time takes a few seconds. It is checked with both renderers of the pixel 3D (its own check was put right on 2026-12-25: it could read the object before). Nobody has tried it on a real phone.
 
 ## 2026-12-25 · The museum: the things of the room
 
