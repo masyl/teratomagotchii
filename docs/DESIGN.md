@@ -427,7 +427,7 @@ The words they were built from (docs/SCENES.md, parts 4 and 5.1):
 
 Decisions taken (all provisional):
 
-1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+1. **Two objects**: the player's, terracotta with a petrol and a cream button, and his, olive with a pink and a pale blue one, with bite marks and what is left of its cable. Our own colours, and the console's too (petrol): they are to remind of no product that was sold.
 2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
 3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
 4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
