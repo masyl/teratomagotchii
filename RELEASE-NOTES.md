@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: the first visit at Medium
+
+- At Medium, too, the first visit takes half the time: 8 seconds instead of 15 on a Mac that has never seen it.
+- Whether a device has seen it before is now told more surely, so a slow one or a busy one does not wait each time as if it were the first.
+- Before the mirror, Low draws about a third less, and he is a little darker in the glass, as his shadow side is outside it.
+
+Known rough edges: High goes the same way and was not timed. No phone or tablet was tried.
+
 ## 2026-12-25 · 3D realism: there in half the time on a first visit
 
 - The first time a device opens 3D realism it needs about half as long: 7 to 8 seconds instead of 14 to 15 on a Mac that has never seen it. He and his place stand there first; the patterns of the things, the glass and the water come in the seconds after that, while you look.

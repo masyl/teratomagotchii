@@ -14,6 +14,8 @@ import { MOST } from '../src/views/real/world/weight.js';
 
 /** So many shaders at most before the first picture at Low. */
 const SHADERS = 85;
+/** Draws of a whole picture at Low: what was asked for, and what no place may go over (docs/REALROOM.md part 3.6); before the mirror with what he sees in it. */
+const DRAWS = [40, 105, 200];
 
 const only = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : null;
 const ready = async (h) => {
@@ -155,12 +157,13 @@ if (!only || only === 'weight') {
         const took = await world.load({ whole: true });
         const { info } = world.renderer;
         info.autoReset = false;
-        for (let i = 0; i < 3; i++) info.reset(), world.frame(1 / 60, { labours: 0 });
-        const one = { id, draws: info.render.calls, drawn: info.render.triangles, programs: info.programs.length, ms: took.all, shapes: {} };
+        const calm = () => { for (let i = 0; i < 3; i++) info.reset(), world.frame(1 / 60, { labours: 0 }); return info.render.calls; };
+        const one = { id, draws: calm(), drawn: info.render.triangles, programs: info.programs.length, ms: took.all, shapes: {} };
         const { room, place } = world.triangles();
         for (const { name, ...who } of men) {
           world.house.wear(who.body, who.mesh, who.seeds);
           one.shapes[name] = room + place + world.triangles().him;
+          one.draws = Math.max(one.draws, calm());
         }
         out.push({ ...one, room, place });
         world.dispose();
@@ -169,7 +172,8 @@ if (!only || only === 'weight') {
       return out;
     });
     const over = told.flatMap(({ id, shapes }) => Object.entries(shapes).filter(([, n]) => n > MOST).map(([name, n]) => `${id} with ${name}: ${n - MOST} too many`));
-    for (const { id, room, place, shapes, draws, programs } of told) console.log(`     ${id.padEnd(7)} room ${room}, things ${place}, whole ${Math.min(...Object.values(shapes))} to ${Math.max(...Object.values(shapes))} triangles, ${draws} draws, ${programs} programs`);
+    for (const { id, room, place, shapes, draws, programs } of told) console.log(`     ${id.padEnd(7)} room ${room}, things ${place}, whole ${Math.min(...Object.values(shapes))} to ${Math.max(...Object.values(shapes))} triangles, ${draws} draws at most (${draws - DRAWS[0]} over ${DRAWS[0]}), ${programs} programs`);
+    assert.deepEqual(told.filter(({ id, draws }) => draws > DRAWS[id === 'mirror' ? 2 : 1]).map(({ id, draws }) => `${id}: ${draws} draws`), []);
     assert.deepEqual(over, []);
     console.log(`ok   at Low every place with every shape of him has at most ${MOST} triangles`);
   } finally { await h.close(); }
@@ -181,7 +185,8 @@ if (!only || only === 'first') {
   try {
     await h.page.addInitScript(() => {
       const { shaderSource, linkProgram } = WebGL2RenderingContext.prototype;
-      const seed = 1000 + Math.floor(Math.random() * 1e8);
+      // Each address has shaders of its own, the same ones when it is asked for again.
+      const seed = (sessionStorage[location.search] ??= 1000 + Math.floor(Math.random() * 1e8));
       window.links = 0;
       Object.assign(WebGL2RenderingContext.prototype, {
         linkProgram(one) { window.links++; return linkProgram.call(this, one); },
@@ -208,6 +213,10 @@ if (!only || only === 'first') {
       assert.ok(programs <= SHADERS, `${place}: ${programs} shaders before the first picture, ${SHADERS} at most`);
       assert.ok(left > 0 && all > programs, `${place}: what is not needed at first comes after it`);
     }
+    // The same ones once more: now it knows them.
+    await h.page.goto(`${site.url}?view=real&fresh=1&graphics=low&scene=desk`);
+    await h.page.waitForFunction(() => window.first, null, { timeout: 120000 });
+    assert.equal(await h.page.evaluate(() => window.first.left), 0, 'the second time everything is there from the first picture on');
     console.log(`ok   on a machine that knows none of them a place at Low is there after at most ${SHADERS} shaders, and has the rest after it`);
   } finally { await h.close().finally(() => site.close()); }
 }

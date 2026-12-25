@@ -8,8 +8,8 @@ import * as THREE from 'three';
 
 /** What is drawn alone. */
 const ALONE = 30;
-/** A draw that takes longer, ms, was the first of its shader on this device. */
-const NEW = 40;
+/** A draw that takes longer, ms, and so many times as long as the same one again, was the first of its shader on this device. */
+const NEW = [25, 4];
 /** So many are made ready beside each other. */
 const MANY = 6;
 
@@ -50,6 +50,7 @@ export function createFirst({ house, scene, camera }) {
     camera.layers.set(ALONE);
     scene.background = null;
     renderer.setRenderTarget(house.target);
+    renderer.clear(true, true, false);
     renderer.render(scene, camera);
     camera.layers.set(0);
     Object.assign(mesh, { material: own, frustumCulled: isCulled });
@@ -106,16 +107,26 @@ export function createFirst({ house, scene, camera }) {
       for (const [i, mesh] of list.entries()) {
         const ms = await warm(mesh);
         // The first of them also brings its shapes and pictures to the card: the next three tell. A single late one is a busy machine.
-        if (i && ms > NEW) late++;
+        if (i && i < 4 && ms > NEW[0] && ms > NEW[1] * (await warm(mesh))) late++;
         house.isNew ||= late > 1;
         if (i === 3 && !house.isNew) return;
         told((i + 1) / list.length);
         await pause();
       }
     },
-    /** All that is left, before anything is shown. */
-    async all({ pause }) {
+    /** All that is left, before anything is shown. whole: also when this device has yet to make them. */
+    async all({ pause, whole }) {
       if (!house.isNew) {
+        // The room is known, and this place may not be.
+        const [one] = waiting.filter(({ meshes }) => meshes.some(isThere));
+        if (one) {
+          begin(one);
+          await one.of.catch(() => {});
+          const mesh = one.meshes.find(isThere);
+          const ms = await warm(mesh, one.material);
+          house.isNew = ms > NEW[0] && ms > NEW[1] * (await warm(mesh, one.material));
+        }
+        if (house.isNew && !whole) return;
         for (const one of waiting) if (!one.of) begin(one);
         await Promise.allSettled(waiting.map(({ of }) => of));
       }
