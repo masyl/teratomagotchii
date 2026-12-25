@@ -109,7 +109,7 @@ export function* wardrobe(kit, toPlace) {
 
   // A board, and shut boxes on and under it.
   const shelf = -46;
-  put(block([w / 2 - 3, 1.6, d - 6], 0.25, { parts: n(2) }), veneer, { at: [X0 + w / 4 + 0.5, shelf, z + 1], still: true, name: 'shelf' });
+  put(block([w / 2 - 3, 1.6, d - 6], 0.25, { parts: n(2) }), veneer, { at: [X0 + w / 4 + 0.5, shelf, z + 1], still: { shape: new THREE.BoxGeometry(w / 2 - 3, 1.6, d - 6) }, name: 'shelf' });
   const card = (colour, more = {}) => kit.make('cardboard', { colour, edges: true, under: '#c9b490', age: [0.62, 0.35, 0.5, 0], rough: [0.8, 0], ...more });
   const boxAt = ([bw, bh, bd], lid, where, turn, colour, lidColour, more) => {
     const { body, lid: over } = boxed([bw, bh, bd], lid);

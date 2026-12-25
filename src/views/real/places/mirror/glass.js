@@ -7,7 +7,7 @@ import { SEEN } from '../../world/shadows.js';
 /**
  * The glass of the wardrobe (docs/REALROOM.md part 8, mirror). It is a true mirror: before each picture the room and Gotchii are drawn as they are seen from behind the
  * silver, through it, with the light and the shadows of the room. Nobody is ever drawn in it, since nobody is in the scene; and over the height where a head would be lies
- * the bank of fog of the 3D (src/room/glass.js): its height goes by the height of the eye alone, never by the side, so there is no shape in it.
+ * the bank of fog of the 3D (src/room/glass.js): its height goes by the height of his eyes alone, never by the side, so there is no shape in it.
  */
 
 /** From the front of the glass to its silver, cm. */
@@ -55,6 +55,7 @@ const OWN = /* glsl */ `
 uniform sampler2D uMirror, uFogged;
 uniform vec4 uSeen;        // the part of the glass that is in the picture: x, y, 1 / width, 1 / height
 uniform vec3 uViewer;      // who looks, in the frame of the glass (y as the trunk has it)
+uniform vec2 uToma;        // how high the eyes are at this place over the trunk, how far before the glass
 uniform vec2 uGlassSize;   // half its width, half its height
 uniform float uSpot;       // cm of the glass that a spot of the picture is wide
 vec2 rimOf(vec2 p, vec2 h) { return h - abs(p); }
@@ -84,8 +85,8 @@ float smear = tint.b;
 float grease = smoothstep(0.52, 0.80, smear) * (0.35 + 0.65 * smoothstep(30.0, 4.0, g.y));
 seen_ = mix(seen_, mirrorAt(spot, 3.5).rgb, 0.45 * grease);
 float veil_ = 0.016 + 0.035 * grease + 0.10 * smoothstep(3.0, 0.0, g.y + 1.0) * at.fine.b;
-// The bank: by height alone.
-float high = uViewer.y + (g.y - uViewer.y) * 2.0 - uViewer.y;
+// The bank: by height alone, at the distance of Toma's own eyes, wherever one looks from.
+float high = uViewer.y + (g.y - uViewer.y) * (uViewer.z + uToma.y) / uViewer.z - uToma.x;
 high += hangs(g.x);
 float deep_ = smoothstep(${BANK.from.toFixed(1)}, ${BANK.full.toFixed(1)}, behind);
 float bank = smoothstep(-${BANK.ends.toFixed(1)}, -${BANK.whole.toFixed(1)}, high) * deep_;
@@ -107,7 +108,9 @@ clear_ = mix(clear_, clear_ * 0.06, bare);
 float line_ = smoothstep(0.05, 0.0, abs(rim - 1.66));
 clear_ *= 1.0 + 0.35 * line_;
 // Where the bank is whole nothing comes through but scattered light: no edge, no glint, no shape.
-clear_ = mix(clear_, 0.6 * fogged, smoothstep(0.3, 0.85, mist));
+float whole = smoothstep(0.3, 0.85, mist);
+clear_ = mix(clear_, 0.6 * fogged, whole);
+beads = mix(beads, fogged * (0.55 + 0.6 * length(lens)), whole);
 vec3 all_ = mix(clear_, 0.42 * fogged, mist);
 all_ = mix(all_, beads * 0.85, bead);
 s.tint = vec3(0.60, 0.64, 0.68) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * bare * (1.0 - mist);
@@ -115,12 +118,12 @@ s.tint = mix(s.tint, vec3(0.30), uProbing);
 s.rough = 1.0; s.shine = 0.02; s.deep = 1.0; s.coat = 0.0; s.metal = 0.0; tilt = vec2(0.0);
 s.glow = all_;`;
 
-/** The glass and what makes its picture. `leaf`: a shape of the leaf that the veil sees: with it the picture in the glass is made, before the stage draws its own. */
-export function mirror(kit, world, parent, trigger) {
+/** The glass and what makes its picture. `leaf`: a shape of the leaf that the veil sees: with it the picture in the glass is made, before the stage draws its own. `eyes`: where Toma's are at this place, [over the trunk, before the glass], cm. */
+export function mirror(kit, world, parent, trigger, eyes) {
   const own = LOOKS[Object.keys(LOOKS).find((name) => ({ 1: 'full', 0.6: 'middle', 0.3: 'light' })[kit.level.dense] === name) ?? 'full'];
   const { gpu, light, shadows, renderer, scene, lens } = world;
   const uniforms = {
-    uMirror: { value: null }, uFogged: { value: null }, uSeen: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewer: { value: new THREE.Vector3(0, 34, 78) },
+    uMirror: { value: null }, uFogged: { value: null }, uSeen: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewer: { value: new THREE.Vector3(0, 34, 78) }, uToma: { value: eyes },
     uGlassSize: { value: [GLASS.width / 2, (HIGH - LOW) / 2] }, uSpot: { value: 0.05 },
   };
   const material = kit.make('enamel', { tile: TILE, tint: [0.35, 0.35, 0.36], own: OWN, surface: SURFACE, uniforms, shine: 0.02, age: [0, 0, 0, 0] });

@@ -83,6 +83,19 @@ try {
         const now = see(FOG);
         return [edge(now, plain), apart(now, plain)];
       });
+      // And with the camera close to the glass, the head still where Toma's is.
+      const free = world.camera.free;
+      const his = eye.clone();
+      head.visible = false;
+      world.camera.free = { position: [2, 22, -2], target: [2, 16, -29.7], fov: 50 };
+      const CLOSE = [0.36, 0.02, 0.62, 0.22];
+      const near = see(CLOSE);
+      head.visible = true;
+      head.position.set(0, his.y + 2, his.z + 14);
+      const there = see(CLOSE);
+      one.fog.push([edge(there, near), apart(there, near)]);
+      world.camera.free = free;
+      see(FOG);
       // The same thing before the bank, over the lid, is seen well: so the head above was really in the scene.
       head.position.set(0, 26, -14);
       one.near = edge(see(FOG), plain);

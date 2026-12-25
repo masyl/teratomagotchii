@@ -31,7 +31,7 @@ export const place = {
     const leaf = kit.group(kit.root, [0, 0, Z - MIRROR.at[2]]);
     leaf.name = 'mirror';
     const wood = yield* door(kit, leaf);
-    mirror(kit, world, leaf, wood);
+    leaf.userData.glass = mirror(kit, world, leaf, wood, [def.camera.position[1], def.camera.position[2] - leaf.position.z]); // its `bytes` are not in the world's own
     yield;
     yield* things(kit, world, leaf);
   },
