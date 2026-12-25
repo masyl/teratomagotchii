@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: a rug with a pile
+
+- The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
+
+Known rough edges: the pile is a relief in the picture of the rug, with loose wool on it; it does not give way under him. On the lowest graphics it is a little blurred.
+
 ## 2026-12-24 · The game controllers have their own colours
 
 - The player's controller is terracotta, with one petrol and one cream button; Gotchii's is olive, with a pink and a pale blue one. The console is petrol. In the 3D and in 3D realism alike. The colours before were close to those of a console that was sold.
