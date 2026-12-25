@@ -358,8 +358,8 @@ check('he is put to bed, from the line to the end of the act; and what undoes it
   core.control('pulse', 60);
   assert(read.value(core.state(), 'Gotchii', 'Fatigue') < tired);
   // Lifted out in the 3D the ends come loose, and it stays around him.
-  core.report(['Gotchii is Held.']);
-  core.report(['Gotchii is not Held.']);
+  core.control('set', 'Toma holds Gotchii.');
+  core.control('set', 'Toma does not hold Gotchii.');
   assert.deepEqual([so(), read.is(core.state(), 'Left End is Tucked')], [[true, false], false]);
   core.do('Toma takes the Blanket.');
   tuck();

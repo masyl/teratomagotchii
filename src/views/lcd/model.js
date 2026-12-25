@@ -18,7 +18,7 @@ const verbOf = (sentence) => /^Toma (\w+)/.exec(sentence)?.[1] ?? '';
 const RANK = { looks: 90, puts: 70, gives: 75, flips: 60, waits: 30, takes: 20, strokes: 25, dips: 15, ends: 1, stays: 2, goes: 35, turns: 95 };
 /** The world lets him take what he holds already, which does nothing: the very last. */
 const isHeld = (state, { name, object }) => name === 'Taking' && Object.values(state.hands).includes(object);
-const rankOf = (state, action) => (state.asked && action.name === `Going To The ${state.asked}` ? 3 : action.name === 'Looking Around' ? 5 : isHeld(state, action) ? 99 : (RANK[verbOf(action.sentence)] ?? (action.with ? 10 : 40)));
+const rankOf = (state, action) => (state.asked && action.name === `Going To The ${state.asked}` ? 3 : action.name === 'Looking Around' ? 5 : isHeld(state, action) ? 99 : action.name === 'Picking Him Up' ? 65 : (RANK[verbOf(action.sentence)] ?? (action.with ? 10 : 40)));
 const ranked = (state, actions) => actions.map((action, i) => ({ action, i })).sort((a, b) => rankOf(state, a.action) - rankOf(state, b.action) || a.i - b.i).map(({ action }) => action);
 
 /** What Select goes through on a target. On Toma: whatever belongs to nothing that the dial can be on, so that all of it can be reached. */

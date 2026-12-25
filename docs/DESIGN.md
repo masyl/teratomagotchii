@@ -1698,6 +1698,7 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 19. **What lies in what is plain to see**, in words too: the sponge in the basin, the towel on Gotchii. What is in a thing that Toma carries comes along.
 20. **The pillow stands or lies in every view**, and the fort comes of it by itself: the pillow up on its edge against him and the blanket over him. With an end of the blanket tucked in under his chin it is no fort.
 21. **What comes out of his pocket is in his hand in every view**: the razor, the two creams, a water tattoo. Every view can put it away; only the pixel 3D takes it out, since it alone has something to do with it so far. A water tattoo in the hand of a saved game is back in the folder.
+22. **Gotchii is picked up and put down in every view.** In the hand he is still at his place, held up over it; what can be done to him is done there too. He stays in the hand on the way to another place and after a reload. On the device, Do on him still strokes first; picking him up is the wheel of a hand, or Select.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

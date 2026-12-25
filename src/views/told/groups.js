@@ -35,7 +35,7 @@ export function groupsOf(state) {
     // The world lets a hand take what the other one holds, and nothing comes of it.
     else if (verb === 'take' && handOf(thing)) continue;
     else if (handOf(thing)) put(`held-${handOf(thing)}`, action, thing);
-    else if (same(thing, 'Thermostat') || (verb === 'take' && VESSELS.some((one) => same(one, thing)))) put('more', action);
+    else if (same(thing, 'Thermostat') || (verb === 'take' && [...VESSELS, 'Gotchii'].some((one) => same(one, thing)))) put('more', action);
     else if (same(thing, 'Gotchii')) put('gotchii', action, thing);
     else if (thing && state.texts[thing]) put('here', action, thing);
     else put('self', action);

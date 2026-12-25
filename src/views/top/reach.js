@@ -13,6 +13,8 @@ const clamp = (value, least, most) => Math.min(most, Math.max(least, value));
 const other = (side) => (side === 'left' ? 'right' : 'left');
 /** On the pillow he sits higher than on the duvet, px. */
 const RAISED = 14;
+/** In a hand he is held up over where he sat, px. */
+const LIFTED = 26;
 const isIn = ([x, y, w, h], [px, py], more = 0) => px >= x - more && px < x + w + more && py >= y - more && py < y + h + more;
 
 // ─── What there is ───
@@ -21,11 +23,11 @@ const isIn = ([x, y, w, h], [px, py], more = 0) => px >= x - more && px < x + w 
 const IN_SLOT = { 'basin.water': [16, 10, 48, 28], 'basin.rim': [40, 38, 46, 32], 'basin.edge': [0, 34, 40, 44], 'bowl.mush': [22, 18, 42, 32], 'gotchii.top': [6, -8, 52, 28], 'gotchii.cover': [0, -8, 64, 28],
   'gotchii.hat': [12, -18, 40, 24], 'gotchii.eyes': [8, -14, 48, 26], 'gotchii.sock': [0, 40, 64, 24], 'gotchii.bag': [0, 36, 64, 28] };
 /** Where a thing is in the scene: [x, y] the upper left of its squares, or of its host's. */
-export function cornerOf({ scene, spots }, thing) {
+export function cornerOf({ scene, spots, state }, thing) {
   const spot = spots[thing];
   if (!spot) return null;
-  if (spot.c !== undefined) return [scene.x + spot.c * SQUARE, scene.y + spot.r * SQUARE - (spot.slot === 'pillow.seat' ? RAISED : 0)];
-  if (spot.slot) return cornerOf({ scene, spots }, SLOTS[spot.slot].host);
+  if (spot.c !== undefined) return [scene.x + spot.c * SQUARE, scene.y + spot.r * SQUARE - (spot.slot === 'pillow.seat' ? RAISED : 0) - (thing === 'Gotchii' && state && is(state, 'Gotchii is Held') ? LIFTED : 0)];
+  if (spot.slot) return cornerOf({ scene, spots, state }, SLOTS[spot.slot].host);
   // Along the wall, its near edge where the squares begin.
   return [Math.round(scene.x + spot.band - squaresOf(thing)[0] * 8), scene.y - 2 - squaresOf(thing)[1] * SQUARE];
 }
@@ -157,6 +159,7 @@ export function landing({ state, scene, spots }, thing, aim, middle) {
 const putOf = (ctx, side, aim) => {
   const thing = ctx.state.hands[side];
   // What came out of the pocket lies nowhere: it goes back in there.
+  if (thing === 'Gotchii') return { kind: 'use', side, target: null, thing, sentence: `Toma puts Gotchii on ${ctx.state.here}.` };
   if (is(ctx.state, `${thing} is a Tool`)) return { kind: 'use', side, target: null, thing, sentence: `Toma stows ${thing}.` };
   const [w, h] = squaresOf(thing).map((n) => n * SQUARE);
   const [x, y] = toolAt(thing, side, aim);
@@ -336,6 +339,7 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   }
   if (his && gesture?.kind === 'treat') return made('pinch', treatAt(ctx, side, gesture.part), 'pinch');
   if (his && gesture?.kind === 'carry') return made('cup', [his[0] + 32 + sign * 38, his[1] + 44 - Math.sin(gesture.part * Math.PI) * 6]);
+  if (his && held === 'Gotchii') return made('cup', [his[0] + 32 + sign * 38, his[1] + 48]);
   if (held) {
     const kind = kindOf(held);
     const { pose } = holdOf(held);

@@ -400,7 +400,7 @@ export async function mount({ root, link, page }) {
   function menuEntries() {
     const looks = actionsLike(/^Toma looks at /);
     // A press on the jar and on the pillow is for something else.
-    const own = actionsLike(/^Toma (takes (Jar|Pillow)\.|(?!looks at |takes |puts (?!Gotchii)|goes to |stays|ends |turns ))/).filter(({ sentence }) => !Object.values(state.hands).some((thing) => sentence === `Toma takes ${thing}.`));
+    const own = actionsLike(/^Toma (takes (Jar|Pillow|Gotchii)\.|(?!looks at |takes |puts (?!Gotchii)|goes to |stays|ends |turns ))/).filter(({ sentence }) => !Object.values(state.hands).some((thing) => sentence === `Toma takes ${thing}.`));
     return [
       ...lineEntries(),
       ...actionsLike(/^Toma ends /).map(entryOf),
@@ -1031,6 +1031,7 @@ export async function mount({ root, link, page }) {
     const works = hand === side;
     const deed = gesture && gesture.side === hand ? { kind: gesture.kind, end: gesture.end, by: gesture.by, part: Number.isFinite(gesture.lasts) ? partOf(gesture) : 0.5 } : null;
     const busy = handFor(ctx, side, aim, does, null).at;
+    if (heldBy(hand) === 'Gotchii' && !deed) return handFor(ctx, hand, aim, null, null);
     if (!isAiming && !deed) return restOf(ctx, hand);
     if (mode === 'both' && !heldBy('left') && !heldBy('right')) {
       const sign = hand === 'left' ? -1 : 1;

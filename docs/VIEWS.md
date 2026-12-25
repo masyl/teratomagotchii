@@ -340,8 +340,8 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Photo One is on <Place>`, which hand holds it, `is Developed`; its picture and what is drawn on it; `Camera is Empty` | the core (`src/game/photos.js`, `state.photos`: part 6.5) | record `game` (`photos`) | the same; the slot it is in (another photo, the glass of the mirror) and how far it has come: `objects` | done 2026-12-25 | their `own` in the record `objects` |
 | `Geranium is Thirsty`, `is Flowering`; its water and its growth | the core (`src/game/plant.js`, `state.plant`: part 6.5) | record `game` (`plant`) | the same; the pixel 3D lives it by the same rules, and says what was sprayed on it (`src/views/three/tools.js`) | done 2026-12-25 | the record `plant` |
 | `Toma holds` the razor, the cream, the hair removal cream, a water tattoo on its way onto him; `Toma stows` them | text (`kit.story`) | record `game` | the same; the 3D shows it (`src/views/three/kit.js`), and what is done with them is its own | done 2026-12-25 | their reports |
-| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (a candy, Gotchii himself) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
-| `Gotchii is Held` | `controls` | no | stays a report | | |
+| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (a candy, a note) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
+| `Toma holds Gotchii`, `Gotchii is Held` | text (`lift.story`: `Toma takes Gotchii`, `Toma puts Gotchii on <Place>`) | record `game` | the same; the 3D shows it (`src/views/three/kit.js`); how he is held and where he sits down is its own | done 2026-12-25 | the report |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
 | `Today is Circled`; the `Text` of `Today`, `Circled Day`, `Circled Word` | the core (`src/story/today.js`), read from the Clock and `src/core/month.js`: words, no facts, but for the first | no | the same | K1 (done) | |
@@ -354,8 +354,8 @@ There is no `src/story/bindings.js`: a row that names a binding means, from C2 o
 
 ```js
 // src/game/legacy.js
-export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon'] }, { pattern: 'Gotchii is Held' }, …];
-link.report(['Toma holds Ball.', 'Toma grabs Ball.'])     // refused, whole, when one sentence fits no pattern
+export const LEGACY = [{ pattern: 'Toma holds Something', except: ['Sponge', 'Towel', 'Brush', 'Spoon', …] }, { pattern: 'Gotchii gains Something' }, …];
+link.report(['Toma holds Candy.', 'Toma grabs Candy.'])     // refused, whole, when one sentence fits no pattern
 ```
 
 A report is kept in the Session (a fact), raised (a moment) or carried out (`Gotchii gains`, `loses`); `Toma holds` goes through the hands of 5.2.
@@ -597,10 +597,9 @@ view 3 has the calendar's page from H2 on (11.6), and the told view has it in wo
 
 **What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
 
-1. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
-2. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
-3. **The notes under the door**: which ones came, and which were read.
-4. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
+1. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+2. **The notes under the door**: which ones came, and which were read.
+3. **The daylight** let in or kept out: the setting `daylight`, which only the address has.
 
 Not taken as state so far, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either; a view that lets him play needs them shared), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
