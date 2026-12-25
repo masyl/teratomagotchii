@@ -3,13 +3,13 @@ import { SPOTS } from '../../../game/tattoos.js';
 import { tattoo } from '../../../tattoos/index.js';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, SHADE_FRAGMENT, blendsOver, definesFor } from '../common.js';
 import { NOISE_GLSL } from '../skin/noise.js';
-import { HIGH, REACH } from './frame.js';
+import { HIGH, REACH, softened } from './frame.js';
 
 /**
  * What lies on him while a tattoo is put on (docs/TATTOOS.md part 6): the paper, which follows his curves, lets the picture through where it is wet and curls up
  * where it is peeled; and the wet sponge. A maker as in BODY.md part 8: `look.paper` and `look.sponge` say all, without them there is nothing to see.
  *
- * look.paper: { design, frame, high: heightsOf(), size, wet: Uint8Array(SPOTS²) from its lower left corner, corner: [x, y] of −1 and 1: where it is peeled from,
+ * look.paper: { design, frame, high: heightsOf(), size, wet: Uint8Array(SPOTS²) from its lower left corner, kept: the same: what of the print is still on it where it is off him, corner: [x, y] of −1 and 1: where it is peeled from,
  *               front: cm that it is peeled, across it, gone: 0 … 1 it flies off, count: another number whenever anything of it changed }
  * look.sponge: { spot: { position, out, up }, down: 0 … 1 }
  */
@@ -25,28 +25,29 @@ uniform vec3 uPaperAt, uPaperRight, uPaperUp, uPaperOut;
 uniform float uPaperWide, uPaperShown, uPaperFront, uPaperGone;
 uniform vec4 uPaperFrom; // the corner, cm, and the way across from it
 out vec3 vPoint; out vec3 vOut; out vec2 vAt; out float vUp;
-float curve(float a, float b, float c, float d, float t) { return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a))); }
-/** How high he is over the flat sheet: a smooth curve through what was measured. */
-float high(vec2 q) {
+vec2 curve(vec2 a, vec2 b, vec2 c, vec2 d, float t) { return b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a))); }
+/** How high he is over the flat sheet: a smooth curve through what was measured. y: without what is small on him, a tooth. */
+vec2 high(vec2 q) {
   vec2 x = clamp((q / (uPaperWide * ${REACH}) * 0.5 + 0.5) * ${HIGH - 1}.0, 0.0, ${HIGH - 1}.0 - 0.001);
   ivec2 i = ivec2(x);
   vec2 f = x - vec2(i);
-  float r[4];
-  #define H(a, b) texelFetch(uHigh, clamp(i + ivec2(a, b), ivec2(0), ivec2(${HIGH - 1})), 0).r
+  vec2 r[4];
+  #define H(a, b) texelFetch(uHigh, clamp(i + ivec2(a, b), ivec2(0), ivec2(${HIGH - 1})), 0).rg
   for (int b = 0; b < 4; b++) r[b] = curve(H(-1, b - 1), H(0, b - 1), H(1, b - 1), H(2, b - 1), f.x);
   return curve(r[0], r[1], r[2], r[3], f.y);
 }
-vec3 ground(vec2 q) { return poseBody(uPaperAt + uPaperRight * q.x + uPaperUp * q.y + uPaperOut * (high(q) + 0.035)); }
+vec3 ground(vec2 q, float soft) { vec2 h = high(q); return poseBody(uPaperAt + uPaperRight * q.x + uPaperUp * q.y + uPaperOut * (mix(h.x, h.y, soft) + 0.035)); }
 vec3 sheet(vec2 q) {
   vec2 e = uPaperFrom.zw;
   float t = uPaperFront - dot(q - uPaperFrom.xy, e);
-  if (t <= 0.0) return ground(q);
+  if (t <= 0.0) return ground(q, 0.0);
   // Beyond the line where it still sticks it goes round a small roll and then straight on, back over itself.
   vec2 foot = q + e * t;
-  vec3 at = ground(foot);
-  vec3 along = normalize(ground(foot + e * 0.08) - ground(foot - e * 0.08));
+  // Off him it is stiff: it does not keep the shape of a tooth.
+  vec3 at = ground(foot, smoothstep(0.0, 0.5, t));
+  vec3 along = normalize(ground(foot + e * 0.08, 1.0) - ground(foot - e * 0.08, 1.0));
   vec2 s = vec2(-e.y, e.x);
-  vec3 n = normalize(cross(along, ground(foot + s * 0.08) - ground(foot - s * 0.08)));
+  vec3 n = normalize(cross(along, ground(foot + s * 0.08, 1.0) - ground(foot - s * 0.08, 1.0)));
   float a = min(t / ${CURL}, ${ROUND});
   float rest = t - a * ${CURL};
   return at + along * (-${CURL} * sin(a) - rest * cos(a)) + n * (${CURL} * (1.0 - cos(a)) + rest * sin(a)) + (n * 5.0 + along * 3.0) * uPaperGone * uPaperGone;
@@ -81,7 +82,8 @@ void main() {
   if (cut < 0.01) discard;
   vec3 x = vec3(vAt * 9.0, 3.0);
   float fibre = 0.5 * wave(x * vec3(6.0, 1.6, 1.0)) + 0.5 * wave(x * 2.3 + 20.0);
-  float wet = texture(uPaperWet, vAt * 0.5 + 0.5).r;
+  vec2 known = texture(uPaperWet, vAt * 0.5 + 0.5).rg;
+  float wet = known.r;
   wet = smoothstep(0.30, 0.72, wet + 0.16 * wave(x * 0.7) + 0.05 * fibre);
   vec4 ink = texture(uPaperPrint, vAt * vec2(0.5, -0.5) + 0.5);
   vec3 dry = vec3(0.83, 0.80, 0.73) * (1.0 + 0.07 * fibre);
@@ -93,6 +95,9 @@ void main() {
   if (isUnder || vUp > 0.0) cover = mix(cover, 0.90, vUp);
   // The print has stayed on him: what one sees of the other side is white and a little shiny.
   if (vUp > 0.0) paper = mix(paper, vec3(0.80, 0.79, 0.76) * (1.0 + 0.05 * fibre) * (isUnder ? 1.0 : 0.94), vUp);
+  // What did not let go of the paper is still on it.
+  float kept = vUp * ink.a * smoothstep(0.42, 0.58, known.g + 0.22 * wave(x * 1.7 + 5.0) + 0.08 * fibre);
+  paper = mix(paper, ink.rgb * (isUnder ? 1.0 : 0.5) + (isUnder ? 0.0 : 0.38), kept);
   vec3 L = lampFrom(vPoint);
   float reach = lampReaches(vPoint, n);
   vec3 lamp = lampLight(vPoint);
@@ -193,8 +198,8 @@ export function createSheet(at) {
   const { shared, level } = at;
   const vector = () => ({ value: new THREE.Vector3() });
   const number = (value = 0) => ({ value });
-  const high = new THREE.DataTexture(new Float32Array(HIGH * HIGH), HIGH, HIGH, THREE.RedFormat, THREE.FloatType);
-  const wet = new THREE.DataTexture(new Uint8Array(SPOTS * SPOTS), SPOTS, SPOTS, THREE.RedFormat, THREE.UnsignedByteType);
+  const high = new THREE.DataTexture(new Float32Array(HIGH * HIGH * 2), HIGH, HIGH, THREE.RGFormat, THREE.FloatType);
+  const wet = new THREE.DataTexture(new Uint8Array(SPOTS * SPOTS * 2), SPOTS, SPOTS, THREE.RGFormat, THREE.UnsignedByteType);
   Object.assign(wet, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, unpackAlignment: 1 });
   high.needsUpdate = wet.needsUpdate = true;
   const nothing = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -221,6 +226,7 @@ export function createSheet(at) {
 
   let known = null;
   let design = null;
+  let measured = null;
   function update(_, look) {
     const [sheet, wiper] = [at.body.inside ? null : look.paper, at.body.inside ? null : look.sponge];
     paper.uPaperShown.value = sheet ? 1 : 0;
@@ -242,8 +248,12 @@ export function createSheet(at) {
     }
     for (const [key, name] of [['uPaperAt', 'position'], ['uPaperRight', 'right'], ['uPaperUp', 'up'], ['uPaperOut', 'out']]) paper[key].value.fromArray(sheet.frame[name]);
     paper.uPaperWide.value = sheet.size;
-    high.image.data.set(sheet.high);
-    wet.image.data.set(sheet.wet);
+    if (measured !== sheet.high) {
+      measured = sheet.high;
+      const soft = softened(measured);
+      measured.forEach((v, i) => high.image.data.set([v, soft[i]], i * 2));
+    }
+    sheet.wet.forEach((v, i) => wet.image.data.set([v, sheet.kept[i]], i * 2));
     high.needsUpdate = wet.needsUpdate = true;
     const [x, y] = sheet.corner;
     paper.uPaperFrom.value.set(x * sheet.size, y * sheet.size, -x * Math.SQRT1_2, -y * Math.SQRT1_2);

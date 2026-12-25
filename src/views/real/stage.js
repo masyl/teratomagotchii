@@ -112,7 +112,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
     web ??= body.mesh({ edge: level.edge });
     kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
     for (const kind of kinds) scene.add(kind.object);
-    desk.under(body);
+    desk.under(body, web);
     desk.tone(now.tone);
   }
   function empty(old = kinds) {

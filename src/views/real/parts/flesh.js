@@ -49,6 +49,8 @@ void main() {
   float reach = lampReaches(vPoint, n) * open_;
   ${onto ? '// Where the lamp only grazes the skin it does not reach what lies on it either.\n  reach *= smoothstep(-0.02, 0.3, dot(normalize(vOnto), to));' : ''}
   vec3 light = lampLight(vPoint) * clamp((dot(m, to) + 0.15) / 1.15, 0.0, 1.0) * reach + roomLight(n) * open_;
+  // In a hole light goes from wall to wall, and comes out red.
+  light += 0.8 * (1.0 - open_) * roomLight(n) * vec3(1.0, 0.5, 0.42);
   oLight = vec4(${(1 - stays).toFixed(2)} * base * light * cover, ${fades ? 'cover' : 'vAway'});
   float k = film(dot(m, v));
   oShine = vec4((${stays.toFixed(2)} * base * light + k * roomShine(vPoint, reflect(-v, m), ${rough.toFixed(3)}) * open_ * ${wet.toFixed(2)}) * cover, cover);

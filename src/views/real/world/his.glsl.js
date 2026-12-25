@@ -29,6 +29,21 @@ float hisDepth(int k, vec3 p, vec2 off, out float far) {
   far = distance(isSun(k) ? uSunHis : uKeyAt[k].xyz, p);
   return textureLod(uHis, vec3(q.xy / q.w * 0.5 + 0.5 + off, float(k)), 0.0).r;
 }
+/** What stands between him and the light: his own veil knows, but it is of his front alone; six looks at the map of the still room, and he is not in it. */
+float lampComes(vec3 p) {
+  if (uKeyColour[uMain].w < 0.5) return 0.0;
+  vec4 q = uStillView[uMain] * vec4(p, 1.0);
+  vec2 uv = q.xy / q.w * 0.5 + 0.5;
+  if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return isSun(uMain) ? 0.0 : 1.0;
+  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
+  float far = isSun(uMain) ? dot(uKeyAt[uMain].xyz, uSunFrom - p) : distance(uKeyAt[uMain].xyz, p), in_ = 0.0;
+  float reach = 0.35 / (uSpan[uMain].x * (isSun(uMain) ? 1.0 : far));
+  for (int i = 0; i < 6; i++) {
+    float r = sqrt((float(i) + 0.5) / 6.0) * reach, a = float(i) * 2.39996 + turn;
+    in_ += step(far - 0.4, textureLod(uStill, vec3(uv + r * vec2(cos(a), sin(a)), float(uMain)), 0.0).r);
+  }
+  return in_ / 6.0;
+}
 float lampReaches(vec3 p, vec3 n) {
   if (uKeyColour[uMain].w < 0.5) return 0.0;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2832;
@@ -47,19 +62,7 @@ float lampReaches(vec3 p, vec3 n) {
     }
     sum /= float(SHADE_TAPS);
   }
-  // What stands between him and the light: his own veil knows, but it is of his front alone; four looks at the map of the still room.
-  vec4 q = uStillView[uMain] * vec4(p + n * 0.1, 1.0);
-  vec2 uv = q.xy / q.w * 0.5 + 0.5;
-  if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
-    float far = isSun(uMain) ? dot(uKeyAt[uMain].xyz, uSunFrom - p) : distance(uKeyAt[uMain].xyz, p), in_ = 0.0;
-    float reach = 0.35 / (uSpan[uMain].x * (isSun(uMain) ? 1.0 : far));
-    for (int i = 0; i < 6; i++) {
-      float r = sqrt((float(i) + 0.5) / 6.0) * reach, a = float(i) * 2.39996 + turn;
-      in_ += step(far - 0.4, textureLod(uStill, vec3(uv + r * vec2(cos(a), sin(a)), float(uMain)), 0.0).r);
-    }
-    sum *= in_ / 6.0;
-  } else if (isSun(uMain)) sum = 0.0;
-  return sum;
+  return sum * lampComes(p + n * 0.1);
 }
 float lampDepth(vec3 p) {
   if (uHim < 0.5) return 0.0;

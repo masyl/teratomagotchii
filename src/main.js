@@ -106,10 +106,14 @@ async function boot(game, canvas) {
   game.follow = createFollow(game, game.say);
   game.desk.begin();
   await game.store.restore();
-  game.follow.begin();
-  game.props.begin();
-  game.bed.begin();
-  game.say.begin();
+  // One of them that cannot take the saved game as it is leaves the picture as it was built: the game starts all the same.
+  for (const part of ['follow', 'props', 'bed', 'say']) {
+    try {
+      game[part].begin();
+    } catch (err) {
+      console.warn(`[ttg] ${part}: the saved game cannot be shown as it is:`, err);
+    }
+  }
   game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
