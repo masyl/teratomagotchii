@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The pocket device: a phone held sideways
+
+- On a phone held sideways the device has a shape of its own: the screen in the middle, the buttons at both sides of it, under your thumbs. Before, it was so small that the buttons were hard to hit.
+- Held upright it uses the height better when the bars of the browser are shown, and the smaller buttons are easier to hit.
+- It keeps away from the camera and the bar of the phone.
+
+Known rough edges: on the smallest phones held sideways little room is left for what is said. Measured and pressed with simulated fingers in a desktop Chrome, not on a real phone.
 ## 2026-12-24 · The pocket device: your own hands, and the bed
 
 - The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.

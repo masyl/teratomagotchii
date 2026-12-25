@@ -1132,7 +1132,7 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 
 Decisions taken for the device (all provisional):
 
-1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
+1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen; on a phone held sideways they are at both sides of it, under the thumbs.
 2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands as he sees them himself, up to the wrist, the fingers away from him. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
