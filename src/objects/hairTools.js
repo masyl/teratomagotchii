@@ -58,7 +58,7 @@ export function createHairTools(game) {
   // Something else is taken, with whatever hand.
   events.on('grab', ({ id }) => current && id !== current.id && putAway());
   // Escape: first the menu that is open, then a step back from him, then the tool.
-  addEventListener('keydown', (e) => e.code === 'Escape' && !e.repeat && !game.hud?.menu && !game.closeups?.current && !game.near?.on && putAway(), true);
+  addEventListener('keydown', (e) => e.code === 'Escape' && !e.repeat && !game.hud?.menu && !game.hud?.shelf && !game.closeups?.current && !game.near?.on && putAway(), true);
 
   return {
     /** Which one is in a hand: 'razor', 'cream' or null. */
