@@ -3,6 +3,7 @@ import { applyPose } from '../../../body/index.js';
 import { ORDER, definesFor } from '../common.js';
 import { shadeOf } from '../stage.js';
 import { createInk } from '../tattoos/ink.js';
+import { FEW } from '../hair/most.js';
 import { createBake } from './bake.js';
 import { createDown } from './down.js';
 import { FRAGMENT, INNER, VERTEX } from './shader.js';
@@ -21,7 +22,7 @@ export function createSkin(at) {
   const geometry = new THREE.BufferGeometry();
   for (const [key, size] of [['position', 3], ['normal', 3], ['globe', 3], ['stretch', 2], ['thickness', 1], ['wall', 1], ['rim', 1]]) geometry.setAttribute(key, new THREE.BufferAttribute(mesh[key], size));
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
-  const wanted = { geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.2 ? 1024 : 512) };
+  const wanted = { geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) };
   const bake = at.seeds?.bake?.(wanted) ?? createBake(wanted);
 
   const calm = body.inside ? 0 : body.recipe.surface?.calm ?? 0;
@@ -48,7 +49,8 @@ export function createSkin(at) {
   // The first time that it is drawn there is a card to make the rest of it on.
   skin.onBeforeRender = (renderer) => bake.run(renderer);
   const object = new THREE.Group().add(skin);
-  const down = body.inside ? null : createDown({ body, mesh, shared, level, count: Math.round(level.hairs * 0.75), own });
+  // With few hairs the hair's own down is all there is.
+  const down = body.inside || level.hairs < FEW ? null : createDown({ body, mesh, shared, level, count: Math.round(level.hairs * 0.75), own });
   if (down) object.add(down.object);
 
   // ─── What is hidden in him, for a light that goes through ───

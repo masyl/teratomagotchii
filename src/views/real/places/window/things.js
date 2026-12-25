@@ -3,7 +3,7 @@ import { GLOBE } from '../../../../objects/globe.js';
 import { HANDFAN } from '../../../../objects/handfan.js';
 import { MAGNIFIER } from '../../../../objects/magnifier.js';
 import { MISTER } from '../../../../objects/mister.js';
-import { ball, carve, cut, merge, pipe } from '../../world/shapes.js';
+import { ball, carve, cut, merge, pipe, torus } from '../../world/shapes.js';
 import { folded, turned as wheel } from './round.js';
 import { LOOK_GLSL } from './town.js';
 
@@ -83,7 +83,7 @@ function handfan(kit, sides) {
   kit.put(grip, coral, { ...from, name: 'handle' });
   // The neck, the motor in its shell with slots, the ring with its cross.
   const shell = turned([[0, -1.55], [0.7, -1.5, 0.35], [1.0, -0.9, 0.3], [1.05, 0.35, 0.1], [0.62, 0.42, 0.05], [0.5, 0.36]], { sides: Math.round(sides * 0.7) });
-  const ring = new THREE.TorusGeometry(3.25, 0.30, kit.level.dense > 0.5 ? 10 : 7, Math.round(sides * 1.1));
+  const ring = torus(3.25, 0.30, kit.level.dense > 0.5 ? 10 : 7, Math.round(sides * 1.1));
   { const { uv } = ring.attributes; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 20, uv.getY(i) * 2); }
   const wire = (r, z) => pipe(Array.from({ length: 28 }, (_, i) => [z, r * Math.sin((i / 28) * 6.2832), r * Math.cos((i / 28) * 6.2832)]), 0.055, { sides: 3, steps: kit.level.dense > 0.5 ? 40 : 24, closed: true });
   const spokes = [];

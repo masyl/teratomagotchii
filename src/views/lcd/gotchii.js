@@ -4,6 +4,7 @@
  */
 
 import { drawTattoos } from './tattoos.js';
+import { isStub } from '../shared/hair.js';
 
 /** His outline as half widths, from the top row down to the one he sits on: narrower over the eyes, heavy below, a little fuller on his right. */
 const PROFILE = [6, 9, 11, 13, 14, 15, 16, 16, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 19, 19, 18, 16];
@@ -57,6 +58,33 @@ const HAIR = {
     [['.###.', '#.#.#', '##.##', '#.#.#', '.###.', '#.##.', '.#...'], 18, 10],
   ],
 };
+/** Which of the patches that he is born with each of those is; and as the comb made them: in spikes, to both sides, flat. */
+const IS = [0, 2, 1];
+const COMBED = {
+  spike: [['.....#........', '.....#...#....', '.#...#...#....', '.#..###..##.#.', '.##.###.###.#.', '.##.###.######', '..##########..', '...########...'], ['...#...', '.#.#.#.', '.#.#.#.', '.#####.', '.#####.', '..####.'], ['.#..', '.#.#', '##.#', '####', '.###', '##..']],
+  part: [['.####....####.', '######..######', '##..##..##..##', '#....#..#....#', '#............#'], ['.####..', '######.', '#...###', '......#'], ['##..', '.##.', '.###', '..##', '...#']],
+  flat: [['..##########..', '.############.', '##.#.#.##.#.##'], ['..####.', '.######', '.#.#.##'], ['##..', '.##.', '.##.', '..#.']],
+};
+/** Shaved: lower than any hair, on his skin. */
+const STUBBLE = ['#.#.#.#', '.#.#.#.'];
+/** One tuft with what was done to it, its rows from the top; [] when none of it is left. */
+function tuft(rows, { longs, style }, n) {
+  const wide = rows[0].length;
+  const cut = (row) => [...row].map((dot, i) => (longs[Math.min(longs.length - 1, Math.floor(((i + 0.5) / wide) * longs.length))] ? dot : '.')).join('');
+  const standing = longs.filter((long) => long && !isStub(long));
+  if (standing.length < longs.length * 0.2) return longs.some(Boolean) ? STUBBLE.map((row) => cut(row.repeat(2).slice(0, wide))) : [];
+  const long = standing.reduce((sum, one) => sum + one, 0) / standing.length;
+  let all = style ? COMBED[style][n] : rows;
+  if (long < 0.7) all = all.slice(-Math.max(3, Math.round(all.length * 0.5)));
+  // Long: every other row twice, and at the longest all but the last.
+  else if (long >= 1.4) all = all.flatMap((row, i) => (i < all.length - 1 && (long >= 2.2 || i % 2 === 0) ? [row, row] : [row]));
+  // Where it is shaved in between, only its lowest row stays.
+  const shorn = (row, i) => [...row].map((dot, k) => (isStub(longs[Math.min(longs.length - 1, Math.floor(((k + 0.5) / wide) * longs.length))]) && (i < all.length - 1 || k % 2) ? '.' : dot)).join('');
+  const left = all.map((row, i) => [...cut(shorn(row, i))]);
+  // What hangs on nothing goes.
+  if (longs.some((one) => one < 0.12)) for (let y = left.length - 2; y >= 0; y--) left[y] = left[y].map((dot, x) => (dot === '#' && [-1, 0, 1].some((d) => left[y + 1][x + d] === '#') ? '#' : '.'));
+  return left.map((row) => row.join(''));
+}
 /** On a bare head. */
 const SHINE = ['...####', '.##....', '#......'];
 const PLACES = {
@@ -78,7 +106,7 @@ const GROWL = [['#..#', '.##.'], ['.##.', '#..#']];
 
 /**
  * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1,
- * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is, tattoos: `state.tattoos.on` }.
+ * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is, tattoos: `state.tattoos.on`, hair: what was done to it, flatHair() of shared/hair.js }.
  * pose: { eyes, mouth: one of the above, over what the facts give; squash: rows he is lower; stretch: rows he is taller; lean: dots to a side; heart: up to three }.
  */
 export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0, lean = 0, hearts = 0, beat = 0, still = false } = {}) {
@@ -118,9 +146,21 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
   const chin = face + 10 - Math.round(low * 0.25);
   const fx = mid(9);
   // The hair; without any, how his head shines.
-  if (how.isBald) say('Tangle', how.tangle, () => p.rows(SHINE, mid(0) - 7, top + 2));
-  else say('Tangle', how.tangle, () => HAIR[how.tangle].forEach(([rows, dx, dy]) => p.rows(rows, mid(0) + dx - Math.floor(rows[0].length / 2) + (dx > 15 ? wider : 0), top + dy - rows.length + 1, { halo: 0 })));
-  if (how.tangle === 'high' && !how.isBald) p.rows(beat ? ['.#', '#.', '.#'] : ['#.', '.#', '#.'], mid(0) - 15, top - 1);
+  const shine = () => p.rows(SHINE, mid(0) - 7, top + 2);
+  if (how.isBald) say('Tangle', how.tangle, shine);
+  else say('Tangle', how.tangle, () => {
+    let isBare = true;
+    HAIR[how.tangle].forEach(([usual, dx, dy], n) => {
+      const rows = how.hair ? tuft(usual, how.hair.born[IS[n]], n) : usual;
+      if (!rows.length) return;
+      isBare = false;
+      p.rows(rows, mid(0) + dx - Math.floor(rows[0].length / 2) + (dx > 15 ? wider : 0), top + dy - rows.length + (rows.length === STUBBLE.length ? 4 : 1), { halo: 0 });
+    });
+    // What the hair cream made, on his front.
+    for (const { x: across, y: down, long } of how.hair?.more ?? []) p.rows(isStub(long) ? ['#.#'] : [...(long >= 1.4 ? ['#...#', '#.#.#'] : []), '#.#.#', '.###.'], Math.round(mid(tall / 2) + across * 16) - 2, Math.round(top + ((down * 0.85 + 1) / 2) * tall) - 2, { halo: 0 });
+    if (isBare) shine();
+  });
+  if (how.tangle === 'high' && !how.isBald && !how.hair?.born[0].style && !(how.hair?.born[0].longs.every((long) => long < 0.12))) p.rows(beat ? ['.#', '#.', '.#'] : ['#.', '.#', '#.'], mid(0) - 15, top - 1);
 
   // The eyes: how tired he is.
   const look = eyes ?? { low: 'open', middle: 'half', high: 'heavy' }[how.fatigue];

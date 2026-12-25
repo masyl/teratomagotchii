@@ -191,7 +191,7 @@ const LINING = /* glsl */ `
 
 export function createDuvet(kit) {
   const { dense } = kit.level;
-  const [fine, wide] = dense === 1 ? [1.12, 1.9] : dense > 0.5 ? [1.4, 2.6] : [2.1, 3.9];
+  const [fine, wide] = dense === 1 ? [1.12, 1.9] : dense > 0.5 ? [1.4, 2.6] : [3.2, 5.4];
   // Finer at the seams, and where one looks.
   const near = (v, k) => { const d = Math.abs(v - PATCH * Math.round(v / PATCH)); return mix(0.42, 1, smooth(0.2, 3, d)) * k; };
   const us = [...line(-EDGE - 6, -EDGE, () => wide * 0.6), ...line(-EDGE, EDGE, (u) => near(u, fine)).slice(1), ...line(EDGE, EDGE + 24, () => wide * 0.7).slice(1)];
@@ -211,6 +211,8 @@ export function createDuvet(kit) {
   /**
    * What lies on it presses the fill out from under itself. presses: [{ x, z, turn, half: [w, d], round, reach, much }] or { x, z, outline(angle) → cm, reach }.
    */
+  // Between points that are far apart the cloth would come up through what lies on it.
+  const sunk = dense > 0.5 ? -0.06 : -0.4;
   function press(presses) {
     const { position } = geometry.attributes;
     rest.forEach(([x, y, z], i) => {
@@ -228,7 +230,7 @@ export function createDuvet(kit) {
         if (d > one.reach) continue;
         const t = clamp(d / one.reach);
         const k = Math.sin((t * Math.PI) / 2) ** (one.steep ?? 1.25);
-        high = mix(Math.min(high, -0.06), high, k);
+        high = mix(Math.min(high, sunk), high, k);
         // The cloth is drawn to what is heavy: folds go out from it like rays.
         if (one.rays && d > 0) {
           const a = Math.atan2(dx, dz);

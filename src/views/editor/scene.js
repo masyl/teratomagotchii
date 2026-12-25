@@ -2,6 +2,7 @@ import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from '../real/camera.js';
+import { webOf } from '../real/common.js';
 import { MAKERS } from '../real/him.js';
 import { createIdle } from '../real/idle.js';
 import { mostOf } from '../real/hair/most.js';
@@ -98,7 +99,7 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
   async function make(want) {
     const { recipe, inside, isDragged } = want;
     const keys = { skin: skinOf(recipe, inside), hair: hairOf(recipe, inside), maps: mapsOf(recipe, inside) };
-    const [mesh, hair] = [`${keys.skin} ${level.edge}`, `${keys.hair} ${level.segments} ${level.hairs}`];
+    const [mesh, hair] = [`${keys.skin} ${Object.values(webOf(level))}`, `${keys.hair} ${level.segments} ${level.hairs}`];
     const isStale = () => isGone || wanted !== want;
     const message = { recipe, inside, nodes: nodes() };
     const show = (parts) => put(want, keys, parts);
@@ -117,7 +118,7 @@ export function createScene({ box, level, look, light = 'lamp', vision, fast, is
     if (isNew && (isDragged || wanted === want)) show({ measured, web, mesh: web, hair: rough.hair, isFine: false, isWhole: false });
     if (isDragged || isStale()) return undefined;
     const [finer, grown] = await Promise.all([
-      meshes(mesh, () => fine.ask('mesh', { ...message, measured, web, edge: level.edge })),
+      meshes(mesh, () => fine.ask('mesh', { ...message, measured, web, how: webOf(level) })),
       hairs(hair, () => other.ask('hair', { ...message, measured, web, most: mostOf(level.hairs) })),
     ]);
     return isStale() ? undefined : show({ measured, web, mesh: finer, hair: grown, isFine: true, isWhole: true });

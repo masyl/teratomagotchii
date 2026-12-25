@@ -22,6 +22,8 @@ export const MATERIAL = {
   /** A finger's dent, cm: as wide as this, and never deeper; a palm's. */
   finger: { wide: 2.6, deep: 1.4 },
   palm: { wide: 4.6, deep: 2.2 },
+  /** The farthest that he shoots a stub of himself out, cm: a dent under 0. */
+  stub: 3,
   /** One breath, s: awake, asleep; and how much of a full one he takes. */
   breath: { awake: 4.2, asleep: 6.5, depth: { awake: 0.6, asleep: 1 } },
 };
@@ -37,17 +39,21 @@ function spring(s, goal, { hz, damping }) {
 /**
  * → { pose, press({ at, normal, deep, wide }) → id | null, move(id, { … }), release(id), shove([x, z]), squeeze({ tall, wide }), asleep, step(seconds), settled }
  * pose: for poseNumbers(), the same object all the time. press: `at` and `normal` on the shape at rest, straight from `hit()` or `at()`;
- * null when four are held already. shove: a push to his side, of his height per second. squeeze: what two hands hold him to; without an argument: let go.
+ * null when four are held already; `deep` under 0: a stub of him comes out there. springs: { tall, wide, leanX, leanZ }, each { x, v }, for who gives him a jerk; leans: where he
+ * leans to by himself, of his height. shove: a push to his side, of his height per second. squeeze: what two hands hold him to; without an argument: let go.
  */
 export function createMotion() {
   const [tall, wide, leanX, leanZ] = [1, 1, 0, 0].map((x) => ({ x, v: 0 }));
   const goal = { tall: 1, wide: 1 };
+  const leans = { x: 0, z: 0 };
   const slots = Array.from({ length: DENTS }, () => ({ at: [0, 0, 0], normal: [0, 1, 0], wide: 1, x: 0, v: 0, goal: 0, kept: 0, held: false, since: Infinity, kick: 0 }));
   let breath = 0;
   let rest = 0;
   const motion = {
     pose: { breath: 0, tall: 1, wide: 1, leanX: 0, leanZ: 0, table: true, dents: [] },
     asleep: false,
+    springs: { tall, wide, leanX, leanZ },
+    leans,
     press({ at, normal, deep = MATERIAL.finger.deep, wide: w = MATERIAL.finger.wide }) {
       const id = slots.map((s, i) => [s.held ? Infinity : Math.abs(s.x) + s.kept, i]).sort((a, b) => a[0] - b[0])[0];
       if (id[0] === Infinity) return null;
@@ -60,7 +66,7 @@ export function createMotion() {
       if (at) s.at = [...at];
       if (normal) s.normal = unit(normal);
       if (w !== undefined) s.wide = w;
-      if (deep !== undefined) s.goal = clamp(deep, 0, MATERIAL.palm.deep);
+      if (deep !== undefined) s.goal = clamp(deep, -MATERIAL.stub, MATERIAL.palm.deep);
     },
     release(id) {
       const s = slots[id];
@@ -79,7 +85,7 @@ export function createMotion() {
     },
     /** Nothing moves any more but his breath. */
     get settled() {
-      return slots.every((s) => !s.held && Math.abs(s.x) < 0.005) && [tall, wide, leanX, leanZ].every((s, i) => Math.abs(s.x - [goal.tall, goal.wide, 0, 0][i]) < 5e-4 && Math.abs(s.v) < 5e-3);
+      return slots.every((s) => !s.held && Math.abs(s.x) < 0.005) && [tall, wide, leanX, leanZ].every((s, i) => Math.abs(s.x - [goal.tall, goal.wide, leans.x, leans.z][i]) < 5e-4 && Math.abs(s.v) < 5e-3);
     },
     step(seconds) {
       const { give, back, hold, late } = MATERIAL;
@@ -105,8 +111,8 @@ export function createMotion() {
         }
         spring(tall, goal.tall, MATERIAL.tall);
         spring(wide, goal.wide, MATERIAL.wide);
-        spring(leanX, 0, MATERIAL.lean);
-        spring(leanZ, 0, MATERIAL.lean);
+        spring(leanX, leans.x, MATERIAL.lean);
+        spring(leanZ, leans.z, MATERIAL.lean);
         const { awake, asleep, depth } = MATERIAL.breath;
         breath = (breath + STEP / (motion.asleep ? asleep : awake)) % 1;
         motion.pose.breath = (motion.asleep ? depth.asleep : depth.awake) * (0.5 - 0.5 * Math.cos(2 * Math.PI * breath));

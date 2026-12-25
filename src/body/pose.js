@@ -144,5 +144,59 @@ export function pressedAt(p, numbers) {
   return into;
 }
 
+/**
+ * applyPose for a whole mesh in JS, for a view that cannot have the pose in all of its shaders: `count` spots, three numbers each, `from` and their normals →
+ * `to` and `toNormals`; `into`: pressedAt of each, near enough. Nothing is made anew.
+ */
+export function poseAll({ from, normals, to, toNormals, into, count }, { scale, lean, dents: list }) {
+  const [sx, sy, sz, st] = scale;
+  const [lx, lz, high] = lean;
+  let many = 0;
+  for (let o = 0; o < list.length; o += 8) if (list[o + 3]) many = o + 8;
+  for (let i = 0; i < count * 3; i += 3) {
+    let [x, y, z] = [from[i], from[i + 1], from[i + 2]];
+    let [nx, ny, nz] = [normals[i], normals[i + 1], normals[i + 2]];
+    let pressed = 0;
+    if (many) {
+      const [px, py, pz, ax, ay, az] = [x, y, z, nx, ny, nz];
+      for (let o = 0; o < many; o += 8) {
+        const deep = list[o + 3];
+        if (!deep) continue;
+        const [dx, dy, dz, w] = [px - list[o], py - list[o + 1], pz - list[o + 2], list[o + 7]];
+        const s = (dx * dx + dy * dy + dz * dz) / (w * w);
+        if (s > 12) continue;
+        const [ox, oy, oz] = [list[o + 4], list[o + 5], list[o + 6]];
+        const e = deep * Math.exp(-s);
+        const k = e * (1 - s);
+        x -= ox * k;
+        y -= oy * k;
+        z -= oz * k;
+        pressed += k;
+        const g = (e * (2 - s) * 2) / (w * w);
+        const turn = (g * (ax * ox + ay * oy + az * oz)) / Math.max(0.2, 1 + g * (dx * ox + dy * oy + dz * oz));
+        nx -= dx * turn;
+        ny -= dy * turn;
+        nz -= dz * turn;
+      }
+    }
+    const up = y / high;
+    const isIn = up > 0 && up < 1.5;
+    const by = up < 0 ? 0 : isIn ? up : 1.5;
+    const slope = isIn ? 2 * up : by;
+    nx /= sx;
+    nz /= sz;
+    const k = y > 0 ? sy : st;
+    ny = (ny - lx * slope * nx - lz * slope * nz) / k;
+    const long = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+    to[i] = x * sx + lx * by * y;
+    to[i + 1] = y * k;
+    to[i + 2] = z * sz + lz * by * y;
+    toNormals[i] = nx * long;
+    toNormals[i + 1] = ny * long;
+    toNormals[i + 2] = nz * long;
+    into[i / 3] = pressed;
+  }
+}
+
 /** Only for what is drawn without a pose. */
 export const AT_REST = Object.freeze(poseNumbers(REST));

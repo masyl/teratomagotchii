@@ -8,7 +8,7 @@ import { INKS } from '../util/inks.js';
 
 /** Cells along the side of a triangle: one is about 2 mm wide. */
 export const PARTS = 4;
-const CELLS = PARTS * PARTS;
+export const CELLS = PARTS * PARTS;
 /** The corners of each cell, in shares of the three corners of its triangle. */
 export const CELL_CORNERS = [];
 for (let row = 0; row < PARTS; row++) {
@@ -123,6 +123,9 @@ export function createInk(corners) {
       left.fill(0);
       count();
     },
+    /** Of one cell, by its number: how much covers the skin there, 0 … 1; and its colour, into `c`. */
+    left: (n) => (colour[n] ? 0.92 * left[n] : 0),
+    colour: (n, c) => c.copy(colours[colour[n] - 1]),
     /** Whether triangle `f` has ink in some of its cells only, or not the same in all. */
     parted: (f) => kinds[f] === 2,
     /** Lay it over the colour of triangle `f`, all of which is alike. */

@@ -1,3 +1,4 @@
+import { BULB, LAMP, NIGHT_LAMP } from '../../../room/plan.js';
 import { ceilingBulb, deskLamp, nightLamp } from './lamps.js';
 import { createOutside } from './outside.js';
 import { createShell } from './shell.js';
@@ -9,8 +10,9 @@ export function* createRoom(kit, { sources, gpu, without = [] }) {
   yield;
   yield* createShell(kit, without);
   yield* createStands(kit, without);
-  for (const [name, build] of [['lamp', deskLamp], ['bulb', ceilingBulb], ['nightlamp', nightLamp]]) {
+  for (const [name, build, at] of [['lamp', deskLamp, LAMP.position], ['bulb', ceilingBulb, BULB], ['nightlamp', nightLamp, NIGHT_LAMP.position]]) {
     if (without.includes(name)) continue;
+    kit.off(at);
     build(kit, sources);
     yield;
   }

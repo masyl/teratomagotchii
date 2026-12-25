@@ -48,6 +48,13 @@ the code holds; change both together. `{name}` is a placeholder.
 | `engine.what` | What draws the picture, which looks the same with both. A change loads the page again. | Ce qui dessine l’image, pareille avec les deux. En changer recharge la page. |
 | `engine.draws` | Drawn by {name} | Dessiné par {name} |
 | `engine.fell` | PlayCanvas cannot draw here, so three.js does. | PlayCanvas ne peut pas dessiner ici : c’est three.js qui le fait. |
+| `gotchii.body.label` | Gotchii in the pixel 3D | Gotchii en 3D pixels |
+| `gotchii.body.own` | As before | Comme avant |
+| `gotchii.body.shared` | Shared model | Modèle commun |
+| `gotchii.detail.low` | Low | Bas |
+| `gotchii.detail.medium` | Medium | Moyen |
+| `gotchii.detail.high` | High | Élevé |
+| `gotchii.triangles` | He has {n} triangles now. A change loads the page again. | Il a {n} triangles en ce moment. Un changement recharge la page. |
 | `skin.label` | Skin colour | Couleur de peau |
 | `skin.beige` | Beige | Beige |
 | `skin.porcelain` | Porcelain | Porcelaine |
@@ -358,6 +365,14 @@ the languages from the table above.
 | `status.dirt.high` | filthy | crasseux |
 | `status.tangle.low` | combed | coiffé |
 | `status.bald` | bald | chauve |
+| `status.shaved` | shaved | rasé |
+| `status.shaved.here` | shaved in places | rasé par endroits |
+| `status.bald.here` | bald in places | chauve par endroits |
+| `status.long` | long hair | cheveux longs |
+| `status.cropped` | short hair | cheveux courts |
+| `status.style.part` | hair to the side | cheveux sur le côté |
+| `status.style.spike` | hair in spikes | cheveux en pics |
+| `status.style.flat` | hair combed flat | cheveux à plat |
 | `status.tangle.middle` | tangled | dépeigné |
 | `status.tangle.high` | all in knots | plein de nœuds |
 | `status.fatigue.low` | rested | reposé |

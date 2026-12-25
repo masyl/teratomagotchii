@@ -7,6 +7,7 @@ import { lasts, momentOf } from './deeds.js';
 import { createPainter, WIDE } from './dots.js';
 import { LINE, write } from './font.js';
 import { drawGotchii } from './gotchii.js';
+import { flatHair } from '../shared/hair.js';
 import { drawHand, REST } from './hands.js';
 import { PLACES as ORDER } from './model.js';
 import { drawPlace } from './places.js';
@@ -27,7 +28,7 @@ function lookOf(state) {
     isBall: is(state, 'Gotchii is Inside Out'), isAsleep: is(state, 'Gotchii is Asleep'), isTucked: is(state, 'Gotchii is Tucked In'), isBald: is(state, 'Gotchii is Bald'),
     isCovered: is(state, 'Blanket is on Gotchii'), left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isWarm: is(state, 'Gotchii is Warm'),
     wet: value(state, 'Gotchii', 'Wetness') ?? 0,
-    tattoos: state.tattoos?.on,
+    tattoos: state.tattoos?.on, hair: flatHair(state.hair),
   };
 }
 

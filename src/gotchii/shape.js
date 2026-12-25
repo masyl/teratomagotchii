@@ -59,6 +59,13 @@ export function makeAnchor(dir, lining = false) {
   return updateAnchor(anchor);
 }
 
+/** How far his skin is from his middle that way, at rest, cm. */
+export function naturalRadius(dir) {
+  let k = 1 - 0.05 * dir.y;
+  for (const [centre, height, width] of LUMPS) k += height * bell(dir, centre, width);
+  return RADIUS * k;
+}
+
 /** To call after a change of `anchor.dir`. */
 export function updateAnchor(anchor) {
   const { dir } = anchor;
@@ -66,9 +73,7 @@ export function updateAnchor(anchor) {
     anchor.radius = RADIUS - 1.1 * bell(dir, PUCKER, 0.02);
     return anchor;
   }
-  let k = 1 - 0.05 * dir.y;
-  for (const [centre, height, width] of LUMPS) k += height * bell(dir, centre, width);
-  anchor.radius = RADIUS * k;
+  anchor.radius = naturalRadius(dir);
   anchor.bump = 0;
   for (const [centre, height, width] of BUMPS) anchor.bump = Math.max(anchor.bump, height * bell(dir, centre, width));
   return anchor;

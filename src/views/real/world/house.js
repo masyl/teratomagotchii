@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { REST, poseNumbers } from '../../../body/index.js';
-import { LIGHT_GLSL, createShared, setPose } from '../common.js';
+import { LIGHT_GLSL, createShared, setPose, webOf } from '../common.js';
 import { VERTEX_LIGHT } from '../hair/shaders.js';
 import { createFinish } from './finish.js';
 import { createGpu, makeRenderer, picture } from './gpu.js';
@@ -76,7 +76,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
   const [himself, shapes, shades] = [[], new THREE.Scene(), new THREE.Scene()];
   const LOOKS = shadows.looks.fragmentShader;
   function fill() {
-    web ??= body.mesh({ edge: level.edge });
+    web ??= body.mesh(webOf(level));
     kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
     for (const kind of kinds) {
       people.add(kind.object);

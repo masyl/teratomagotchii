@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SILL_PROPS } from '../../../../room/sillPlan.js';
-import { lump, merge, pipe } from '../../world/shapes.js';
+import { lump, merge, pipe, sphere } from '../../world/shapes.js';
 import { turned } from './round.js';
 import { LEAF, chance, leaf, water } from '../../world/soft.js';
 
@@ -107,7 +107,7 @@ function grow(thirst, grown, dense) {
         stems.push([pipe([high.toArray(), high.clone().lerp(end, 0.6).toArray(), end.toArray()], 0.045, { sides: 3, steps: 3 }), {}]);
         const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), way)).setPosition(end);
         if (bud) {
-          petals.push([carved(new THREE.SphereGeometry(0.17, 6, 4), id, 0.1), { matrix: turn.clone().multiply(new THREE.Matrix4().makeScale(1, 1.9, 1)) }]);
+          petals.push([carved(sphere(0.17, 6, 4), id, 0.1), { matrix: turn.clone().multiply(new THREE.Matrix4().makeScale(1, 1.9, 1)) }]);
           continue;
         }
         for (let k = 0; k < 5; k++) {

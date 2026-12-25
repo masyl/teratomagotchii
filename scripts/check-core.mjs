@@ -835,6 +835,15 @@ check('his hair: told by a view and kept, what time, water, knots and the brush 
   assert.deepEqual(of({ patches: hair.patches.slice(1), bald: [{ at: [-50, 67], size: 3 }] }), ['Gotchii is Bald In Places.']);
   assert.deepEqual(of({ patches: [] }), ['Gotchii is Bald.']);
   assert.equal(core.control('hair', { patches: 3 }).ok, false);
+  // Told when he is looked at, each in both languages.
+  const told = Object.fromEntries(['en', 'fr'].map((lang) => {
+    const one = game({ lang });
+    return [lang, [{ patches: hair.patches }, all(0.03), all(0.4), all(1.5), { patches: hair.patches.slice(1) }, { patches: [] }, ...['part', 'spike', 'flat'].map((style) => all(1, { style, set: 1 }))].map((given) => (one.control('reset', 'gotchii'), one.control('hair', given), one.do('Toma looks at Gotchii.').telling.map((line) => line.text ?? line).join(' ')))];
+  }));
+  for (const lines of Object.values(told)) assert.equal(new Set(lines).size, lines.length);
+  assert.match(told.en[1], /He is shaved\./);
+  assert.match(told.fr[7], /dressés en pics/);
+  assert.doesNotMatch(told.fr.join(), /He is shaved|spikes|grown long/);
   // A style: brushed out, washed out, matted; not by time, nor when the room starts over.
   const spiked = () => of(all(1, { style: 'spike', set: 1 }));
   const set = () => core.state().hair.patches[0].set;
@@ -842,6 +851,11 @@ check('his hair: told by a view and kept, what time, water, knots and the brush 
   for (let i = 0; i < 8; i++) core.control('pulse', 15);
   core.control('reset', 'room');
   assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']]);
+  core.control('open', 'visitor');
+  spiked();
+  assert(core.control('back', 'act').ok);
+  assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']], 'going back in a story is not going back in time for his hair');
+  core.control('close');
   core.control('set', 'Gotchii has Tangle 0.');
   assert(core.do('Toma takes the Brush.').ok);
   core.control('hair', { brushed: true });

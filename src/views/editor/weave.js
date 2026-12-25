@@ -20,9 +20,9 @@ export const WORK = {
   },
   tufts: ({ recipe, inside, nodes, measured, web }) => growHair({ body: createBody(recipe, { inside, measured, web }), nodes, ...FEW }),
   /** contact: what he keeps from the ground, for ground.js. */
-  mesh({ recipe, inside, measured, web, edge }) {
+  mesh({ recipe, inside, measured, web, how }) {
     const body = createBody(recipe, { inside, measured, web });
-    const mesh = body.mesh({ edge });
+    const mesh = body.mesh(how);
     return { ...mesh, contact: contactOf(mesh.position, body.box) };
   },
   hair: ({ recipe, inside, measured, web, nodes, most }) => growHair({ body: createBody(recipe, { inside, measured, web }), nodes, most }),

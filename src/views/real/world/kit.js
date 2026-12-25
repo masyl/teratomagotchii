@@ -1,16 +1,29 @@
 import * as THREE from 'three';
+import { loose, looseAt } from './loose.js';
 import { CASTS, SEEN } from './shadows.js';
 
 /**
  * What a place builds itself with (docs/REALROOM.md part 3). A place's `build(kit)` is a generator: it yields after every piece of work of a few ms, and a frame is
  * drawn between two of them.
  */
-export function createKit({ root, materials, tiles, level, state }) {
+export function createKit({ root, materials, tiles, level, state, eye = null, share = 1 }) {
+  const fits = (level.loose ?? 0) * share;
   const things = new Map();
   const updates = [];
   const flags = { still: false, casts: true, seen: true };
   const kit = {
     THREE, root, tiles, level, state, things, make: materials.make,
+    /** How far its shapes may be off their true line now, cm (loose.js), and what the camera of the place goes round, in the frame of `root`. */
+    loose: fits, eye,
+    /** From here on it builds what is there: at a point, or in a box { x: [from, to], y, z }; the further from him, the simpler: it is seen past him. */
+    off(where) {
+      if (!fits || !eye) return;
+      const [x, y, z] = ['x', 'y', 'z'].map((a, i) => {
+        const [from, to] = Array.isArray(where) ? [where[i], where[i]] : where[a] ?? [eye[a], eye[a]];
+        return Math.max(from - eye[a], 0, eye[a] - to);
+      });
+      loose.cm = kit.loose = looseAt(fits, 25 + Math.hypot(x, y, z));
+    },
     /**
      * A shape in a material, in `parent` (the place itself unless told). at: [x, y, z]; turn: [x, y, z] degrees; still: it never moves, and light is thrown back
      * from it: true, or { tint: linear, shape: a simpler geometry, shuts: false }; casts: a shadow; seen: a shadow can lie on it (what is seen through has none).

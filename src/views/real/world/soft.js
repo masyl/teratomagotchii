@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loose } from './loose.js';
 import { merge, pipe, turned } from './shapes.js';
 
 /**
@@ -63,6 +64,7 @@ function ribbon(pieces) {
  */
 export function fibres(kit, geometry, material, { per = 60, spots = null, lean = 0.35, comb = null, vary = 0.4, clump = 0, pieces = 3, keep = null, seed = 7, ...own } = {}) {
   const { dense } = kit.level;
+  if (loose.cm > 0.04) pieces = 1;
   const many = kit.level.fibres ?? dense;
   // Bristles stand at spots of their own and stay; the nap of a cloth can be left out.
   const list = spots ?? (many ? roots(geometry, per * many, { seed, keep }) : []);
@@ -146,6 +148,7 @@ export function wicker(line, { stakes = 21, thick = 0.16, rows = null, rim = 0.3
 
 /** A leaf as a sheet with a rib: `long`, `wide` cm; curl: how far it hangs, cup: how far its halves stand up. Its foot is at 0, it grows along +Z. uv: cm, the rib at u = 0. */
 export function leaf({ long = 5, wide = 2.4, curl = 0.35, cup = 0.25, tip = 1.6, cells = [8, 14] } = {}) {
+  if (loose.cm) cells = cells.map((n, i) => Math.max(i ? 3 : 2, 2 * Math.round((n * (loose.cm > 0.04 ? 0.34 : 0.7)) / 2)));
   const geometry = new THREE.PlaneGeometry(1, 1, ...cells);
   const { position, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
