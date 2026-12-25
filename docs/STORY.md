@@ -951,7 +951,7 @@ As built:
 - While a story is loaded (there is at least one story layer, on or off), the game's clock stands
   still. It stops at the time it shows when the story is loaded, and a reload finds it there.
 - It moves only when the story says so (`Clock has Hour 10.`), when the player ends the act (to the
-  next period; what a period does to Gotchii comes with it, in every view), when the test panel or the clock in the bar sets it, with a roll back, and with
+  next period), when the test panel or the clock in the bar sets it, with a roll back, and with
   "Reset › Scene" (to the device's time, where it stands still again).
 - With the story taken away it runs again from where it stood. Without a story it runs as before.
 - Nothing in an act waits for the player for a limited time: lines, beats, the offer to go to another
@@ -966,16 +966,15 @@ The owner's words, on Gotchii's condition:
 
 As built:
 
-- While a story is loaded nothing about him changes by itself: hunger, dirt, tangle and fatigue do not
-  rise, he does not dry, his hair does not grow back nor lose its style.
+- Time never makes him worse, with a story or without: hunger, dirt, tangle and fatigue rise only by what is done to
+  him and by what a story says (DESIGN.md part 81). A story that wants him worse says so itself: `Gotchii gains Hunger 0.2.`
+- While a story is loaded nothing at all about him changes by itself: he does not dry either, and his hair does not grow back.
 - What the player does keeps its effect, also when it takes a while: washing, drying, feeding and
   brushing, and the rest he finds by the music box. Tucked in he rests as time goes by, so not under a story. Turned inside-out he is 0.5 less tired at once; what a longer rest
   there would add comes with time, so not under a story.
-- What time does to him is a rule of the world (`Ageing`, `Getting Hungry` and the others in `room.story`). A story that does not want what the
-  end of an act does switches it off: `Getting Hungry is Off.`
 - The warmth of the hot-water bottle still passes in its few seconds: it is a reaction, not a
   condition. The story knows that he `is Warm` while the bottle lies beside him, not for how long he stays so.
-- Without a story all is as before.
+- Without a story he dries and rests by the moment (`room.story`: `Drying By Itself`, `Resting`), and his hair grows back.
 
 ### 9.7 Between two acts
 

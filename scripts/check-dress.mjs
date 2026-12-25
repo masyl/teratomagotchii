@@ -704,7 +704,7 @@ async function suite(size) {
         return sets.map(([, both]) => both);
       });
 
-      await check('comb: damp hair takes it faster and holds it longer; soaked, brushed, tangled or under a hat it goes; kept over a reload; gone with a reset', async () => {
+      await check('comb: damp hair takes it faster; an hour takes nothing of it; soaked, brushed, matted or under a hat it goes; kept over a reload; gone with a reset', async () => {
         const s = await g((game) => {
           const { gotchii } = game;
           const point = gotchii.center().add({ x: -2, y: 6.6, z: 1.6 });
@@ -721,10 +721,10 @@ async function suite(size) {
             change();
             return +gotchii.hair[0].set.toFixed(2);
           };
-          out.minutes = [left(() => gotchii.neglect(100)), left(() => (gotchii.setCare({ wet: 0.3 }), gotchii.neglect(100)), 0.3)];
-          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), gotchii.live(3, { ...gotchii.care, wet: gotchii.wet }), game.time.advance(3)));
+          out.hour = left(() => { gotchii.pass(3600); for (let i = 0; i < 20; i++) gotchii.live(15, { ...gotchii.care, wet: gotchii.wet }), game.time.advance(15, 0.25); });
+          out.soaked = left(() => (gotchii.setCare({ wet: 1 }), game.time.advance(3)));
           out.brushed = left(() => { for (let i = 0; i < 20; i++) gotchii.applyCare({ kind: 'brush', amount: 0.025, point, tool: 'brush' }); });
-          out.tangled = left(() => (gotchii.setCare({ tangle: 0.8 }), gotchii.live(30, { ...gotchii.care, wet: gotchii.wet }), game.time.advance(30)));
+          out.matted = left(() => (gotchii.setCare({ tangle: 0.8 }), game.time.advance(0.1)));
           comb(3);
           dress.wear('hat', 'gotchii.hat');
           game.time.advance(12);
@@ -733,8 +733,8 @@ async function suite(size) {
           comb(3);
           return out;
         });
-        assert(s.damp > s.dry * 1.4 && s.minutes[1] > s.minutes[0] + 0.1, JSON.stringify(s));
-        assert(s.soaked < 0.6 && s.brushed === 0 && s.tangled < 0.6 && s.hat === 'flat', JSON.stringify(s));
+        assert(s.damp > s.dry * 1.4 && s.hour === 1, JSON.stringify(s));
+        assert(s.soaked < 0.6 && s.brushed === 0 && s.matted === 0 && s.hat === 'flat', JSON.stringify(s));
         await g(() => (dress.tap('comb'), dress.act(0.2), null));
         await reload();
         const t = await g((game) => {
@@ -799,9 +799,9 @@ async function suite(size) {
           const { gotchii, objects } = game;
           game.controls.drop('all');
           const out = {};
-          gotchii.neglect(300);
+          gotchii.pass(300);
           out.half = gotchii.hairLong;
-          gotchii.neglect(310);
+          gotchii.pass(310);
           out.whole = gotchii.hairLong;
           out.elsewhere = gotchii.hairStrays;
           game.store.save();
@@ -833,9 +833,6 @@ async function suite(size) {
             return tufts.count;
           };
           out.full = fill();
-          const dirt = gotchii.care.dirt;
-          time.advance(10);
-          out.dirties = gotchii.care.dirt - dirt > 0.005;
           // One pass of the bare hand over each of them that shows.
           const wipe = () => {
             for (const [x, z] of tufts.state()) {
@@ -907,7 +904,7 @@ async function suite(size) {
           await go('mirror');
           return out;
         });
-        assert.deepEqual([s.full >= 5, s.dirties, s.hovered === s.full, s.wiped, s.again, s.there, s.back], [true, true, true, [true, true], true, 0, true], JSON.stringify(s));
+        assert.deepEqual([s.full >= 5, s.hovered === s.full, s.wiped, s.again, s.there, s.back], [true, true, [true, true], true, 0, true], JSON.stringify(s));
         assert(t.brushed < t.before / 2 && t.blown?.every(Boolean), JSON.stringify(t));
         return { ...t };
       });

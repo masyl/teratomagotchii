@@ -78,10 +78,10 @@ Bed World {
     Blanket Left Behind has Telling "The blanket stays where he sat."
         when { Toma goes to Something. Blanket is on Gotchii. }
         then { Blanket is not on Gotchii. }
-    // While no story is loaded, tucked in he gets tired more slowly than time goes by.
+    // While no story is loaded, tucked in he rests a little, awake too.
     Dozing
         when { A Moment passes. Gotchii is Tucked In. }
-        then { Gotchii loses Fatigue 0.0625. }
+        then { Gotchii loses Fatigue 0.03125. }
 
     // ─── The lamp on the nightstand ───
     Nightstand Lamp is at the Bed, is Lit,

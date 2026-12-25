@@ -4,15 +4,15 @@ import { mulberry32 } from '../util/rng.js';
 import { MOTION } from './defs.js';
 
 /**
- * Cut hair on the table (ARCHITECTURE §9.11): it falls around Gotchii, lies there, dirties him while it lies near, and is gone when it is wiped away,
+ * Cut hair on the table (ARCHITECTURE §9.11): it falls around Gotchii, lies there, and is gone when it is wiped away,
  * with a bare hand pressed on the table or with a cloth, the sponge or the brush over it. The hand fan blows it about. Every place has its own;
  * it takes no squares.
  */
 
 const MOST = 24;
 const WIPES = new Set(['wash', 'dry', 'brush']);
-/** cm: how near a hand or a cloth has to pass, how far around him it dirties him. */
-const NEAR = { hand: 3, tool: 3.6, him: 13 };
+/** cm: how near a hand or a cloth has to pass. */
+const NEAR = { hand: 3, tool: 3.6 };
 /** How far from his middle it falls, cm. */
 const FALLS = [8.2, 13];
 /** The wind that moves it, cm/s, and the share of that speed it takes. */
@@ -147,16 +147,13 @@ export function createTufts(game) {
       if (!here.length) return;
       hair.color.copy(game.gotchii.hairColour ?? hair.color);
       const fan = game.interactables.get('handfan');
-      const him = game.gotchii.center(point);
-      const [hx, hz] = [him.x, him.z];
-      let close = 0;
       for (const tuft of [...here]) {
         if (tuft.y > 0) {
           // Hair floats down.
           tuft.v = Math.min(tuft.v + MOTION.gravity * 0.25 * dt, 28);
           tuft.y = Math.max(0, tuft.y - tuft.v * dt);
           tuft.yaw += dt * 3;
-        } else if (Math.hypot(tuft.x - hx, tuft.z - hz) < NEAR.him) close++;
+        }
         fan?.windAt?.(point.copy(tuft.mesh.position).setY(tuft.y + LIFT), air);
         if (fan && air.length() > BLOWN.from) {
           tuft.x += air.x * BLOWN.share * dt;
@@ -169,7 +166,6 @@ export function createTufts(game) {
         }
         place(tuft);
       }
-      if (close) game.gotchii.litter?.(close, dt);
       for (const [at, near] of wiping()) {
         const swept = here.filter((tuft) => !tuft.y && Math.hypot(tuft.x - at.x, tuft.z - at.z) < near);
         swept.forEach(take);

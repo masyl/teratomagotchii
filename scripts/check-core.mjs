@@ -136,13 +136,12 @@ check('what can be done can be done', () => {
   return `${tried.size} sentences`;
 });
 
-check('waiting: the clock, what a period does, what is told', () => {
+check('waiting: the clock, what is told', () => {
   const core = game();
   const dawn = core.do('Toma waits.');
   assert.deepEqual([dawn.action, dawn.moments], ['Waiting', ['Period ends.', 'Day ends.', 'Toma waits.']]);
   assert.deepEqual([core.state().time.date, core.state().time.period], ['2026-12-24', 'dawn']);
-  assert.deepEqual(dawn.telling.map(({ text }) => text), ['You let the time go by.', 'The window turns grey. It is dawn.']);
-  assert.deepEqual(['Hunger', 'Dirt', 'Tangle', 'Fatigue'].map((what) => read.value(core.state(), 'Gotchii', what)), [0.65, 0.7, 0.7, 0.45]);
+  assert.deepEqual(dawn.telling.map(({ text }) => text), ['You wait a few hours.', 'The window turns grey. It is dawn.']);
   const seen = ['dawn'];
   while (seen.length < 7) {
     core.do('Toma waits.');
@@ -150,14 +149,12 @@ check('waiting: the clock, what a period does, what is told', () => {
   }
   assert.deepEqual(seen, ['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'evening', 'night']);
   assert.equal(core.state().time.date, '2026-12-24');
-  assert.equal(read.value(core.state(), 'Gotchii', 'Hunger'), 1, 'never over 1');
 });
 
 check('the pulse: time by itself', () => {
   const core = game();
   const one = core.control('pulse', 15);
   assert.deepEqual([one.ok, one.kind, one.sentence, one.telling, one.moments], [true, 'control', 'pulse', [], ['Moment passes.']]);
-  assert.equal(read.value(core.state(), 'Gotchii', 'Hunger'), 0.55);
   assert.equal(core.state().time.minute, 30);
   for (let i = 0; i < 3; i++) core.control('pulse', 15);
   assert.equal(core.state().time.minute, 31, 'the seconds add up');
@@ -169,29 +166,57 @@ check('the pulse: time by itself', () => {
   assert.deepEqual([still.ok, still.changed], [false, []]);
 });
 
-check('ageing: as fast as the numbers of careConfig.js, whatever the length of a pulse', () => {
-  const { rise, insideOut, wet } = CARE;
-  const WHAT = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue' };
-  const numbers = (core) => Object.fromEntries([...Object.keys(WHAT), 'Wetness'].map((what) => [what, read.value(core.state(), 'Gotchii', what)]));
-  const PULSES = { 'by fifteen seconds': Array(16).fill(15), 'a little early, a little late': Array.from({ length: 16 }, (_, i) => 15 + (i % 2 ? 0.02 : -0.02)), 'second by second': Array(240).fill(1) };
+/** Hunger, dirt, tangle and fatigue; and how wet he is. */
+const FOUR = ['Hunger', 'Dirt', 'Tangle', 'Fatigue'];
+const numbersOf = (core, names = FOUR) => names.map((what) => read.value(core.state(), 'Gotchii', what));
+
+// The one place for it: he gets worse by what happens to him, never by time (docs/DESIGN.md, 2026-12-24).
+check('time makes him no worse: an hour of pulses, five periods, a day of the calendar, days away and the end of an act', () => {
+  const core = game();
+  const born = numbersOf(core);
+  assert.deepEqual(born, [0.5, 0.6, 0.6, 0.3]);
+  for (let i = 0; i < 240; i++) core.control('pulse', 15);
+  assert.deepEqual(numbersOf(core), born, 'an hour of pulses');
+  for (let i = 0; i < 5; i++) assert(core.do('Toma waits.').ok);
+  assert.deepEqual(numbersOf(core), born, 'five periods');
+  assert(core.do(turnTo('2027-01-20')).ok && core.control('set', 'Clock has Hour 9.').ok);
+  assert.deepEqual(numbersOf(core), born, 'a day and an hour that were chosen');
+  const later = game({ saved: core.save(), today: new Date('2027-03-01T08:00:00') });
+  later.control('pulse', 30);
+  assert.deepEqual(numbersOf(later), born, 'weeks away');
+  // An act, from its line to its end, with nothing in it that is done to him.
+  core.control('open', 'One { Poke Him is a Story. Poked is a Beat of Poke Him when { Toma pokes Gotchii. } Begin is a Line, has Text "Go" then { Poke Him is Begun. } }');
+  for (const said of ['Toma says Begin.', 'Toma pokes Gotchii.', 'Toma ends the Act.']) assert(core.do(said).ok, said);
+  assert.deepEqual(numbersOf(core), born, 'the end of an act');
+  core.control('close');
+  // Inside out neither, but for his rest.
+  core.control('set', 'Gotchii is Inside Out.');
+  for (let i = 0; i < 40; i++) core.control('pulse', 15);
+  assert.deepEqual(numbersOf(core), [...born.slice(0, 3), 0]);
+});
+
+check('a game that was saved while time still made him worse opens as it is, and stays so', () => {
+  const saved = JSON.parse(JSON.stringify(game().save()));
+  saved.session += 'Gotchii has Hunger 0.9.\nGotchii has Dirt 0.91.\nGotchii has Tangle 0.88.\nGotchii has Fatigue 0.61.\n';
+  saved.rules.push(...['Getting Hungry', 'Getting Dirty', 'Getting Tangled', 'Getting Tired', 'Ageing', 'Ageing Inside Out'].map((name) => ({ name, count: 5, was: false })));
+  const core = game({ saved });
+  assert.deepEqual(numbersOf(core), [0.9, 0.91, 0.88, 0.61]);
+  for (let i = 0; i < 8; i++) core.control('pulse', 15);
+  assert(core.do('Toma waits.').ok);
+  assert.deepEqual(numbersOf(core), [0.9, 0.91, 0.88, 0.61]);
+});
+
+check('what time does do: a wet skin dries and inside out he rests, as fast as careConfig.js says, whatever the length of a pulse', () => {
+  const { insideOut, wet } = CARE;
+  const PULSES = { 'by fifteen seconds': Array(3).fill(15), 'a little early, a little late': [14.98, 15.02, 15], 'second by second': Array(45).fill(1) };
   for (const [name, all] of Object.entries(PULSES)) {
     const core = game();
-    core.control('set', 'Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0.');
-    const moments = all.flatMap((seconds) => core.control('pulse', seconds).moments);
-    assert.equal(moments.length, 16, name);
-    for (const [what, key] of Object.entries(WHAT)) assert(Math.abs(numbers(core)[what] - rise[key] * 240) <= 0.0051, `${name}: ${what} ${numbers(core)[what]}, not ${rise[key] * 240}`);
+    core.control('set', 'Gotchii is Inside Out.');
+    core.control('set', 'Gotchii has Fatigue 1, has Wetness 1.');
+    assert.equal(all.flatMap((seconds) => core.control('pulse', seconds).moments).length, 3, name);
+    const [fatigue, wetness] = numbersOf(core, ['Fatigue', 'Wetness']);
+    assert(Math.abs(fatigue - (1 - insideOut.recovery * 45)) < 0.0051 && Math.abs(wetness - (1 - wet.drying * 45)) < 0.0051, `${name}: ${fatigue}, ${wetness}`);
   }
-  const inside = game();
-  inside.control('set', 'Gotchii is Inside Out.');
-  inside.control('set', 'Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 1, has Wetness 1.');
-  for (let i = 0; i < 3; i++) inside.control('pulse', 15);
-  assert(Math.abs(numbers(inside).Fatigue - (1 - insideOut.recovery * 45)) < 0.0051 && Math.abs(numbers(inside).Wetness - (1 - wet.drying * 45)) < 0.0051, JSON.stringify(numbers(inside)));
-  for (let i = 0; i < 37; i++) inside.control('pulse', 15);
-  for (const what of ['Hunger', 'Dirt', 'Tangle']) assert(Math.abs(numbers(inside)[what] - rise[WHAT[what]] * insideOut.riseFactor * 600) <= 0.0051, `inside out: ${what} ${numbers(inside)[what]}`);
-  // Whole hundredths stay what a deed makes of them, whatever was left over.
-  inside.control('set', 'Gotchii has Dirt 0.6, is not Inside Out.');
-  for (const said of ['Toma takes the Sponge.', 'Toma dips the Sponge in the Basin.', 'Toma washes Gotchii.']) assert(inside.do(said).ok, said);
-  assert.equal(numbers(inside).Dirt, 0.35);
 });
 
 check('the clock: never behind the device\'s by a pulse, on from where a story left it, and whether it is the device\'s own', () => {
@@ -373,7 +398,7 @@ check('the stage: waiting, giving up, and what cannot be done', () => {
   assert.equal(core.do('Toma gives up.').ok, false);
   core.do('Toma says You Smell.');
   const wait = core.do('Toma waits.');
-  assert.deepEqual([wait.ok, wait.refusal, wait.changed], [false, 'Not now. Time waits until the story is over.', []]);
+  assert.deepEqual([wait.ok, wait.refusal, wait.changed], [false, 'Not now. The clock stands still until the story is over.', []]);
   assert(read.can(core.state(), 'Toma gives up.'));
   const given = core.do('Toma gives up.');
   assert.deepEqual([given.ok, given.telling.map(({ text }) => text), core.state().act.phase], [true, ['You leave the story there.'], 'open']);

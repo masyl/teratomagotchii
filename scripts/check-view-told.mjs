@@ -386,7 +386,7 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
       await h.ttg((ttg) => ttg.link.core.do('Toma washes Gotchii.', { by: 'top' }));
       assert.match(await text(h), /The sponge is dry/);
       await press(h, 'Toma waits.');
-      assert.match(await text(h), /You let the time go by\.\n+The window turns grey\. It is dawn\./);
+      assert.match(await text(h), /You wait a few hours\.\n+The window turns grey\. It is dawn\./);
       await h.shot('told-desk');
       assert.deepEqual(await fits(h), { wide: [], small: [] });
     });

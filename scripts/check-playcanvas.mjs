@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * PlayCanvas beside three.js (ARCHITECTURE §5.1): both draw the very same frame, and only the one that is asked for is loaded.
- *   bun scripts/check-playcanvas.mjs [--whole] [--part pixel,real,files]
+ *   bun scripts/check-playcanvas.mjs [--whole] [--part pixel,real,choice,files]
  * The pixel 3D pixel for pixel, 3D realism to 1 of 255. Run it when a material, a light, a texture or a pass changes. --whole: every place, light, look and way of moving (the sweep).
  * What differs is in shots/playcanvas-<name>.png: three.js, PlayCanvas, and where (black: the same). --shots: all of them.
  */
@@ -13,7 +13,7 @@ import { DESIGNS, SPOTS } from '../src/game/tattoos.js';
 
 const isWhole = process.argv.includes('--whole');
 const isShown = process.argv.includes('--shots');
-const parts = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['pixel', 'real', 'files'];
+const parts = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['pixel', 'real', 'choice', 'files'];
 const failed = [];
 function check(ok, text) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
@@ -55,7 +55,7 @@ function installApart() {
 const inPage = (h, fn) => h.page.evaluate(`(${fn})()`);
 
 const QUERY = 'engine=playcanvas&footsteps=0&fresh=1&lang=en&mode=right&vision=toma';
-const first = parts.some((part) => part !== 'files') && (await launch({ query: QUERY, size: [900, 600] }));
+const first = parts.some((part) => ['pixel', 'real'].includes(part)) && (await launch({ query: QUERY, size: [900, 600] }));
 if (first) try {
   const h = first;
   const g = (fn, arg) => h.game(fn, arg);
@@ -264,6 +264,60 @@ if (first) try {
   }
 } finally {
   await first.close().catch((error) => failed.push(error.message));
+}
+
+if (parts.includes('choice')) {
+  // As a player finds it, on a phone and in a wide window: the button in the menu of each of the two views, and what it leaves.
+  const h = await launch({ query: 'fresh=1&lang=en&mode=right&engine=three', size: [390, 844], phone: true });
+  try {
+    const { page } = h;
+    const ui = (name) => page.locator(`[data-ui="${name}"]`);
+    const drawer = () => page.evaluate(() => [...document.querySelectorAll('canvas[data-engine]')].map((canvas) => canvas.dataset.engine).join());
+    const visit = async (query) => {
+      await page.goto(`${new URL(page.url()).origin}/?${query}`);
+      await page.waitForFunction(() => window.__game?.ready || window.__ttg?.views?.[0]?.picture, null, { timeout: 90000 });
+      if (await page.evaluate(() => Boolean(window.__game))) await h.ready();
+    };
+    /** A press loads the page anew. */
+    const press = async (name) => {
+      await Promise.all([page.waitForEvent('load'), ui(name).tap()]);
+      await page.waitForFunction(() => window.__game?.ready || window.__ttg?.views?.[0]?.picture, null, { timeout: 90000 });
+      if (await page.evaluate(() => Boolean(window.__game))) await h.ready();
+    };
+    const isIn = (name) => ui(name).evaluate((node) => { const { left, right, top, bottom } = node.getBoundingClientRect(); return left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight; });
+    const openMenu = async () => {
+      if (!(await ui('render').isVisible())) await ui('tools').tap();
+      await ui('render').tap();
+      await ui('render-engine-playcanvas').scrollIntoViewIfNeeded();
+    };
+    await openMenu();
+    check((await isIn('render-engine-three')) && (await isIn('render-engine-playcanvas')), 'the room, 390x844: both engines are in the menu Rendering, in sight');
+    await h.shot('playcanvas-choice-3d');
+    await press('render-engine-playcanvas');
+    check((await drawer()).startsWith('PlayCanvas') && !page.url().includes('engine='), `pressed: drawn by ${await drawer()}, and the address says nothing of it`);
+    await visit('view=real&graphics=lowest&lang=fr');
+    await h.ttg((ttg) => ttg.views[0].settled());
+    check((await drawer()).startsWith('PlayCanvas'), `kept for the other view too: ${await drawer()}`);
+    await ui('real-graphics-open').tap();
+    await ui('graphics-drawer').scrollIntoViewIfNeeded();
+    const words = await ui('graphics-drawer').textContent();
+    check(/^Dessiné par PlayCanvas 2/.test(words) && (await ui('graphics-engine-playcanvas').getAttribute('aria-pressed')) === 'true', `the Graphics screen says so: ${words}`);
+    await ui('graphics-engine-three').scrollIntoViewIfNeeded();
+    await h.shot('playcanvas-choice-real');
+    await press('graphics-engine-three');
+    check((await drawer()).startsWith('three.js'), `and back: ${await drawer()}`);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await visit('mode=right&lang=en');
+    check((await drawer()).startsWith('three.js'), 'in the room as well');
+    await openMenu();
+    check((await isIn('render-engine-three')) && (await isIn('render-engine-playcanvas')), 'the room, 1280x800: in sight');
+    await h.shot('playcanvas-choice-wide');
+    await page.keyboard.press('KeyH');
+    const said = await page.locator('[data-ui="debug"] .note', { hasText: 'Drawn by' }).textContent();
+    check(/^Drawn by three\.js/.test(said), `the debug panel says: ${said}`);
+  } finally {
+    await h.close().catch((error) => failed.push(error.message));
+  }
 }
 
 if (parts.includes('files')) {
