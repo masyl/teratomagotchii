@@ -239,3 +239,8 @@ Two more places, for the bench alone (`world/proof.js`, a good place to copy fro
 ### floor
 
 ### mirror
+
+- **The wardrobe mirror, 2026-12-24** (`places/mirror/`; `scripts/check-real-mirror.mjs`). `glass.js`: before the stage draws its veil, the scene is drawn once more from behind the silver, with a veil of its own, into a picture no larger than the part of the glass that is seen; so Gotchii and everything on the lid stand in it as they are at that moment. Over it lie worn silver, specks, smears, a ground edge, and the bank of fog of the 3D. Nobody is in the scene; and where the bank is whole only light scattered over 8 cm comes through, with lamps held to about white: a head put there on purpose leaves no edge (the check does it, at `full` and `light`).
+- Built with it: the leaf with its brass frame, stickers and taped cards (`door.js`), the trunk (`trunk.js`), the wardrobe with covers, boxes and toy glasses (`wardrobe.js`), the bed and nightstand beside it, nearer than the base's simple ones can bear (`bed.js`), camera, comb, scissors and photos (`things.js`), hat and sock, lying and worn (`hat.js`, `sock.js`, `worn.js`).
+- **Its cost**: at `full` about 5 ms a frame over the bare room, 2 to 3 of them the glass, where a scene should add 1.5; 187,000 triangles and 50 MB of tiles more. The picture in the glass comes on top of `bytes()`: `mirror().bytes`.
+- Not there: the glass is not in what other shining things show; worn cloth throws the shadow of the body at rest; what is drawn on a photo by hand; the holes cut in the hat are where the 3D has its eyes. The back of the wardrobe is darkened by hand, since the room's 14 cm cells bring daylight through the wall.

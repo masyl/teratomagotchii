@@ -17,6 +17,11 @@ export const GLASS = { width: MIRROR.width, low: LOW, high: HIGH };
 /** The bank of src/room/glass.js: how thick; how far under the eye it is whole and where it ends, cm at the distance of who looks; how far behind the glass it begins and is whole. */
 const BANK = { thick: 0.92, whole: 16, ends: 32, from: 50, full: 74 };
 
+/** One step of the fog's blur, cm of the glass. */
+const STEP = 2.5;
+/** What a lamp counts for in the fog at the most, 1 being about white to the eye: a bare bulb would burn the whole glass out, and what passes before it would show. */
+const GLOW = 1.1;
+
 /** scale: of the screen's own size; most: spots at the most; samples of an edge; every: of so many pictures one is drawn when nobody moves the eye. */
 const LOOKS = {
   full: { scale: 0.75, most: 1.1e6, samples: 4, every: 1 },
@@ -91,7 +96,7 @@ vec2 lens = (at.form.rg * 2.0 - 1.0);
 vec3 fogged = texture(uFogged, vec2(1.0 - (spot.x - uSeen.x) * uSeen.z, (spot.y - uSeen.y) * uSeen.w)).rgb;
 float bead = there * (0.10 + 0.55 * smoothstep(0.02, 0.2, bank) * (1.0 - smoothstep(0.30, 0.75, bank))) * smoothstep(0.03, 0.10, 0.16 - uSpot);
 mist *= 0.96 + 0.08 * at.fine.g;
-vec3 beads = bead > 0.0 ? mirrorAt(spot - lens * vec2(5.0, 5.0), 3.0).rgb * (0.75 + 0.5 * length(lens)) : vec3(0.0);
+vec3 beads = bead > 0.0 ? min(mirrorAt(spot - lens * vec2(5.0, 5.0), 3.0).rgb, 2.0 * fogged) * (0.75 + 0.5 * length(lens)) : vec3(0.0);
 // Where the silver has gone one sees the brown paint behind it.
 float eaten = tint.r - 0.30 - 0.23 * rim + 0.30 * smoothstep(9.0, 0.0, g.y + 2.0) * smoothstep(5.0, 0.0, rim);
 float bare = smoothstep(0.02, 0.10, eaten), halo = smoothstep(-0.12, 0.03, eaten);
@@ -101,6 +106,8 @@ vec3 clear_ = seen_ * mix(vec3(0.90, 0.92, 0.89), vec3(0.62, 0.50, 0.33), 0.65 *
 clear_ = mix(clear_, clear_ * 0.06, bare);
 float line_ = smoothstep(0.05, 0.0, abs(rim - 1.66));
 clear_ *= 1.0 + 0.35 * line_;
+// Where the bank is whole nothing comes through but scattered light: no edge, no glint, no shape.
+clear_ = mix(clear_, 0.6 * fogged, smoothstep(0.3, 0.85, mist));
 vec3 all_ = mix(clear_, 0.42 * fogged, mist);
 all_ = mix(all_, beads * 0.85, bead);
 s.tint = vec3(0.60, 0.64, 0.68) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * bare * (1.0 - mist);
@@ -128,9 +135,9 @@ export function mirror(kit, world, parent, trigger) {
   const join = pass({ uA: { value: null }, uB: { value: null }, uDepth: { value: null }, uClip: { value: [1, 2] } }, `uniform sampler2D uA, uB; uniform highp sampler2D uDepth; uniform vec2 uClip; out vec4 o;
     void main() { float d = texture(uDepth, vUv).r; float far = 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (d * 2.0 - 1.0) * (uClip.y - uClip.x));
       o = vec4(min(texture(uA, vUv).rgb + texture(uB, vUv).rgb, vec3(300.0)), far - uClip.x); }`);
-  // What the fog lets through: the same picture, small and blurred, 2 cm each way.
-  const blur = pass({ uFrom: { value: null }, uStep: { value: [0, 0] }, uLod: { value: 0 } }, `uniform sampler2D uFrom; uniform vec2 uStep; uniform float uLod; out vec4 o;
-    void main() { vec4 sum = vec4(0.0); float all_ = 0.0; for (int i = -8; i <= 8; i++) { float w = exp(-0.045 * float(i * i)); sum += w * textureLod(uFrom, vUv + uStep * float(i), uLod); all_ += w; } o = sum / all_; }`);
+  // What the fog lets through: the same picture, small and blurred, STEP * 3.3 cm each way: so wide that not even something before the lamp has a shape.
+  const blur = pass({ uFrom: { value: null }, uStep: { value: [0, 0] }, uLod: { value: 0 }, uMost: { value: 1 } }, `uniform sampler2D uFrom; uniform vec2 uStep; uniform float uLod, uMost; out vec4 o;
+    void main() { vec4 sum = vec4(0.0); float all_ = 0.0; for (int i = -8; i <= 8; i++) { float w = exp(-0.045 * float(i * i)); vec4 c = textureLod(uFrom, vUv + uStep * float(i), uLod); c.rgb *= min(1.0, uMost / max(max(c.r, max(c.g, c.b)), 1e-5)); sum += w * c; all_ += w; } o = sum / all_; }`);
   const free = () => {
     for (const one of made ? [made.scene, made.view, made.out, made.half, made.fog] : []) one.dispose();
     made = null;
@@ -200,11 +207,13 @@ export function mirror(kit, world, parent, trigger) {
     const [pw, ph] = [x1 - x0, y1 - y0].map((n) => Math.max(64, Math.ceil((n * perCm * shrink) / 32) * 32));
     if (!made || Math.abs(made.w - pw) > 32 || Math.abs(made.h - ph) > 32) {
       free();
+      const small = [x1 - x0, y1 - y0].map((n) => Math.max(8, Math.ceil((n / STEP) * 1.2)));
       made = {
         w: pw, h: ph, view: shadows.view(pw, ph),
         scene: picture(pw, ph, { count: 2, samples: own.samples, depthBuffer: true }),
         out: picture(pw, ph, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }),
-        half: picture(pw >> 3, ph >> 3), fog: picture(pw >> 3, ph >> 3),
+        // Its spots are nearly as wide as a step of the blur, from however near one looks: finer ones would leave gaps.
+        half: picture(...small), fog: picture(...small),
       };
     }
     gather();
@@ -236,7 +245,7 @@ export function mirror(kit, world, parent, trigger) {
     scene.overrideMaterial = shadows.looks;
     renderer.render(scene, eye);
     scene.overrideMaterial = null;
-    if (people) {
+    if (people) { // (hidden just now, by the stage: it draws its veil without him first)
       people.visible = true;
       eye.layers.set(0);
       renderer.render(him.shapes, eye);
@@ -258,8 +267,8 @@ export function mirror(kit, world, parent, trigger) {
     join.uniforms.uDepth.value = view.looks.depthTexture;
     join.uniforms.uClip.value = [near, eye.far];
     gpu.draw(join, made.out);
-    const [bx, by] = [0.62 / (x1 - x0), 0.62 / (y1 - y0)];
-    Object.assign(blur.uniforms.uFrom, { value: made.out.texture }), (blur.uniforms.uStep.value = [bx, 0]), (blur.uniforms.uLod.value = 3);
+    const [bx, by] = [STEP / (x1 - x0), STEP / (y1 - y0)];
+    Object.assign(blur.uniforms.uFrom, { value: made.out.texture }), (blur.uniforms.uStep.value = [bx, 0]), (blur.uniforms.uLod.value = Math.max(0, Math.log2((STEP * made.w) / (x1 - x0)))), (blur.uniforms.uMost.value = GLOW / world.eye.exposure);
     gpu.draw(blur, made.half);
     Object.assign(blur.uniforms.uFrom, { value: made.half.texture }), (blur.uniforms.uStep.value = [0, by]), (blur.uniforms.uLod.value = 0);
     gpu.draw(blur, made.fog);

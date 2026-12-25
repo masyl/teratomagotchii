@@ -76,8 +76,9 @@ export function* wardrobe(kit, toPlace) {
     [[w / 2 - 1, h - 9, 1.8], [x + w / 4, y + 1.5, Z0 - 0.9]],
   ];
   put(merge(boxes.map(([size, at]) => [block(size, 0.28, { parts: n(2) }), { at }])), veneer, { still: { shape: merge(boxes.map(([size, at]) => [new THREE.BoxGeometry(...size), { at }])) }, name: 'wardrobe' });
-  // Its back is a thin board, paler, with the grain of cheap ply; a moulding on the leaf that is shut.
-  put(block([w - 4, h - 7, 1], 0.1, { parts: 1 }), kit.make('wood', { ...VENEER, colour: '#6a5140', edges: false, coat: 0, age: [0, 0.2, 0.7, 0], scale: 1.5 }), { at: [x, y + 1, Z1 - 0.8], still: { shape: new THREE.BoxGeometry(w - 4, h - 7, 1) } });
+  // Its back is a thin board, with the grain of cheap ply. The room's volume has cells of 14 cm and brings daylight from outside the wall to it: it is held down here.
+  // A moulding on the leaf that is shut.
+  put(block([w - 4, h - 7, 1], 0.1, { parts: 1 }), kit.make('wood', { ...VENEER, colour: '#6a5140', edges: false, coat: 0, age: [0, 0.2, 0.7, 0], scale: 1.5, surface: `${VENEER.surface} s.deep *= 0.38; s.tint *= 0.85;` }), { at: [x, y + 1, Z1 - 0.8], still: { shape: new THREE.BoxGeometry(w - 4, h - 7, 1) } });
   const [lw, lh, lx, ly] = [w / 2 - 12, h - 34, x + w / 4, floorY + h / 2 + 2];
   const moulding = [[lw, 0, lh / 2, 0], [lw, 0, -lh / 2, 0], [lh, lw / 2, 0, 90], [lh, -lw / 2, 0, 90]].map(([long, a, b, turn]) => [block([long + 1.4, 1.5, 0.9], 0.38, { parts: n(4) }), { at: [lx + a, ly + b, Z0 - 2], turn: [0, 0, turn] }]);
   put(merge(moulding), veneer, { name: 'moulding' });
@@ -116,7 +117,7 @@ export function* wardrobe(kit, toPlace) {
     put(over, card(lidColour, more), { at: where, turn: [0, turn, 0] });
   };
   // The end that looks out has a label, its writing rubbed away.
-  const label = 'vec2 l = vec2(-at.local.x, at.local.y); if (vNormal.z > 0.5) { float in_ = smoothstep(0.0, 0.03, min(3.0 - abs(l.x + 1.6), 1.0 - abs(l.y - 9.75))); float ln = step(0.6, fract((l.y - 8.9) * 1.6)) * step(0.3, at.fine.r + 0.2 * sin(l.x * 21.0)); s.tint = mix(s.tint, mix(vec3(0.62, 0.55, 0.40), vec3(0.16, 0.16, 0.20), 0.7 * ln) * (0.8 + 0.3 * at.cloud.g), in_); }';
+  const label = 'vec2 l = vec2(-at.local.x, at.local.y); if (vNormal.z > 0.5) { float in_ = smoothstep(0.0, 0.03, min(3.0 - abs(l.x + 1.6), 1.0 - abs(l.y - 9.75))); float row_ = abs(l.y - 9.9 - 0.10 * sin(l.x * 9.0 + 2.0 * sin(l.x * 3.1)) - 0.07 * sin(l.x * 23.0)); float ln = smoothstep(0.07, 0.03, row_) * smoothstep(2.3, 2.0, abs(l.x + 1.7)) * smoothstep(0.25, 0.45, at.fine.r); s.tint = mix(s.tint, mix(vec3(0.62, 0.55, 0.40), vec3(0.16, 0.16, 0.20), 0.7 * ln) * (0.8 + 0.3 * at.cloud.g), in_); }';
   boxAt([15, 9.6, 24], 2.4, [X0 + 11, shelf + 0.8, z - 6], 7, '#8f4c3f', '#b98a5a', { surface: label });
   boxAt([15, 9, 22], 2, [X0 + 11.5, floorY + 5, z - 11], 4, '#a78358', '#8c6a44');
   put(block([13, 11, 20], 0.15, { parts: n(2) }), card('#6b5f78'), { at: [X0 + 28.5, floorY + 10.6, z - 10], turn: [0, -3, 0] });
