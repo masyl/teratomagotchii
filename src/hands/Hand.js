@@ -9,11 +9,25 @@ const _y = new THREE.Vector3();
 const _z = new THREE.Vector3();
 const _spot = new THREE.Vector3();
 const _marker = new THREE.Vector3();
-const _elbow = new THREE.Vector3();
-const _grip = new THREE.Matrix4();
+const _from = new THREE.Vector3();
 const _quaternion = new THREE.Quaternion();
 
 const rounded = (v) => v.toArray().map((n) => Math.round(n * 1000) / 1000);
+
+/** A short tube out of the open heel, on which the hand ends its fade: as long as the look needs it (`params.wristEnd`), in the rig's units. */
+function wristGeometry(scale) {
+  const [start, end] = [1.3, -3.5]; // cm from the wrist, + toward the fingers: it begins inside the palm
+  const tube = new THREE.CylinderGeometry(1, 1, 1, 14, 4, true);
+  const { position, normal } = tube.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const down = 0.5 - position.getY(i);
+    const [wide, thick] = [2.7 + 0.1 * down, 1.6 + 0.8 * down - 0.4 * down * down]; // half of it, cm
+    position.setXYZ(i, position.getX(i) * wide - 0.5, start + (end - start) * down, position.getZ(i) * thick - 0.35);
+    normal.setXYZ(i, normal.getX(i) / wide, 0, normal.getZ(i) / thick);
+  }
+  tube.normalizeNormals();
+  return tube.scale(1 / scale, 1 / scale, 1 / scale);
+}
 
 /** A pose object, or the library pose of an id. */
 function resolvePose(pose) {
@@ -44,19 +58,19 @@ export class Hand {
     this.material = game.handLook.createMaterial(side);
     this.rig = new HandRig({ material: this.material, resolution: this.config.handResolution });
     this.rig.object.scale.setScalar(this.config.handScale);
+    this.wristMesh = new THREE.Mesh(wristGeometry(this.config.handScale), this.material);
+    this.rig.object.add(this.wristMesh);
     this.mirror = new THREE.Group();
     this.mirror.name = `hand-${side}`;
     this.mirror.scale.x = this._sign;
     this.mirror.add(this.rig.object);
-    this.forearm = game.handLook.createForearm(side);
-    game.world.add(this.mirror, this.forearm.object);
+    this._fadeWrist = game.handLook.fadeWrist;
+    game.world.add(this.mirror);
     this.mirror.updateMatrixWorld(true); // the rig's own updates start below the mirror
-    for (const root of [this.mirror, this.forearm.object]) {
-      root.traverse((o) => {
-        o.layers.set(HANDS_LAYER);
-        o.frustumCulled = false;
-      });
-    }
+    this.mirror.traverse((o) => {
+      o.layers.set(HANDS_LAYER);
+      o.frustumCulled = false;
+    });
 
     this._poser = new HandPoser(this.rig.skeleton);
     this._grasp = null;
@@ -111,7 +125,7 @@ export class Hand {
     this._place(dt);
   }
 
-  /** Pose, skin, put the hotspot on the smoothed aim, then the forearm. */
+  /** Pose, skin, put the hotspot on the smoothed aim, then where it ends. */
   _place(dt) {
     const { object } = this.rig;
     this._poser.update(dt);
@@ -124,7 +138,7 @@ export class Hand {
     object.position.subVectors(this._aim, _spot).add(this.offset);
     object.position.x *= this._sign; // world → the mirrored group's frame
     object.updateMatrixWorld(true);
-    this._arm();
+    this._end();
   }
 
   /** Move the whole hand by `way`, world, for this frame. */
@@ -134,7 +148,7 @@ export class Hand {
     object.position.y += way.y;
     object.position.z += way.z;
     object.updateMatrixWorld(true);
-    this._arm();
+    this._end();
   }
 
   /** Turn the whole hand around `pivot`, both world, for this frame. */
@@ -146,7 +160,7 @@ export class Hand {
     this.tilted.copy(quaternion);
     object.quaternion.premultiply(_quaternion.set(quaternion.x, quaternion.y * s, quaternion.z * s, quaternion.w)); // seen in the mirror
     object.updateMatrixWorld(true);
-    this._arm();
+    this._end();
   }
 
   /** The point its pose puts where it was aimed, as it follows. */
@@ -154,14 +168,14 @@ export class Hand {
     return this._aim;
   }
 
-  _arm() {
+  /** Where it ends, at the wrist, as the eye sees it now. */
+  _end() {
     const { object } = this.rig;
     this.wrist.setFromMatrixPosition(object.matrixWorld);
     this.camera.updateMatrixWorld();
-    const [x, y, z] = this.config.elbow;
-    this.camera.localToWorld(_elbow.set(x * this._sign, y, z));
-    _quaternion.setFromRotationMatrix(this.gripMatrix(_grip));
-    this.forearm.update({ wrist: this.wrist, elbow: _elbow, handQuaternion: _quaternion });
+    const [x, y, z] = this.config.hand.from;
+    this.camera.localToWorld(_from.set(x * this._sign, y, z));
+    this._fadeWrist(this.side, { wrist: this.wrist, forward: _y.setFromMatrixColumn(object.matrixWorld, 1).normalize(), from: _from });
   }
 
   markerWorld(name, target = new THREE.Vector3()) {

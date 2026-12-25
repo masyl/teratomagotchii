@@ -51,7 +51,7 @@ function loft(rows, material, sides = 14) {
   return new THREE.Mesh(geometry, material);
 }
 
-/** `cloth`: { head, jaw, sleeve, heel }, materials with the knitting along v. → { all, show({ open, elbow (its frame) }) } */
+/** `cloth`: { head, jaw, sleeve, heel }, materials with the knitting along v. → { all, show({ open, from (its frame): where the hand comes from }) } */
 export function buildPuppet(cloth) {
   const dark = worldMaterial({ color: '#2a2320' });
   const red = worldMaterial({ color: '#a23a4a' });
@@ -93,9 +93,9 @@ export function buildPuppet(cloth) {
   const way = new THREE.Vector3();
   return {
     all,
-    show({ open = 0, elbow = null }) {
+    show({ open = 0, from = null }) {
       jaw.rotation.z = -GAPE * open;
-      if (elbow) sleeve.quaternion.setFromUnitVectors(down, way.copy(elbow).sub(WRIST).normalize());
+      if (from) sleeve.quaternion.setFromUnitVectors(down, way.copy(from).sub(WRIST).normalize());
     },
   };
 }
@@ -142,7 +142,7 @@ export function createPuppet(game, it, say) {
   const [x, y, z] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const basis = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
-  const elbow = new THREE.Vector3();
+  const from = new THREE.Vector3();
   const facing = [0, 0, 0];
   let fresh = true;
 
@@ -294,9 +294,9 @@ export function createPuppet(game, it, say) {
     },
     view() {
       const { camera } = game;
-      const [ex, ey, ez] = game.config.elbow;
+      const [x, y, z] = game.config.hand.from;
       it.object3D.updateMatrixWorld(true);
-      return { open, elbow: it.object3D.worldToLocal(camera.localToWorld(elbow.set(ex * (side === 'left' ? -1 : 1), ey, ez))) };
+      return { open, from: it.object3D.worldToLocal(camera.localToWorld(from.set(x * (side === 'left' ? -1 : 1), y, z))) };
     },
   };
 }

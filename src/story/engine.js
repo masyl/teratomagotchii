@@ -453,8 +453,10 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
   /** The value of `<thing> has <what>` when it is so, for the code. */
   function valueOf(thing, what) {
     refresh();
-    readWorld();
-    const fact = resolve({ s: key(thing), v: 'have', o: key(what) });
+    const [s, o] = [key(thing), key(what)];
+    // Every text on the page is asked for here: the World is read anew only for what it can say.
+    if ([s, ANY].some((subject) => [o, ANY].some((object) => bindings.get(slot(subject, 'have', object))?.read))) readWorld();
+    const fact = resolve({ s, v: 'have', o });
     return fact && !fact.not ? fact.value : undefined;
   }
 
@@ -819,8 +821,10 @@ export function createEngine({ language = () => 'en', outside = { take: () => nu
     return deeds().flatMap((each) => {
       if (obstacle(each, beats)) return [];
       if (!each.open) return offer(each);
-      if (!each.needs.some(({ s, o }) => s === IT || o === IT)) return [];
-      return [...known.things].flatMap(([id, label]) => offer(each, { id, label }));
+      const ofIt = each.needs.filter(({ s, o }) => s === IT || o === IT);
+      // What it needs whatever the thing is comes first, once: a hand that is free.
+      if (!ofIt.length || lacking({ needs: each.needs.filter((need) => !ofIt.includes(need)) })) return [];
+      return [...known.things].flatMap(([id, label]) => offer({ ...each, needs: ofIt }, { id, label }));
     });
   }
 

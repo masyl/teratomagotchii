@@ -12,11 +12,11 @@ another. The page is started by `src/host/index.js`; `?view=told` shows the game
 A sandbox to pin down the **visual style** and the **manipulation gameplay**. No story, no
 narration, no guided mini-game, no win or lose.
 
-- First person, stationary. Toma's two hands and forearms reach into a scene of his bedroom (his
+- First person, stationary. Toma's two hands reach into a scene of his bedroom (his
   desk top; the bedroom is one model, §10.1). Gotchii, his pet teratoma, sits right in front. Six care objects and a jar of candies stand around him.
 - **Hands**: the picked skin colour (beige by default), flat, crisp stair-stepped silhouette, one-pixel dark outline, two or three
-  dithered tones, a slight tint from the scene's light (the White Knuckle look). Forearms dissolve
-  before they reach the screen edge; they can be switched off, and the hands then dissolve at the wrist.
+  dithered tones, a slight tint from the scene's light (the White Knuckle look). Each
+  hand dissolves at the wrist: no arm is ever drawn, in any view.
 - **World**: simple low-poly geometry with low-colour pixel textures, drawn on the
   same pixel grid as the hands (six densities to choose from, §5), posterised and dithered.
 - **Skin**: one colour for the player's hands and for Gotchii, who is made from him (§4).
@@ -24,7 +24,7 @@ narration, no guided mini-game, no win or lose.
 - **Vision**: the world is authored in full colour and shown colour-deficient by default (§11).
 - Vanilla JS modules, Vite, three.js 0.186. Bun 1.5 installs the packages (`bun.lock`) and runs every script, Vite included. No framework, no physics engine (a small simulation of its own for loose pieces: §8.3), no asset files.
 
-**Toma is never shown and never described**, in any view (the owner, DESIGN.md part 52): only his two hands and forearms, in the skin of the player's setting. No body, hair, face, clothes,
+**Toma is never shown and never described**, in any view (the owner, DESIGN.md part 52): only his two hands, to the wrist, in the skin of the player's setting. No body, hair, face, clothes,
 shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The player makes his own picture of him.
 
 ## 2. Run and verify
@@ -81,18 +81,18 @@ the integration pass.
 
 URL parameters: `lang=en|fr`, `vision=<id>`, `mode=left|right|both`, `hud=1` (debug panel open),
 `px=1..6` (the pixel density: 2, 3, 4, 6, 9 and, `px=6`, 1 CSS px per pixel), `renderer=classic|stable` (and its options, §15), `skin=<preset id>` or `skin=e2c4a0` (hex without #),
-`forearms=0|1`, `lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
+`lamp=0|1` (the desk lamp dark or lit), `bulb=0|1` (the bulb on the ceiling), `daylight=0|1` (whether the daylight comes in), `nightstand=0|1` (the lamp beside the bed), `clock=2026-12-23T06:10` (the date and time the game's clock starts from; local without a zone; §4), `update=0|1` (auto-update),
 `grid=0|1` (the placement grid drawn, for debugging), `near=0|1` (the near view, §10.7), `sound=rain,fan`, `radio=0|1`, `station=<id>`, `dial=0.5`, `radiovolume=0.6` (the desk radio), `closeup=<id>` (a close-up open at the start, §10.2), `look=left|right` (the side the view is turned to at the start, §10), `temperature=24` (of the room, °C, §10.1), `scene=<id>` (the place the game starts at, over the saved one: `Toma goes to` it, §10), `flashlight=0|1`, `figure=rabbit|dog|cat` (the shadow puppet, §9.7), `pillow=up` (it stands on its edge, §9.7), `musicbox=stopped` (wound, its crank stopped, §9.7), `tucked=1` (the blanket is tucked in as soon as it is around him, §9.7), `handfan=0|1` (§9.9), `telly=0|1` (the small TV by the rug, §10.5), `spawn=<object ids>` (objects to try on the desk, §9.5), `effects=0|1` (the sound effects), `footsteps=0|1` (somebody walks around the house), `volume=0.5`, `fresh=1` (start anew, below), `paused=1`, `stub=`, `only=`, `story=example|bedtime` (a story to begin with, when the saved game has none, §16), `hair=<words>` (Gotchii's hair at the start, over the saved one, §9.12). Settings (language, vision, mode, density,
-skin, forearms, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored.
+skin, daylight, the small TV (`telly`), temperature, sound, effects, footsteps, volume, radio volume, auto-update, grid, renderer, dither, fine, texels, `views`, `mute`) persist in `localStorage` under `ttg:settings`; URL parameters win and are not stored. What a browser has stored under a name that is not in `DEFAULTS` (`core/settings.js`) is dropped: a new setting has its line there.
 Keys of `settings.get`: `lang` (default `en`), `vision` (`toma`), `mode` (`right`), `density`
-(step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `forearms` (default true), `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
+(step index 0..5, default 1), `skin` (a preset id or `#rrggbb`, default `beige`), `daylight` (default true), `telly` (default false), `temperature` (°C, default 20), `sound` (a list of
 ambience ids, default empty), `effects` (default true), `footsteps` (default true), `volume` (0..1, default 0.6), `radiovolume` (how loud the desk radio is set, 0..1; undefined until it is turned: 0.6), `autoUpdate` (default true), `grid` (default false), `near` (default true: §10.7), `renderer` (default `stable`), `dither`, `fine` (default true), `texels` (a list of `objects`, `hands`, `gotchii`, default empty: §15) (all stored by `set`), and the session-only `hud`, `paused`, `fresh` (booleans), `lamp`, `bulb`, `nightstand`, `radio` (what the address says is on or off: the game takes it at the start and keeps it; `settings.asked(key)` is the address's word alone), `station`, `dial` (what the address says of the radio, else undefined: the station of either is the game's from then on), `closeup` (an id, or undefined), `look` (a name, or undefined), `scene` (an id, or undefined), `clock` (a Date, or undefined), `spawn` (a list, or undefined), `story` (a name, or undefined), `stub`, `only`
 (lists). The value is returned as found (a URL can hold anything): the owner of a key checks it.
 `set` replaces the URL's value for the session; `settings.defaultOf(key)` is what a reset goes back to.
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `quality=full|middle|light` (the view `real` alone; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
+`mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
@@ -119,7 +119,7 @@ then leaves the address, what is played from there replaces the saved state, and
   plane y = 0; Gotchii's home is the origin.
 - **Camera**: one `THREE.PerspectiveCamera`, vertical fov 52°, near 1, far 400, at (0, 36, 44)
   looking at (0, 4, −4) for the desk scene (Gotchii about the middle, room below him for the
-  forearms, the head of the desk lamp above him, clear of the HUD's bar); a narrow window widens the fov (§10). The player never moves it; only scene code does.
+  hands, the head of the desk lamp above him, clear of the HUD's bar); a narrow window widens the fov (§10). The player never moves it; only scene code does.
 - **Hand frame** (kept from Hands, `src/rig/spec.js`): units `u`, origin at the wrist centre, +Y to
   the fingertips, +X to the pinky, +Z out of the back of the hand. The rig is a right hand. One u is
   0.16 cm (`CONFIG.handScale`): the palm is 9.6 cm wide.
@@ -131,7 +131,7 @@ then leaves the address, what is played from there replaces the saved state, and
 - **Left hand**: the rig hangs under a group with `scale.x = -1` placed at the world origin (mirror
   across the world YZ plane). `Hand` hides this: its API takes and returns true world coordinates.
 - **Layers** (`src/render/layers.js`): `WORLD_LAYER = 0` (room, objects, Gotchii), `HANDS_LAYER = 1`
-  (hands and forearms), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn), `CLOSEUP_LAYER = 3` (an open close-up, §10.2). Everything lives in one `THREE.Scene`, `game.world`.
+  (the hands), `MARK_LAYER = 2` (what gets the outline, only while its silhouette is drawn), `CLOSEUP_LAYER = 3` (an open close-up, §10.2). Everything lives in one `THREE.Scene`, `game.world`.
 - **Colours** are authored as sRGB hex strings. Shared named colours are in `src/palette.js`. Colour
   uniforms of a look chunk work on display colour: make them with `displayColor(hex)` (same file); a
   plain `new THREE.Color(hex)` is linear.
@@ -251,7 +251,7 @@ goes on from where it was left. With two tabs open, the last one to write wins.
 | `game`: the game of the text, where Toma is, the lamp, the bulb, the radio on or off and its station, the story and its act among it (VIEWS.md part 4.6); the host writes it | database |
 | `three`: what the 3D and the game last agreed on (VIEWS.md part 8) | database |
 | `plant`: how much water the geranium has, how far it has grown, and up to which time of the game's clock (§10.6) | database |
-| language, vision, mode, density, skin, forearms, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
+| language, vision, mode, density, skin, daylight, the small TV, temperature, ambiences, effects on or off, footsteps on or off, volume, auto-update, grid shown | settings (`localStorage`, §2) |
 | the hands and what they hold, an open close-up, looks and cuts, drips, the debug panel | nowhere |
 
 What is held is saved as lying at the free place nearest to where it is, what is falling as lying where it goes. What is loaded goes through
@@ -267,7 +267,7 @@ the page menu in another view too. Each acts at once and saves.
 - `reset.gotchii()`: `gotchii.reset()`. Fresh, dry, right side out, awake, at his spawn; things that lie there move to the nearest free place.
 - `reset.scene()`: `closeups.reset()` (an open one closes at once), `objects.reset()`, `scenes.reset()`, `sound.reset()`; the clock is the game's, and back by then. Every object of the current place back where it was at the start in its first state, also one that was carried to another place; what was carried here goes home (§9.4). Those of the other places stay as they were left
   (the hands let them go), the room's lights lit, the daylight let in, its temperature back at 20 °C, the small TV off, nobody at the door and the notes gone (those of this place, §10.5), the device's date and time, the view to the front, all ambiences off, the radio off, at its first station and its first volume, the effects and the footsteps on, the default volume. Without a story the current scene stays; with one, all this is done to it and then Toma goes to the place where the story begins, whose things lie as they were left. Gotchii stays as well, unless he sits on one of those places: then he goes back to his (`gotchii.goHome()`), as he is.
-- Neither touches language, vision, mode, density, skin, forearms, auto-update or the drawn grid.
+- Neither touches language, vision, mode, density, skin, auto-update or the drawn grid.
 
 **The rule: what a package adds to its state joins its `reset()`**, and a new package that is part of the scene is called from
 `reset.scene()`. That holds for everything that sounds: a later switch or source goes back to its default in
@@ -300,7 +300,7 @@ updater.watch(w)   // a window that is played in: the page itself, and each pane
 **Frame order** (`dt` in seconds, clamped to 1/20; 0 while paused):
 
 1. `controls.update(dt)`: sample the hand sources, decide verbs, set each hand's aim and pose.
-2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, place the forearm.
+2. `hands.left.update(dt)`, `hands.right.update(dt)`: follow, blend the pose, skin, say where it ends at the wrist.
 3. `controls.lateUpdate(dt)`: keep the hands out of things (§7.5), move held interactables onto the grip frames, call `onHeld`.
 4. `closeups.update(dt)`, then with the room's view of the camera (§10.2): `objects.update(dt)`, `gotchii.update(dt)`, the contact shadows (`src/world/shadows.js`), the outline's targets (`src/world/outline.js`), the drawn grid (`src/world/grid.js`), `scenes.update(dt)`, `near.update(dt)` (the only one after the scene that moves the camera, §10.7), `vision.update(dt)`, `sound.update(dt)`. Then what was done in the frame is said to the game: `desk.update(dt)` the deeds, `say.update(dt)` the reports, `story.update(dt)`. Last `hud.update(dt)`.
 5. `pipeline.render()`.
@@ -318,7 +318,6 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `lang` | `{ lang }` | i18n |
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
-| `forearms` | `{ on }` | look |
 | `clock` | `{ now, period, set }`: the clock was set (`set: true`), or a new minute of the game began | clock |
 | `light` | `{ name, on }`: a light of the room (`bulb`, `lamp`, `daylight`, `nightstand`) was switched | room |
 | `daylight` | `room.daylight`, after it followed the clock | room |
@@ -365,8 +364,8 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `near` | `{ on }`: the camera goes near Gotchii, or back (§10.7) | near |
 
 **Keys**: `C` the menu "Hair", and `1` to `4` its entries while it is open; `1` `2` `3` modes, `Tab` cycle mode, `F` or `Space` action, `Q` put down (controls);
-`V` cycle vision, `P` cycle pixel density, `B` forearms on or off, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `←` `→` look to that side (not from a close-up), `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
-`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). `T` opens and closes Toma's window while there is a story with a Line, and a focused button of the story takes `Tab`, `Space`, `Enter` and `Esc` (story, §16). Near Gotchii `←` `→` go around him and `Esc` steps back (near, §10.7). No other package binds keys.
+`V` cycle vision, `P` cycle pixel density, `R` reset menu, `G` the next place and `Shift+G` the one before (while there are several, and not from a close-up), `L` switch language, `H` debug panel, `←` `→` look to that side (not from a close-up), `Esc` close a popover (hud). While a close-up is open, `Esc` closes it (an open popover goes first), `←` `→` go from part to part,
+`↑` `↓` turn or press the part (or go a row up or down, on the calendar), and `F` or `Space` act on it (closeups, §10.2). `T` opens and closes Toma's window while there is a story with a Line, and a focused button of the story takes `Tab`, `Space`, `Enter` and `Esc` (story, §16). Near Gotchii `←` `→` go around him and `Esc` steps back (near, §10.7). No other package binds keys. `B` is free in the 3D (the view from above and the device have a `B` of their own, VIEWS.md).
 **Right click** on the scene: cycle mode, as `Tab` (controls).
 
 ## 5. Render pipeline
@@ -395,13 +394,13 @@ their own target because they keep their own depth buffer and data format.
 fades and grows with height.
 
 **tHands contract** (written by the hand material, §6.3): `R` light 0..1 before toning, `G`
-solidity (1 on the hand, falling to 0 along the forearm, or across the wrist when the forearms are off), `B` linear view depth in cm (the
-material's depth bias included), `A` 0 where nothing was drawn, 1 on the left hand and
-forearm, 2 on the right one (a line separates the two hands where they touch), plus up to 0.4 for how much
+solidity (1 on the hand, falling to 0 across the wrist), `B` linear view depth in cm (the
+material's depth bias included), `A` 0 where nothing was drawn, 1 on the left hand,
+2 on the right one (a line separates the two hands where they touch), plus up to 0.4 for how much
 of the desk lamp's light falls there (0.4: all of it). `B` also holds the
-**lift**: the heel of the hand and the forearm are drawn nearer than they are (1.8 cm at the wrist, 0.6
-more per cm toward the elbow, at most 8), so the table and what lies on it do not cut a low arm in two.
-The holes of a dissolving forearm or wrist count as covered, at the far end of the depth buffer.
+**lift**: the heel of the hand is drawn nearer than it is (1.8 cm at the wrist, 0.6
+more per cm past it), so the table and what lies on it do not cut a low wrist in two.
+The holes of a dissolving wrist count as covered, at the far end of the depth buffer.
 
 **Depth between the two targets.** The composite reads the scene depth at each pixel and linearises
 it. A hand pixel shows only if its depth (`B`) is not behind that scene depth plus 0.4 cm. So a hand
@@ -448,7 +447,7 @@ vec3 visionLook(vec3 color);                               // package vision
 h.a); c = visionLook(c); c = mix(c, uFadeColor, uFade);`. A chunk is a plain object
 `{ uniforms: { uName: { value } }, glsl: '…' }`; the pipeline merges the uniform objects by
 reference, so the owner changes `.value` at any time. Uniform names are prefixed `uScene…`,
-`uHand…`, `uVision…`. The hands' dark outline, the dithered tones and the forearm dissolve are all done in
+`uHand…`, `uVision…`. The hands' dark outline, the dithered tones and the dissolve at the wrist are all done in
 `handLook`; posterising, dithering and grain of the world in `sceneLook`.
 
 **Pipeline API**: `compile(chunks)`, `render()`, `resize()`, `steps` (the six sizes),
@@ -469,7 +468,7 @@ only this pass draws it) and puts it there, as it will look. A hand has a target
 One per side, both created by main with `HandRig` at `CONFIG.handResolution` (1.5 u, about 21k
 triangles; the second rig reuses the first one's cached build). Node chain: `mirror` (Group at the
 world origin, `scale.x = ±1`) → `rig.object` (position, facing quaternion, uniform scale
-`CONFIG.handScale`). The mesh and the forearm are on `HANDS_LAYER` only.
+`CONFIG.handScale`). The mesh, and the short wrist (`hand.wristMesh`) that hangs on `rig.object` too, are on `HANDS_LAYER` only.
 
 ```js
 hand.side                      // 'left' | 'right'
@@ -501,9 +500,8 @@ to the new one. The first `update` snaps, and so does the next one after `cut()`
 The hand follows its aim with an exponential approach (`CONFIG.hand.follow`, 1/s). Each update:
 blend the pose (`src/hands/HandPoser.js`: slerp of facing and joints with a spring ease, then grasp,
 then the joint overlay), skin (`rig.update()`), translate so the hotspot marker sits on the smoothed
-aim, then give the forearm the wrist and the elbow. The **elbow** is a fixed point in camera space
-(`CONFIG.elbow`, mirrored per side, below and beside the view), so forearms always enter from the
-bottom corners.
+aim, then tell the look where the hand ends (`handLook.fadeWrist`). The hand comes **from** a fixed point in camera space
+(`CONFIG.hand.from`, mirrored per side, below and beside the view): its end leans that way, and so does the sock of the puppet (`objects/puppet.js`).
 
 ### 6.2 Game poses (`src/input/gamePoses.js`, package controls)
 
@@ -520,8 +518,7 @@ whole library stays available by id for later (gestures, hands with a mind of th
 createHandLook(game) → {
   chunk,                              // the handLook look chunk (§5)
   createMaterial(side),               // ShaderMaterial for the skinned mesh; writes tHands; uniforms.uDepthBias
-  createForearm(side) → { object, update({ wrist, elbow, handQuaternion }) },
-  forearms, setForearms(on),          // whether the arms show; persists; emits 'forearms'
+  fadeWrist(side, { wrist, forward, from }),   // every frame, in the world: where the hand ends, the way it points, where it comes from
   setLight({ direction, tint, ambient, room, lamp }),   // the room: world direction to the light, '#rrggbb',
                                       //   0..1, brightness of the hands in it 0..1 (default 1);
                                       // lamp: { position, target, angle, penumbra, tint, strength }, below
@@ -532,21 +529,13 @@ createHandLook(game) → {
 The three tones of the hands (lit, shade, dark) come from `skin.shades` and follow the `skin` event.
 
 The mesh has `position`, `normal` and `partId` attributes rewritten on the CPU; the material uses
-plain attributes only. The forearm is a separate tapered mesh from the wrist to the elbow that hides
-the wrist seam. `Hand` adds `object` to `game.world` (true world coordinates for both sides, no
-mirror) and puts it on `HANDS_LAYER`; `wrist`, `elbow` are world points and `handQuaternion` is the
-rotation of `gripMatrix` (a proper rotation on both sides). Its solidity reaches 0 before the screen edge and before the near plane wherever
-the hand is. An arm is never planned shorter than `params.fadeLeast` (13 cm): low in the view it runs
-off the screen while it dissolves, and the material ends it before the last pixels. `createForearm` in
-`forearm.js` itself takes `(side, { material, camera, params, front })`; a hand and its forearm share one
-`uDepthBias`. 
-**Without forearms** `createForearm` draws only a short wrist straight out of the heel, and the hand's own
-material takes part in the fade: solid until `params.wristStart` (−3 cm, inside the heel), gone at
-`params.wristEnd` (3.5 cm past the wrist). A heel turned to the eye hides what is past it, so the more the
+plain attributes only. **A hand ends in nothing at the wrist**: it is solid until `params.wristStart` (−3 cm, inside the heel) and gone at
+`params.wristEnd` (3.5 cm past the wrist). The rig's mesh is closed just past the wrist, so `Hand` hangs a short tube of the same material out of its heel, 3.5 cm long, for the
+fade to end on; without it the hand would end in a round edge. A heel turned to the eye hides what is past it, so the more the
 hand points away from the eye, the more a second fade counts: a front across the screen that ends under the wrist
 (`params.heelEnd`) and is `params.frontLength` long. It spares everything more than 11 cm from the wrist.
-The forearm's `update` writes that front to uniforms the hand and its wrist share (`uWrist`, `uWristDown`,
-`uWristFront`). The fade is in the hand, not on the screen: a hand at the edge of the screen is simply cut by it.
+`fadeWrist` writes that front to uniforms of the side's material (`uWrist`, `uWristDown`, `uWristFront`). The fade is in the hand, not on
+the screen: a hand at the edge of the screen is simply cut by it.
 `handMaterial.js` has its own copy of the composite's `bayer4` table: keep them the same.
 `setLight` takes any part of its argument and uses only the hue of each `tint`. `scenes` calls it on scene entry.
 `setCloseupLight(light | null)` puts the hands in the light of a close-up, same argument; what `setLight` is told meanwhile counts from `null` on.
@@ -722,7 +711,7 @@ In `controls.lateUpdate`, after the hands followed their aims and before what th
   the pointer and passes before or above the thing. Its middle stays 27 cm from the eye; what is missing then it goes aside, to its own side.
 - **What stands there** is a height field per thing, 1 cm squares, made from its visible meshes and made again when it turns or looks different, with slopes around it so that a
   hand is led over an edge. The set is one field too, up to 18 cm above the table inside `bounds`, whose top is y = 0. Gotchii and the lamp's head are balls; so is Gotchii in the hands (his body wobbles, and would move them in turn). **A new thing or a new prop declares nothing.**
-  Not in it: hair, forearms, walls.
+  Not in it: hair, walls.
 - **On purpose.** Exempt: what the hand holds; the thing of its press or short move, with its host and guests; the slot's host while it puts something there. While one hand works on
   something it does not slide: it turns up around the point of contact, up to 69°, so that the tip stays on it and the hand leaves the table. In a container only what is within 5.5 cm of the tip goes in, as far as a turn worth its while allows (not for the hand around the wide sponge).
 - **Putting down**, it turns up around the thing (35° at most) and gives way straight up by 2 cm at most, never aside: a thing is set down, not dropped. `placeTask` allows for the lift (`grabs.lift`). The lamp's head does not count then.
@@ -933,12 +922,13 @@ gotchii.setCare(partial)          // debug: set states (also { wet }), at once; 
 gotchii.show(facts, { ahead, owe, isWashed, over })   // what the game says he is ({ hunger, …, wet }); `over`: seconds to ease it, 0.3
 gotchii.ahead(changes)            // what a hand is in the middle of (views/three/desk.js)
 gotchii.owe(changes)              // into the sum of what the 3D does to him itself; owes() → what of it is to be reported now, by the hundredth
+gotchii.tattoo(on)                // the water tattoos on him, `state.tattoos.on` (docs/TATTOOS.md part 7)
 gotchii.eat({ tool, amount })     // the game gave him a spoonful: he chews
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.live(seconds, facts)      // so much time went by in the game and he is so now ({ hunger, …, wet }): it shows over as many seconds (views/three/desk.js, after each pulse)
-gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
+gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z], tattoos }   // tattoos: how many
 ```
 
 `flipped` changes, and `flip` is emitted, when the turn starts; during the 1.5 s turn he counts as
@@ -1065,7 +1055,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **On him** (`src/gotchii/ink.js`): `applyCare({ kind: 'draw', colour, from, point, fine })` colours his skin along the way. Each of its small triangles has 16 cells, about 2 mm wide; a line is `WIDTH.wide` to
   each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
-  worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. `gotchii.ink` is how many triangles' worth there is.
+  worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. It lies over his water tattoos (`src/gotchii/tattoos.js`). `gotchii.ink` is how many triangles' worth there is.
 - Saved: the open colour, the drawing, and his ink (`ink` in his record, optional: whole numbers, `triangle * 100 + colour * 10 + tenths left`, and over that, times a million, a bit for each cell when it is not all of them). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 
@@ -1624,7 +1614,7 @@ are as in the room; `GrabSystem.stand` keeps the room's own verbs quiet. A press
 other waits aside. A hand that nobody drives rests at the lower edge. A press while the panel still comes up waits until it is there. Poses: `CLOSEUP_POSES`, the game's own, turned for an eye that looks straight ahead.
 
 **How it is drawn.** The panel is a real box at `STAGE` (stage.js), 10 m away from the room (z = −1000), on `CLOSEUP_LAYER`, with its own lights: a light reaches only what is
-drawn with a layer it is on. While one is open **`game.camera` is in front of the panel**, so rays, hands and forearms work there without knowing. Its place in the room is kept, and `closeups.asRoom(fn)`
+drawn with a layer it is on. While one is open **`game.camera` is in front of the panel**, so rays and hands work there without knowing. Its place in the room is kept, and `closeups.asRoom(fn)`
 gives it back for the updates of the room's packages (§4), which may move it (a look, a cut), and for the reset of Gotchii. **Whatever reads `game.camera` outside those updates while `closeups.current` is set sees the close-up's view.**
 The pipeline draws the room with `backdrop.camera` (pass 0, §5) and shows it, dimmed by `backdrop.dim`, wherever the panel is not.
 
@@ -1918,7 +1908,7 @@ trembles on the surface plays each of its two at most every 0.25 s.
 **Text** (`src/i18n/`): `i18n.js` (foundation) and one table, `strings.js`:
 `STRINGS = { en: { key: text }, fr: { key: text } }`, `{name}` placeholders. `t` of a missing key
 returns the key and warns once. Key families: `mode.*`, `vision.*`, `lang.*`, `object.<id>`,
-`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `forearms.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `tools.label` (the drawer), `story.*` (its window and its tasks), `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `plate.*`, `look.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
+`held.*` (names inside a sentence), `pixel.label`, `skin.*`, `place.label`, `scene.<id>` (the names of the places), `time.*` (the periods, and the clock time: `time.hours` is 12 or 24, `time.am` and `time.pm` its form before and after noon), `sound.*`, `radio.<station>`, `radio.next`, `radio.off`, `radio.between`, `tools.label` (the drawer), `story.*` (its window and its tasks), `closeup.*`, `calendar.<name>` (the words on the circled days), `calendar.day`, `plate.*`, `look.*`, `reset.*`, `update.*`, `text.*`, `unit.*`, `care.<state>`, `gotchii.*`, `action.*`, `hand.*`, `source.*`, `debug.*`. The foundation ships the
 full table in both languages (French in standard Quebec French); package `hud` owns the file after
 that. The table's content is in [STRINGS.md](STRINGS.md). `setLang` persists, sets `<html lang>`
 and emits `lang`.
@@ -1926,7 +1916,7 @@ and emits `lang`.
 **HUD** (`src/ui/`): DOM inside `#hud`, which has `pointer-events: none`: each control sets
 `pointer-events: auto` for itself. It lies over the canvas, reading `game` and events only. Always visible, small: the
 three mode buttons (locked look while forced), the place button (`place`: where we are; it is there only while there are two places or more), the time button (`time`: the period and the clock time), the vision button, the language button, the pixel density button (`density`: goes around the five and
-shows the size), the forearms button (`forearms`: a hand with or without its arm), the sound button (`sound`), the skin button (`skin`: shows the colour), the hair button (`hair`, lit while the razor or the cream is in a hand), the rendering button (`render`), the reset button (`reset`), and an action
+shows the size), the sound button (`sound`), the skin button (`skin`: shows the colour), the hair button (`hair`, lit while the razor or the cream is in a hand), the rendering button (`render`), the reset button (`reset`), and an action
 button while something held has a primary action (for touch). The **debug panel** (`H`, `hud=1`):
 control mode and each hand's source and holding; vision mode; pixel density; the renderer with all its options (§15);
 Gotchii's four states, wet and grossness as sliders, skip-ahead buttons (+1 min,
@@ -1946,7 +1936,7 @@ No control keeps the focus, since Space and Tab are the hands' keys; the colour 
 picker is open, and the next key takes it away and still reaches the hands. `place-menu`: a button per place (`place-<id>`); a choice goes there and closes it. `time-menu`: a jump to each period (`time-<id>`) and back to the device's time (`time-device`); it stays open. `sound-menu`:
 one toggle per ambience (`sound-<id>`), the radio (`sound-radio`) with its station beside it (`sound-station`: the next one), the effects (`sound-effects`), the footsteps (`sound-footsteps`) and the volume (`sound-volume`). `skin-menu`: one swatch per
 preset (`skin-<id>`) and a native colour input for any colour (`skin-custom`). `render-menu`: the renderers (`render-classic`, `render-stable`), the six pixel sizes
-(`render-density-1` … `-6`, `-6` first), the forearms (`render-forearms`), and what only the stable renderer has, disabled in the classic one:
+(`render-density-1` … `-6`, `-6` first), and what only the stable renderer has, disabled in the classic one:
 `render-dither`, `render-fine`, `render-texels` (texel shading on everything or nothing); its heading has a button that closes it (`render-close`). `hair-menu` (`src/ui/hairMenu.js`, §9.12): the same heading (`hair-close`), `hair-grow`, `hair-shave`, `hair-cream`, `hair-own`; what cannot be done is off, and a line says why he is not to be groomed now. Growing leaves it open, and in a compact window it is at the lower edge, so that he is seen. `reset-menu`: `reset-gotchii` and
 `reset-scene`; a choice acts at once and closes it. The right side wraps when the window is too narrow for one row, and the panel starts under
 what the bar takes (`--bar`, its height, kept by `Hud.js`).
@@ -1976,7 +1966,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | --- | --- | --- |
 | `index.html` | F | `#root`, the area of the views; base CSS, also of `#view` and `#hud`; no web fonts |
 | `src/main.js` | F | `start(…)`: boot (§4), package loading with stubs, the frame loop |
-| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, elbow, hand: follow, hover, gap, rest; update) |
+| `src/config.js` | F | `CONFIG` (handScale, handResolution, pixel, outline, camera, hand: from, follow, hover, gap, rest; update) |
 | `src/palette.js` | F | `PALETTE`: shared named colours; `displayColor(hex)` (§3) |
 | `src/core/events.js`, `clock.js`, `time.js`, `settings.js`, `store.js`, `reset.js`, `updater.js`, `pointer.js`, `skin.js`, `debug.js` | F | §4, §7.1, §13 |
 | `src/render/Pipeline.js`, `compositeShader.js`, `Marks.js`, `layers.js` | F | §5 |
@@ -2019,7 +2009,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/smoke.mjs`, `scripts/run-checks.mjs`, `scripts/lib/harness.mjs`, `scripts/lib/site.mjs` | F | §2 |
 | `vite.config.js`, `scripts/publish.sh` | F | the version of a build and its release (§4) |
 | `src/rig/*`, `src/control/ik.js`, `fingerModel.js`, `blend.js`, `src/poses/*` | F (kept) | the Hands rig, finger maths and pose library; packages import, never edit |
-| `src/hands/look.js`, `handMaterial.js`, `forearm.js`, `handLook.glsl.js`, `scripts/check-look.mjs` | look | `createHandLook(game)` §6.3 |
+| `src/hands/look.js`, `handMaterial.js`, `handLook.glsl.js`, `scripts/check-look.mjs`, `scripts/lib/wrist.mjs` | look | `createHandLook(game)` §6.3 |
 | `src/input/**`, `scripts/check-controls.mjs` | controls | `createControls(game)` §7 (`index.js`, `modes.js`, `sources.js`, `aim.js`, `GrabSystem.js`, `holds.js`, `gamePoses.js`, `keys.js`) |
 | `src/gotchii/**`, `scripts/check-gotchii.mjs` | gotchii | `createGotchii(game)` §9.1 (`index.js`, `careConfig.js`, `skinTones.js` every skin-derived tone, body, hair, lining, soft body, `glow.js` the light through him) |
 | `src/objects/**`, `scripts/check-objects.mjs` | objects | `createObjects(game)` §9.2–9.4 (`index.js`, `defs.js`, `builders.js`, `Drips.js`; `bed.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js` with `tent.js`, `fort.js`, `tuck.js` and `figures.js` the objects of the bed; what they do to him is in `src/gotchii/comfort.js`) |
@@ -2063,14 +2053,13 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music, the jar of candies. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
-| `src/tattoos/**`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) |
+| `src/tattoos/**`, `src/gotchii/tattoos.js`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) |
 | `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs`, `scripts/check-real-seen.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |
 
 **Stubs**, what each must do so the others can be developed against it: `scene` (a table plane, a
 back wall, two lights, the `desk` bounds and spawns, working `supportAt`/`raycastSupport`, `lampOn`, `setLamp` and `reset`
-through `game.room` but no lamp and no bedroom, a pass-through chunk); `look` (plain white material writing the tHands contract, a cylinder forearm that
-`setForearms` shows or hides, a chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
+through `game.room` but no lamp and no bedroom, a pass-through chunk); `look` (plain white material writing the tHands contract, no fade at the wrist, a chunk that draws covered pixels white); `controls` (mode state and events, both hands following the
 pointer in an idle pose; a press grabs the picked interactable with the nearer hand, writes its
 transform from `gripMatrix × hold.one` every frame and calls `onGrab`, `onHeld`, `onRelease`; a
 press on a `touch` interactable calls `onPoke`; a press on a two-hand thing emits `refuse` (`why`: `'two-hands'`, or `'busy'` when no hand is free); `F` calls `onAction('primary')`; a second press
@@ -2090,7 +2079,7 @@ game.ready                   // Promise resolved after the first rendered frame
 game.loaded                  // { scene: 'real' | 'stub' | 'fallback', … }
 game.state()                 // one JSON snapshot: { version, loaded, lang, vision, pixel: { step, size },
                              //   renderer: { id, dither, fine, texels: [group…] },
-                             //   skin: { tone, hex }, forearms, lamp, lights: room.lights.state(), clock: { now (ISO, UTC), period, isDevice }, sound: sound.state(), radio: sound.radio.state(), scene, closeup (the open one's id, or null), near: near.state(), controls: controls.state(),
+                             //   skin: { tone, hex }, lamp, lights: room.lights.state(), clock: { now (ISO, UTC), period, isDevice }, sound: sound.state(), radio: sound.radio.state(), scene, closeup (the open one's id, or null), near: near.state(), controls: controls.state(),
                              //   hands: { left: hand.state(), right: hand.state() }, gotchii: gotchii.state(),
                              //   objects: objects.state() }
 game.time.pause(), game.time.resume(), game.time.advance(seconds)
@@ -2149,7 +2138,7 @@ the first two and one switch for all the texels, the debug panel has all of them
 | Option | URL | What |
 | --- | --- | --- |
 | `objects` | `grids=objects,hands,gotchii` (any of them, or `none`; default all) | each care object on its own grid |
-| `hands` | same | each hand and its forearm on its own grid; what a hand holds takes the hand's |
+| `hands` | same | each hand on its own grid; what a hand holds takes the hand's |
 | `gotchii` | same | Gotchii on his own grid; in two hands, on theirs |
 | `fine` | `fine=0` (default on) | the light of a thing with its own grid is not rounded to 8 bits before the look cuts it into tones |
 | `dither` | `dither=0` (default on) | the look's dither and grain on what has a grid or texels of its own; off: hard bands. The room keeps its own |
@@ -2161,7 +2150,7 @@ the first two and one switch for all the texels, the debug panel has all of them
 **How it draws.** The canvas has one pixel per CSS px (the classic one has one per game pixel).
 
 1. The room without the objects goes to the classic `sceneTarget`.
-2. Every object goes to a tile of one atlas (colour and depth; one of more than 40 million pixels, or larger than the graphics chip takes, is not made: 1 px on a large screen, where all things are then on the screen's grid), every hand with its forearm to a tile of
+2. Every object goes to a tile of one atlas (colour and depth; one of more than 40 million pixels, or larger than the graphics chip takes, is not made: 1 px on a large screen, where all things are then on the screen's grid), every hand to a tile of
    another (the `tHands` data). `Grid` (`grids.js`) gives each its camera: the player's, stepped aside so that
    the anchor falls exactly on a corner of the tile's pixels. Light sources that have a place, and the lamp the hands know (`uLampAt`), step aside with
    it. Tiles are drawn from a throwaway `Scene` whose `children` are the lights and the object: nothing moves in the world.
@@ -2211,11 +2200,10 @@ pixel per frame over 12 pixels, so eight frames per pixel of travel; approach is
 | hand and sponge, sideways | 2.8 % | 0.20 % | 88 % | 1.8 % |
 | sponge / hand / Gotchii, approach | 11.0 / 8.6 / 5.2 % | 2.5 / 4.1 / 3.9 % | 0 % | 3.7 / 5.8 / 6.2 % |
 | sponge / hand / Gotchii, turning | 2.3 / 4.0 / 5.7 % | 1.8 / 3.3 / 4.6 % | 0 % | 2.5 / 6.7 / 5.4 % |
-| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 23.6 % | 11.4 % | 0 % | 25 % |
-| the same with the forearm | 28.1 % | 11.0 % | 0 % | 23 % |
-| Gotchii carried in two hands: he / the hands | 30.6 / 26.4 % | 6.0 / 5.5 % | 0 % | 11 / 10 % |
+| hand and sponge carried by the pointer, 6 CSS px a frame, over Gotchii | 28.1 % | 10.0 % | 0 % | 30 % |
+| Gotchii carried in two hands: he / the hands | 30.2 / 34.0 % | 6.7 / 6.0 % | 0 % | 12 / 12 % |
 | `hold=1`: sponge, sideways | 2.7 % | 0.10 % | 99 % | 9 % |
-| `hold=1`: hand and sponge carried by the pointer | 23.7 % | 10.6 % | 68 % | 74 % |
+| `hold=1`: hand and sponge carried by the pointer | 28.0 % | 10.0 % | 40 % | 69 % |
 
 Part of what changes in the hands now is no crawl: the lamp's pool passes over them, and its light on a hand is dithered.
 
@@ -2240,12 +2228,12 @@ authored texture, so each surface is given its texels:
   looks at (a slanted face stretches its texels up to 1.7 times). Each triangle carries the plane and the texture of its texels, so the shader computes the
   middle's place, normal and colour. The speckle textures are sampled there.
 - **Hands** (`handTexels.js`): triangles are as small as texels, so the skin of the resting hand is cut in patches that face the same way
-  and laid out in an atlas. Every frame the normal and place under each texel's middle are read off the posed mesh into a small texture, which the shader lights. Forearms stay per pixel.
+  and laid out in an atlas. Every frame the normal and place under each texel's middle are read off the posed mesh into a small texture, which the shader lights. The wrist, where the hand dissolves, has no texels.
 - **Gotchii's skin and lining** (`dressSoft`): the coordinates of his own texture, which are fixed on his skin while he squashes and turns
   inside-out (`geometry.userData.cmPerRepeat` in `gotchii/body.js` gives their size). A facet is lit as one. Each facet of hair and drool is one texel.
 
 A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim; near Gotchii (§10.7) from the pixel at him (`near.lens`), and it changes once, half way. While a tile is drawn the
-thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
+thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. A material with a `dress(shader)` of its own (Gotchii's skin: his tattoos) has it called for its clone too. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
 
 **Measured** before the lamp lit the hands (now, for the hand, classic 7.5 / 29.1, the default 6.1 / 19.9, hard bands 6.3 / 4.7; the others keep their order), 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
 surface, away from edges, and counts those that show another colour: it leaves out the silhouette.
@@ -2296,9 +2284,8 @@ Texels in his skin follow the deformation as meant, but gain nothing over hard b
 - **Turning** keeps most of its change (§15.2).
 - **Coming nearer or going away** changes the size, so the picture changes in every frame: about a quarter of the classic crawl is left for the sponge, a third for the hand, most of it for Gotchii.
 - **`hold=1` ticks**: up to 29 % of an object's pixels change at once when it enters the next cell.
-- **Forearms** crawl away from the wrist: the elbow stays where it is, so the arm bends and turns as the hand moves.
 - **Shadows** on the table stay on the screen's grid and crawl under a thing that no longer does.
-- **Two dissolving forearms over each other** have two dithers that do not line up: thin dashes show where they cross.
+- **Two dissolving wrists over each other** have two dithers that do not line up: thin dashes show where they cross.
 - **Gotchii turning inside-out** (§15.3); a tool or one hand against him meets him on two grids (no torn pixels seen in the shots).
 - A thing changes grid when it is taken or put down: its picture is redrawn once on the new pixels.
 - **Texels**: texels end at the edges of a box face or a patch of skin, so partial ones show there; the contact shade of the hands is still per pixel;

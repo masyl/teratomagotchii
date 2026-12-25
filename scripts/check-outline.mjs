@@ -65,7 +65,7 @@ await h.game((game) => {
       return out;
     },
     hands(on) {
-      for (const hand of Object.values(game.hands)) for (const part of [hand.mirror, hand.forearm.object]) part.visible = on;
+      for (const hand of Object.values(game.hands)) hand.mirror.visible = on;
     },
     /** 0, 1 or 2 per pixel: the silhouettes as the pipeline drew them. */
     marks() {

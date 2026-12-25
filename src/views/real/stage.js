@@ -3,6 +3,7 @@ import { REST, poseNumbers } from '../../body/index.js';
 import { POSE_GLSL, SHADE_FRAGMENT, createShared, setPose } from './common.js';
 import { createDesk } from './desk.js';
 import { LIGHTS } from './lights.js';
+import { watchShaders } from './world/gpu.js';
 
 /**
  * The picture of the view `real` (docs/BODY.md 7.4): the desk (desk.js), the lights (lights.js), the camera, and the four passes: the shadows as the lamp sees them; the
@@ -20,6 +21,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
   renderer.autoClear = false;
   renderer.setPixelRatio(1);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass encodes
+  watchShaders(renderer);
   const gl = renderer.getContext();
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no half-float pictures here');
   const shared = createShared();
@@ -231,7 +233,7 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
       for (const kind of kinds) kind.update(seconds, now);
       const { middle, wide } = whereabouts();
 
-      if (!shaded) {
+      if (!shaded && level.shadows !== false) {
         // The lamp sees him, whole, with the longest hair.
         lamp.position.fromArray(shared.uLampAt.value);
         lamp.fov = (2 * Math.atan((wide + 3) / lamp.position.distanceTo(middle)) * 180) / Math.PI;
@@ -257,6 +259,8 @@ export function createStage({ canvas = null, body, level, look, makers, mesh = n
         shaded = true;
       }
 
+      // Who throws a shadow is drawn only where there is no picture of them.
+      shared.uShade.value = shade.texture;
       place();
       renderer.setRenderTarget(picture);
       renderer.setClearColor(0x000000, 0);

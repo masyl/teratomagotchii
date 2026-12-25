@@ -2,6 +2,7 @@
  * What lies about and what a hand takes, from close by. Each is drawn into its squares, [x, y] their top left, 16 px a square: { squares: [across, down],
  * draw(screen, x, y, how) }. Nothing here knows of the game: `how` says what is so (wet, full, lit).
  */
+import { checks, drawCover, WOOL } from './cover.js';
 import { kindOf, SQUARE, squaresOf } from './grid.js';
 import { CLEAR } from './palette.js';
 import { createScreen, dithers } from './screen.js';
@@ -185,13 +186,12 @@ export const THINGS = {
     draw(s, x, y, { isHeld = false } = {}) {
       const [left, top, wide] = [x + 1, y + 1, 46];
       if (!isHeld) shadow(s, x + 26, y + 27, 26, 8);
-      for (let i = 2; i >= 0; i--) {
-        solid(s, [left, top + 12 + i * 4, left + wide, top + 24 + i * 4], slab(left + (i % 2), top + 12 + i * 4, wide - 1 - (i % 2), 9, { corner: 4, edge: 4, thick: 4 }), { ramp: [4, 4, 5, 6] });
-      }
-      solid(s, [left, top, left + wide, top + 20], slab(left, top, wide - 1, 20, { corner: 5, edge: 5, thick: 4 }), { ramp: [4, 5, 5, 6], steps: [0.3, 0.6, 0.98] });
-      // Knitted in checks, with a fringe at one end.
-      for (let j = 3; j < 18; j += 1) for (let i = 3; i < 43; i += 1) if (((i >> 3) + (j >> 2)) % 2 && (i + j) % 2) s.put(left + i, top + j, 6);
-      for (let j = 2; j < 30; j += 3) s.rect(left + wide - 2, top + j, 4, 1, 7);
+      // Folded in three: two layers of it are seen at the front, then the top with its checks and the fringe at one end.
+      for (let i = 2; i >= 1; i--) solid(s, [left, top + 11 + i * 4, left + wide, top + 24 + i * 4], slab(left + (i % 2), top + 11 + i * 4, wide - 1 - (i % 2), 10, { corner: 4, edge: 4, thick: 4 }), { ramp: [12, 12, 13, 14] });
+      const face = slab(left, top, wide - 1, 22, { corner: 5, edge: 5, thick: 4 });
+      solid(s, [left, top, left + wide, top + 22], (px, py) => (([h]) => (h === null ? null : h + Math.sin(px / 5 + py / 9) * 0.25))([face(px, py)]), { ramp: WOOL.ramp, steps: [0.3, 0.6, 0.98] });
+      checks(s, [left, top, left + wide, top + 22], (px, py) => [px - left + 2, py - top + 2], (px, py) => face(px + 0.5, py + 0.5) !== null);
+      for (let j = 3; j < 30; j += 3) s.rect(left + wide - 1, top + j, 4, 1, WOOL.fringe);
     },
   },
   Pillow: {
@@ -340,6 +340,8 @@ const SLOTTED = {
       s.rect(x + 24, y + 23, 5, 1, 7);
     },
   },
+  // Around him, or over all of him.
+  'gotchii.cover': { at: [0, 0], size: [64, 64], draw: drawCover },
   // Over the crown of him, down to his eyes.
   'gotchii.top': {
     at: [6, -8],
@@ -376,7 +378,7 @@ const PAD = 26;
 const drawn = new Map();
 /**
  * The picture of a thing by itself, kept: { width, height, data, at: from the upper left of its squares (or its host's) to the upper left of the picture }.
- * how: { wet, full, lit, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
+ * how: { wet, full, lit, left, right, isBall, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
  */
 export function pictureOf(thing, { quarter = 0, slot = null, flip = false, beat = 0, ...how } = {}) {
   const kind = kindOf(thing);
@@ -385,9 +387,9 @@ export function pictureOf(thing, { quarter = 0, slot = null, flip = false, beat 
   const key = JSON.stringify([kind, quarter, slot, flip, how, step]);
   const known = drawn.get(key);
   if (known) return known;
-  const [w, d] = squaresOf(thing).map((n) => n * SQUARE + PAD * 2);
+  const { at, draw, size = squaresOf(thing).map((n) => n * SQUARE) } = SLOTTED[slot] ?? { at: [0, 0], draw: (THINGS[kind] ?? PARCEL).draw };
+  const [w, d] = size.map((n) => n + PAD * 2);
   const s = createScreen(w, d);
-  const { at, draw } = SLOTTED[slot] ?? { at: [0, 0], draw: (THINGS[kind] ?? PARCEL).draw };
   draw(s, PAD, PAD, { ...how, beat: kind === 'Basin' ? step * 1.57 : step });
   let picture = { width: w, height: d, data: s.data };
   // Turned about its other diagonal, the light still comes from the upper left.

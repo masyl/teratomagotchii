@@ -177,12 +177,16 @@ for (const size of [[1280, 800], [390, 844]]) {
       const s = await g((game) => {
         l.hands(true);
         const spots = { under: [2, 0, 8], gotchii: [-5, 9.5, 0], corner: [-31, 0, 14], far: innerWidth < 500 ? [17, 0, -22] : [22, 0, -22] }; // bare table, on an upright screen between the jar and the bowl
+        // The handle of the spoon, which lies across the bowl, is higher up and in the light: it is taken out for the table under it.
+        const spoon = game.interactables.get('spoon').object3D;
+        spoon.visible = false;
         const read = () => Object.fromEntries(Object.entries(spots).map(([k, at]) => [k, l.at(at, 3).light]));
         l.lamp(true);
         const on = read();
         l.lamp(false);
         const off = read();
         l.lamp(true);
+        spoon.visible = true;
         return Object.fromEntries(Object.keys(spots).map((k) => [k, [on[k], off[k]]]));
       });
       assert(s.under[0] - s.under[1] > 25, JSON.stringify(s));
