@@ -35,6 +35,9 @@ const install = (game) => {
       markers.onRelease({ spot: game.placement.find(markers, { x: 0, z: 9, yaw: 0 }) });
       debug.moveTo([4, 0, 13]);
       time.advance(2);
+      // A clean sheet and the first colour, which the game is told.
+      it('paper').set('.'.repeat(22 * 21));
+      it('markers').set(0);
       game.gotchii.setCare({ hunger: 0, dirt: 0, tangle: 0, fatigue: 0, wet: 0, ...care });
       log.length = 0;
     },
@@ -69,7 +72,7 @@ const install = (game) => {
       time.advance(0.2);
     },
     holding: () => game.state().controls.holding.right,
-    marks: () => it('paper').own.save().marks,
+    marks: () => it('paper').setting(),
     /** How many texels each colour has. */
     colours: () => [0, 1, 2, 3].map((i) => [...play.marks()].filter((c) => c === String(i)).length),
     on(dx, dz) {
@@ -193,15 +196,15 @@ async function suite(size) {
       game.controls.drop('all');
       game.time.advance(1.5);
       await game.store.save();
-      return [play.ink(), play.it('markers').own.save(), play.marks()];
+      return [play.ink(), play.it('markers').setting(), play.marks()];
     });
     await h.page.reload();
     await h.page.waitForFunction(() => window.__game?.ready);
     await g((game) => game.ready.then(() => null));
     await g(installOverlap);
     await g(install);
-    const after = await g(() => [play.ink(), play.it('markers').own.save(), play.marks()]);
-    assert(Math.abs(after[0] - before[0]) < 0.01 && before[1].colour === 1, JSON.stringify([before, after]));
+    const after = await g(() => [play.ink(), play.it('markers').setting(), play.marks()]);
+    assert(Math.abs(after[0] - before[0]) < 0.01 && before[1] === 1, JSON.stringify([before, after]));
     assert.deepEqual(after.slice(1), before.slice(1));
     passed(`saved${tag}`, after[0]);
 
@@ -303,7 +306,7 @@ async function suite(size) {
       out.drew = play.colours()[0] > 5;
       game.reset.scene();
       game.time.advance(0.5);
-      out.scene = [play.colours()[0], play.it('markers').own.save().colour, play.ink() > 0, play.holding(), solid.faults().length];
+      out.scene = [play.colours()[0], play.it('markers').setting(), play.ink() > 0, play.holding(), solid.faults().length];
       game.reset.gotchii();
       out.gotchii = play.ink();
       return out;

@@ -74,6 +74,7 @@ export const SHARED = {
     'menu.story.sure': 'Leave the story under way for “{name}”: press again',
     'view.real': '3D realism',
     'view.editor': 'Editor',
+    'view.museum': 'Museum',
   },
   fr: {
     ...ofGame('fr'),
@@ -143,5 +144,6 @@ export const SHARED = {
     'menu.story.sure': 'Laisser l’histoire en cours pour « {name} » : appuie encore',
     'view.real': 'Réalisme 3D',
     'view.editor': 'Éditeur',
+    'view.museum': 'Musée',
   },
 };

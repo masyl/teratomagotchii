@@ -3,6 +3,7 @@ import { CLOTHES } from './clothes.js';
 import { is, value } from '../../game/read.js';
 import { drawHand } from './hands.js';
 import { BEAM, BED, FLASHLIGHT_UP, SHINE } from './things-bed.js';
+import { TOYS } from './things-toys.js';
 
 const SPONGE = [
   '.###########.',
@@ -184,6 +185,7 @@ const PICTURES = {
   Jar: jarOf,
   ...BED,
   ...CLOTHES,
+  ...TOYS,
 };
 const HELD = { Spoon: (state) => (is(state, 'Spoon is Loaded') ? HEAPED_UP : SPOON_UP), Brush: () => BRUSH_UP, Flashlight: () => FLASHLIGHT_UP };
 export const pictureOf = (state, thing, isHeld = false) => ((isHeld && HELD[thing]) || (PICTURES[thing] ?? (() => PARCEL)))(state);

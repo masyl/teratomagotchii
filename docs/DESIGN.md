@@ -1684,6 +1684,9 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 6. **What is drawn on him with a marker is on him in the views that can draw it**, and any sponge takes it off: that of the 3D where it goes, that of the other views all over, clean after two washes.
 7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
 8. **There is no scarf**: what there is to wear is the hat and the sock.
+9. **Whatever a hand can take lies in every view where it is**, and is taken, carried and put down in each of them; what it does comes view by view after that.
+10. **What a tool does by the second in the hands of the pixel 3D is one deed in the other views**, with about the same outcome. A drawing made there is always his face on the paper and a star on him; which marker is open, how the comb combs, whether the
+    fan runs and what is drawn are the same everywhere.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 
@@ -1728,13 +1731,26 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 2. **Nothing that is done here touches the game before "Use it in the game"** is pressed. Then 3D realism shows him at once, and the pixel 3D when its "Shared model" is on. "Put the former one back" goes back, up to three times, and then every view has its own again. Reset never changes it. What was done to his hair in the game stays on the patches that are still there.
 3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
 4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
-5. **While a slider moves he follows it** (part 85). What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
+5. **While a slider moves he follows it** (part 86). What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
 6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
 7. **How soft, slow and wobbly he is belongs to him**: it is saved with his name and used in the game with him, in both 3D views. His condition, the light, the background, the tone and the detail are only how one looks at him here: they are kept in the browser, and never go into the game.
 8. **Hunger** colours his skin in the editor as in the pixel 3D; 3D realism in the game does not show hunger.
 9. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.
 
-## 85. A change of his body is instant, 2026-12-25
+## 85. A museum and a zoo, 2026-12-25
+
+> also, queue work for a zoo and a museum for game objects (zoo and museum in game dev lingo. The museum show all objects in a row on a sort of infinite table. And the zoo is a series of thematic stages that showcase object combinations with gotchii so that you can play with and test without being bothered by other objects or a busy context/scene. accessible through the menua
+
+The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), the zoo comes after it. Decisions taken (all provisional):
+
+1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée »), and later "Zoo".
+2. **Bare**: a table, even light, nobody there, no story and no passing event.
+3. **Nothing done there touches the saved game.** It has a game of its own in memory that is gone on leaving.
+4. **The game's own objects and hands**, never copies, and the list is the game's own: a new object is there by itself.
+5. **One row, by theme**, with a sign for each theme and a card for each object; after the last one comes the first.
+6. **First one looks** (turn it, come nearer, see its states), and the hands come with "Take it".
+
+## 86. A change of his body is instant, 2026-12-25
 
 The owner, 2026-12-25, about "Rebuilding him after a change", a line in the plan for the editor:
 

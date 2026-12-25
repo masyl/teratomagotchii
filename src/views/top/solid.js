@@ -81,3 +81,12 @@ export function shadow(screen, cx, cy, rx, ry, share = 1) {
     }
   }
 }
+
+/** The height of a slab with round corners and a soft edge, for solid(). */
+export const slab = (x, y, wide, high, { corner = 5, edge = 4, thick = 5 } = {}) => (px, py) => {
+  const [dx, dy] = [Math.max(x + corner - px, px - (x + wide - corner), 0), Math.max(y + corner - py, py - (y + high - corner), 0)];
+  const inside = corner - Math.hypot(dx, dy);
+  if (inside <= 0 || px < x || py < y || px > x + wide || py > y + high) return null;
+  const near = Math.min(px - x, x + wide - px, py - y, y + high - py, dx || dy ? inside : Infinity);
+  return thick * Math.sqrt(1 - (1 - Math.min(1, near / edge)) ** 2);
+};

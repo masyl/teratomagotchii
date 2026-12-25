@@ -6,6 +6,7 @@ import { beginModel } from '../gotchii/model.js';
  * nameKey: its name in shared/strings.js. stub: it only says what it will be; the checks across views leave it out. owns: it has settings and records of
  * its own, so mount() gets { settings, store, updater, updates } too; there is one of it in a page. looks: it shows and does nothing in the game, so no story can be played in it.
  * draws: with an engine (render/engine.js), which the host begins to load beside it. 'asks': mount() gets engine(), and begins it when it knows that this machine can draw.
+ * aside: it has a game of its own, which is gone with it: nothing of the saved game is asked for in its menu.
  * begin({ settings, link }): what else is loaded beside its code.
  */
 export const VIEWS = {
@@ -15,6 +16,7 @@ export const VIEWS = {
   lcd: { load: () => import('./lcd/index.js'), nameKey: 'view.lcd' },
   real: { load: () => import('./real/index.js'), nameKey: 'view.real', looks: true, draws: 'asks' },
   editor: { load: () => import('./editor/index.js'), nameKey: 'view.editor', looks: true, draws: 'asks' },
+  museum: { load: () => import('./museum/index.js'), nameKey: 'view.museum', owns: true, looks: true, draws: true, aside: true },
 };
 
 export const DEFAULT_VIEWS = ['3d'];

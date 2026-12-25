@@ -9,6 +9,57 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The shade under him and in his folds, and how light goes through him, come in softly a moment after the slider is let go.
 
 Known rough edges: a hole, a lid or a nail that is moved or gets another size, and the length or place of his hair, still show the coarse one first. With the models on High he follows slower, two or three pictures a second.
+## 2026-12-25 · Comb, scissors, markers, mister and fan do their work in every view
+
+- What the things at the window, on the trunk and on the rug do, they now do in every view. On the text screen: "Mist Gotchii", "Turn the hand fan on", "Fan Gotchii dry", "Comb Gotchii", "Cut Gotchii's hair shorter", "Cut two holes in the wool hat", "Draw on the paper", "Draw a star on Gotchii", "Shake the snow globe", "Roll the rubber ball to Gotchii". The little device has them in its lists.
+- From above, rub the comb or a marker over him, or press on him with one of the others. The button switches the fan, changes the comb's style or the marker's colour, shakes the globe, and takes a fresh sheet of paper.
+- It is one game: comb his hair in spikes in one view, and it stands in spikes in all of them. What is drawn on the paper is seen from above and in the pixel 3D, and the fan that you left running still runs.
+
+Known rough edges: outside the pixel 3D a drawing is always the same, a face on the paper and a star on him. The pictures of the little device do not show that the fan runs or that the paper is drawn on, and 3D realism shows neither. The camera and the game controllers still only work in the pixel 3D. The sounds from above are new, and nobody has heard them. Not tried on a real phone.
+## 2026-12-25 · 3D realism: his light in the mirror at Low
+
+- At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.
+
+Known rough edges: a first visit at High takes 11 to 12 seconds instead of 20 on the same Mac, and each later one about 0.3 seconds more than it did.
+## 2026-12-25 · The museum in 3D realism
+
+- In the museum there is a button "3D realism": the same row, at the same place, as 3D realism has it. 45 of the 99 objects are there: the things of the desk, the bed, the window, the rug and the mirror. Turn them, come nearer, change the light, and see the sponge wet, the spoon full or a photo as it develops.
+- What 3D realism does not have yet stands there by its name, with "not in 3D realism yet". So does a state it cannot show.
+- A short push of the table now always goes at least one object on, however large the one in the middle is.
+
+Known rough edges: in 3D realism the objects are to look at; "Take it" is in the pixel 3D only. The razor, the cream, the tufts, the loose candies, the tattoos and the fixed things of the room are not in it. The first time takes a few seconds. It is checked with both renderers of the pixel 3D (its own check was put right on 2026-12-25: it could read the object before). Nobody has tried it on a real phone.
+
+## 2026-12-25 · The museum: the things of the room
+
+- The museum has a new theme, "Of the room": the desk lamp, the radio, the bedside lamp, the ceiling bulb, the small TV, the geranium, the window, the door, the mirror, the wardrobe, the calendar and the thermostat. Switch them on and off, and see the geranium young, thirsty and grown.
+- What is too large for the table stands there smaller, and says how much.
+
+Known rough edges: they can be looked at and turned, not worked with the hands there. The window has no view behind its panes, and the door does not open (it never does in the game). Nobody has listened to the radio there.
+
+## 2026-12-25 · The museum
+
+- In the menu "Views" there is a new one, "Museum": every object of the game in one row on a table without an end. Slide along by dragging the table, with the wheel, the arrow keys or a finger; it stops at an object, and after the last one comes the first again.
+- They stand by theme, each with a card. Go to a theme from the list, or search a name in English or French.
+- Of the object in the middle you see its name in both languages, its id and file, its size, its triangles and where it is in the game. Turn it freely by dragging it, come nearer, and see it in each of its states: the sponge wet, the jar half empty, the blanket spread, the hat with holes, the photo as it develops.
+- "Take it" puts it in Toma's hand, and it works as in the room: dip the sponge in the basin next to it. "Put it back" tidies everything.
+- Daylight, lamp or dark.
+- Nothing you do there changes your game.
+
+Known rough edges: it is in the pixel 3D only for now. The fixed things of the room (lamp, radio, television, plant, window, door, mirror) are not in it yet. On a phone a long name does not fit on its card on the table; it is whole in the panel. What needs him (washing, feeding) cannot be tried there: that is for the zoo. Nobody has listened to the sounds there or tried it on a real phone.
+## 2026-12-25 · 3D realism: the first visit at Medium
+
+- At Medium, too, the first visit takes half the time: 8 seconds instead of 15 on a Mac that has never seen it.
+- Whether a device has seen it before is now told more surely, so a slow one or a busy one does not wait each time as if it were the first.
+- Before the mirror, Low draws about a third less.
+
+Known rough edges: High goes the same way and was not timed. No phone or tablet was tried.
+## 2026-12-25 · The window, the trunk and the rug, in every view
+
+- Twelve more things are the same in every view: the plant mister, the hand fan, the magnifying glass and the snow globe at the window; the comb, the hair scissors and the instant camera at the mirror; the ball, the markers, the paper and the two game controllers on the rug.
+- The view from above and the little device have a picture of each, where nothing lay before. On the text screen they are named, described, taken and put down.
+- Take one in any view, carry it to another place, put it down there: it lies there in all of them. Your game keeps where you left them.
+
+Known rough edges: they can be looked at, taken, carried and put down everywhere, but only the pixel 3D makes them do something yet (the fan blows, the comb combs, the camera takes a picture). That a drawing is on the paper is seen only there too. 3D realism leaves out what was taken from its place, and shows nothing that was brought along. Nobody has tried it on a real phone.
 
 ## 2026-12-25 · The shared model: hair in strands
 

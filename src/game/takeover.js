@@ -12,8 +12,19 @@ function placed(objects) {
   const { at = 'desk', elsewhere = {}, ...here } = objects;
   return Object.entries({ ...elsewhere, [at]: here }).flatMap(([place, things]) => (PLACES[place] ? Object.entries(things ?? {}).filter(([, entry]) => entry && typeof entry === 'object').map(([id, entry]) => ({ id, place: PLACES[place], isCarried: entry.carried === true, slot: entry.slot ?? null, own: entry.own ?? {} })) : []));
 }
+/** What is drawn on the paper there, or null. */
+export const paperOf = (objects) => placed(objects).find(({ id }) => id === 'paper')?.own.marks ?? null;
 /** One that lies where it does not belong, unless a hand has it. */
 const lies = ({ place, isCarried }, name, isHeld) => (isHeld(name) ? [] : isCarried ? [`${name} is on ${place}.`] : []);
+
+/** What a hand takes that is at home elsewhere than on the desk and the bed: what it is called, and where that is. */
+const THINGS = {
+  mister: ['Mister', 'Window'], handfan: ['Handfan', 'Window'], magnifier: ['Magnifier', 'Window'], globe: ['Globe', 'Window'],
+  comb: ['Comb', 'Mirror'], scissors: ['Scissors', 'Mirror'], camera: ['Camera', 'Mirror'],
+  ball: ['Ball', 'Floor'], markers: ['Markers', 'Floor'], paper: ['Paper', 'Floor'], controller: ['Controller', 'Floor'], 'controller-2': ['Controller Two', 'Floor'],
+};
+
+const COLOURS = ['blue', 'red', 'green', 'black'];
 
 const STEPS = [
   /** What he wears, and how warm he is. (The ink: ink.js.) */
@@ -31,6 +42,17 @@ const STEPS = [
     }
     return said;
   },
+  /** What a hand takes at the mirror, at the window and on the rug: where each is. */
+  ({ objects }, isHeld) => [
+    ...Object.values(THINGS).filter(([name]) => isHeld(name)).map(([name, home]) => `${name} is not on ${home}.`),
+    ...placed(objects).flatMap((thing) => (Object.hasOwn(THINGS, thing.id) ? lies(thing, THINGS[thing.id][0], isHeld) : [])),
+  ],
+  /** How some of them are: the fan, the comb, the markers. (The paper: sheet.js.) */
+  ({ objects }) => placed(objects).flatMap(({ id, own }) => {
+    if (id === 'handfan' && own.on) return ['Handfan is On.'];
+    if (id === 'comb' && ['spike', 'flat'].includes(own.style)) return [`Comb has Style "${own.style}".`];
+    return id === 'markers' && own.colour in COLOURS ? [`Markers has Colour "${COLOURS[own.colour]}".`] : [];
+  }),
 ];
 export const OWNS = STEPS.length;
 

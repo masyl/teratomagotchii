@@ -101,9 +101,9 @@ A device that never saw the shaders has to make each of them, and most of that h
 - **What things share comes first.** A material of `kit.make` without GLSL of its own is one shader for all of them: colour, edges, grain are uniforms. One that has GLSL of its own stands there in that shared one until its own is ready (`material.userData.first`), as a plain thing of its colour. What cannot be shown so is not seen until then (`first: null`): panes, water, fibres, what is blended, what has a `shape` of its own, and what is made with `unseen: true` because its tile is no colour (the mirror's glass).
 - **Every shader of the first picture is drawn once, alone**, the longest first, and awaited, so that no frame stands still for all of them; the bar under the words tells how far it is (`far`).
 - **The rest while one looks**: what is not there at all, then the things, then the walls; six are made ready at a time and one is drawn a frame. The mirrors look again when all have theirs.
-- **Where the shaders are known**, which the second to the fourth of them tell by their time, everything is there from the first picture on. So it is with `whole` and `fast=1`.
+- **Where the shaders are known**, which the second to the fourth of them tell (drawn twice, the first time took no four times as long), everything is there from the first picture on. So it is with `whole` and `fast=1`.
 - All tiles that the places share are painted by one shader with a switch (`tiles.js`). His light is looked up once a spot (`his.glsl.js` `lookRound`), and all his flesh is one shader with uniforms.
-- **On the owner's Mac**, 1024 × 768 at Low, every shader unknown: the desk after 7.2 to 7.8 s with 75 shaders (14.1 to 14.9 s with 124 when all were awaited); with known ones 1.4 to 1.5 s. PlayCanvas: 7.8 s with 73 (15.4 with 122). No phone or tablet was measured.
+- **On the owner's Mac**, 1024 × 768 at Low, every shader unknown: the desk after 7.2 to 7.8 s with 75 shaders (14.1 to 14.9 s with 124 when all were awaited); with known ones 1.4 to 1.5 s. PlayCanvas: 7.1 to 7.8 s with 73 (15.3 with 122). Medium: 7.6 to 8.0 s with 81 (14.7 to 15.0 with 129). No phone or tablet was measured.
 - Check: `bun scripts/check-graphics.mjs --part first` (at most 85 shaders before the first picture).
 
 ## 3. A place
@@ -190,6 +190,7 @@ The three steps of model detail are three ways of **building**: nothing finer is
 - What is further away than he is may be off by as much more as it is further (`kit.off`), and the room by twice as much as the things. It is settled when a place is built: nothing changes while the camera turns.
 - He: `webOf(level)` of `common.js`. `edge` is the longest side of a triangle where he is flat, `bend` how far a side may be off his skin before it is cut (0: all as long as `edge`), `lips` how much coarser round holes. `cut`: the share of rows and columns that the shapes of his parts keep.
 - **At Low a place has at most 50 000 triangles, whole** (`MOST` in `world/weight.js`): the room, its things and he, with what stands behind the camera, in each of the five places and with every shape of him, inside out too. `world.triangles()` → `{ room, place, him, all }`; `check-graphics --part weight` holds it and names what is over, and by how much.
+- **Draws at Low**: 68 to 97 a picture, before the mirror 175 when the one in its glass is drawn too, which is every other picture. 40 were asked for. Shapes that share material and tile could be made one, and then it would still be 59 to 70: he alone is 20 (each part, and what joins it to his skin), and 22 to 33 have a shader of their own. So it was not done; what a phone would gain by it nobody has measured. Where the picture has no soft shadows, the mirror draws the room once and not twice.
 
 ## 4. Light
 

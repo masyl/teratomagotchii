@@ -1,0 +1,76 @@
+/**
+ * How the things in his hand are set, in the 3D (docs/VIEWS.md parts 6 and 10.2): the hand fan runs or not, which way the comb combs, which marker is open, what is drawn on the paper. The game has
+ * it (src/story/world/, src/game/sheet.js); the picture only shows it, and says what was done to it here. A thing that was just laid down knows nothing yet: it is shown as the game has it.
+ */
+import { is, value } from '../../game/read.js';
+import { BLANK } from '../../game/sheet.js';
+
+const COLOURS = ['blue', 'red', 'green', 'black'];
+/** What is drawn is said this often while it goes on, s. */
+const EVERY = 1;
+
+export function createTools(game) {
+  const { link, events, objects, props, say } = game;
+  const query = new URLSearchParams(location.search);
+  const set = (text) => link.control('set', text);
+  let isReady = false;
+  let now = 0;
+  let last = -EVERY;
+  /** What picture and game agreed on last: id → that. */
+  const known = new Map();
+  /** Those of which the game was told, and has not answered yet. */
+  const told = new Set();
+
+  /** of: as the game has it; tell: it is so here; deed: the sentence for what was done, on these `acts`. */
+  const TOOLS = {
+    handfan: { of: (state) => is(state, 'Handfan is On'), tell: (isOn) => set(`Handfan is ${isOn ? 'On' : 'Off'}.`), acts: ['on', 'off'], deed: 'Toma pokes Handfan.' },
+    comb: { of: (state) => value(state, 'Comb', 'Style') ?? 'part', tell: (style) => set(`Comb has Style "${style}".`), acts: ['style'], deed: 'Toma changes Comb.' },
+    markers: { of: (state) => Math.max(0, COLOURS.indexOf(value(state, 'Markers', 'Colour'))), tell: (colour) => set(`Markers has Colour "${COLOURS[colour]}".`), acts: ['cap'], deed: 'Toma opens Markers.' },
+    paper: { of: (state) => state.paper ?? BLANK, tell: (marks) => link.control('paper', marks), isSlow: true, acts: ['sheet'], deed: 'Toma changes Paper.' },
+  };
+
+  events.on('act', ({ id, what }) => {
+    if (!isReady || say.isQuiet) return;
+    if (id === 'globe' && what === 'shake') props.does(id, 'Toma shakes Globe.');
+    // Drawn on just now, and the game does not know yet: then there is nothing for it to change.
+    if (TOOLS[id]?.acts.includes(what) && !(id === 'paper' && !is(link.state, 'Paper is Drawn On'))) props.does(id, TOOLS[id].deed);
+  });
+
+  /** all: what is drawn too, though some of it was said just now. */
+  function tell(all = true) {
+    if (!isReady) return;
+    for (const [id, { of, tell: say_, isSlow }] of Object.entries(TOOLS)) {
+      const it = objects.get?.(id);
+      if (!it?.setting) continue;
+      const [here, there] = [it.setting(), of(link.state)];
+      if (here !== null && (told.has(id) || props.isAsked(id))) continue;
+      if (here === null || !known.has(id) || there !== known.get(id)) {
+        if (here !== there) it.set(there);
+        known.set(id, there);
+      } else if (here !== there && (!isSlow || all || now - last >= EVERY)) {
+        if (isSlow) last = now;
+        known.set(id, here);
+        told.add(id);
+        say_(here).then(({ ok, why }) => {
+          told.delete(id);
+          if (!ok) console.warn(`[ttg] the game did not take how "${id}" is: ${why}`);
+        });
+      }
+    }
+  }
+
+  return {
+    /** What the address says of them (?handfan=1, ?comb=spike) is told to the game: it is its own from then on. */
+    begin() {
+      isReady = true;
+      const asked = [
+        ...(query.has('handfan') ? [`Handfan is ${query.get('handfan') === '1' ? 'On' : 'Off'}.`] : []),
+        ...(['part', 'spike', 'flat'].includes(query.get('comb')) ? [`Comb has Style "${query.get('comb')}".`] : []),
+      ];
+      if (asked.length) set(asked.join(' '));
+      tell();
+    },
+    tell,
+    update: (dt) => void (now += dt),
+  };
+}

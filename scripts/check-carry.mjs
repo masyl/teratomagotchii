@@ -349,7 +349,7 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual([s.kept, s.still, s.faults], [[null, 'musicbox'], [null, 'musicbox'], []]);
     });
 
-    await check('held at a place that is not its own when the game is closed: what the game has is in the hand still, any other thing lies there', async () => {
+    await check('held at a place that is not its own when the game is closed: it is in the hand still, whatever place it belongs to', async () => {
       await open('&fresh=1&scene=bed');
       await g(async (game) => {
         carry.take('rabbit');
@@ -374,12 +374,11 @@ for (const size of [[1280, 800], [390, 844]]) {
       });
       await reload();
       const ball = await g(async () => {
-        const out = { here: carry.here(), held: carry.held(), faults: carry.faults(), spot: carry.spot('ball') };
+        const out = { here: carry.here(), held: carry.held(), faults: carry.faults() };
         await carry.go('floor');
         return { ...out, isHome: carry.here().includes('ball') };
       });
-      assert.deepEqual([ball.here, ball.held, ball.faults, ball.isHome], [[...DESK, 'ball'].sort(), [null, null], [], false]);
-      assert(ball.spot);
+      assert.deepEqual([ball.here, ball.held, ball.faults, ball.isHome], [[...DESK, 'ball'].sort(), [null, 'ball'], [], true]);
     });
 
     await check('everything of the bed carried to the desk, one by one: each lies there or stays in the hand, none is lost or doubled', async () => {

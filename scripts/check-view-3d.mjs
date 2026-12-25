@@ -12,7 +12,7 @@ import { launch } from './lib/harness.mjs';
 import { BEDTIME, PLACES, VISITOR } from './lib/playthrough.mjs';
 import { pressBar } from './lib/bar.mjs';
 
-/** `bun scripts/check-view-3d.mjs bed`: the bed alone; `wear`: what he wears alone. */
+/** `bun scripts/check-view-3d.mjs bed`: the bed alone; `wear`: what he wears alone; `toys`: what lies at the window, on the trunk and on the rug alone. */
 const only = process.argv[2];
 const SIZES = [[[1280, 800], false], [[390, 844], true]];
 const failed = [];
@@ -482,7 +482,7 @@ for (const [size, phone] of only ? [] : SIZES) {
 
 // ─── The bed ───
 
-for (const [size, phone] of only && !['bed', 'wear'].includes(only) ? [] : SIZES) {
+for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? [] : SIZES) {
   const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
   const h = await launch({ query: 'fast=1&fresh=1&story=bedtime&mode=right&footsteps=0', size, phone });
   const errors = [];
@@ -596,6 +596,65 @@ for (const [size, phone] of only && !['bed', 'wear'].includes(only) ? [] : SIZES
       await other('Toma flips Gotchii.');
     });
     if (only === 'wear') continue;
+    await check(`what lies on the rug, by the hands and by another view: taken, carried along, put down elsewhere, found there again (${where})`, async () => {
+      await h.game((game) => (game.link.control('reset', 'scene'), null));
+      await after(1);
+      await other('Toma goes to Floor.');
+      for (const step of ['Toma takes the Ball.', 'Toma puts the Ball on the Floor.', 'Toma takes the Paper.']) await does(step);
+      await steady('the paper in the hand');
+      await other('Toma goes to Desk.', 'Toma puts Paper on Desk.');
+      await steady('on the desk');
+      assert.deepEqual([await so('Paper is on Desk', 'Ball is on Floor'), await h.game((game) => game.objects.placeOf('paper'))], [[true, true], 'desk']);
+      await other('Toma goes to Floor.', 'Toma takes Ball.');
+      assert.equal(await h.game((game) => ['left', 'right'].some((side) => game.controls.holding(side)?.id === 'ball')), true);
+      await other('Toma goes to Desk.');
+      // It floats in the basin: no deed of its own, it is put down there.
+      await h.game((game) => { const it = game.objects.get('ball'); game.controls.drop(it.heldBy[0], { force: true, spot: { slot: 'basin.water' } }); });
+      await after(2);
+      await steady('in the basin');
+      assert.deepEqual([await so('Ball is on Desk', 'Paper is on Desk'), await h.game((game) => game.objects.get('ball').slot)], [[true, true], 'basin.water']);
+      await h.shot(`view-3d-toys-${size[0]}`);
+      await other('Toma goes to Mirror.', 'Toma takes Comb.', 'Toma puts Comb on Mirror.');
+      await steady('at the mirror');
+      await other('Toma goes to Window.', 'Toma takes Globe.', 'Toma puts Globe on Window.');
+      await steady('at the window');
+      await h.game((game) => (game.link.control('reset', 'scene'), null));
+      await after(1);
+    });
+    await check(`how they are is the same here and in the game: fan, comb, markers, paper, globe, by the hands and by another view (${where})`, async () => {
+      const set = (id) => h.game((game, id) => game.objects.get(id)?.setting(), id);
+      const button = (id) => h.game((game, id) => { game.controls.entrust(game.objects.get(id), 'right'); game.time.advance(1); game.controls.action(); game.time.advance(1.5); }, id);
+      await other('Toma goes to Window.');
+      await button('handfan');
+      assert.deepEqual([await set('handfan'), await so('Handfan is On')], [true, [true]]);
+      await other('Toma fans Gotchii.', 'Toma pokes Handfan.');
+      assert.equal(await set('handfan'), false);
+      await other('Toma pokes Handfan.', 'Toma puts Handfan on Window.', 'Toma goes to Mirror.');
+      await button('comb');
+      assert.deepEqual([await set('comb'), await so('Comb has Style "spike"')], ['spike', [true]]);
+      await other('Toma changes Comb.');
+      assert.equal(await set('comb'), 'flat');
+      await other('Toma puts Comb on Mirror.', 'Toma goes to Floor.', 'Toma takes Markers.', 'Toma opens Markers.', 'Toma draws on Paper.');
+      const marks = () => h.game((game) => [game.objects.get('paper').setting(), game.link.state.paper]);
+      const [here, there] = await marks();
+      assert(here === there && here.includes('1'), here);
+      // A line by the hand of the room, and the game has it.
+      await h.game((game) => { const it = game.objects.get('paper'); const { x, z } = it.spot; const at = (dx) => game.camera.position.clone().set(x + dx, 0.5, z + 4); it.own.draw(at(-3), at(3), 3, 1); game.time.advance(1.5); });
+      const [drawn, had] = await marks();
+      assert(drawn === had && drawn.includes('3') && drawn.includes('1'), drawn);
+      await h.shot(`view-3d-drawn-${size[0]}`);
+      await other('Toma puts Markers on Floor.');
+      await button('paper');
+      assert.deepEqual([(await marks()).every((one) => /^\.+$/.test(one)), await so('Paper is Drawn On')], [true, [false]]);
+      await other('Toma puts Paper on Floor.', 'Toma goes to Window.');
+      assert.deepEqual([await set('handfan'), await so('Handfan is On')], [true, [true]], 'it goes on while he is away');
+      await h.game((game) => (game.link.control('reset', 'scene'), null));
+      await after(1);
+      await other('Toma goes to Window.');
+      assert.equal(await set('handfan'), false);
+      await steady('at the end');
+    });
+    if (only === 'toys') continue;
     await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
       await anew();
       const both = ['Bottle is at Gotchii', 'Rabbit is at Gotchii', 'Gotchii is Warm'];

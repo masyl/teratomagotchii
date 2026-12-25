@@ -329,7 +329,10 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
 | the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). Where the pillow lies, how it stands, how far the spring is and what the light falls on stay the picture's: `Pillow is on Something` is its report (part 10.3) |
-| `Toma holds <thing>`, `grabs`, `releases`, `lands`, `<thing> is <Flag>` of every other object | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
+| where the mister, the fan, the magnifying glass, the snow globe, the comb, the scissors, the camera, the ball, the markers, the paper and the two controllers are, and which hand holds each | text (`window.story`, `mirror.story`, `floor.story`); where on the surface: `objects` | record `game`; the spot: record `objects` | the same | done 2026-12-25 | the reports of them (`TAKEN`) |
+| `Handfan is On`; `Comb has Style "spike"`; `Markers has Colour "red"` | text (`window.story`, `mirror.story`, `floor.story`) | record `game` | the same; the 3D shows it and says what is done to it (`src/views/three/tools.js`) | done 2026-12-25 | their `own` in the record `objects` |
+| `Paper is Drawn On`; what is drawn on the paper | the core (`src/game/sheet.js`, `state.paper`: part 6.5) | record `game` (`paper`) | the same | done 2026-12-25 | its `own` in the record `objects` |
+| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (basin, bowl, jar, pillow, the photos, the razor and the creams) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
@@ -396,6 +399,12 @@ as points of his front and his back. The list is the same one until something in
   takes no more. A wash of any other view takes five ninths of all of it: two make him clean.
 - `Gotchii has Warmth` is a number from 0 to 1. The 3D knows it by the second (the bottle held against him, a cold mist, the sun) and says it when it is another by 0.05, when it is over, and every ten seconds while there is any. When nobody
   said it since the last pulse, the core counts by the numbers of `CARE.comfort.warmth`: up to 0.4 with the bottle beside him, up to 0.8 with it in the sock or under the blanket over all of him, and down again, slowly while he is covered.
+
+- **The paper**: `state.paper` is its top sheet, 22 × 21 characters, row by row: `.` or the place of the colour in `INKS`. A view with a marker says all of it (`control('paper', marks)`), about once a second while it draws; `Toma draws on
+  Paper.` draws his face where there is room for one, in the colour that is open, and `Toma draws on Gotchii.` a star on him. `Toma changes Paper.` is a fresh sheet; so is Reset › Scene at the place where it lies, or on the rug.
+
+**Deeds that a view does by the second.** The pixel 3D mists, fans, combs, cuts and draws with a hand that is somewhere, for as long as it is held there: it says what came of it (the sums, his hair, the ink), never the deed. Every other view says the deed
+(`Toma mists`, `fans`, `studies`, `combs`, `trims`, `draws on Gotchii`, `cuts Hat`, `rolls Ball`), and the text has what comes of it. So nothing counts twice. What is one press in every view (the fan's switch, the next style, the next marker, a fresh sheet, a shake of the globe) is the same sentence from all of them.
 
 ### 6.6 A save of before
 
@@ -532,7 +541,8 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 | `world/room.story` | Toma and his hands, the Clock, the five Places with `Text` and `Description`, their marks, the Bulb, `Going` and `Following`, the texts of `Waiting`, `Ending The Act`, `Giving Up`, `Staying` | C1 (places as facts), W1 (`Going`, `Following`) |
 | `world/desk.story` | as today, with marks and free hands | C1 |
 | `world/bed.story` | the bed: the blanket, tucking in, the lamp on the nightstand | W2 (its other five things: second piece) |
-| `world/mirror.story` | what he wears: the wool hat, on right or down over his eyes, and the big sock, as a costume or a sleeping bag | done 2026-12-25 |
+| `world/mirror.story` | what he wears: the wool hat, on right or down over his eyes, and the big sock, as a costume or a sleeping bag; the comb, the hair scissors, the camera | done 2026-12-25 |
+| `world/window.story`, `world/floor.story` | the mister, the hand fan, the magnifying glass, the snow globe; the ball, the markers, the paper, the two game controllers | done 2026-12-25 |
 | `world/radio.story` | the stations | W3 |
 | `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1, K2 (done 2026-12-24) |
 | `world/index.js` | `export const WORLD = ['room', 'desk', …]`: the order of the pile | C1; a track adds its line at the end |
@@ -549,12 +559,11 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each: `Toma tucks the Blanket at the Left.`) → `Gotchii is Tucked In`; `Covering The Ball` when he is inside out, where nothing can be tucked; taking the blanket, turning him over, lifting him or going to another place undoes it. `Laying The Bottle Beside Him` (`Toma puts the Bottle at Gotchii.` → `Bottle is at Gotchii`, `Gotchii is Warm`); `Sitting The Rabbit Beside Him`; `Putting Him On The Pillow` (`Toma puts Gotchii on the Pillow.`), `Taking Him Off The Pillow` (`Toma lifts Gotchii.`), a free hand each; `Winding` (`Toma winds the Musicbox.`, a free hand: it plays while Toma does 3 more things, `Fatigue` falls by 0.03 with each), `Stopping The Tune` and `Letting It Play` (`Toma pokes the Musicbox.`); `Lighting The Flashlight`, `Dousing The Flashlight` (`Toma pokes the Flashlight.`, in his hand). The nightstand lamp on and off, and `bedtime.story` to its end. All built. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: `Toma tunes the Radio.` is the next of the five stations, `Toma tunes the Radio "funk".` that one (built: part 16) |
 | Mirror | the wool hat, the big sock (`is Clothing`: `play.js` lays it with him wherever he goes) | `Toma puts the Hat on Gotchii.`, `Toma pulls the Hat on Gotchii.` (down over his eyes: he sleeps there right side out, unless it is cut), `Toma puts the Sock on Gotchii.`, and taking either off. Not over or under the blanket. In the sock nothing reaches him: no wash, no towel, no brush, no spoon (`Wrapped`). Turning him over throws both off. |
-| Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their other objects are not in text |
+| Window, Mirror, Floor | the place, its description, what is seen from it; mister, hand fan, magnifying glass, snow globe (`window.story`); comb, scissors, camera (`mirror.story`); ball, markers, paper, two game controllers (`floor.story`) | going there and looking; each of them is taken, carried and put down as any `Prop`. In the hand: `Toma mists Gotchii.`, `Toma pokes Handfan.` (on, off), `Toma fans Gotchii.` (running: it dries him, and cools him), `Toma studies Gotchii.`, `Toma shakes Globe.`, `Toma changes Comb.` (part, spike, flat), `Toma combs Gotchii.` (not in knots), `Toma trims Gotchii.` (his hair to 0.55 of its length, down to 0.1), `Toma cuts Hat.` (while it is down over his eyes), `Toma opens Markers.` (the next colour), `Toma draws on Paper.`, `Toma draws on Gotchii.`, `Toma changes Paper.`, `Toma rolls Ball.` |
 
 ### 10.3 Stays in the 3D alone for now
 
-The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, comb, scissors, camera and photos,
-markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+What the camera has in it, and the photos; what the wind of the fan carries along, the sun through the magnifying glass, and what the two game controllers do; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -668,7 +677,9 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 | --- | --- | --- |
 | Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
 | Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 16,6 | Gotchii 4,5 · Pillow 1,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
-| Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
+| Window | Gotchii 10,3 · Mister 18,2 · Fan 5,0 · Magnifier 3,4 · Snow globe 16,6 | Gotchii 4,5 · Mister 9,4 · Fan 1,2 · Magnifier 0,6 · Snow globe 8,10 |
+| Mirror | Gotchii 10,3 · Hat 17,2 · Sock 16,6 · Camera 4,1 · Comb 5,4 · Scissors 6,7 | Gotchii 4,5 · Hat 9,3 · Sock 8,10 · Camera 0,2 · Comb 0,6 · Scissors 1,10 |
+| Floor | Gotchii 10,3 · Ball 17,6 · Markers 5,7 · Paper 4,3 · Controllers 18,2 and 6,0 | Gotchii 4,5 · Ball 8,10 · Markers 1,11 · Paper 0,6 · Controllers 9,3 and 0,2 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
 
 - **Never one on another.** What is let go slides (0.18 s) to the nearest free squares, or into its slot. A press on taken squares means the nearest free ones.
@@ -1444,6 +1455,13 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | the device | both, lying there and on him; under the hat what his eyes say is told by the Z, or by the lids in the two holes; the ink on his front | what is on his back |
 | told | all of it in words; where on him the ink is, not | |
 
+**What lies at the window, on the trunk and on the rug, 2026-12-25.** Twelve things (10.2) with a mark each. Pictures: `src/views/top/toys.js` (squares and homes in `grid.js`, how they are held in `reach.js`), `src/views/lcd/things-toys.js` (marks in `spots.js`: there what was carried
+along stands on ledges at the back at all five places). 3D realism has them where its places have them, and leaves one out that is elsewhere or in a hand (`CARRIED`); it shows none that was brought along. A thing that `?spawn=` puts on the desk is there for the game too (`props.js`). The ball
+floats in the basin: for the game it is on the desk. `bun scripts/check-view-3d.mjs toys`.
+
+**What those things do, 2026-12-25.** The deeds of 10.2, and how the things are (6.1). From above: a comb or a marker is rubbed over him, the others do their one thing at a press on him, the markers on the paper; the button switches, changes or shakes what is held (`WORKS` in `reach.js`); the fan turns, the paper shows
+the drawing, the open marker sticks out. The device and the told view offer all of them in their lists; the device's pictures do not change with them. 3D realism shows none of it yet.
+
 ### editor
 
 **The editor stage, 2026-12-25** (DESIGN part 84), id `editor`: Gotchii alone on a plain ground and a panel with all that a recipe has (BODY.md part 2). `src/views/editor/`, loaded when it is opened. It only looks (`looks`), draws with either engine, and its `plan()` is null for every sentence.
@@ -1470,3 +1488,25 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 - **Detail**: the choices of the Graphics screen (`graphics/settings.js`), over them the triangles of his skin (`mesh({ triangles })`) and `hairs` of the level: so many at most, his down among them. "ms a picture" is the page and the card together: seven pictures, each waited for, the middle one; taken when something changed while the group is open. A slider of these is taken up when it is let go.
 - **The address**: `first=slumps|round|rises|spreads`; of `stage.js` each by its name: `hunger=`, `dirt=`, `tangle=`, `tired=`, `wet=` 0 … 1, `asleep=1`, `inside=1`, `light=lamp|day|behind`, `ground=` and `tone=` rrggbb, `triangles=`, `hairs=`, `wire=1`; and `graphics=`, `ppi=`, … as in `real`. They go before what is kept; without either the preset Low.
 - `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.
+
+### museum
+
+**The museum, 2026-12-25** (DESIGN, "A museum and a zoo"), id `museum`: every object of the game in one row on a table without an end. `src/views/museum/`, loaded when it is opened. It is the pixel 3D itself on a bare stage (`game.stage`, ARCHITECTURE §10.8), so the objects, the hands and the rules are the game's own.
+
+| File | What |
+| --- | --- |
+| `../shared/ownGame.js` | **a game of its own in memory**, for this view and any like it: a second core with the text world and no story, a store that keeps nothing (`store.give(key, data)` puts a package in a state as a save would), settings of which only language, vision, volumes and skin are the page's. The saved game is neither asked nor told |
+| `exhibits.js` | **what is shown, from the game's own lists**: `objects.all` (the catalog of src/objects/index.js), `hairTools.all`, `tattooTools.all`, the 24 designs, the tufts. A new object is in the row by itself, under its `category` or, with an unknown one, under "Other things". `LEFT_OUT`: what is not, and why. The file of each is found from the modules |
+| `fixtures.js` | the fixed things of the places: taken out of the hidden room of this game itself. What is larger than 34 by 24 cm stands there smaller; its size is given as it is in the game. A new one needs a line here |
+| `states.js` | **how an object can be**, by its id: `own` (as a save has it), `says` (a fact of the game in memory), `pose` (what `body.userData.show` gets), `does`. An object without a line has no buttons |
+| `row.js` | the row: a place in cm on a belt; the table and the camera stay, the things go by. What is within 58 cm of the middle is there, past 64 cm it is gone |
+| `stage.js`, `nobody.js` | the table, its squares, the three lights, the cards; a stand-in where Gotchii would be |
+| `panel.js`, `style.js`, `index.js` | the bar, the card, the pointer, the keys, the address |
+| `real/place.js`, `real/index.js` | **the same row in 3D realism**, loaded when it is switched on: a place for the world of REALROOM.md with a bare table and the things of the five places, made by their own functions. The pixel 3D goes on underneath without drawing, and says where each thing is, how it is turned and where the eye is. `FLAGS`: which states it can show |
+
+- **To look** (no hands): a drag on the table slides, on the thing in the middle turns it, a tap on another goes there; pinch or Nearer. **Take it** gives it to the hand, both hands for what needs two, and the hands work as in the room; the row can still be moved. **Put it back** puts everything in its place and as it was, and takes the hands off.
+- **Keys**: ← → one on; Page Up and Page Down the theme before and after; ↑ ↓ or `+` `-` nearer and farther; Shift with an arrow turns; Enter takes it and puts it back; Escape puts it back or upright.
+- **3D realism** (the button in the bar): 45 of the 99 have it. The others are named in their place on the table with "not in 3D realism yet", and so is a state it does not show. It is to look at: "Take it" is in the pixel 3D. A new thing of 3D realism gets a line in `real/place.js`. Its graphics are those of the view `real`.
+- **The address**: `item=` its id, `light=day|lamp|dark`, `state=` a state's id, `real=1` 3D realism. The first two follow what is looked at.
+- **In the menu** `aside` of the view (`src/views/index.js`) leaves out the stories and "Start over": they are about the saved game.
+- `bun scripts/check-museum.mjs`; `--time` says how long a picture takes. It fails with the name of an object that is defined and not shown.
