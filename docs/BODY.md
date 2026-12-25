@@ -315,7 +315,7 @@ Today inside out **is** sleep: `Falling Asleep` of `src/story/world/desk.story` 
 
 ## 7. The view `real`
 
-Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place: caring for him happens in the other views, and it says so under the picture.
+Id `real`, address `?view=real`. EN **3D realism**, FR **Réalisme 3D** (`view.real`). It shows him at his place in the room (REALROOM.md part 2.1), or alone on a simple desk, which is what 7.1 tells of. It plays nothing but going to another place and putting tattoos on him (TATTOOS.md part 6): caring for him happens in the other views, and it says so under the picture.
 
 ### 7.1 The stage and the camera
 
@@ -438,6 +438,7 @@ look = {
 }
 ```
 
+`look` has `tattoos`, `paper` and `sponge` too: what is on him and what is being put on him (TATTOOS.md part 6).
 `look` can change at any time without a new `create`. Randomness starts from `body.recipe.seed` and the part's `id`, never from `Math.random`.
 
 ### 8.3 What `common.js` has for the shaders

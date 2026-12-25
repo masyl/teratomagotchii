@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { applyPose } from '../../../body/index.js';
 import { ORDER, definesFor } from '../common.js';
 import { shadeOf } from '../stage.js';
+import { createInk } from '../tattoos/ink.js';
 import { createBake } from './bake.js';
 import { createDown } from './down.js';
 import { FRAGMENT, INNER, VERTEX } from './shader.js';
@@ -23,7 +24,9 @@ export function createSkin(at) {
   const bake = createBake({ geometry, body, size: level.edge <= 0.12 ? 2048 : level.edge <= 0.2 ? 1024 : 512 });
 
   const calm = body.inside ? 0 : body.recipe.surface?.calm ?? 0;
+  const ink = createInk({ body, level });
   const own = {
+    ...ink.uniforms,
     uCalm: { value: calm },
     uSeed: { value: body.recipe.seed % 50000 },
     uSky: { value: bake.sky }, uRelief: { value: bake.relief }, uFlesh: { value: bake.flesh }, uMarks: { value: bake.marks },
@@ -88,6 +91,7 @@ export function createSkin(at) {
 
   let tone = null;
   function update(seconds, look) {
+    ink.set(look.tattoos);
     if (look.tone !== tone) own.uTone.value.set(tone = look.tone);
     own.uDirt.value = look.dirt ?? 0;
     own.uWet.value = look.wet ?? 0;
@@ -111,6 +115,6 @@ export function createSkin(at) {
     object, update, inner,
     /** How far light goes under the skin before it comes out, cm. */
     spread: [0.30, 0.12, 0.06],
-    dispose: () => [geometry, material, skin.userData.shade, bake, down].forEach((one) => one?.dispose()),
+    dispose: () => [geometry, material, skin.userData.shade, bake, down, ink].forEach((one) => one?.dispose()),
   };
 }

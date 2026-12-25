@@ -577,7 +577,7 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 | `real.light.lamp` | Lamp | Lampe |
 | `real.light.day` | Daylight | Jour |
 | `real.light.behind` | From behind | Contre-jour |
-| `real.note` | Here you only look at him. He is cared for in the other views. | Ici, on ne fait que le regarder. On s’occupe de lui dans les autres vues. |
+| `real.note` | Here you look at him, and put tattoos on him. He is cared for in the other views. | Ici, on le regarde et on lui met des tatouages. On s’occupe de lui dans les autres vues. |
 | `real.wait` | He is coming… | Il arrive… |
 | `real.simpler` | The picture is made simpler now, so that it moves smoothly. | L’image est simplifiée maintenant, pour qu’elle bouge sans à-coups. |
 | `real.none` | This device or browser cannot show him in 3D realism: it needs WebGL 2 on a graphics card. The other views show the same game. | Cet appareil ou ce navigateur ne peut pas le montrer en réalisme 3D : il faut WebGL 2 et une carte graphique. Les autres vues montrent la même partie. |
@@ -642,6 +642,20 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.pack` | A new pack for today: {names} | Un nouveau paquet aujourd’hui : {names} |
 | `tattoos.pocket` | {name}: {count} | {name} : {count} |
 | `tattoos.pocket.none` | {name}: none yet | {name} : pas encore |
+| `tattoos.take` | Put it on him: {name} | Le mettre sur lui : {name} |
+| `tattoos.step.lay` | Where does it go? | Où le mettre ? |
+| `tattoos.step.wet` | Rub it wet, all over | Bien mouiller partout |
+| `tattoos.step.peel` | Pull the paper off | Tirer le papier |
+| `tattoos.step.there` | There it is! | Et voilà ! |
+| `tattoos.do.left` | Look at him from the left | Le regarder de la gauche |
+| `tattoos.do.right` | Look at him from the right | Le regarder de la droite |
+| `tattoos.do.back` | Turn the paper to the left | Tourner le papier vers la gauche |
+| `tattoos.do.on` | Turn the paper to the right | Tourner le papier vers la droite |
+| `tattoos.do.again` | Put the paper somewhere else | Mettre le papier ailleurs |
+| `tattoos.do.stop` | Put the paper back | Ranger le papier |
+| `tattoos.do.more` | One more tattoo | Encore un tatouage |
+| `tattoos.do.done` | Done | Fini |
+| `tattoos.inside` | He is inside out now. A tattoo needs his skin. | Il est à l’envers en ce moment. Un tatouage a besoin de sa peau. |
 | `tattoos.fresh` | new | nouveau |
 | `tattoos.foil` | foil | métallisé |
 | `tattoos.glitter` | glitter | à paillettes |

@@ -37,6 +37,10 @@ export const FOLDER_STYLE = `
 /* The plastic: welded all round, open at the top, a gleam that goes along with the pointer. */
 .film { position: absolute; inset: 0; border-radius: 4px; pointer-events: none; background: linear-gradient(112deg, transparent calc(18% + var(--gleam, 0) * 34%), rgb(255 255 255 / 0.34) calc(24% + var(--gleam, 0) * 34%), rgb(255 255 255 / 0.08) calc(33% + var(--gleam, 0) * 34%), transparent calc(34% + var(--gleam, 0) * 34%), transparent calc(39% + var(--gleam, 0) * 34%), rgb(255 255 255 / 0.2) calc(41% + var(--gleam, 0) * 34%), transparent calc(45% + var(--gleam, 0) * 34%)), linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 9%, transparent 92%, rgb(120 130 160 / 0.16)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 0 0 2.500px rgb(130 140 165 / 0.2), 0 0 0 1px rgb(120 110 110 / 0.24); }
 .film::before { content: ''; position: absolute; left: 36%; top: -1px; width: 28%; height: 5.500%; border-radius: 0 0 50% 50%; background: rgb(120 110 100 / 0.14); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.7); }
+/* What can be taken: all of the pocket. */
+.folder .take { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 4px; background: none; }
+.pocket[data-have]:not([data-have='0']) canvas, .pocket .card { transition: translate 0.16s, rotate 0.16s; }
+@media (hover: hover) { .pocket:has(.take:hover) canvas, .pocket:has(.take:hover) .card { translate: 0 -5%; rotate: -1.500deg; } }
 .ring { position: absolute; left: calc(var(--spine) * 0.3); width: calc(var(--spine) * 0.98); height: calc(var(--spine) * 0.34); translate: 0 -50%; border-radius: calc(var(--spine) * 0.2); background: linear-gradient(180deg, #6d7078, #f7f8fa 24%, #c2c6ce 46%, #5d616b 78%, #90949e); box-shadow: 0 3px 4px rgb(0 0 0 / 0.5); pointer-events: none; }
 .tabs { position: absolute; left: 100%; top: calc(var(--cell) * 0.22); display: grid; gap: 5px; margin: 0; padding: 0; }
 .folder button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
