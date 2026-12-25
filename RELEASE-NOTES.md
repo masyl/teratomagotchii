@@ -9,9 +9,15 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - 3D realism shows how thirsty it is and how far it has grown.
 - The plant you have already goes on as it was.
 - In the pixel 3D, the basin, the pillow, the camera and the controllers are held upright, with both hands, when another view had them taken; with something in the other hand they are held by their side. (In the release before, the basin stood on its edge.)
-- In the museum all the photos can be seen again, and the fan runs, the markers have their colours and the paper its drawing (since the last few releases they had not).
 
 Known rough edges: from above it used to be in flower always; now it has to grow first. In 3D realism it cannot be watered by the hand yet. The new sound from above has not been heard by anybody.
+## 2026-12-25 · The zoo: window, mirror, door
+
+- Three more stages, on a bare piece of the room each. At the window: fog the glass, draw in it, water the plant, and choose fair weather, rain or a storm under "Set up". At the mirror: a photo with the glass in it. On the rug at the door: the ball under the door and back, the small TV, and a game against him with the two controllers.
+- On the stage "Looking" the sun comes in: gather it with the magnifying glass on him or on the paper.
+- In the museum the photos are there again, and the marker's colours and the drawing on the paper can be chosen again. They had stopped with today's change that made them the game's.
+
+Known rough edges: a storm there is as loud as in the room. In the room itself the magnifying glass finds no sun on the windowsill, only on the desk.
 
 ## 2026-12-25 · The shared model: the other shapes by the address
 

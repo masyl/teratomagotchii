@@ -2,6 +2,8 @@
  * What the museum shows (docs/VIEWS.md part 16, museum), made from the game's own lists: every thing of `objects.all` (src/objects/index.js), the tools that come from the menu "Hair and tattoos", the
  * sheets of the tattoos, the tufts, the fixed things of the room (fixtures.js). A new object is in it by itself.
  */
+import { PHOTO_NAMES } from '../../game/photos.js';
+import { BLANK } from '../../game/sheet.js';
 import * as THREE from 'three';
 import { PALETTE } from '../../palette.js';
 import { STRINGS as GAME } from '../../i18n/strings.js';
@@ -74,9 +76,15 @@ function thing(game, it, more) {
   const { objects, link } = game;
   const { def } = it;
   const ownOf = (state) => (typeof state?.own === 'function' ? state.own(game) : state?.own);
-  const put = (state, spot) => {
-    objects.put(it, { ...spot, yaw: 0 }, ownOf(state));
-    if (state?.set !== undefined) it.set(typeof state.set === 'function' ? state.set(game) : state.set);
+  const lay = (spot, state) => {
+    const own = ownOf(state);
+    const isPhoto = def.made === 'photo';
+    // What the game does not know of it takes away: so it hears of a photo as when the camera makes one, and of another one in its place first that it is gone.
+    if (isPhoto) link.control('photo', { name: PHOTO_NAMES[Number(it.id.slice(6)) - 1], isGone: true });
+    objects.put(it, { ...spot, yaw: 0 }, own);
+    if (isPhoto) game.events.emit('made', { id: it.id });
+    // And it is the game that has the marks on the paper.
+    if (it.id === 'paper') link.control('paper', own?.marks ?? BLANK);
   };
   return {
     id: it.id, it, theme: def.made ?? def.category ?? 'other', name: nameIn(it.nameKey), where: whereOf(def), file: DEFINED.get(it.id) ?? 'src/objects/index.js', half: it.footprint.half, states: statesOf(it.id),
@@ -84,10 +92,10 @@ function thing(game, it, more) {
     get isHere() {
       return objects.list.includes(it);
     },
-    bring: (spot, state) => put(state, spot),
+    bring: lay,
     takeAway: () => objects.takeAway(it),
     be(state, spot) {
-      put(state, spot);
+      lay(spot, state);
       if (state.says) link.control('set', state.says);
       state.does?.(it);
     },
