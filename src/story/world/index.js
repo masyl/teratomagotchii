@@ -11,4 +11,5 @@ export const WORLD = [
   'photos',
   'kit',
   'lift',
+  'tufts',
 ];

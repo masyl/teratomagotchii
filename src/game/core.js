@@ -13,7 +13,7 @@ import { createPhotos } from './photos.js';
 import { createSheet } from './sheet.js';
 import { createGlass } from './pane.js';
 import { createPlant } from './plant.js';
-import { OWNS, paperOf, photosOf, PLACES, takenOver } from './takeover.js';
+import { MOST_TUFTS, OWNS, paperOf, photosOf, PLACES, takenOver } from './takeover.js';
 import { createTattoos } from './tattoos.js';
 import { warmthAfter } from './warmth.js';
 
@@ -45,6 +45,8 @@ function freeze(value) {
 }
 /** A number of his, of these facts. */
 const his = (facts, what) => Number(facts.find((fact) => fact.startsWith(`Gotchii has ${what} `))?.split(' ')[3].slice(0, -1) ?? 0);
+/** How much cut hair lies at a place, of these facts. */
+const tuftsAt = (facts, place) => Number(facts.find((fact) => fact.startsWith(`${place} has Tufts `))?.split(' ')[3].slice(0, -1) ?? 0);
 /** A word that a thing has, of these facts. */
 const wordOf = (facts, thing, what) => /"(.*)"\.$/.exec(facts.find((fact) => fact.startsWith(`${thing} has ${what} "`)) ?? '')?.[1] ?? null;
 /** The markers, in the order of src/util/inks.js. */
@@ -215,6 +217,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const isDone = (what) => answer.moments.includes(what);
     if (isDone('Toma combs Gotchii.')) hair.combed(wordOf(facts, 'Comb', 'Style'));
     if (isDone('Toma trims Gotchii.')) hair.trimmed();
+    // (What a view reports of its own scissors fell there, and it says how much.)
+    if (isDone('Toma trims Gotchii.') && answer.kind !== 'report') engine.enact(`${play.place()} has Tufts ${Math.min(MOST_TUFTS, tuftsAt(facts, play.place()) + 3)}.`);
     const colour = Math.max(0, INK_NAMES.indexOf(wordOf(facts, 'Markers', 'Colour')));
     if (isDone('Toma draws on Gotchii.')) ink.star(colour);
     if (isDone('Toma draws on Paper.')) paper.draw(colour);
@@ -299,6 +303,8 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
     const lies = ({ v, o }) => ['is on', 'is in', 'is at'].includes(v) && places.has(o);
     const things = new Set(all.filter((fact) => lies(fact) && fact.o !== here && home.get(fact.s) !== here && props.has(fact.s)).map(({ s }) => s));
     const theirs = all.filter((fact) => things.has(fact.s) && (!play.hasStory() || lies(fact)));
+    // Cut hair too.
+    theirs.push(...all.filter(({ v, s, o }) => v === 'have' && o === 'tufts' && s !== here));
     return () => {
       const had = new Set(theirs.map(({ text }) => text));
       const isNew = play.hasStory() ? () => false : (fact) => things.has(fact.s) && fact.v === 'is' && !had.has(fact.text);

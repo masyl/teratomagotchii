@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Sweep up the cut hair in every view
+
+- Hair that was cut in the pixel 3D lies around Gotchii from above too, and "Look around" says so. "Sweep the cut hair off the desk" (Menu from above, the list in words, Toma on the device) takes it away everywhere.
+- Cutting his hair in another view lets three tufts fall, also in the pixel 3D.
+
+Known rough edges: from above the tufts lie at other spots than in the 3D; the device does not draw them, nor does 3D realism; tufts of red wool are not told apart. Not tried on a real phone.
+
 ## 2026-12-25 · Pick Gotchii up in every view
 
 - Gotchii can be picked up and put down from above (Menu), on the device (the wheel of a hand) and in words (Other things…), and all of them see it when the pixel 3D has him in the hands.

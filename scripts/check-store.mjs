@@ -153,7 +153,7 @@ try {
     });
     await reload();
     const he = await g((game) => (game.time.advance(1.5), game.gotchii.state()));
-    assert(he.flipped && he.asleep && he.heldBy.length === 0 && Math.abs(he.position[1] - 6) < 0.05, JSON.stringify(he));
+    assert(he.flipped && he.asleep && he.heldBy.join() === 'left,right' && he.position[1] > 7, JSON.stringify(he)); // in the hands again, as the basin
     await g((game) => (game.controls.setMode('right'), null));
     await h.shot('store-held');
   });

@@ -1353,7 +1353,7 @@ it goes along to another place with him, stays on him there, and is home again a
   Saved with the game (`state.hair`, VIEWS.md part 6.4); Reset › Gotchii gives him all of it, where it was.
 - **Tufts** (`src/objects/tufts.js`, `game.objects.tufts`): each cut drops one on the table around him, 24 at most, on no square of the grid and in nobody's way.
   Wiped off (`act` `sweep`) by a bare hand pressed on the table (`controls.touching(side)`), or by the sponge, the towel or the brush carried over them (`controls.over(side)`). The hand
-  fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`); Reset › Scene clears this one's.
+  fan aims at them and blows them along, over the edge too. Each place keeps its own (store `tufts`), as many as the game says (`Desk has Tufts 3`, `src/views/three/litter.js`); Reset › Scene clears this one's.
 - **On the wool hat** (`cuttable`, a press like on Gotchii: `cutsUp` in GrabSystem.js): two holes (`act` `cut`, two tufts of wool). Pulled down over his eyes he then looks out of them: not `blind`, no freezing, no sleep.
   Saved with the hat (`holed`). Only Reset › Scene brings a whole one. The sock has its hole from the start.
 

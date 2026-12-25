@@ -39,6 +39,7 @@ export function createFollow(game, say) {
     props.hear(turn);
     bed.hear(turn);
     game.kit.hear();
+    game.litter.hear();
     game.places.follow(state);
     if (isAnew) {
       say.again();

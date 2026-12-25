@@ -62,6 +62,7 @@ export function createSounds(page) {
     'Turning The Calendar': () => (noise({ ms: 130, gain: 0.07, band: 3000 }), [150, 250].forEach((at) => later(at, () => noise({ ms: 60, gain: 0.06, band: 4600 })))),
     // The tools of the sill, the trunk and the rug.
     Combing: () => rub(2800),
+    ...Object.fromEntries(['Desk', 'Bed', 'Window', 'Mirror', 'Floor'].map((place) => [`Sweeping The ${place}`, () => rub(1500)])),
     'Drawing On Him': () => rub(4200),
     'Drawing On Paper': () => rub(5000),
     Watering: () => [0, 260, 520].forEach((at) => later(at, () => noise({ ms: 220, gain: 0.07, band: 6000 }))),

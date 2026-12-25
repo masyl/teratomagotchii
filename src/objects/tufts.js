@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MOST_TUFTS } from '../game/takeover.js';
 import { worldMaterial } from '../util/pixelTexture.js';
 import { mulberry32 } from '../util/rng.js';
 import { MOTION } from './defs.js';
@@ -9,7 +10,7 @@ import { MOTION } from './defs.js';
  * it takes no squares.
  */
 
-const MOST = 24;
+const MOST = MOST_TUFTS;
 const WIPES = new Set(['wash', 'dry', 'brush']);
 /** cm: how near a hand or a cloth has to pass. */
 const NEAR = { hand: 3, tool: 3.6 };
@@ -145,6 +146,26 @@ export function createTufts(game) {
       return here.length;
     },
     state: plain,
+    /** How many lie at each place: { desk: 3 }. */
+    counts() {
+      const all = Object.fromEntries(Object.entries(elsewhere).map(([id, { length }]) => [id, length]));
+      const { id } = game.scenes.current;
+      // (Between two places they are put by already.)
+      all[id] = (all[id] ?? 0) + here.length;
+      return all;
+    },
+    /** So many lie at that place, as the game has it: some more fall around him, or the first are gone. */
+    make(id, count) {
+      if (id !== game.scenes.current.id) {
+        // They come down when somebody is there to see it.
+        const list = (elsewhere[id] ??= []);
+        if (list.length > count) list.splice(0, list.length - count);
+        return list.length === count;
+      }
+      while (here.length > count) take(here[0]);
+      for (let tries = 0; here.length < count && tries < 3 * MOST; tries++) this.drop(game.gotchii.center(point).clone().add(air.set((rng() - 0.5) * 6, 0, 2 + rng() * 3)));
+      return here.length === count;
+    },
     update(dt) {
       if (!here.length) return;
       hair.color.copy(game.gotchii.hairColour ?? hair.color);

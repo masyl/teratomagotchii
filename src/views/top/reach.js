@@ -14,7 +14,7 @@ const other = (side) => (side === 'left' ? 'right' : 'left');
 /** On the pillow he sits higher than on the duvet, px. */
 const RAISED = 14;
 /** In a hand he is held up over where he sat, px. */
-const LIFTED = 26;
+export const LIFTED = 26;
 const isIn = ([x, y, w, h], [px, py], more = 0) => px >= x - more && px < x + w + more && py >= y - more && py < y + h + more;
 
 // ─── What there is ───
