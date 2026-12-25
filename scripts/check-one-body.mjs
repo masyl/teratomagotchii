@@ -322,13 +322,15 @@ try {
   await check('another recipe: fed at a mouth low on his side, washed at his widest, brushed on his hair', async () => {
     const told = [];
     for (const name of ['slumps', 'rises', 'spreads']) {
-      await g.game(async (game, recipe) => {
+      // The first is the one that the game has; the others are asked for by the address, which goes before it.
+      const isOfGame = name === 'slumps';
+      if (isOfGame) await g.game(async (game, recipe) => {
         game.controls.drop('all');
         await game.link.control('body', { recipe, name: null });
         await game.store.save();
       }, SHAPES[name]);
       const { origin } = new URL(g.page.url());
-      await g.page.goto(`${origin}/?paused=1&body=shared&mode=right&footsteps=0`);
+      await g.page.goto(`${origin}/?paused=1&body=shared&mode=right&footsteps=0${isOfGame ? '' : `&first=${name}`}`);
       await g.ready();
       const s = await g.game((game) => {
         const { debug, time, gotchii, objects, controls } = game;
@@ -373,8 +375,10 @@ try {
         tap('brush');
         out.brushed = least('tangle', 0.8, () => rub([-50, 60]));
         controls.drop('all');
-        return { ...out, isShared: gotchii.isShared, errors: debug.errors };
+        return { ...out, isShared: gotchii.isShared, top: ((it) => it.crown() - it.object3D.position.y)(game.interactables.get('gotchii')), errors: debug.errors };
       });
+      const { box } = createBody(SHAPES[name]);
+      assert.ok(Math.abs(s.top + 6 - box.most[1]) < 1, `${name} is ${s.top + 6} high, not ${box.most[1]}`);
       assert.ok(s.isShared && s.fed > 0.15 && s.washed.every((by) => by > 0.2) && s.brushed > 0.2, `${name} ${JSON.stringify(s)}`);
       assert.deepEqual(s.errors, []);
       told.push(name);

@@ -10,6 +10,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: a storm there is as loud as in the room. In the room itself the magnifying glass finds no sun on the windowsill, only on the desk.
 
+## 2026-12-25 · The shared model: the other shapes by the address
+
+- To look at one of the other shapes in the pixel 3D, add `?body=shared&first=slumps` (or `rises`, `spreads`, `round`) to the address of the game. It is only for that page: your game keeps the Gotchii it has.
+
+Known rough edges: `body=shared` in the address goes before what the menu "Rendering" says, until it is taken out of the address. Not tried on a real phone.
 ## 2026-12-25 · Editor: his parts follow the slider
 
 - An eye, the mouth, a nail or a tooth that is moved, turned, opened, or made larger or deeper is there in the next picture, on the fine Gotchii. The coarse one that stood in while a slider moved is gone.
