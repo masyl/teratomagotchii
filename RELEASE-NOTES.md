@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The check of the plant mister, behind the scenes
+
+- Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.
+- The check asked the brush for that number, but it is the game that has it since damp hair counts in every view. It now sprays him, brushes him with the pointer, and reads in the game how much came undone.
+
+Known rough edges: none known.
+
 ## 2026-12-24 · The check of the turn inside out, behind the scenes
 
 - Nothing changes on the site with this release: with Gotchii in both hands, F, Space and the button turn him inside out and back, as they did.
