@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FURNITURE } from '../../../../room/plan.js';
 import { block, merge, pipe, sheet, turned } from '../../world/shapes.js';
 import { fibres, water } from '../../world/soft.js';
-import { CREASED, CREASE_OWN, clamp, creases, line, lumps, mix, skin, smooth, steps } from './cloth.js';
+import { CREASED, CREASE_OWN, clamp, creases, line, lumps, mix, skin, smooth, steps, fineness } from './cloth.js';
 import { FLOOR } from './bedstead.js';
 
 /** What lies about: a comic face down and one sock at the foot of the bed, as in src/room/bed.js; and beside the pillow the nightstand with what is on it. */
@@ -10,10 +10,10 @@ import { FLOOR } from './bedstead.js';
 export function comic(kit, heightAt) {
   const at = [-21, -52], yaw = 24;
   const [c, s] = [Math.cos((yaw * Math.PI) / 180), Math.sin((yaw * Math.PI) / 180)];
-  const n = (v) => Math.max(6, Math.round(v * Math.sqrt(kit.level.dense)));
+  const n = (v) => Math.max(6, Math.round(v * fineness(kit.level.dense)));
   const on = (x, z) => heightAt(at[0] + x * c + z * s, at[1] - x * s + z * c);
   // It stands on the two edges of its pages, like a roof.
-  const base = Math.max(...[-9, -4, 0, 4, 9].flatMap((x) => [-7, 0, 7].map((z) => on(x, z) - 2.6 * (1 - Math.abs(x) / 11) ** 1.0)));
+  const base = Math.max(...steps(12, -10.4, 10.4).flatMap((x) => steps(8, -8, 8).map((z) => on(x, z) - 2.5 * (1 - Math.abs(x) / 11))));
   const roof = (half, out, thick) => (u, v) => {
     const t = Math.min(1, Math.abs(u) / half);
     const lie = 2.75 * (1 - t) ** 0.85 * (1 - 0.10 * Math.exp(-((t / 0.06) ** 2)));
@@ -23,7 +23,7 @@ export function comic(kit, heightAt) {
   };
   const group = kit.group(kit.root, [at[0], 0, at[1]], yaw);
   group.name = 'comic';
-  kit.put(sheet([21.4, 15.6], [n(44), n(18)], 0.34, roof(10.7, 0.02, 0)), kit.make('paper', { colour: '#d8cba8', through: 0.02, age: [0, 0.05, 0.4, 0.7], surface: 'float e = abs(fract(at.local.y * 9.0 + at.fine.r * 0.6) - 0.5); s.tint *= 0.82 + 0.3 * e * step(abs(flat_.y), 0.75) + 0.1; s.deep *= 0.8 + 0.2 * e;' }), { parent: group });
+  kit.put(sheet([21.4, 15.6], [n(30), n(12)], 0.34, roof(10.7, 0.02, 0)), kit.make('paper', { colour: '#d8cba8', through: 0.02, age: [0, 0.05, 0.4, 0.7], surface: 'float e = abs(fract(at.local.y * 9.0 + at.fine.r * 0.6) - 0.5); s.tint *= 0.82 + 0.3 * e * step(abs(flat_.y), 0.75) + 0.1; s.deep *= 0.8 + 0.2 * e;' }), { parent: group });
   const art = `
     float px = length(fwidth(at.cm)) * 0.7, w_ = max(0.03, px);
     vec2 c_ = vec2(at.cm.x < 11.0 ? at.cm.x : at.cm.x - 11.2, at.cm.y); bool front = at.cm.x < 11.0; vec2 m = min(c_, vec2(11.0, 16.2) - c_);
@@ -58,39 +58,40 @@ export function comic(kit, heightAt) {
     // Where it was folded back and where thumbs held it the colour is off.
     float fold_ = min(abs(at.cm.x - 11.1), 9.0); float crack = smoothstep(0.35, 0.0, fold_) * step(0.35, at.fine.r) + 0.55 * smoothstep(0.06, 0.0, abs(at.cm.x - 8.9 - 0.12 * at.cm.y + 0.2 * at.fine.g)) * step(0.4, at.fine.b);
     crack = max(crack, smoothstep(0.35, 0.05, min(m.x, m.y) + 0.35 * at.fine.b));
-    s.tint = mix(ink * (0.86 + 0.2 * at.cloud.g), hex(0xd6cbb0), clamp(crack, 0.0, 1.0) * 0.8); s.rough = mix(0.36, 0.75, crack); s.shine = 0.045;`;
-  const cover = sheet([22, 16.2], [n(60), n(26)], 0.035, roof(11, 0.16, 0.10));
+    s.tint = mix(ink * (0.86 + 0.2 * at.cloud.g), hex(0xd6cbb0), clamp(crack, 0.0, 1.0) * 0.8); s.rough = mix(0.5, 0.8, crack); s.shine = 0.035;`;
+  const cover = sheet([22, 16.2], [n(44), n(18)], 0.035, roof(11, 0.16, 0.10));
   const paper = kit.make('paper', { colour: '#ffffff', through: 0, age: [0, 0.06, 0.3, 0.2], bump: 0.4, surface: art });
   kit.put(cover, paper, { parent: group });
-  kit.put(merge([-3.6, 3.6].map((z) => [pipe([[-0.02, 0, z - 0.62], [0, 0.03, z - 0.5], [0, 0.03, z + 0.5], [-0.02, 0, z + 0.62]], 0.035, { sides: 6, steps: 10 }), { at: [0.12, base + 2.92, 0] }])), kit.make('steel'), { parent: group, casts: false });
+  if (kit.level.dense > 0.5) kit.put(merge([-3.6, 3.6].map((z) => [pipe([[-0.02, 0, z - 0.62], [0, 0.03, z - 0.5], [0, 0.03, z + 0.5], [-0.02, 0, z + 0.62]], 0.035, { sides: 6, steps: 10 }), { at: [0.12, base + 2.92, 0] }])), kit.make('steel'), { parent: group, casts: false });
 }
 
 /** One sock, as it came off: grey wool with red rings, ribbed at its mouth, a darker heel. */
 export function sock(kit, heightAt) {
   const [x0, z0, yaw] = [25, -58, (-38 * Math.PI) / 180];
-  const n = (v) => Math.max(8, Math.round(v * Math.sqrt(kit.level.dense)));
-  const path = new THREE.CatmullRomCurve3([[-0.6, 0, -8.2], [0.3, 0, -5], [-0.4, 0, -1.6], [0.2, 0, 2.2], [1.6, 0, 5.0], [4.6, 0, 6.6], [8.0, 0, 7.2], [10.0, 0, 6.7]].map((p) => new THREE.Vector3(...p)));
+  const n = (v) => Math.max(8, Math.round(v * fineness(kit.level.dense)));
+  const path = new THREE.CatmullRomCurve3([[-0.6, 0, -8.2], [0.3, 0, -5], [-0.4, 0, -1.6], [0.2, 0, 2.2], [1.6, 0, 5.0], [4.6, 0, 6.6], [7.6, 0, 7.1], [10.6, 0, 7.3]].map((p) => new THREE.Vector3(...p)));
   const long = path.getLength();
-  const ts = line(0, 1, () => 1 / n(74));
+  const ts = line(0, 1, (t) => (t > 0.88 ? 0.5 : 1) / n(84));
   const round = steps(n(36), 0, Math.PI * 2);
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
   const world = (x, z) => [x0 + x * c + z * s, z0 - x * s + z * c];
   const calm = (x, z) => { let sum = 0; for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) sum += heightAt(...world(x + a, z + b)); return sum / 5; };
   const shape = skin(round, ts, (a, t) => {
     const p = path.getPointAt(clamp(t)), way = path.getTangentAt(clamp(t));
-    const heel = Math.exp(-(((t - 0.62) / 0.10) ** 2)), end = Math.sqrt(Math.max(0, 1 - clamp((t - 0.90) / 0.10) ** 2));
+    const heel = Math.exp(-(((t - 0.62) / 0.10) ** 2)), end = Math.sqrt(Math.max(0, 1 - clamp((t - 0.80) / 0.20) ** 2.1));
     const w = (2.35 - 0.25 * smooth(0, 0.14, t) + 0.35 * heel) * mix(0.05, 1, end) * (1 + 0.05 * Math.sin(t * 40));
     const [k, h] = [Math.cos(a), Math.sin(a)];
-    const side = Math.sign(k) * Math.abs(k) ** 0.8 * w - (k > 0 ? 0 : 0.7 * heel);
-    // Two flat layers with air between them; wrinkles run across it, most where it bends; at its mouth it stands open.
-    const wrinkle = 0.28 * Math.sin(t * long * 1.9 + 1.8 * Math.sin(side * 0.7 + t * 9) + 1.2 * Math.sin(t * 13)) * (0.35 + 0.65 * smooth(0.2, 0.5, t) * smooth(0.9, 0.7, t)) * smooth(0.1, 0.2, t);
-    const thick = (0.42 + 0.5 * smooth(0.12, 0, t) + 0.35 * lumps(side + 9, t * long, 3.2, 81) ** 2 + 0.25 * heel) * mix(0.3, 1, end);
+    const side = k * w - (k > 0 ? 0 : 0.6 * heel);
+    // Two layers with air between them; wrinkles run across it, most where it bends; at its mouth it stands open.
+    const across_ = t * long;
+    const wrinkle = (0.20 * Math.sin(across_ * 2.3 + 1.6 * Math.sin(side * 0.8 + t * 9)) + 0.16 * Math.sin(across_ * 3.9 + 2.1 * Math.sin(side * 1.1 + t * 17) + 1)) * (0.25 + 0.75 * smooth(0.2, 0.45, t) * smooth(0.92, 0.7, t)) * smooth(0.12, 0.22, t);
+    const thick = (0.62 + 0.45 * smooth(0.10, 0, t) + 0.5 * lumps(side * 0.5 + 9, across_, 3.6, 81) ** 2 + 0.45 * heel + 0.3 * smooth(0.75, 0.9, t)) * mix(0.35, 1, end);
     const x = p.x + way.z * side, z = p.z - way.x * side;
-    const y = calm(x, z) + 0.45 + thick * h * Math.max(0.12, 1 - Math.abs(k) ** 3) + (h > -0.2 ? wrinkle : 0) + 0.30 * lumps(x, z, 4, 82);
+    const y = calm(x, z) + 0.62 + thick * Math.sign(h) * Math.abs(h) ** 0.72 + (h > 0 ? wrinkle * h : 0) + 0.22 * lumps(x, z, 4, 82);
     const [wx, wz] = world(x, z);
     return [wx, y, wz];
   }, { closed: true, uv: (a, t) => [(a / 6.2832) * 9, t * long], turn: true });
-  const knit = (more) => kit.make('wool', { colour: '#aaa4ad', scale: 0.62, bump: 0.9, side: THREE.DoubleSide, surface: `
+  const knit = (more) => kit.make('wool', { colour: '#a09ba4', scale: 0.42, bump: 0.9, side: THREE.DoubleSide, surface: `
     float t = at.cm.y; vec3 red = hex(0x84404a), dark = hex(0x6d6872);
     float ring = smoothstep(0.05, 0.0, abs(t - 4.6) - 0.35) + smoothstep(0.05, 0.0, abs(t - 6.0) - 0.35);
     s.tint = mix(s.tint, red * tint.rgb * 1.1, clamp(ring, 0.0, 1.0));
@@ -105,19 +106,19 @@ const N = FURNITURE.nightstand;
 export function* nightstand(kit) {
   const [x0, x1, z0, z1] = [N.x[0] + 80, N.x[1] + 80, N.z[0] - 170, N.z[1] - 170];
   const [w, d, x, z] = [x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2];
-  const parts = kit.level.dense === 1 ? 4 : 2;
-  const n = (v) => Math.max(12, Math.round(v * Math.sqrt(kit.level.dense)));
+  const parts = kit.level.dense === 1 ? 4 : kit.level.dense > 0.5 ? 2 : 1;
+  const n = (v) => Math.max(12, Math.round(v * fineness(kit.level.dense)));
   const low = FLOOR + 7;
   const white = { edges: true, age: [0.55, 0.22, 0.5, 0.18], under: '#3b2f2c' };
   const box = new THREE.BoxGeometry(w, -low, d).translate(0, low / 2, 0);
-  kit.put(merge([[block([w - 1, -low - 1, d - 1], 0.8, { parts }), { at: [0, low / 2 - 0.5, 0] }], [block([w, 1.6, d], 0.75, { parts: parts + 1 }), { at: [0, -0.8, 0] }], [pipe([[-w / 2 + 0.5, 0.05, -d / 2 + 2], [-w / 2 + 0.5, 0.05, d / 2 - 0.5], [w / 2 - 0.5, 0.05, d / 2 - 0.5], [w / 2 - 0.5, 0.05, -d / 2 + 2]].flatMap(([a, b, e], i, all) => (i ? [[a * 0.98 + all[i - 1][0] * 0.02, b, e * 0.98 + all[i - 1][2] * 0.02], [a, b, e]] : [[a, b, e]])), 0.42, { sides: 10, steps: 90 }), {}]]), kit.make('enamel', { colour: '#c6cbcb', ...white }), { at: [x, 0, z], still: { shape: box }, name: 'nightstand' });
+  kit.put(merge([[block([w - 1, -low - 1, d - 1], 0.8, { parts }), { at: [0, low / 2 - 0.5, 0] }], [block([w, 1.6, d], 0.75, { parts: parts + 1 }), { at: [0, -0.8, 0] }], [pipe([[-w / 2 + 0.5, 0.05, -d / 2 + 2], [-w / 2 + 0.5, 0.05, d / 2 - 0.5], [w / 2 - 0.5, 0.05, d / 2 - 0.5], [w / 2 - 0.5, 0.05, -d / 2 + 2]].flatMap(([a, b, e], i, all) => (i ? [[a * 0.98 + all[i - 1][0] * 0.02, b, e * 0.98 + all[i - 1][2] * 0.02], [a, b, e]] : [[a, b, e]])), 0.42, { sides: 8, steps: n(90) }), {}]]), kit.make('enamel', { colour: '#c6cbcb', ...white }), { at: [x, 0, z], still: { shape: box }, name: 'nightstand' });
   const front = kit.make('enamel', { colour: '#aeb7b9', ...white });
   kit.put(merge([[13.6, -10.4], [24.6, -30.6]].map(([h, y]) => [block([w - 4.4, h, 1.5], 0.55, { parts }), { at: [x, y, z0 - 0.35] }])), front, {});
   const steel = kit.make('steel', { rough: [1, 0.06] });
-  const handle = (y) => [pipe([[-4.4, 0, 0.9], [-4.3, 0, -0.9], [-3.6, 0, -1.5], [3.6, 0, -1.5], [4.3, 0, -0.9], [4.4, 0, 0.9]], 0.42, { sides: 12, steps: 50 }), { at: [x, y, z0 - 1.3] }];
+  const handle = (y) => [pipe([[-4.4, 0, 0.9], [-4.3, 0, -0.9], [-3.6, 0, -1.5], [3.6, 0, -1.5], [4.3, 0, -0.9], [4.4, 0, 0.9]], 0.42, { sides: n(12), steps: n(50) }), { at: [x, y, z0 - 1.3] }];
   const castors = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [x + a * (w / 2 - 4), z + b * (d / 2 - 4)]);
   kit.put(merge([handle(-8), handle(-21.5), ...castors.map(([a, b]) => [new THREE.CylinderGeometry(1.1, 1.1, 4, 14), { at: [a, FLOOR + 5.5, b] }])]), steel, {});
-  kit.put(merge(castors.map(([a, b]) => [turned([[0, -0.9], [2, -0.9, 0.4], [2.2, 0, 0.3], [2, 0.9, 0.4], [0, 0.9]], { sides: 24 }), { at: [a, FLOOR + 2.2, b], turn: [0, a * 30, 90] }])), kit.make('rubber', { colour: '#2c282c' }), {});
+  if (kit.level.dense > 0.5) kit.put(merge(castors.map(([a, b]) => [turned([[0, -0.9], [2, -0.9, 0.4], [2.2, 0, 0.3], [2, 0.9, 0.4], [0, 0.9]], { sides: n(24), parts: 1 }), { at: [a, FLOOR + 2.2, b], turn: [0, a * 30, 90] }])), kit.make('rubber', { colour: '#2c282c' }), {});
   yield;
 
   // Tissues, the last one pulled half out.
@@ -135,22 +136,24 @@ export function* nightstand(kit) {
   }), { parent: tissues, at: [0, 3, 0] });
   const rows = n(24);
   const tissue = skin(steps(n(84), 0, Math.PI * 2), steps(rows), (a, t) => {
-    const f = 7 + 0.0 * t, deep = 0.55 * smooth(0, 0.7, t);
-    const r = (0.35 + 2.5 * t ** 1.3) * (1 + deep * Math.sin(a * f + 1.6 * Math.sin(a * 2 + t * 2) + t * 1.4)) + 0.2 * Math.sin(a * 3 + 1);
-    const up = 5.2 * Math.sin(Math.min(1, t * 1.05) * 1.9) ** 0.9 + 0.9 * t * Math.sin(a * 4 + 0.6) + 0.5 * t * Math.sin(a * 9);
-    return [Math.sin(a) * r * 1.25 + 1.2 * t, up, Math.cos(a) * r * 0.72 + 0.5 * t];
+    // Gathered where the box holds it, it opens upward; two corners stand, one has fallen over.
+    const tip = Math.max(0, Math.cos(a - 0.5)) ** 4, second = Math.max(0, Math.cos(a - 2.9)) ** 6, fallen = Math.max(0, Math.cos(a + 1.5)) ** 3;
+    const gather = 0.42 * Math.sin(a * 5 + 2.2 * Math.sin(a * 2 + 0.7) + t * 0.8) + 0.24 * Math.sin(a * 8 + 1.9 * Math.sin(a * 3) + t * 2.1);
+    const r = (0.45 + 1.5 * t ** 1.4 + 1.6 * fallen * t * t) * (1 + gather * smooth(0, 0.35, t)) + 0.12 * lumps(a * 2, t * 6, 1.3, 95) * t;
+    const up = 3.1 * t + 3.4 * tip * t ** 1.5 + 1.7 * second * t ** 1.6 - 3.0 * fallen * Math.max(0, t - 0.45) ** 1.5 * 2.2 + 0.25 * lumps(a * 3, t * 5, 1.1, 96) * t;
+    return [Math.sin(a) * r * 1.35 + 0.8 * t * t, up, Math.cos(a) * r * 0.75 - 0.4 * t * t];
   }, { closed: true, uv: (a, t) => [a * 1.6, t * 7] });
   kit.put(tissue, kit.make('paper', { tile: 'cotton', scale: 0.4, bump: 0.35, colour: '#efeef0', through: 0.4, soft: 0.4, side: THREE.DoubleSide, own: CREASE_OWN, uniforms: creases(kit), surface: CREASED(0.7, 20) }), { parent: tissues, at: [0, 5.75, 0] });
   yield;
 
   glass(kit, kit.group(kit.root, [x - 11.5, 0.02, z - 7]));
-  pills(kit, kit.group(kit.root, [x + 1.5, 0.05, z - 12.5], -28));
+  if (kit.level.dense > 0.5) pills(kit, kit.group(kit.root, [x + 1.5, 0.05, z - 12.5], -28));
 }
 
 /** A tumbler that once held mustard, two thirds full, with bubbles on its wall: it has stood there since last night. */
 function glass(kit, at) {
   at.name = 'glass';
-  const n = kit.level.dense === 1 ? 64 : 36;
+  const n = kit.level.dense === 1 ? 64 : kit.level.dense > 0.5 ? 36 : 24;
   const make = (more) => kit.make('glass', { coat: 0, rough: [0.22, 0.015], age: [0, 0.08, 0.25, 0], ...more });
   const inner = { surface: 'f *= at.local.y < 6.4 ? 0.08 : 0.7;' };
   const facets = (p) => { const r = Math.hypot(p.x, p.z), y = p.y; if (r < 2 || y > 6) return; const k = 1 - 0.022 * Math.abs(Math.sin(Math.atan2(p.x, p.z) * 4)) * smooth(6, 4.6, y); p.x *= k; p.z *= k; };
@@ -169,9 +172,10 @@ function pills(kit, at) {
   at.name = 'pills';
   const [foil, domes] = [[], []];
   foil.push([sheet([9.2, 3.7], [24, 8], 0.03, (u, v) => [u, 0.14 + 0.35 * Math.max(0, u / 4.6 - 0.35) ** 2 + 0.02 * Math.sin(u * 3), v]), {}]);
+  const fine = kit.level.dense === 1 ? [18, 8] : [10, 4];
   for (let i = 0; i < 10; i++) {
     const [x, z] = [-3.6 + (i % 5) * 1.8, i < 5 ? -0.85 : 0.85], gone = [1, 2, 6, 7].includes(i);
-    domes.push([new THREE.SphereGeometry(0.62, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, gone ? 0.32 : 0.72, 1), { at: [x, 0.16 + 0.35 * Math.max(0, x / 4.6 - 0.35) ** 2, z], turn: gone ? [14, i * 40, 9] : [0, 0, 0] }]);
+    domes.push([new THREE.SphereGeometry(0.62, ...fine, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, gone ? 0.32 : 0.72, 1), { at: [x, 0.16 + 0.35 * Math.max(0, x / 4.6 - 0.35) ** 2, z], turn: gone ? [14, i * 40, 9] : [0, 0, 0] }]);
   }
   kit.put(merge(foil), kit.make('steel', { colour: '#c4c6c8', rough: [1, 0.12], bump: 1.4 }), { parent: at });
   kit.put(merge(domes), kit.make('newPlastic', { colour: '#c9c3a8', rough: [0.5, 0], coat: 0.6, coatRough: 0.1, age: [0, 0.05, 0.2, 0.1] }), { parent: at });

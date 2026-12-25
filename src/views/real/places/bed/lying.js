@@ -48,18 +48,22 @@ export function createLying(kit, world, duvet, made) {
       const up = !!state.pillow.up;
       const onPillow = !!world.mesh && him.y > 1 && Math.hypot(him.x - seat.x, him.z - seat.z) < 4;
       made.pillow.show({ weight: onPillow ? 1 : 0, up: up ? 1 : 0 });
+      const slot = /^gotchii\.(top|cover)$/.exec(state.blanket.slot ?? (state.blanket.on === 'gotchii' ? 'gotchii.top' : ''))?.[1] ?? null;
+      const wraps = slot && world.mesh ? slot : null;
+      made.blanket.show({ on: wraps, body: world.mesh, tucked: state.blanket.tucked?.map(Number) });
+      if (wraps) { const { object } = kit.things.get('blanket'); object.position.copy(him); object.rotation.set(0, 0, 0); object.visible = true; }
       const presses = [];
       if (outline() && him.y < 1) {
         const all = radii;
-        presses.push({ x: him.x, z: him.z, reach: 7.5, rays: 0.32, outline: (a) => { const t = ((a / (2 * Math.PI) + 1) * PARTS) % PARTS, i = Math.floor(t); return all[i % PARTS] + (all[(i + 1) % PARTS] - all[i % PARTS]) * (t - i); } });
+        presses.push({ x: him.x, z: him.z, reach: 9.5, rays: 0.42, steep: 1.5, outline: (a) => { const more = wraps ? 2.4 : 0, t = ((a / (2 * Math.PI) + 1) * PARTS) % PARTS, i = Math.floor(t); return more + all[i % PARTS] + (all[(i + 1) % PARTS] - all[i % PARTS]) * (t - i); } });
       }
       for (const [id, touch] of Object.entries(TOUCHES)) {
         const { object } = kit.things.get(id);
-        if (!object.visible || state[id].slot || object.position.y - kit.things.get(id).rest > 0.8) continue;
+        if (!object.visible || state[id].slot || (id === 'blanket' && wraps) || object.position.y - kit.things.get(id).rest > 0.8) continue;
         const half = id === 'pillow' && up ? [6.6, 2.0] : touch.half;
         presses.push({ ...touch, half, x: object.position.x, z: object.position.z, turn: object.rotation.y });
       }
-      const key = JSON.stringify(presses, (_, v) => (typeof v === 'number' ? Math.round(v * 100) : v)) + (known ? known.count : 0);
+      const key = JSON.stringify(presses, (_, v) => (typeof v === 'number' ? Math.round(v * 100) : v)) + (known ? known.count : 0) + wraps;
       if (key !== last) duvet.press(presses);
       last = key;
       beam();
@@ -73,6 +77,6 @@ export function createLying(kit, world, duvet, made) {
     object.updateWorldMatrix(true, true);
     made.flashlight.all.localToWorld(uBeamAt.value.set(3.4, 0, 0));
     uBeamTo.value.set(1, 0, 0).transformDirection(made.flashlight.all.matrixWorld);
-    uBeam.value.set(420, 310, 180, on ? 1 : 0);
+    uBeam.value.set(26, 19.5, 11.5, on ? 1 : 0);
   }
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { carve, merge, pipe, sheet, smoothen, turned } from '../../world/shapes.js';
 import { fibres } from '../../world/soft.js';
-import { lumps, skin, smooth, steps } from './cloth.js';
+import { fineness, lumps, skin, smooth, steps } from './cloth.js';
 import { bumps3 } from '../../world/noise.glsl.js';
 
 /** The plush rabbit, as in src/objects/rabbit.js: one ear left and bent, a stub with stitches, two buttons that are no pair, a patch on its side. Loved flat. */
@@ -29,6 +29,21 @@ function part([x, y, z], at, { turn = [0, 0, 0], seed = 1, uneven = 0.07, squash
   };
 }
 
+/** Short pile that was stroked flat for years: hairs that lie in tufts, each tuft its own way, and between them the dark of the ground. */
+const NAP = {
+  name: 'nap', cm: [6, 6], px: [512, 512],
+  glsl: /* glsl */ `
+void paint(vec2 p, inout Paint s) {
+  vec2 q = p / 6.0;
+  float tuft = bumps(q * 9.0, ivec2(9), 3), other = bumps(q * 9.0, ivec2(9), 4), small = bumps(q * 23.0, ivec2(23), 5);
+  vec2 w = q + vec2(0.030 * tuft + 0.008 * small, 0.022 * other);
+  float hair = bumps(w * vec2(74.0, 13.0), ivec2(74, 13), 6), thin = bumps(w * vec2(150.0, 31.0), ivec2(150, 31), 7);
+  float gap = smoothstep(0.15, -0.55, small + 0.6 * tuft + 0.5 * hair);
+  s.high = 0.030 * hair + 0.012 * thin + 0.05 * small + 0.05 * tuft;
+  s.tint = vec3(0.62 + 0.22 * hair + 0.12 * thin - 0.13 * gap); s.rough = 0.85;
+  s.deep = 1.0 - 0.32 * gap; s.other = 0.5 + 0.5 * hair;
+}`,
+};
 const FUR = `
   float px = length(fwidth(at.cm)) * 0.7; vec3 l = at.p;
   float rub = smoothstep(0.50, 0.82, at.cloud.r * 0.55 + at.fine.b * 0.55);
@@ -39,7 +54,7 @@ export function rabbit(kit) {
   const { dense } = kit.level;
   const object = kit.group();
   const doll = kit.group(object);
-  const n = (v) => Math.max(10, Math.round(v * Math.sqrt(dense)));
+  const n = (v) => Math.max(10, Math.round(v * fineness(dense)));
   const REST = 4.6;
   const sits = (y0, at, flat = 0.5) => (p) => { const low = y0 - at[1]; if (p.y < low + flat) p.y = low + flat * Math.exp((p.y - low - flat) / flat); };
   const trunk = part([3.05, 3.5, 2.75], [0, -1.35, -0.2], { seed: 3, squash: (p) => {
@@ -69,12 +84,12 @@ export function rabbit(kit) {
   }, { hem: 4 });
   const stubAt = [HEAD[0] + 1.35, HEAD[1] + 2.05, HEAD[2] - 0.05];
   const plushes = merge([[trunk.shape(n(56)), {}], [skull.shape(n(52)), {}], ...tail.map((one) => [one.shape(n(30)), {}]), [ear, {}]]);
-  const fur = (more) => kit.make('plush', { colour: '#a68d90', bump: 0.9, fuzz: 0.7, age: [0, 0.10, 0.8, 0.15], surface: FUR, ...more });
-  const [base, hair] = [fur(), fur({ fibre: [0.27, 0.0115, 0.10, 0.5] })];
+  const fur = (more) => kit.make('plush', { tile: NAP, colour: '#b09a97', bump: 0.8, fuzz: 0.8, age: [0, 0.10, 0.8, 0.15], surface: FUR, ...more });
+  const [base, hair] = [fur(), fur({ fibre: [0.27, 0.0118, 0.12, 0.34] })];
   kit.put(plushes, base, { parent: doll, name: 'rabbit' });
   const eyes = [[-1.15, 0.62, 0.78], [1.18, 0.55, 0.9]];
   const local = v3();
-  const how = { lean: 0.95, vary: 0.45, clump: 1.0, pieces: 2, comb: [0, -0.35, 0.05], parent: doll, per: 56, seed: 3 };
+  const how = { lean: 0.8, vary: 0.5, clump: 0.55, pieces: 1, comb: [0, -0.45, 0.05], parent: doll, per: 76, seed: 3 };
   const hairs = fibres(kit, plushes, hair, { ...how, keep: (p) => {
     local.copy(p).sub(v3(...HEAD));
     // The parting along the seams of its head and its trunk; bald where it was kissed and where it sits; none under the buttons and the patch.
@@ -95,9 +110,9 @@ export function rabbit(kit) {
   const muzzle = part([1.38, 0.98, 1.0], [HEAD[0] + 0.05, HEAD[1] - 0.72, HEAD[2] + 1.72], { seed: 21, turn: [0.10, 0, -0.10], squash: (p) => { p.y -= 0.16 * Math.exp(-((p.x / 0.16) ** 2)) * (p.y < 0.1 ? -1 : 0.3); p.z -= 0.10 * Math.exp(-((p.x / 0.14) ** 2)) * (p.y < 0.1 ? 1 : 0); } });
   const stub = part([0.92, 0.62, 0.7], stubAt, { seed: 23, turn: [0, 0, -0.35] });
   const pales = merge([[onto(trunk, [-0.02, -0.12, 1], [0.62, 0.78], 0.20), {}], [muzzle.shape(n(30)), {}], [stub.shape(n(18)), {}], [bob.shape(n(16)), {}]]);
-  const [cream, down] = [fur({ colour: '#cdbba3', age: [0, 0.05, 0.9, 0.4] }), fur({ colour: '#cdbba3', age: [0, 0.05, 0.9, 0.4], fibre: [0.2, 0.0105, 0.09, 0.45] })];
+  const [cream, down] = [fur({ colour: '#cdbba3', age: [0, 0.05, 0.9, 0.4] }), fur({ colour: '#cdbba3', age: [0, 0.05, 0.9, 0.4], fibre: [0.21, 0.0100, 0.10, 0.30] })];
   kit.put(pales, cream, { parent: doll, name: 'rabbit-pale' });
-  fibres(kit, pales, down, { ...how, per: 46, comb: [0, -0.2, 0.1], seed: 5, keep: (p) => 0.35 + 0.65 * smooth(0.3, 0.6, 0.5 + 0.6 * lumps(p.x, p.y + p.z, 1.3, 63)) });
+  if (dense > 0.5) fibres(kit, pales, down, { ...how, per: 66, comb: [0, -0.2, 0.1], seed: 5, keep: (p) => 0.35 + 0.65 * smooth(0.3, 0.6, 0.5 + 0.6 * lumps(p.x, p.y + p.z, 1.3, 63)) });
 
   // The patch: a piece of an old shirt, sewn on with what there was.
   const seat = [0.62, 0.13, 0.78];
@@ -109,10 +124,11 @@ export function rabbit(kit) {
   }, { uv: (a, b) => [a * patchUV.size, b * patchUV.size] });
   kit.put(mend, kit.make('cotton', { colour: '#5f7f86', scale: 0.6, surface: 'vec2 g = abs(fract(at.cm / 0.42) - 0.5); s.tint = mix(s.tint, s.tint * 1.55, 0.55 * (step(0.36, g.x) + step(0.36, g.y)) * 0.6); s.tint *= 1.0 - 0.25 * smoothstep(0.88, 1.02, max(abs(at.cm.x), abs(at.cm.y)));' }), { parent: doll, name: 'mend' });
   const threads = [];
+  const thin = dense > 0.5 ? 5 : 3;
   const sewn = (from, to, thick = 0.045, out = 0.09) => {
     const middle = from.clone().add(to).multiplyScalar(0.5);
     const away = middle.clone().sub(v3(0, middle.y, 0)).normalize().multiplyScalar(out);
-    threads.push([pipe([from.toArray(), middle.add(away).toArray(), to.toArray()], thick, { sides: 5, steps: 6 }), {}]);
+    threads.push([pipe([from.toArray(), middle.add(away).toArray(), to.toArray()], thick, { sides: thin, steps: thin }), {}]);
   };
   const patchAt = (a, b, up) => { const d = v3(seat[0] + a * 0.30 + 0.03 * b, seat[1] - b * 0.29, seat[2] - a * 0.25).normalize(); return trunk.skinAt(d).addScaledVector(d, up); };
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) {
@@ -124,12 +140,12 @@ export function rabbit(kit) {
   for (let i = 0; i < 4; i++) sewn(v3(stubAt[0] - 0.55 + i * 0.36, stubAt[1] + 0.42 - i * 0.14, stubAt[2] + 0.52), v3(stubAt[0] - 0.45 + i * 0.36, stubAt[1] + 0.52 - i * 0.14, stubAt[2] - 0.35), 0.05, 0.22);
   // Its nose is a triangle of thread, its mouth two strokes under it.
   const tip = v3(HEAD[0] + 0.07, HEAD[1] - 0.24, HEAD[2] + 2.62);
-  for (let i = 0; i < 9; i++) { const t = i / 8, w = 0.42 * (1 - t) ** 0.8 + 0.05; threads.push([pipe([[tip.x - w, tip.y - t * 0.42, tip.z - 0.12 + t * 0.06], [tip.x, tip.y - t * 0.42 - 0.02, tip.z + 0.07 + t * 0.02], [tip.x + w, tip.y - t * 0.42, tip.z - 0.12 + t * 0.06]], 0.042, { sides: 5, steps: 6 }), {}]); }
-  threads.push([pipe([[tip.x, tip.y - 0.42, tip.z + 0.06], [tip.x + 0.01, tip.y - 0.72, tip.z + 0.02], [tip.x, tip.y - 0.95, tip.z - 0.12]], 0.035, { sides: 5, steps: 6 }), {}]);
-  for (const s of [-1, 1]) threads.push([pipe([[tip.x, tip.y - 0.93, tip.z - 0.10], [tip.x + s * 0.3, tip.y - 1.08, tip.z - 0.15], [tip.x + s * 0.62, tip.y - 0.98, tip.z - 0.32]], 0.035, { sides: 5, steps: 7 }), {}]);
+  for (let i = 0; i < 9; i++) { const t = i / 8, w = 0.42 * (1 - t) ** 0.8 + 0.05; threads.push([pipe([[tip.x - w, tip.y - t * 0.42, tip.z - 0.12 + t * 0.06], [tip.x, tip.y - t * 0.42 - 0.02, tip.z + 0.07 + t * 0.02], [tip.x + w, tip.y - t * 0.42, tip.z - 0.12 + t * 0.06]], 0.042, { sides: thin, steps: thin }), {}]); }
+  threads.push([pipe([[tip.x, tip.y - 0.42, tip.z + 0.06], [tip.x + 0.01, tip.y - 0.72, tip.z + 0.02], [tip.x, tip.y - 0.95, tip.z - 0.12]], 0.035, { sides: thin, steps: thin }), {}]);
+  for (const s of [-1, 1]) threads.push([pipe([[tip.x, tip.y - 0.93, tip.z - 0.10], [tip.x + s * 0.3, tip.y - 1.08, tip.z - 0.15], [tip.x + s * 0.62, tip.y - 0.98, tip.z - 0.32]], 0.035, { sides: thin, steps: thin + 1 }), {}]);
 
   // Two buttons that are no pair, each in a hollow of its own.
-  const button = (big, thick) => turned([[0, -thick], [big * 0.8, -thick, 0.05], [big, -thick * 0.2, 0.08], [big * 0.97, thick * 0.55, 0.07], [big * 0.80, thick * 0.62, 0.05], [big * 0.70, thick * 0.28, 0.06], [0, thick * 0.22]], { sides: n(44), parts: 4 });
+  const button = (big, thick) => turned([[0, -thick], [big * 0.8, -thick, 0.05], [big, -thick * 0.2, 0.08], [big * 0.97, thick * 0.55, 0.07], [big * 0.80, thick * 0.62, 0.05], [big * 0.70, thick * 0.28, 0.06], [0, thick * 0.22]], { sides: n(32), parts: 3 });
   const holes = (r) => `vec2 h_ = abs(at.local.xz); float hole = smoothstep(0.115, 0.085, length(h_ - ${r.toFixed(2)})); s.tint *= 1.0 - 0.93 * hole; s.shine *= 1.0 - hole; s.coat *= 1.0 - hole;`;
   const kinds = [kit.make('newPlastic', { colour: '#17100f', rough: [0.55, 0], coat: 0.6, coatRough: 0.12, age: [0, 0.15, 0.6, 0], surface: holes(0.17) }),
     kit.make('newPlastic', { colour: '#a86d25', rough: [0.6, 0], coat: 0.7, coatRough: 0.14, through: 0.25, age: [0, 0.12, 0.5, 0.1], surface: 's.tint *= 0.62 + 0.75 * smoothstep(0.3, 0.75, texture(uClouds, at.local.xz * vec2(0.05, 0.16)).r);' + holes(0.2) })];
@@ -140,7 +156,7 @@ export function rabbit(kit) {
     one.quaternion.setFromUnitVectors(v3(0, 1, 0), v3(x * 0.32, 0.06 - i * 0.12, 1).normalize());
     kit.put(button(r * 0.92, 0.2), kinds[i], { parent: one, name: 'button' });
     const k = i ? 0.2 : 0.17, up = 0.07;
-    for (const [a, b] of i ? [[[-k, -k], [k, k]], [[-k, k], [k, -k]]] : [[[-k, -k], [-k, k]], [[k, -k], [k, k]]]) threads.push([pipe([[a[0], up - 0.06, a[1]], [(a[0] + b[0]) / 2, up + 0.05, (a[1] + b[1]) / 2], [b[0], up - 0.06, b[1]]], 0.048, { sides: 5, steps: 5 }), { matrix: new THREE.Matrix4().compose(p, one.quaternion, v3(1, 1, 1)) }]);
+    for (const [a, b] of i ? [[[-k, -k], [k, k]], [[-k, k], [k, -k]]] : [[[-k, -k], [-k, k]], [[k, -k], [k, k]]]) threads.push([pipe([[a[0], up - 0.06, a[1]], [(a[0] + b[0]) / 2, up + 0.05, (a[1] + b[1]) / 2], [b[0], up - 0.06, b[1]]], 0.048, { sides: thin, steps: thin }), { matrix: new THREE.Matrix4().compose(p, one.quaternion, v3(1, 1, 1)) }]);
   });
   kit.put(merge(threads), kit.make('wool', { tile: 'cotton', scale: 0.3, colour: '#33242a', fuzz: 0.3 }), { parent: doll, casts: false, name: 'threads' });
   return { object, set: (change) => [base, hair, cream, down].forEach((one) => one.set(change)), hairs };

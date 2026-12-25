@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { block, cut, merge, pipe, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
+import { fineness } from './cloth.js';
 
 /** The two that have works in them: the music box and the flashlight, as in src/objects/musicbox.js and flashlight.js. */
 
 /** The lid is gone, two hinges are left: a drum with pins, a comb of steel, a crank on its side with a red knob. */
 export function musicbox(kit) {
   const { dense } = kit.level;
-  const n = (v) => Math.max(8, Math.round(v * Math.sqrt(dense)));
-  const parts = dense === 1 ? 3 : 2;
+  const n = (v) => Math.max(8, Math.round(v * fineness(dense)));
+  const parts = dense === 1 ? 3 : dense > 0.5 ? 2 : 1;
   const object = kit.group();
   const paint = kit.make('paint', { colour: '#5a7d85', edges: true, under: '#a57b4c', age: [0.72, 0.25, 0.55, 0.05], surface: `
     // A line that somebody drew round its front with a thin brush.
@@ -22,7 +23,7 @@ export function musicbox(kit) {
   kit.put(block([w - 2 * t, 0.3, d - 2 * t], 0.02, { parts: 1 }), kit.make('cotton', { colour: '#2c2226', scale: 0.5, age: [0, 0.8, 0.5, 0] }), { parent: object, at: [0, -0.6, 0] });
 
   const [brass, steel] = [[], []];
-  const screw = (at, turn = [0, 0, 0], r = 0.17) => steel.push([turned([[0, -0.05], [r, -0.05], [r, 0.03, 0.03], [r * 0.6, 0.09, 0.05], [0, 0.10]], { sides: 14, parts: 2 }), { at, turn }]);
+  const screw = (at, turn = [0, 0, 0], r = 0.17) => steel.push([turned([[0, -0.05], [r, -0.05], [r, 0.03, 0.03], [r * 0.6, 0.09, 0.05], [0, 0.10]], { sides: n(14), parts: 1 }), { at, turn }]);
   // The bed plate, two bearings, the comb on its block.
   brass.push([block([5.2, 0.22, 3.9], 0.06, { parts: 1 }), { at: [0, -0.32, 0] }], [block([4.7, 1.3, 0.7], 0.06, { parts: 1 }), { at: [0, 0.45, 1.65] }]);
   for (const x of [-2.42, 2.42]) brass.push([block([0.28, 2.0, 1.1], 0.10, { parts: 2 }), { at: [x, 0.6, -0.5] }]);
@@ -61,7 +62,7 @@ export function musicbox(kit) {
   kit.put(turned([[0, 0], [0.42, 0, 0.1], [0.50, 0.25, 0.1], [0.70, 0.75, 0.35], [0.48, 1.18, 0.3], [0, 1.24]], { sides: n(36), parts: 5 }), red, { parent: crank, at: [4.36, 1.9, 0], turn: [0, 0, -90] });
   // A heart of thin wood, glued to its front a little askew.
   const heart = new THREE.Shape().moveTo(0, -1.0).bezierCurveTo(-0.55, -0.45, -1.15, -0.1, -1.1, 0.42).bezierCurveTo(-1.05, 0.92, -0.35, 1.02, 0, 0.45).bezierCurveTo(0.35, 1.02, 1.05, 0.92, 1.1, 0.42).bezierCurveTo(1.15, -0.1, 0.55, -0.45, 0, -1.0);
-  kit.put(cut(heart, 0.2, 0.07, { parts: 3, curve: 14 }), kit.make('paint', { colour: '#9d3c35', age: [0, 0.1, 0.5, 0], surface: 'float chip = smoothstep(0.60, 0.63, at.fine.r * 0.7 + at.cloud.b * 0.35); s.tint = mix(s.tint, hex(0xb98a5c), chip); s.rough += 0.2 * chip;' }), { parent: object, at: [0, 0.05, d / 2 - 0.02], turn: [0, 0, -5] });
+  kit.put(cut(heart, 0.2, 0.07, { parts: 3, curve: 14 }), kit.make('paint', { colour: '#9d3c35', age: [0, 0.1, 0.5, 0], surface: 'float chip = smoothstep(0.70, 0.73, at.fine.r * 0.75 + at.cloud.b * 0.35); s.tint = mix(s.tint, hex(0xb98a5c), chip); s.rough += 0.2 * chip;' }), { parent: object, at: [0, 0.05, d / 2 - 0.02], turn: [0, 0, -5] });
   const now = { playing: false, turned: 0, wound: 0.6, side: -1 };
   const seat = () => { drum.rotation.x = now.turned; crank.rotation.set(now.wound, now.side < 0 ? Math.PI : 0, 0); };
   kit.every((seconds) => {
@@ -82,12 +83,12 @@ export function musicbox(kit) {
 /** Red tin with grooves for the fingers, a cream head, a switch one slides; behind its glass a mirror and a bulb. It points along +X. */
 export function flashlight(kit) {
   const { dense } = kit.level;
-  const n = (v) => Math.max(16, Math.round(v * Math.sqrt(dense)));
+  const n = (v) => Math.max(16, Math.round(v * fineness(dense)));
   const object = kit.group();
   const all = kit.group(object);
   all.rotation.z = 0.045; // its tail is thinner than its head: it lies askew
   const lay = [0, 0, -90];
-  const flutes = turned([[1.38, -3.0], [1.47, -2.85, 0.06], [1.45, -2.6], [1.45, 0.35], [1.47, 0.55, 0.06], [1.40, 0.72]], { sides: n(150), parts: 3 });
+  const flutes = turned([[1.38, -3.0], [1.47, -2.85, 0.06], [1.45, -2.6], [1.45, 0.35], [1.47, 0.55, 0.06], [1.40, 0.72]], { sides: n(120), parts: 2 });
   const { position } = flutes.attributes;
   for (let i = 0; i < position.count; i++) {
     const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
@@ -101,24 +102,24 @@ export function flashlight(kit) {
   kit.put(merge([[flutes, { turn: lay }]]), tin, { parent: all, name: 'flashlight' });
   const cream = kit.make('plastic', { colour: '#dccba0', age: [0, 0.2, 0.7, 0.6] });
   const grip = (p) => { const r = Math.hypot(p.x, p.z); if (p.y > 2.15 && p.y < 3.1 && r > 1.9) { const k = 1 + (0.045 * Math.cos(Math.atan2(p.x, p.z) * 36)) / r; p.x *= k; p.z *= k; } };
-  kit.put(merge([[turned([[1.2, 0.68], [1.52, 0.7, 0.06], [1.55, 0.95, 0.1], [1.98, 1.95, 0.25], [2.02, 2.2, 0.08], [2.02, 3.1, 0.06], [2.0, 3.4, 0.1], [1.86, 3.48, 0.05], [1.76, 3.4, 0.04], [1.74, 3.1]], { sides: n(144), parts: 3, bend: grip }), { turn: lay }]]), cream, { parent: all });
+  kit.put(merge([[turned([[1.2, 0.68], [1.52, 0.7, 0.06], [1.55, 0.95, 0.1], [1.98, 1.95, 0.25], [2.02, 2.2, 0.08], [2.02, 3.1, 0.06], [2.0, 3.4, 0.1], [1.86, 3.48, 0.05], [1.76, 3.4, 0.04], [1.74, 3.1]], { sides: n(108), parts: 2, bend: grip }), { turn: lay }]]), cream, { parent: all });
   const dark = kit.make('plastic', { colour: '#352b32', age: [0, 0.35, 0.6, 0] });
   const steel = kit.make('steel', { rough: [1, 0.05] });
   const rib = (p) => { const r = Math.hypot(p.x, p.z); if (r > 1.6) { const k = 1 + (0.03 * Math.cos(Math.atan2(p.x, p.z) * 40)) / r; p.x *= k; p.z *= k; } };
   const slide = [0, 1, 2, 3].map((i) => [block([0.10, 0.12, 0.62], 0.03, { parts: 1 }), { at: [-0.72 + i * 0.19, 1.82, 0] }]);
-  kit.put(merge([[turned([[0, -3.72], [1.2, -3.72, 0.15], [1.68, -3.6, 0.15], [1.70, -2.98, 0.08], [1.40, -2.92]], { sides: n(120), parts: 3, bend: rib }), { turn: lay }], [block([1.0, 0.34, 0.78], 0.12, { parts: 3 }), { at: [-0.45, 1.62, 0] }], ...slide]), dark, { parent: all });
+  kit.put(merge([[turned([[0, -3.72], [1.2, -3.72, 0.15], [1.68, -3.6, 0.15], [1.70, -2.98, 0.08], [1.40, -2.92]], { sides: n(80), parts: 2, bend: rib }), { turn: lay }], [block([1.0, 0.34, 0.78], 0.12, { parts: 3 }), { at: [-0.45, 1.62, 0] }], ...slide]), dark, { parent: all });
   kit.put(merge([[block([2.5, 0.16, 1.1], 0.07, { parts: 2 }), { at: [-0.55, 1.46, 0] }], [new THREE.TorusGeometry(0.42, 0.055, 7, 26), { at: [-4.02, -0.28, 0], turn: [0, 0, 12] }], [turned([[0, 0], [0.2, 0], [0.2, 0.2, 0.06], [0, 0.22]], { sides: 12, parts: 2 }), { at: [-3.68, 0.1, 0], turn: [0, 0, 90] }]]), steel, { parent: all });
   const uniforms = { uOn: { value: 0 } };
-  const mirror = kit.make('steel', { colour: '#dfe2e4', rough: [0.45, 0], bump: 0.3, side: THREE.DoubleSide, uniforms, own: 'uniform float uOn;', surface: 's.glow = uOn * vec3(9.0, 6.6, 3.9) * (0.25 + 0.75 * pow(clamp(1.0 - length(at.local.yz) / 1.8, 0.0, 1.0), 0.6));' });
+  const mirror = kit.make('steel', { colour: '#dfe2e4', rough: [0.45, 0], bump: 0.3, side: THREE.DoubleSide, uniforms, own: 'uniform float uOn;', surface: 's.glow = uOn * vec3(0.9, 0.66, 0.39) * (0.25 + 0.75 * pow(clamp(1.0 - length(at.local.yz) / 1.8, 0.0, 1.0), 0.6));' });
   kit.put(merge([[turned([[1.74, 3.22], [1.45, 2.75, 0.4], [0.95, 2.2, 0.4], [0.42, 1.95], [0.3, 1.95]], { sides: n(48), parts: 4 }), { turn: lay }]]), mirror, { parent: all, casts: false });
   const bulb = kit.make('glow', { colour: '#cfc8bc', rough: [0.6, 0] });
   kit.put(new THREE.SphereGeometry(0.36, 18, 12), bulb, { parent: all, at: [2.35, 0, 0], casts: false });
-  kit.put(merge([[turned([[1.78, 3.26], [1.2, 3.36, 0.5], [0, 3.42]], { sides: n(48), parts: 3 }), { turn: lay }]]), kit.make('glass', { age: [0, 0.35, 0.5, 0] }), { parent: all, casts: false, seen: false, order: 1 });
+  if (dense > 0.5) kit.put(merge([[turned([[1.78, 3.26], [1.2, 3.36, 0.5], [0, 3.42]], { sides: n(48), parts: 3 }), { turn: lay }]]), kit.make('glass', { age: [0, 0.35, 0.5, 0] }), { parent: all, casts: false, seen: false, order: 1 });
   return {
     object, all, set() {},
     show({ on = false }) {
       uniforms.uOn.value = on ? 1 : 0;
-      bulb.set({ glow: on ? [60, 44, 26] : [0, 0, 0] });
+      bulb.set({ glow: on ? [5, 3.7, 2.2] : [0, 0, 0] });
     },
   };
 }

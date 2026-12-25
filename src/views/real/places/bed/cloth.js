@@ -7,6 +7,8 @@ import { bumps3 } from '../../world/noise.glsl.js';
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mix = (a, b, t) => a + (b - a) * t;
+/** How fine shapes are cut at each level: fibres thin out by `dense`, shapes a little more. */
+export const fineness = (dense) => (dense === 1 ? 1 : dense > 0.5 ? 0.74 : 0.42);
 /** Soft bumps on a plane, about −1..1; size: cm of one. */
 export const lumps = (x, z, size, seed = 0) => 1.5 * bumps3(x / size + seed * 3.17, seed * 7.3 + 0.37, z / size - seed * 1.9, seed);
 
@@ -93,10 +95,10 @@ void paint(vec2 p, inout Paint s) {
   vec2 w = q + 0.016 * vec2(bumps(q * 7.0, ivec2(7), 3), bumps(q * 7.0, ivec2(7), 4)) + 0.004 * vec2(bumps(q * 31.0, ivec2(31), 5), bumps(q * 31.0, ivec2(31), 6));
   float where = smoothstep(-0.35, 0.45, bumps(q * 5.0, ivec2(5), 11)), there = smoothstep(-0.3, 0.5, bumps(q * 6.0, ivec2(6), 12));
   // Long ones that a fold left, short ones where it was bunched, and a fine crackle.
-  float a = pow(ridge(w * vec2(9.0, 5.0), ivec2(9, 5), 21), 7.0), b = pow(ridge(w * vec2(12.0, 19.0), ivec2(12, 19), 22), 6.0);
-  float c = pow(ridge(w * 34.0, ivec2(34), 23), 4.0), d = ridge(w * 71.0, ivec2(71), 24);
+  float a = pow(ridge(w * vec2(17.0, 5.0), ivec2(17, 5), 21), 9.0), b = pow(ridge(w * vec2(9.0, 29.0), ivec2(9, 29), 22), 8.0);
+  float c = pow(ridge(w * vec2(61.0, 37.0), ivec2(61, 37), 23), 5.0), d = ridge(w * 97.0, ivec2(97), 24);
   float slow = bumps(q * 11.0, ivec2(11), 31) + 0.5 * bumps(q * 23.0, ivec2(23), 32);
-  s.high = 0.16 * a * (0.3 + where) + 0.12 * b * there + 0.045 * c * where + 0.012 * d * there + 0.13 * slow;
+  s.high = 0.085 * a * (0.2 + where) + 0.06 * b * there + 0.030 * c * where + 0.008 * d * there + 0.15 * slow;
   float low = 0.5 + 0.5 * slow;
   s.tint = vec3(0.5 + 0.35 * (a * where + b * there)); s.rough = 0.5 + 0.4 * slow;
   s.deep = 1.0 - 0.16 * (1.0 - smoothstep(0.1, 0.55, low)); s.other = clamp(0.5 * a + 0.4 * b + 0.2 * c, 0.0, 1.0);

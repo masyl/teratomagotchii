@@ -24,10 +24,10 @@ const RIDGES = [
 function fill(u, v) {
   const [i, j] = [Math.floor(u / PATCH), Math.floor(v / PATCH)];
   const [a, b] = [Math.abs(Math.sin((u * Math.PI) / PATCH)), Math.abs(Math.sin((v * Math.PI) / PATCH))];
-  const much = 1.35 + 0.8 * random3(i, j, 1, 4);
+  const much = 1.95 + 1.0 * random3(i, j, 1, 4);
   // It wanders to one side of its patch in the wash.
   const lean = 1 + 0.25 * Math.sin((u / PATCH - i) * Math.PI - 0.4 + 2 * random3(i, j, 2, 4)) * (random3(i, j, 3, 4) - 0.3);
-  return much * lean * (a * b) ** 0.46;
+  return much * lean * (a * b) ** 0.52;
 }
 
 /** Where the cloth is that lies at (u, v) when nothing is on it: [x, y, z]. */
@@ -36,7 +36,7 @@ function lies(u, v) {
   let [x, z] = [u + wx, v + wz];
   const out = Math.hypot(Math.max(0, Math.abs(u) - CALM.half), Math.max(0, CALM.far + 2 - v));
   const wild = smooth(0, 13, out);
-  let y = 0.12 + fill(u, v) + 0.55 * (0.5 + lumps(u, v, 24, 7)) + 0.16 * lumps(u, v, 4.6, 8) + 0.07 * lumps(u, v, 2.3, 9);
+  let y = 0.12 + fill(u, v) + 0.55 * (0.5 + lumps(u, v, 24, 7)) + (0.26 * lumps(u, v, 5.2, 8) + 0.10 * lumps(u, v, 2.6, 9)) * (1 - 0.6 * wild);
   // The seams are drawn in, and pull small folds out of the cloth beside them.
   const [du, dv] = [Math.abs(u - PATCH * Math.round(u / PATCH)), Math.abs(v - PATCH * Math.round(v / PATCH))];
   const pull = (run, off, s) => 0.10 * (Math.sin(run * 2.5 + 1.9 * Math.sin(run * 0.9 + s) + s) + 0.5 * Math.sin(run * 4.7 + s * 2)) * Math.exp(-(((off - 1.3) / 1.1) ** 2));
@@ -90,7 +90,7 @@ const PATCHES = /* glsl */ `
   int i_ = c.x & 3, j_ = (c.y + 1) & 3, k = (i_ + 2 * j_) & 3;
   vec3 h = rand(c, 31), g = rand(c, 47);
   vec3 cloth_ = k == 0 ? hex(0x7288ad) : k == 1 ? hex(0x8d9dbd) : k == 2 ? hex(0x7f8fb8) : hex(0x94a5b9);
-  cloth_ *= 0.88 + 0.2 * h.x; cloth_ = mix(cloth_, cloth_.brg * 1.02, 0.10 * g.x);
+  cloth_ = mix(vec3(dot(cloth_, vec3(0.3, 0.6, 0.1))), cloth_, 0.74); cloth_ *= 0.74 + 0.36 * h.x; cloth_ = mix(cloth_, cloth_.brg * 1.02, 0.10 * g.x);
   bool star = (i_ == 1 && j_ == 1) || (i_ == 2 && j_ == 2), pink = (i_ == 3 && j_ == 0) || (i_ == 0 && j_ == 3);
   // Old shirts and sheets: a chambray, a pinstripe, a check, dots, sprigs. What is printed has gone pale.
   int print_ = star || pink ? 0 : int(h.y * 5.99);
@@ -116,7 +116,7 @@ const PATCHES = /* glsl */ `
   if (star || pink) {
     vec2 p = f - 9.0 + 0.5 * (h.xy - 0.5); float turn = 0.5 * (h.z - 0.5), l_, cs = cos(turn), sn = sin(turn);
     float d = starry(mat2(cs, sn, -sn, cs) * p, 6.1, l_) + 0.05;
-    vec3 felt = (star ? hex(0xd0b86f) : hex(0xc598a5)) * (0.86 + 0.22 * at.cloud.g) * (0.92 + 0.12 * at.form.a);
+    vec3 felt = (star ? hex(0xbfa564) : hex(0xb58a94)) * (0.86 + 0.22 * at.cloud.g) * (0.92 + 0.12 * at.form.a);
     float is = smoothstep(max(px, 0.02), -max(px, 0.02), d);
     colour = mix(colour * (1.0 - 0.42 * smoothstep(0.35, 0.0, d)), felt, is);
     if (px < 0.12) {
@@ -133,7 +133,7 @@ const PATCHES = /* glsl */ `
   colour *= 1.0 - 0.50 * smoothstep(0.13 + px, 0.0, e);
   colour = mix(colour, colour * 1.22 + 0.02, crest * (0.35 + 0.5 * at.fine.r));
   float quilted = e - 1.05 - 0.07 * sin(run * 0.9 + h.x * 6.0);
-  float line_ = stitch(run + h.y * 3.0, quilted, 0.62, 0.042, px);
+  float line_ = stitch(run + h.y * 3.0, quilted, 0.46, 0.030, px);
   thread = max(thread, line_ * step(1.5, max(e2.x, e2.y)));
   float dip = exp(-pow(quilted / 0.16, 2.0));
   tilt -= across_ * (0.95 * exp(-pow(e / 0.16, 2.0)) - 0.55 * (quilted / 0.16) * dip * -1.0 * 0.9);
@@ -146,7 +146,16 @@ const PATCHES = /* glsl */ `
   colour *= 1.0 + 0.12 * (fold_.a - 0.25);
   // Tea, some winter; washed since.
   float spill = length((at.cm - vec2(-25.0, 11.5)) * vec2(1.0, 1.15)) - 4.2 - 0.9 * (at.cloud.b - 0.5) - 0.5 * (at.fine.r - 0.5);
-  colour *= mix(vec3(1.0), vec3(0.93, 0.87, 0.76), 0.55 * smoothstep(0.3, -0.2, spill) + 0.5 * exp(-pow(spill / 0.22, 2.0)));
+  colour *= mix(vec3(1.0), vec3(0.95, 0.90, 0.80), 0.40 * smoothstep(0.5, -0.4, spill) * (0.5 + at.fine.b) + 0.5 * exp(-pow(spill / 0.22, 2.0)));
+  // Lint and a hair or two, as on every bed.
+  if (px < 0.05) for (int n_ = 0; n_ < 2; n_++) {
+    float wide_ = n_ == 0 ? 2.7 : 7.3; vec2 m_ = at.cm / wide_ + float(n_) * 0.37; vec3 r_ = rand(ivec2(floor(m_)), 71 + n_); if (r_.z > (n_ == 0 ? 0.42 : 0.30)) continue;
+    vec2 o = (fract(m_) - 0.5) * wide_ - (r_.xy - 0.5) * wide_ * 0.4; float w_ = r_.x * 43.0, cs = cos(w_), sn = sin(w_); o = mat2(cs, sn, -sn, cs) * o;
+    float half_ = n_ == 0 ? 0.14 + 0.35 * r_.y : 1.6, bow = o.y - (n_ == 0 ? 0.6 : 0.16) * o.x * o.x * (r_.y - 0.3) - 0.05 * sin(o.x * (4.0 + 5.0 * r_.y));
+    float fine_ = n_ == 0 ? 0.011 : 0.006;
+    float is = smoothstep(fine_ + 0.7 * px, max(0.0, fine_ - 0.5 * px), abs(bow)) * step(abs(o.x), half_) * min(1.0, 2.0 * fine_ / px);
+    colour = mix(colour, n_ == 0 ? (r_.y > 0.5 ? hex(0xd6d2cc) : hex(0x5b5560)) : hex(0x6d5a4a), 0.75 * is);
+  }
   colour = mix(colour, hex(0xe0d8c8) * (0.85 + 0.2 * at.fine.g), thread);
   s.tint = colour * tint.rgb * (0.90 + 0.2 * at.cloud.g) * 1.08;
   s.fuzz = 0.22 * colour;
@@ -159,9 +168,9 @@ const PATCHES = /* glsl */ `
 const LINING = /* glsl */ `
   float px = length(fwidth(at.cm)) * 0.7;
   float t = mod(at.cm.x, 24.0), thin = max(0.03, px);
-  vec3 c = hex(0xc6bdc8);
-  c = mix(c, hex(0xa09ab6), smoothstep(-thin, thin, t - 4.0) * smoothstep(thin, -thin, t - 10.0) * (0.9 - 0.25 * step(0.5, fract(t * 1.6)) ));
-  c = mix(c, hex(0xb08591), smoothstep(-thin, thin, t - 14.0) * smoothstep(thin, -thin, t - 16.0));
+  vec3 c = hex(0xb9b2ba);
+  c = mix(c, hex(0x959aae), smoothstep(-thin, thin, t - 4.0) * smoothstep(thin, -thin, t - 10.0) * (0.9 - 0.25 * step(0.5, fract(t * 1.6)) ));
+  c = mix(c, hex(0x9a7580), smoothstep(-thin, thin, t - 14.0) * smoothstep(thin, -thin, t - 16.0));
   // The binding along its edge: a strip of blue, turned over and sewn down.
   float edge_ = at.cm.y - 1.9 - 0.06 * sin(at.cm.x * 0.7);
   c = mix(c, hex(0x8292b6) * (0.92 + 0.16 * at.form.a), smoothstep(0.02 + px, 0.0, edge_));
@@ -172,22 +181,22 @@ const LINING = /* glsl */ `
   tilt.x -= 0.30 * cos(w1) * (0.4 + at.fine.g) * exp(-pow((edge_ + 0.4) / 0.9, 2.0));
   // What was quilted on the other side shows here as rows of stitches.
   vec2 q = abs(vec2(mod(at.cm.x + 9.0, 18.0) - 9.0, mod(at.cm.y + 4.0, 18.0) - 9.0));
-  for (int i = 0; i < 2; i++) { float off = q[i] - 1.05; thread = max(thread, 0.8 * stitch(at.cm[1 - i], off, 0.62, 0.035, px)); s.deep *= 1.0 - 0.25 * exp(-pow(off / 0.2, 2.0)); }
+  for (int i = 0; i < 2; i++) { float off = q[i] - 1.05; thread = max(thread, 0.8 * stitch(at.cm[1 - i], off, 0.46, 0.028, px)); s.deep *= 1.0 - 0.25 * exp(-pow(off / 0.2, 2.0)); }
   s.tint = mix(c, hex(0xe4ddd0), thread) * tint.rgb * (0.9 + 0.2 * at.cloud.g) * 1.05;
   s.fuzz = 0.2 * c;
   ${CREASED(0.75)}`;
 
 export function createDuvet(kit) {
   const { dense } = kit.level;
-  const [fine, wide] = dense === 1 ? [1.05, 2.1] : dense > 0.5 ? [1.4, 2.6] : [2.0, 3.6];
+  const [fine, wide] = dense === 1 ? [1.12, 1.9] : dense > 0.5 ? [1.4, 2.6] : [2.1, 3.9];
   // Finer at the seams, and where one looks.
   const near = (v, k) => { const d = Math.abs(v - PATCH * Math.round(v / PATCH)); return mix(0.42, 1, smooth(0.2, 3, d)) * k; };
   const us = [...line(-EDGE - 6, -EDGE, () => wide * 0.6), ...line(-EDGE, EDGE, (u) => near(u, fine)).slice(1), ...line(EDGE, EDGE + 24, () => wide * 0.7).slice(1)];
-  const vs = line(FAR, NEAR, (v) => near(v, mix(fine, wide * 0.75, smooth(-28, -60, v))));
+  const vs = line(FAR, NEAR, (v) => near(v, mix(fine, wide * 0.75, smooth(-24, -50, v))));
   const rest = [];
   const geometry = skin(us, vs, (u, v) => { const p = lies(u, v); rest.push(p); return p; });
   const uniforms = { ...creases(kit), uBeamAt: { value: new THREE.Vector3() }, uBeamTo: { value: new THREE.Vector3(1, 0, 0) }, uBeam: { value: new THREE.Vector4() } };
-  const cloth = kit.make('cotton', { scale: 0.62, colour: '#8291b4', tint: [0.2, 0.26, 0.42], fuzz: 0.2, soft: 0.22, bump: 0.8, own: COLOURS, surface: PATCHES, uniforms });
+  const cloth = kit.make('cotton', { scale: 0.46, colour: '#8291b4', tint: [0.2, 0.26, 0.42], fuzz: 0.2, soft: 0.22, bump: 0.8, own: COLOURS, surface: PATCHES, uniforms });
   const long = NEAR - FAR;
   kit.put(geometry, cloth, { name: 'duvet', still: { shape: new THREE.BoxGeometry(92, 1.6, long).translate(0, -1.1, (NEAR + FAR) / 2) } });
 
@@ -215,7 +224,7 @@ export function createDuvet(kit) {
         }
         if (d > one.reach) continue;
         const t = clamp(d / one.reach);
-        const k = Math.sin((t * Math.PI) / 2) ** 1.25;
+        const k = Math.sin((t * Math.PI) / 2) ** (one.steep ?? 1.25);
         high = mix(Math.min(high, -0.06), high, k);
         // The cloth is drawn to what is heavy: folds go out from it like rays.
         if (one.rays && d > 0) {
@@ -233,11 +242,13 @@ export function createDuvet(kit) {
 
 /** Rolled back over itself across the bed: from its bound edge at z = 18.6 over the top to z = 37, and round under itself. */
 function fold(kit, shared, fine) {
-  const us = line(-43.9, 63, () => fine * 1.5);
-  const high = (x, z) => 3.0 + 0.8 * lumps(x, z, 13, 21) + 0.35 * lumps(x, z, 5, 22) + 0.9 * Math.abs(Math.sin((x * Math.PI) / PATCH)) ** 0.5;
+  const us = line(-43.9, 63, () => fine * 1.3);
+  // It was thrown back this morning: long soft folds run askew over it, two of them pinched where a hand held it.
+  const askew = (x, z) => { const t = (x * 0.80 + z * 1.0) * 0.40 + 1.7 * lumps(x, z, 19, 25); return 1.25 * Math.max(0, Math.sin(t)) ** 1.6 * smooth(-0.35, 0.5, lumps(x, z, 24, 26)); };
+  const high = (x, z) => 3.0 + askew(x, z) + 1.0 * lumps(x, z, 13, 21) + 0.40 * lumps(x, z, 5, 22) + 0.9 * Math.abs(Math.sin((x * Math.PI) / PATCH)) ** 0.5;
   /** Along the cloth, from its edge: [z, y as a share of how high it is, + cm]. */
   const path = [[0, 19.4, 0.05], [0.8, 18.7, 0.22], [1.8, 18.75, 0.52], [2.8, 19.4, 0.78], [4.2, 20.7, 0.93]];
-  for (let z = 22; z <= 32; z += 1.25) path.push([z - 16.4, z, 0.97 + 0.05 * Math.sin((z - 22) * 0.6)]);
+  for (let z = 22; z <= 32; z += 1.0) path.push([z - 16.4, z, 0.97 + 0.05 * Math.sin((z - 22) * 0.6)]);
   for (let a = 0.15; a <= Math.PI; a += 0.32) path.push([16 + a * 2.4, 33.3 + 3.0 * Math.sin(a), 0.5 + 0.48 * Math.cos(a)]);
   path.push([25, 31, 0]);
   const at = (u, _v, i, j) => {
