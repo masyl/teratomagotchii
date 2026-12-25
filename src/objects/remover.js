@@ -7,7 +7,7 @@ import { tube } from './cream.js';
 
 const BLUE = '#4a86d8';
 const BLUE_DARK = '#2c5596';
-const SHINE = '#e9f5ff';
+const SHINE = '#9cc6f4';
 
 export const REMOVER = tube({
   id: 'remover',
@@ -15,14 +15,13 @@ export const REMOVER = tube({
     band: BLUE,
     dark: BLUE_DARK,
     drop: { color: '#a9d8f5', emissive: '#28414f' },
-    // A round head, smooth, and so clean that it shines.
+    // A round head, smooth, with a shine. (The same the other way up: so it is on the next side of the tube.)
     label(put) {
-      put(11, 3, BLUE, 5, 7);
-      put(10, 4, BLUE, 7, 5);
-      put(11, 5, SHINE, 1, 2);
-      put(12, 4, SHINE, 1, 1);
-      put(18, 1, BLUE, 1, 3);
-      put(17, 2, BLUE, 3, 1);
+      put(16, 10, BLUE, 3, 1);
+      put(15, 11, BLUE, 5, 1);
+      put(15, 0, BLUE, 5, 1);
+      put(16, 1, BLUE, 3, 1);
+      put(16, 11, SHINE);
     },
   },
   dab: (groom, at) => groom.dabBare(at),

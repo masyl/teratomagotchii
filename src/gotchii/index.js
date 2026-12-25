@@ -67,6 +67,7 @@ export function createGotchii(game) {
   let speed = 0;
   let resting = true;
   let turnedNow = false; // from near, in this frame
+  let shuffles = 1;
   let hush = 0; // worked on from near: he keeps calmer
   let falling = false; // let go and not down yet
   let moved = false; // has left the place he had at the start
@@ -130,6 +131,9 @@ export function createGotchii(game) {
   const turning = () => turnTime >= 0;
   /** He sees nothing: inside-out, under a cover, or with a hat over his eyes. */
   const blind = () => comfort.hidden || flipped || turning() || dress.blind;
+
+  /** A direction in the room → in his own frame, however he is turned. */
+  const toHim = (v) => v.applyQuaternion(turnBack.copy(object.quaternion).invert());
 
   /** A world point → the direction of his skin it is over (object frame, squash undone). */
   function dirAt(point, target = dir) {
@@ -208,7 +212,7 @@ export function createGotchii(game) {
       }
       if (name in WORN) return target.copy(object.matrixWorld).multiply(toFloor.makeTranslation(0, RADIUS, 0));
       gotchii.center(p);
-      topRay.origin.set(p.x, p.y + 30, p.z - TOP_BACK);
+      topRay.origin.set(0, 30, -TOP_BACK).applyQuaternion(object.quaternion).add(p);
       it.surfacePoint(topRay, q);
       return target.copy(object.matrixWorld).setPosition(q);
     },
@@ -299,7 +303,7 @@ export function createGotchii(game) {
       dirAt(point);
       shape.dent(dir, stroke);
       lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
-      if (delta) swayGoal.addScaledVector(q.copy(delta).setY(0), 0.6);
+      if (delta) swayGoal.addScaledVector(toHim(q.copy(delta).setY(0)), 0.6);
       calm = clamp(calm + dt * 0.45);
       groom.rub(point, speed * dt);
       events.emit('felt', { how: 'stroke', speed });
@@ -511,6 +515,7 @@ export function createGotchii(game) {
     play({ point, strength, tires, dt, by }) {
       if (blind()) return;
       dirAt(point);
+      if (dir.z < 0) game.near?.face?.(); // it is his face that it is played to
       lean.set(dir.x, 0, dir.z).multiplyScalar(0.2 * strength);
       if (time > bobAt) {
         bobAt = time + between(0.3, 0.5);
@@ -572,6 +577,7 @@ export function createGotchii(game) {
     marvel({ point, amount, dt, by }) {
       if (blind()) return;
       gotchii.watch(point);
+      if (dir.z < 0) game.near?.face?.();
       comfort.snowing = Math.max(comfort.snowing, amount);
       for (const [state, rate] of Object.entries(CARE.comfort.snow.soothes)) gotchii.soothe({ state, amount: rate * amount * dt, by });
     },
@@ -743,9 +749,9 @@ export function createGotchii(game) {
       }
       if (!to) {
         // He strains toward it, and stays.
-        const away = Math.max(1, Math.hypot(x - from.x, z - from.z));
-        shape.leanX.v += (3 * (x - from.x)) / away;
-        shape.leanZ.v += (3 * (z - from.z)) / away;
+        toHim(q.set(x - from.x, 0, z - from.z)).divideScalar(Math.max(1, q.length()));
+        shape.leanX.v += 3 * q.x;
+        shape.leanZ.v += 3 * q.z;
         return false;
       }
       // A short way is only a lurch.
@@ -763,9 +769,10 @@ export function createGotchii(game) {
     mash(side) {
       if (held() || falling || roll || blind()) return false;
       const { mash } = CARE.reactions;
-      shape.dent(direction(side * mash.aside, mash.down, dir), mash);
-      shape.leanZ.v += mash.lean;
-      shape.leanX.v += side * mash.lean * 0.6;
+      shape.dent(toHim(direction(side * mash.aside, mash.down, dir)), mash);
+      toHim(q.set(side * mash.lean * 0.6, 0, mash.lean));
+      shape.leanX.v += q.x;
+      shape.leanZ.v += q.z;
       shape.tall.v -= mash.bob;
       // He looks at it, more or less.
       for (const goal of goals) direction(side * 8 + between(-9, 9), -24, goal);
@@ -803,6 +810,23 @@ export function createGotchii(game) {
       if (Math.abs(now - yaw) < 1e-6) return;
       upright.setFromAxisAngle(about, yaw);
       turnedNow = true;
+    },
+    /** By himself, back to the player (src/near/turn.js): he shifts his weight from one side to the other. */
+    shuffle() {
+      shuffles = -shuffles;
+      shape.leanX.v += shuffles * 1.5;
+      shape.tall.v -= 1.1;
+      events.emit('felt', { how: 'shuffle' });
+    },
+    /** Somebody is behind him, who sees him turned by so many degrees: his eyes come round as far as they go, and he makes a small sound. */
+    wonder(degrees) {
+      if (blind()) return;
+      const side = -Math.sign(degrees) || 1;
+      goals.forEach((goal, i) => direction(side * (75 + 8 * i), 24, goal));
+      gazeAt = time + 1.6;
+      shape.leanX.v += side * 1.1;
+      shape.tall.v += 1.2;
+      events.emit('felt', { how: 'wonder' });
     },
     /** … and calmer, 0..1: he breathes slower, twitches less and gives less way to the tool. */
     hush: (amount) => void (hush = amount),
@@ -944,20 +968,21 @@ export function createGotchii(game) {
     const z = lerp(from.z, to.z, s);
     const up = Math.sin(Math.PI * roll.t);
     object.position.set(x, (scenes.current.supportAt(x, z) ?? 0) + REST_HEIGHT + (RADIUS + 0.6 - REST_HEIGHT) * Math.min(1, up * 4), z);
-    object.quaternion.setFromAxisAngle(axis, around ? s * Math.PI * 2 : 0.7 * up);
+    object.quaternion.setFromAxisAngle(axis, around ? s * Math.PI * 2 : 0.7 * up).multiply(upright);
     resting = false;
     shape.floor = -Infinity;
     lastPosition.copy(object.position);
     velocity.set(0, 0, 0);
     if (dt > 0) events.emit('felt', { how: 'roll', speed: (Math.hypot(to.x - from.x, to.z - from.z) / seconds) * 1.5 * up });
     if (roll.t < 1) return;
-    object.quaternion.identity();
+    object.quaternion.copy(upright);
     roll = null;
     // It goes on turning in there for a moment.
     const { dizzy } = CARE.reactions.roll;
     shape.tall.v -= dizzy;
-    shape.leanX.v -= axis.z * dizzy;
-    shape.leanZ.v += axis.x * dizzy;
+    toHim(q.copy(axis));
+    shape.leanX.v -= q.z * dizzy;
+    shape.leanZ.v += q.x * dizzy;
     startBlink(0, 0.1);
     startBlink(1, 0.3);
   }
@@ -1062,8 +1087,9 @@ export function createGotchii(game) {
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
     wind.lerp(windGoal, 1 - Math.exp(-6 * dt));
     windGoal.multiplyScalar(Math.exp(-9 * dt));
-    goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + wind.x * CARE.blow.lean + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
-    goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + wind.z * CARE.blow.lean + against.z;
+    const { x: goesX, z: goesZ } = toHim(q.copy(velocity));
+    goal.leanX = clamp(-goesX * 0.006, -0.3, 0.3) + lean.x + wind.x * CARE.blow.lean + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
+    goal.leanZ = clamp(-goesZ * 0.006, -0.3, 0.3) + lean.z + wind.z * CARE.blow.lean + against.z;
     swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6 * (1 - 0.65 * hush));
     p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
     sway.lerp(p, 1 - Math.exp(-14 * dt));
@@ -1130,7 +1156,9 @@ export function createGotchii(game) {
         nearest = distance;
         dir.subVectors(q, centre);
       }
-      dir.applyQuaternion(turnBack.copy(object.quaternion).invert()).normalize();
+      toHim(dir).normalize();
+      // Behind him: he looks round for it, to the side it is on.
+      if (dir.z < 0) direction(Math.sign(dir.x || 1) * 75, 25, dir);
     } else if (mood < 0.88) direction(0, 32, dir);
     else direction(between(-60, 60), between(-5, 60), dir);
     for (const goal of goals) goal.copy(dir).add(q.set(between(-0.22, 0.22), between(-0.18, 0.18), 0)).normalize();
@@ -1178,7 +1206,7 @@ export function createGotchii(game) {
     it.slot = null;
     seated = false;
     object.position.set(spot.x, (scenes.current.supportAt(spot.x, spot.z) ?? 0) + REST_HEIGHT, spot.z);
-    object.quaternion.identity();
+    object.quaternion.copy(upright);
     lastPosition.copy(object.position);
     velocity.set(0, 0, 0);
     speed = 0;

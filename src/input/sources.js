@@ -58,7 +58,7 @@ export function createSources({ game, modes, pairHeld }) {
       if (held && !wasHeld) squeeze = 1;
       wasHeld = held;
       const both = modes.effective === 'both';
-      const factor = Math.exp(-pointer.takeWheel() * WHEEL);
+      const factor = Math.exp(-pointer.takeWheel() * (game.near?.on ? 0 : WHEEL)); // near him it turns him
       if (held) squeeze = clamp(squeeze * factor, ...HELD_SPREAD);
       else if (both) gap = clamp(gap * factor, ...SPREAD);
       clicks = new Set(clicked);

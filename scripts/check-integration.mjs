@@ -3957,9 +3957,21 @@ for (const size of sizes('near', [[1280, 800], [390, 844]])) {
       await press('near-left');
       await wait(1);
       assert.deepEqual(await p.game((game) => [game.near.on, game.near.turned]), [true, -45]);
+      // Pulled beside him he turns on, and he stays so when the player steps back.
+      const [from, to, high] = narrow ? [120, 270, 610] : [60, 190, 500];
+      await down(from, high);
+      for (let i = 1; i <= 10; i++) {
+        await move(from + ((to - from) * i) / 10, high);
+        await wait(1 / 60);
+      }
+      await up();
+      await wait(2);
+      const turned = await p.game((game) => game.near.turned);
+      assert(turned > -35, `pulled from -45 to ${turned}`);
       await press('near-close');
       await wait(1);
       assert.deepEqual(await view(), wide);
+      assert.equal(await p.game((game) => game.near.turned), turned);
       await agrees(p, '3d');
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };

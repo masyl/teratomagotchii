@@ -1447,6 +1447,9 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 2. **A loupe beside him brings the player near with empty hands**, to look at every side of him, poke and stroke him. A tool can come and go meanwhile.
 3. **Left is left**: the left arrow takes his face to the left of the picture. Before, it was the player who went round him to the left.
 4. **One press on his face brings it back.**
+5. **Dragging beside him turns him too**, and he swings on a little. On him everything stays as it was: a press pokes, strokes or works. The empty room around him did nothing before, so nothing is lost.
+6. **He stays as he was turned** while one goes on grooming, also from farther away. When the spoon comes, or he is taken up, he turns his face round himself.
+7. **From behind he makes a small sound now and then**, and tries to look round.
 
 ## 66. Hair removal cream, 2026-12-24
 
@@ -1463,3 +1466,15 @@ Decisions taken on the first sentence (all provisional), contract in [ARCHITECTU
 3. **For good means against everything that grows**, the hair cream too, which says so in words. Only what the player asks for by name brings it back: "His own hair back" and Reset › Gotchii.
 4. **It is cold and it tickles; it never hurts.** Nothing of it makes him dirty but the tufts on the table, as all cut hair does.
 5. **On bare skin it works in advance.** Not on his eyes, not on his mouth.
+
+## 67. The game as an app, 2026-12-24
+
+The owner's words:
+
+> Add the PWA metadata to the app. high priority. and add a relevant icon
+
+Decisions taken (all provisional):
+
+1. **The icon is Gotchii's face** as the pixel 3D has it, drawn on a grid of 64 before the violet wall of the bedroom.
+2. **On the home screen it is called Gotchii**; the whole name stays in the title and in the manifest.
+3. **Metadata only, no service worker**: nothing is kept for playing without a network, and nothing stands between an open game and the next release.

@@ -42,6 +42,17 @@ const FROM = { best: -42, least: -132, most: 42 };
 const ABOVE = 46;
 /** Turned this far, degrees, he has a button to face the player again. */
 const AWRY = 12;
+/** So much of his radius counts as him. */
+const EDGE = 1.1;
+/** A drag beside him turns him this much more than his skin would go with the pointer; the wheel, rad per px. */
+const GEAR = 1.4;
+const WHEEL = 0.003;
+/** From behind he has something to say now and then: turned this far, degrees, after … to … s. */
+const BEHIND = { from: 115, every: [6, 15] };
+/** As far aside from his face, degrees, he still sees the tool. */
+const SEES = 100;
+/** What wants his mouth, this near to him, cm: he turns round to it. */
+const FED = 17;
 /** The idle hand waits here, in the frame of the camera (x for the right one), cm: under the picture. */
 const ASIDE = [34, -36, -24];
 
@@ -57,6 +68,8 @@ export function createNear(game) {
   let stale = false; // the camera is not where the scene has it, though the near view is over
   const lean = { az: 0, el: LEAN.level };
   const zone = { side: 0, up: 0 };
+  let drag = null; // { id, x }: the pointer that turns him
+  let wonders = 8; // s until he makes himself heard
   let looks = false; // it was opened to look at him: it stays without a tool
   let comes = FROM.best;
   let wideFov = 0;
@@ -117,7 +130,9 @@ export function createNear(game) {
   function end() {
     if (!on) return;
     on = looks = false;
-    turn.face();
+    drag = null;
+    turn.letGo();
+    turn.release();
     since = 0;
     events.emit('near', { on });
   }
@@ -125,17 +140,26 @@ export function createNear(game) {
     armed = false;
     off = 0;
   }
-  /** At once: a cut, a close-up, a reset. */
-  function leave() {
+  /** At once: a cut, a close-up. He stays as he was turned. */
+  function cut() {
     end();
     stale ||= k > 0;
     k = was.fov = 0;
     zone.side = zone.up = 0;
     disarm();
-    turn.reset();
     gotchii.hush?.(0);
     shade.dim(null);
   }
+  /** Another place, a reset: his face to the player too. */
+  function leave() {
+    cut();
+    turn.reset();
+  }
+  /** Something for his mouth comes to him, whoever holds it. */
+  const isFed = () => ['left', 'right'].some((side) => {
+    const it = controls.holding(side);
+    return ['feed', 'treat'].includes(it?.def?.use?.kind) && (controls.target?.(side) === him() || it.tipWorld?.(_v).distanceTo(him().object3D.position) < FED);
+  });
 
   /** Where the eye is for `lean`, and its lens for this window. */
   function pose() {
@@ -232,7 +256,11 @@ export function createNear(game) {
     around(way) {
       if (on) turn.step(way);
     },
-    /** His face to the player. */
+    /** He is being dragged round. */
+    get isDragged() {
+      return turn.isDragged;
+    },
+    /** His face to the player, by his own little shuffle: the button, or when something needs it. */
     face: () => turn.face(),
     /** So much higher than a finger the tool is, in the pointer's own measure (the picture is 2 high): the finger hides less than it shows. */
     get above() {
@@ -240,6 +268,8 @@ export function createNear(game) {
     },
     /** For the hands: whether `it` can be pointed at, and where a pointer beside him is, at his distance. */
     reaches: (it) => !on || isHis(it),
+    /** Whether `ray` meets him: a little past his edge too, where he bulges and his hair stands. */
+    meets: (ray) => on && Math.sqrt(ray.distanceSqToPoint(him().pickCenter(_v))) < RADIUS * EDGE,
     beside(ray, target = new THREE.Vector3()) {
       _plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(_v), middle);
       return ray.intersectPlane(_plane, target);
@@ -286,7 +316,7 @@ export function createNear(game) {
     update(dt) {
       const held = tool();
       const working = controls.working?.('left') ?? controls.working?.('right'); // (the stub has none)
-      const pressed = !!working || (!!held && game.pointer.primary.down);
+      const pressed = !!working || (!!held && !drag && game.pointer.primary.down);
       const over = !!held && isHis(controls.target?.('left') ?? controls.target?.('right'));
       const can = possible();
       off = can && !over ? off + dt : 0;
@@ -307,14 +337,23 @@ export function createNear(game) {
         lean.az = damp(lean.az, zone.side * LEAN.aside, LEAN.rate, dt);
         lean.el = damp(lean.el, level(), LEAN.rate, dt);
       }
+      const he = him();
+      if (he?.heldBy.length) turn.reset(); // the hands have him as he sits in them
+      else if (he && turn.degrees && (gotchii.hidden || isFed())) turn.face();
       turn.update(dt, pressed);
+      if (on && !pressed && Math.abs(turn.degrees) > BEHIND.from) {
+        if ((wonders -= dt) < 0) {
+          wonders = THREE.MathUtils.lerp(...BEHIND.every, Math.random());
+          gotchii.wonder?.(turn.degrees);
+        }
+      }
       gotchii.hush?.(near.amount);
-      const place = him()?.object3D.position;
+      const place = he?.object3D.position;
       if (place && (on || k || stale)) {
         middle.copy(place);
         pose();
       }
-      buttons.show({ near: on, closer: !on && !!held && can, look: !on && !k && can && bare() && !controls.isBusy, turned: on && Math.abs(turn.degrees) > AWRY, at: place, him: seen });
+      buttons.show({ near: on, closer: !on && !!held && can, look: !on && !k && can && bare() && !controls.isBusy, turned: Math.abs(turn.degrees) > AWRY && (on || (!k && !!he && !he.heldBy.length && !game.closeups.current && scenes.looking === 'front')), at: place, him: seen });
       if (!k && !stale) return void (was.fov = 0);
       const e = near.amount;
       scenes.view(base);
@@ -330,18 +369,39 @@ export function createNear(game) {
       if (on && held) {
         // He watches the tool, as far as he can see it.
         _v.copy(at).sub(middle).applyAxisAngle(camera.up, -turn.yaw);
-        if (_v.z > 0) gotchii.watch(at);
+        if (Math.abs(radToDeg(Math.atan2(_v.x, _v.z))) < SEES) gotchii.watch(at);
       }
     },
   };
 
   events.on('scene:leave', leave);
   events.on('scene', leave);
-  events.on('closeup:open', leave);
+  events.on('closeup:open', cut);
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || !on || game.hud?.menu || game.hud?.shelf || e.target.closest?.('input, select, textarea')) return;
     near.stepBack();
   }, true);
+  // A press beside him takes hold of the turning of him: he goes with the pointer, and swings on when it lets go. One on him stops him.
+  events.on('pointerdown', ({ nx, ny, pointerId, pointerType, x }) => {
+    if (!on || drag) return;
+    const ray = game.pointer.ray(nx, ny + (pointerType === 'touch' ? near.above : 0));
+    const hits = near.meets(ray) || game.interactables.pick(ray, near.reaches);
+    turn.grab();
+    if (hits) turn.release();
+    else drag = { id: pointerId, x };
+  });
+  events.on('pointermove', ({ pointerId, x }) => {
+    if (drag?.id !== pointerId) return;
+    const cm = WIDTH / seen.r; // per px, at the middle of him; his front is nearer
+    turn.pull(((x - drag.x) * cm * GEAR * (AWAY - RADIUS)) / AWAY / RADIUS);
+    drag.x = x;
+  });
+  events.on('pointerup', ({ pointerId }) => {
+    if (drag?.id !== pointerId) return;
+    drag = null;
+    turn.release();
+  });
+  events.on('wheel', ({ deltaX = 0, deltaY = 0 }) => on && turn.by(-(deltaX + deltaY) * WHEEL));
   // ← and → turn him while they are held.
   let key = null;
   addEventListener('keydown', (e) => {

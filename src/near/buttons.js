@@ -10,7 +10,7 @@ const LOOK = { size: 48, at: [9.5, 6.5] };
 
 /**
  * The buttons of the near view: Step back, with the look and the place of the one that closes a close-up, and Closer in its place after that; beside
- * him the two arrows that turn him, and his face; in the wide view the loupe that brings the player near him with empty hands.
+ * him the two arrows that turn him, and his face; in the wide view the loupe that brings the player near him with empty hands, and his face while he is turned away.
  */
 export function createNearButtons({ i18n, pipeline, camera }, { back, closer, look, turn }) {
   const root = document.querySelector('#hud');
@@ -62,7 +62,8 @@ export function createNearButtons({ i18n, pipeline, camera }, { back, closer, lo
   return {
     /** near, closer, look, turned: what there is to press. at: where he is, world. him: { x, y, r } of him in the picture from near, CSS px, and `low`, how far down there is room. */
     show({ near, closer, look, turned, at, him }) {
-      const spot = look ? besideHim(at) : [];
+      const wide = !near && at;
+      const spot = wide && (look || turned) ? besideHim(at) : [];
       const now = [near, closer, look, turned, ...spot, i18n.lang, ...pipeline.sizes.css].join();
       if (now === last) return;
       last = now;
@@ -74,6 +75,9 @@ export function createNearButtons({ i18n, pipeline, camera }, { back, closer, lo
       const { left, top, width } = openingOf(pipeline.sizes.css);
       for (const button of [close, again]) put(button, left + width, top);
       if (look) put(loupe, ...spot);
+      // His face is under the loupe there, without its word.
+      if (turned && wide) put(face, spot[0], spot[1] + (look ? LOOK.size + 9 : 0));
+      word.hidden = !near;
       if (near) {
         // At his sides, or where those are too narrow, under him; his face between them there.
         const { size, gap, edge } = ARROW;

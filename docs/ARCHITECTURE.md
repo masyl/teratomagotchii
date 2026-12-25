@@ -33,6 +33,7 @@ shadow or silhouette, in no picture, text, icon, reflection, photo or sound. The
 | --- | --- |
 | `bun run dev` | Vite on port 5210 (the owner's preview; agents do not start it) |
 | `bun run build` | production build to `dist/`, with its version in the bundle and in `dist/version.json` (`vite.config.js`) |
+| `bun scripts/icons.mjs` | draws the icon of the app, Gotchii's face, on a grid of 64, and writes it to `public/icons/` in every size that `index.html` and `public/manifest.json` name. With these two the game can be put on a home screen and runs there in a window of its own (`standalone`). There is no service worker: it needs the network, and §4 keeps it up to date |
 | `bun run publish:site` | build, and upload to https://teratomagotchii.helpinghands.dev (`scripts/publish.sh`); open games then reload themselves (§4) |
 | `bun run check` | self-tests without a browser of the kept rig and finger maths (`scripts/rig-selftest.mjs`, `scripts/control-selftest.mjs`) |
 | `bun run smoke [options]` | headless load on its own Vite server and free port, console-error check, screenshot under `shots/` |
@@ -281,7 +282,7 @@ updater.watch(w)   // a window that is played in: the page itself, and each pane
 - The game asks for that file, past every cache, every 30 s (`CONFIG.update.every`) and when the tab shows again. Anything
   but a JSON `version` text (no network, a missing file, for which the site answers with `index.html`) means nothing is known, and nothing happens.
 - Another version than the one that runs: once the hand is at rest, `update` is emitted, the HUD shows "Updating…" for `CONFIG.update.notice`,
-  `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the hair cream (§9.12), which are nowhere.
+  `store.save()`, `location.reload()`. What is in the hand is still in it then, as after any reload, but for the razor and the two creams (§9.12), which are nowhere.
 - **A reload never breaks off a stroke.** The hand is at rest when no pointer and no key has been down in any watched window for `CONFIG.update.rest`
   (what a stroke began is over by then, and in the game). A press under the notice is waited for in the same way, with the notice still there; there is no longest wait. A page out of sight is at rest.
 - A plain reload gets the new files: the site sends `index.html` with `Cache-Control: no-cache`, so the browser asks for
@@ -307,7 +308,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | --- | --- | --- |
 | `pointerdown`, `pointermove`, `pointerup` | `{ x, y, nx, ny, pointerId, pointerType, button }` | pointer |
 | `rightclick` | the same; the right button went down | pointer |
-| `wheel` | `{ deltaY }` | pointer |
+| `wheel` | `{ deltaX, deltaY }` | pointer |
 | `lang` | `{ lang }` | i18n |
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
@@ -337,7 +338,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | `vain` | `{ kind, tool }`: a tool on him that can do nothing now, each frame: dry, empty, or he is inside out | objects, gotchii |
 | `flip:ask` | `{}`: the primary action with him in both hands; whether he turns the game says | gotchii |
 | `care:set` | `{ hunger, … }`: `setCare` set these, without a deed | gotchii |
-| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'tucked' }` (once, §9.7), `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11) | gotchii |
+| `felt` | `{ how: 'poke' }`, `{ how: 'stroke', speed }` (cm/s), `{ how: 'press' }`, `{ how: 'squeeze', strength }` (0..1, held in two hands): what a hand does to him, each frame while it goes on (a poke: once). Also `{ how: 'bump' \| 'bounce', strength }`: a thing hit him, softly or hard; `{ how: 'roll', speed }`: he rolls over the table, each frame; `{ how: 'startle' }`, `{ how: 'tucked' }` (once, §9.7), `{ how: 'squash' }`, `{ how: 'spring', strength }`, `{ how: 'warm' }` (each frame), `{ how: 'play', strength }` (each frame while something is wiggled at him, once when he answers), `{ how: 'sulk' }`: what the objects of the bed do to him (§9.7); `{ how: 'dazzle' }`: a flash in his eyes (§9.8); `{ how: 'mist', strength }`: a puff of spray, `{ how: 'blow', strength }`: wind, each frame, `{ how: 'burn' }`: the sun through a glass (§9.9); `{ how: 'freeze' }`, `{ how: 'doze' }`: a hat over his eyes, `{ how: 'snag' }`: the comb catches (§9.11); `{ how: 'tickle' }`, `{ how: 'cold' }`, `{ how: 'sprout' }`, `{ how: 'shed' }`: the razor on bare skin, a dab of cream, hair that comes of it, hair that is off for good (§9.12) | gotchii |
 | `blow` | `{ id, strength }`: the fan runs, each frame (§9.9) | objects |
 | `scorch` | `{ id, on }`: the glass burns the thing `on`, each frame (§9.9) | objects |
 | `shave` | `{ id, strength }`: the razor runs, each frame; `strength` 0..1: how much hair is in it (§9.12) | objects |
@@ -560,7 +561,7 @@ pointer.primary        // { x, y, nx, ny, down, pointerId, pointerType } (CSS px
 pointer.touches        // the pointers that are down now, same shape
 pointer.ray(nx, ny, target)   // world THREE.Ray through the camera
 pointer.takeWheel()    // accumulated wheel deltaY since the last call
-pointer.inject(type, { x, y, button, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
+pointer.inject(type, { x, y, button, deltaX, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
 ```
 
 The **right button** is a command, not a press: when it goes down the hub emits `rightclick`, and nothing
@@ -1743,7 +1744,12 @@ With a tool for fine work in the hand, or to look at him with empty hands, the r
   so that he fills the free part of the picture between the bar and the action button. It leans to the side of the work and goes up or down with it, in three zones each way with some play. **While the tool is pressed the picture stands still**; it moves after the stroke.
   A place may give other heights: `near: { low, level, high }` in its definition, degrees (the mirror does, so that his reflection stays in the picture). `near.wide` is the lens of the view it has left: what goes by how much the player sees of the table (`placement.seen`) uses it.
 - **Turning him** (`turn.js`, the one owner of the angle): any angle, as far round as one likes. He is turned on his mat (`gotchii.turnTo(yaw)`), not the camera around him: no wall, glass or lamp comes between. The buttons `near-left` and `near-right` at his sides (under him where the picture is too narrow) and the keys `←` `→`: held they turn him on,
-  1.9 rad/s, and he swings out; a short press (under 0.25 s) is a step of 45°, as `near.around(±1)`. + and right: his face goes to the right of the picture. `near-face`, there when he is more than 12° awry, and `near.face()` bring his face back the short way. `near.turned`: degrees, −179 … 180. While a tool is on him he is not turned. He turns back at the end; the angle is not saved.
+  1.9 rad/s, and he swings out; a short press (under 0.25 s) is a step of 45°, as `near.around(±1)`. + and right: his face goes to the right of the picture. `near-face`, there when he is more than 12° awry, and `near.face()` bring his face back the short way. `near.turned`: degrees, −179 … 180. While a tool is on him he is not turned.
+  **By dragging**: a press beside him, in either way to be near, takes hold of the turning (`near.isDragged`): he goes with the pointer or the finger, 1.4 times as far as his skin would, and swings on when it lets go; a press on him stops him and does what it does. `near.meets(ray)` says what is on him, to 1.1 of his radius, for the hands (`aim.js`) and for the drag alike. The wheel turns him
+  too (event `wheel`: `{ deltaX, deltaY }`), and leaves the gap of the hands alone there.
+- **He stays as he was turned** at this place: after a stroke, another tool, Step back, a close-up. In the wide view `near-face` is under the loupe. His face comes round by itself, by his own little shuffle (`gotchii.shuffle()`, `felt` `shuffle`, 3 rad/s), when something needs it: a spoon or a candy in a hand on him or within 17 cm, a blanket over him, a game that is played to him from behind (`play`, `marvel`). Two hands
+  that take him have him straight; another place and both resets turn him back at once. The angle is not saved.
+- **From behind**, more than 115° round, he makes himself heard every 6 to 15 s and turns his eyes as far as they go (`gotchii.wonder(degrees)`, `felt` `wonder`); his eyes follow a tool up to 100° from his face. What the room does to him (`velocity`, a stroke, a roll) goes through his own frame (`toHim`), so he leans and his hair swings the right way however he is turned.
 - **The room**: `shade.dim({ at, eye, amount })` darkens what is farther than some cm from him, in the picture only: no light is changed. Nothing but him can be pointed at (`near.reaches(it)`; beside him the pointer is at his distance, `near.beside(ray)`), nothing is outlined, and a press beside him does nothing.
   The other hand waits under the picture. `gotchii.hush(amount)` makes him calmer, `gotchii.watch` has him look at the tool.
 - **The hand** comes from its own side and from below, where his skin leaves room for it, else from further below or from above (`near.facing`). Its tip is right under the pointer while pressed (`GrabSystem.steady`), whatever the hand does around it. For a finger it is 46 CSS px above it (`near.above`), from the first moment to the end of the stroke.
@@ -1885,7 +1891,7 @@ At full volume the peak of an effect is over 0.04, for the faintest of ten too, 
 | `door.knock`; `note.slide`, `note.tear`, `note.flutter` | `act`: the bedroom door and what goes under it (§10.5; `src/sound/doorstep.js`) |
 | `globe.shake`, `globe.chime` | `act`: while it is shaken; now and then while the snow comes down |
 | `scissors.snip`, `hat.cut`, `tufts.sweep` | `act` (`src/sound/dressing.js`) |
-| `razor.hum`, `razor.bite`; `cream.squeeze`, `cream.rub`; `razor.away`, `cream.away`; `gotchii.grow`, `gotchii.cold`, `gotchii.sprout`, `gotchii.tickle` | `shave`: higher in hair, with the bite; `act`, `smear`; `act`; `act`, `felt` (`src/sound/hair.js`) |
+| `razor.hum`, `razor.bite`; `cream.squeeze`, `cream.rub`, `remover.squeeze`, `remover.rub`; `razor.away`, `cream.away`, `remover.away`; `gotchii.grow`, `gotchii.cold`, `gotchii.sprout`, `gotchii.shed`, `gotchii.tickle` | `shave`: higher in hair, with the bite; `act`, `smear`; `act`; `act`, `felt` (`src/sound/hair.js`) |
 | `comb.style`; `gotchii.comb`, `gotchii.snag` | `act`; `care` of kind `comb`; `felt` (`src/sound/dressing.js`) |
 | `sock.puppet`, `sock.bare`, `sock.say`, `sock.nibble` | `act` of the puppet: over the hand, off it, one syllable, at him (`src/sound/dressing.js`) |
 | `sock.on`, `sock.tuck`, `sock.off` | `act`: over his head, into it, off (`src/sound/dressing.js`) |
@@ -1982,7 +1988,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `src/objects/floor.js`, `ball.js`, `markers.js`, `paper.js`, `controller.js`, `src/util/inks.js`, `src/gotchii/ink.js`, `src/sound/toys.js`, `scripts/check-ball.mjs`, `scripts/check-markers.mjs`, `scripts/check-controller.mjs` | objects2 | the objects of the rug by the door, their sounds and their checks (§9.6) |
 | `src/objects/mirror.js`, `camera.js`, `photo.js`, `sheet.js`, `src/render/snapshot.js`, `scripts/check-camera.mjs` | objects2 | the instant camera and its photos (§9.8); `sheet.js`: a flat thing to draw on |
 | `src/objects/hat.js`, `sock.js`, `puppet.js`, `worn.js`, `comb.js`, `scissors.js`, `tufts.js`, `src/gotchii/dress.js`, `hairdo.js`, `src/sound/dressing.js`, `scripts/check-dress.mjs` | objects | what he wears and is groomed with, before the mirror (§9.11) |
-| `src/gotchii/patches.js`, `hairConfig.js`, `hairFall.js`, `groom.js`, `dabs.js`, `src/objects/razor.js`, `cream.js`, `hairTools.js`, `src/ui/hairMenu.js`, `src/sound/hair.js`, `scripts/check-hair.mjs`, `scripts/lib/hairPin.mjs` | hairs | his patches of hair, and the menu "Hair" with its two tools (§9.12) |
+| `src/gotchii/patches.js`, `hairConfig.js`, `hairFall.js`, `groom.js`, `dabs.js`, `src/objects/razor.js`, `cream.js`, `remover.js`, `hairTools.js`, `src/ui/hairMenu.js`, `src/sound/hair.js`, `scripts/check-hair.mjs`, `scripts/lib/hairPin.mjs` | hairs | his patches of hair, and the menu "Hair" with its three tools (§9.12) |
 | `src/world/shadows.js` | integration | `createShadows(game) → { update() }`: contact shadows (§5) |
 | `src/world/outline.js` | integration | `createOutline(game) → { update() }`: hands the targets to the pipeline (§5) |
 | `scripts/check-outline.mjs` | integration | the target against what a click does, and the outline's pixels (§5, §7.4) |
@@ -1991,6 +1997,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-footsteps.mjs` | sound | the footsteps: the numbers of many waits and walks, some walks measured offline, one live, the switch (§11) |
 | `scripts/check-store.mjs` | integration | the saved state across reloads, held things, broken records, no database (§4) |
 | `scripts/check-update.mjs` | integration | auto-update on real builds: a release, also behind caches that keep the old file, a stroke that is not broken off, a press in a pane, no answer, the switch, no reload loop (§4) |
+| `scripts/check-app.mjs` | integration | the game as an app: Chrome reads the manifest and would install a real build, and every icon has the size it says (§2) |
 | `scripts/check-skin.mjs` | integration | the skin colour on the hands and on Gotchii (§4) |
 | `scripts/check-integration.mjs` | integration | every package real, end to end, at 1280×800 and 390×844; last, a build that is replaced by the next one |
 | `src/util/pixelTexture.js` | F | `pixelTexture({ size: [w, h], seed, draw(put, rng) }) → CanvasTexture` (nearest, sRGB, repeating, no mipmaps; `put(x, y, colour, w = 1, h = 1)`, (0, 0) at the top left); `repaint(texture, { seed, draw })` draws another picture over it; `worldMaterial({ map, color, emissive }) → MeshLambertMaterial` (flat shaded) |
