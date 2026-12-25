@@ -51,7 +51,7 @@ export function worn(kit, wool, parent) {
   let him = null;
   mesh.visible = cord.visible = false;
   return {
-    /** on: 'top', 'cover' or null. tucked: [his right, his left], 0..1. */
+    /** on: 'top', 'cover' or null. tucked: the end at the left and the end at the right, 0..1, as src/objects/tuck.js. */
     show(on, body, tucked = [0, 0]) {
       mesh.visible = cord.visible = Boolean(on && body);
       if (!mesh.visible) return;
@@ -63,7 +63,7 @@ export function worn(kit, wool, parent) {
         const y0 = high * (1 - t);
         const share = y0 / high;
         const open = on === 'cover' ? 0 : OPEN * Math.sqrt(1 - (1 - clamp((0.86 - share) / 0.34)) ** 2) * (1 - 0.10 * smooth(0.5, 0, share));
-        const chin = high * 0.40, in_ = tucked[u < 0 ? 0 : 1] * smooth(chin + 1.2, chin - 1.0, y0);
+        const chin = high * 0.40, in_ = tucked[u < 0 ? 1 : 0] * smooth(chin + 1.2, chin - 1.0, y0);
         const gap = mix(open, u < 0 ? -9 : -4, in_);
         const a = Math.PI + u * (Math.PI - (gap * Math.PI) / 180);
         const low = smooth(0.25, 1, v);

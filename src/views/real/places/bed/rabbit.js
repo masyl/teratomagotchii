@@ -151,9 +151,9 @@ export function rabbit(kit) {
     kit.make('newPlastic', { colour: '#a86d25', rough: [0.6, 0], coat: 0.7, coatRough: 0.14, through: 0.25, age: [0, 0.12, 0.5, 0.1], surface: 's.tint *= 0.62 + 0.75 * smoothstep(0.3, 0.75, texture(uClouds, at.local.xz * vec2(0.05, 0.16)).r);' + holes(0.2) })];
   eyes.forEach(([x, y, r], i) => {
     const d = v3(x, y, 2.0).normalize();
-    const p = skull.skinAt(d).addScaledVector(d, 0.10);
+    const p = skull.skinAt(d).addScaledVector(d, i ? 0.12 : 0.30);
     const one = kit.group(doll, p.toArray());
-    one.quaternion.setFromUnitVectors(v3(0, 1, 0), v3(x * 0.32, 0.06 - i * 0.12, 1).normalize());
+    one.quaternion.setFromUnitVectors(v3(0, 1, 0), v3(x * (i ? 0.32 : 0.46), 0.12 - i * 0.18, 1).normalize());
     kit.put(button(r * 0.92, 0.2), kinds[i], { parent: one, name: 'button' });
     const k = i ? 0.2 : 0.17, up = 0.07;
     for (const [a, b] of i ? [[[-k, -k], [k, k]], [[-k, k], [k, -k]]] : [[[-k, -k], [-k, k]], [[k, -k], [k, k]]]) threads.push([pipe([[a[0], up - 0.06, a[1]], [(a[0] + b[0]) / 2, up + 0.05, (a[1] + b[1]) / 2], [b[0], up - 0.06, b[1]]], 0.048, { sides: thin, steps: thin }), { matrix: new THREE.Matrix4().compose(p, one.quaternion, v3(1, 1, 1)) }]);

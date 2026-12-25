@@ -58,7 +58,7 @@ export function comic(kit, heightAt) {
     // Where it was folded back and where thumbs held it the colour is off.
     float fold_ = min(abs(at.cm.x - 11.1), 9.0); float crack = smoothstep(0.35, 0.0, fold_) * step(0.35, at.fine.r) + 0.55 * smoothstep(0.06, 0.0, abs(at.cm.x - 8.9 - 0.12 * at.cm.y + 0.2 * at.fine.g)) * step(0.4, at.fine.b);
     crack = max(crack, smoothstep(0.35, 0.05, min(m.x, m.y) + 0.35 * at.fine.b));
-    s.tint = mix(ink * (0.86 + 0.2 * at.cloud.g), hex(0xd6cbb0), clamp(crack, 0.0, 1.0) * 0.8); s.rough = mix(0.5, 0.8, crack); s.shine = 0.035;`;
+    s.tint = mix(ink * (0.86 + 0.2 * at.cloud.g), hex(0xd6cbb0), clamp(crack, 0.0, 1.0) * 0.8); s.rough = mix(0.66, 0.85, crack); s.shine = 0.03;`;
   const cover = sheet([22, 16.2], [n(44), n(18)], 0.035, roof(11, 0.16, 0.10));
   const paper = kit.make('paper', { colour: '#ffffff', through: 0, age: [0, 0.06, 0.3, 0.2], bump: 0.4, surface: art });
   kit.put(cover, paper, { parent: group });

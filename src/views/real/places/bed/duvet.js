@@ -242,7 +242,7 @@ export function createDuvet(kit) {
 
 /** Rolled back over itself across the bed: from its bound edge at z = 18.6 over the top to z = 37, and round under itself. */
 function fold(kit, shared, fine) {
-  const us = line(-43.9, 63, () => fine * 1.3);
+  const us = line(-43.9, 63, () => fine * 0.9);
   // It was thrown back this morning: long soft folds run askew over it, two of them pinched where a hand held it.
   const askew = (x, z) => { const t = (x * 0.80 + z * 1.0) * 0.40 + 1.7 * lumps(x, z, 19, 25); return 1.25 * Math.max(0, Math.sin(t)) ** 1.6 * smooth(-0.35, 0.5, lumps(x, z, 24, 26)); };
   const high = (x, z) => 3.0 + askew(x, z) + 1.0 * lumps(x, z, 13, 21) + 0.40 * lumps(x, z, 5, 22) + 0.9 * Math.abs(Math.sin((x * Math.PI) / PATCH)) ** 0.5;
