@@ -1055,7 +1055,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
 - **On him** (`src/gotchii/ink.js`): `applyCare({ kind: 'draw', colour, from, point, fine })` colours his skin along the way. Each of its small triangles has 16 cells, about 2 mm wide; a line is `WIDTH.wide` to
   each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
-  worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. `gotchii.ink` is how many triangles' worth there is.
+  worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. It lies over his water tattoos (`src/gotchii/tattoos.js`). `gotchii.ink` is how many triangles' worth there is.
 - Saved: the open colour, the drawing, and his ink (`ink` in his record, optional: whole numbers, `triangle * 100 + colour * 10 + tenths left`, and over that, times a million, a bit for each cell when it is not all of them). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 

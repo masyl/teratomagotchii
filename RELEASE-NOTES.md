@@ -10,6 +10,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - On the device's screen a hand no longer hangs on an arm from the top edge.
 
 Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Pixel tattoos: looked at once more
+
+- Nothing new to play. Looked at in the pixel 3D and found right: a tattoo turned by a quarter, one with its upper half washed off, the moon and the ghost with every light out, the beetle's foil from another side, the comet's glitter.
+
+Known rough edges: as in the two releases before.
 
 ## 2026-12-24 · The pocket device: from place to place, and its radio
 
