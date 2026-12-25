@@ -48,6 +48,8 @@ const DEFAULTS = {
   nightstand: undefined,
   /** The page at which the folder of tattoos opens, 1 … 4 (views/three/tattoos/). */
   folder: 1,
+  /** What draws the 3D views: 'three' (three.js) or 'playcanvas' (render/engine.js). */
+  engine: 'three',
 };
 
 function readStored() {
@@ -102,6 +104,7 @@ function readUrl(search) {
   // The folder of tattoos, open at this page, and the one that is taken out of it (views/three/tattoos/).
   if (/^[1-4]$/.test(q.get('folder') ?? '')) out.folder = Number(q.get('folder'));
   if (q.get('tattoo')) out.tattoo = q.get('tattoo');
+  if (q.get('engine')) out.engine = q.get('engine');
   return out;
 }
 
