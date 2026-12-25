@@ -54,9 +54,22 @@ if (import.meta.main) for (const which of ['three', 'pc']) {
   const { files, ...sum } = weigh(await buildBench(which));
   console.log(which, Object.entries(sum).map(([key, n]) => `${key} ${(n / 1e3).toFixed(1)} kB`).join(', '), `\n  ${files.join(', ')}`);
 }
-/** The whole game, as it is released, with one or the other: into dist/pc-real/app-<which>. With PlayCanvas only the view `real` works (`?view=real`). */
+/** Both engines in one build, chosen in the address (src/pc/real/either.js). Everything asks for the words of either.js, only the pixel 3D for three's own. */
+const BOTH = {
+  plugins: [{
+    name: 'either-engine', enforce: 'pre',
+    resolveId(id, importer = '') {
+      const three = join(root, 'node_modules/three/build');
+      if (id === 'three-core') return join(three, 'three.core.js');
+      if (id === 'three-drawing') return join(three, 'three.module.js');
+      if (id === 'three') return /render\/Pipeline\.js|node_modules/.test(importer) ? join(three, 'three.module.js') : join(root, 'src/pc/real/either.js');
+      return null;
+    },
+  }],
+};
+/** The whole game, as it is released, with one, the other or both: into dist/pc-real/app-<which>. `pc`: only the view `real` works (`?view=real`). */
 export async function buildApp(which) {
   const outDir = join(root, 'dist/pc-real', `app-${which}`);
-  await build({ root, base: './', logLevel: 'error', ...(which === 'pc' ? SHIM : {}), build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: 1e5 } });
+  await build({ root, base: './', logLevel: 'error', ...({ pc: SHIM, both: BOTH }[which] ?? {}), build: { outDir, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1e5 } });
   return outDir;
 }

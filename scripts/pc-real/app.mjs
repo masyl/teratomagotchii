@@ -10,11 +10,14 @@ import { buildApp, serve } from './build.mjs';
 const args = process.argv.slice(2);
 const rounds = args.includes('--rounds') ? Number(args[args.indexOf('--rounds') + 1]) : 3;
 const isPhone = args.includes('--phone');
-if (!args.includes('--no-build')) for (const which of ['three', 'pc']) await buildApp(which);
+// --both: one build with both engines in it, chosen in the address; else a build for each.
+const isBoth = args.includes('--both');
+if (!args.includes('--no-build')) for (const which of isBoth ? ['both'] : ['three', 'pc']) await buildApp(which);
+const pageOf = (which) => (isBoth ? `${site.url}/app-both/?engine=${which === 'pc' ? 'playcanvas' : 'three'}&` : `${site.url}/app-${which}/?`);
 mkdirSync('shots/pc-real', { recursive: true });
 const site = serve();
 const middle = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
-const game = await launch({ url: `${site.url}/app-three/`, view: 'real', size: isPhone ? [390, 844] : [1280, 800], phone: isPhone, query: 'quality=light' });
+const game = await launch({ url: `${site.url}/app-${isBoth ? 'both' : 'three'}/`, view: 'real', size: isPhone ? [390, 844] : [1280, 800], phone: isPhone, query: 'quality=light' });
 const all = { three: [], pc: [] };
 try {
   const { page } = game;
@@ -26,7 +29,7 @@ try {
     const loaded = new Map();
     const listen = async (response) => { if (/\.(js|css)$/.test(new URL(response.url()).pathname)) loaded.set(response.url(), await response.body().catch(() => Buffer.alloc(0))); };
     page.on('response', listen);
-    await page.goto(`${site.url}/app-${which}/?view=real&quality=light&fast=1&paused=1`);
+    await page.goto(`${pageOf(which)}view=real&quality=light&fast=1&paused=1`);
     const from = Date.now();
     await page.waitForFunction(() => window.__ttg?.ready);
     const ready = await page.evaluate(() => Promise.resolve(window.__ttg.ready).then(() => performance.now()));
@@ -40,10 +43,11 @@ try {
       look();
     }));
     page.off('response', listen);
+    const engine = await page.evaluate(() => [...document.querySelectorAll('canvas')].map((one) => one.dataset.engine).filter(Boolean).join());
     const sum = (how) => [...loaded.values()].reduce((n, body) => n + how(body), 0) / 1e3;
     const one = { ready, seen, files: loaded.size, raw: sum((b) => b.length), gzip: sum((b) => gzipSync(b, { level: 9 }).length), brotli: sum((b) => brotliCompressSync(b).length) };
     all[which].push(one);
-    console.log(which, Object.entries(one).map(([key, n]) => `${key} ${n.toFixed(0)}`).join(', '), Date.now() - from);
+    console.log(which, `[${engine}]`, Object.entries(one).map(([key, n]) => `${key} ${n.toFixed(0)}`).join(', '), Date.now() - from);
     if (i === 0) await page.waitForTimeout(1500), await page.screenshot({ path: `shots/pc-real/app-${isPhone ? 'phone-' : ''}${which}.png` });
   }
 } finally {

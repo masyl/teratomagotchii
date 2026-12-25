@@ -425,10 +425,11 @@ export class PlayCanvasRenderer {
           for (const material of [object.material ?? []].flat()) all.add(programOf(material, !!object.isInstancedMesh));
         });
         for (let waits = [...all]; waits.length && !isLost && !isGone; ) {
-          waits = waits.filter(({ shader }) => !shader.failed && !shader.ready && !shader.impl.isLinked(device));
+          waits = waits.filter((program) => programs.get(program.key) === program).filter(({ shader }) => !shader.failed && !shader.ready && !shader.impl.isLinked(device));
           if (waits.length) await new Promise((r) => setTimeout(r, 10));
         }
-        if (!isLost && !isGone) all.forEach(ready);
+        // One whose material was given back meanwhile is no more.
+        if (!isLost && !isGone) for (const program of all) if (programs.get(program.key) === program) ready(program);
         return scene;
       },
       readRenderTargetPixels(target, x, y, w, h, to, side = 0, which = 0) {
