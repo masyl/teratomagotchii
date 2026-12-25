@@ -3,12 +3,13 @@ import { createBody } from '/src/body/index.js';
 import { FIRST } from '/src/body/first/index.js';
 import { engineReady, useEngine } from '/src/render/engine.js';
 import { LEVELS } from '/src/views/real/common.js';
+import { PRESETS, specOf } from '/src/views/real/graphics/settings.js';
 import { MAKERS } from '/src/views/real/him.js';
 import { createWorld, placeOf } from '/src/views/real/world/index.js';
 
 const LOOK = { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false };
 
-async function draw(engine, { place = 'desk', level = 'light', tattoos = [], size = [640, 400], hour = 22.5, body = 'slumps', camera = {}, frames = 0 } = {}) {
+async function draw(engine, { place = 'desk', preset, level = 'light', tattoos = [], size = [640, 400], hour = 22.5, body = 'slumps', camera = {}, frames = 0 } = {}) {
   useEngine(engine);
   await engineReady();
   const canvas = document.createElement('canvas');
@@ -22,7 +23,7 @@ async function draw(engine, { place = 'desk', level = 'light', tattoos = [], siz
     };
   }
   const world = createWorld({
-    canvas, place: await placeOf(place), size: level, level: LEVELS[level], body: createBody(FIRST[body]), makers: MAKERS, look: { ...LOOK, tattoos },
+    canvas, place: await placeOf(place), ...(preset ? specOf(PRESETS[preset]) : { size: level, level: LEVELS[level] }), body: createBody(FIRST[body]), makers: MAKERS, look: { ...LOOK, tattoos },
     state: { hour, weather: 'fair', lamp: true, bulb: false, nightstand: false },
   });
   world.size(...size, 1);
