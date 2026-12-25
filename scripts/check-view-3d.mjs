@@ -188,7 +188,8 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         await tap('brush');
         const brushed = await rub(hair, 1.7, phone ? [11, 2] : [18, 3]);
         goesOn(brushed, 'tangle', -1);
-        const said = await deeds();
+        const [took, ...said] = await deeds();
+        assert.equal(took, 'Toma takes Brush.');
         assert(said.length >= 1 && said.every((each) => each === 'Toma brushes Gotchii.'), said.join(' '));
         const { Tangle, Wetness } = await facts();
         near(Tangle, brushed.at(-1).tangle, 0.011, `${how}: his tangle`);
