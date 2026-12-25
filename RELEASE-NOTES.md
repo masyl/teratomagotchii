@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Round has one clear glint by daylight again
+
+- By daylight each pupil of the round Gotchii has one clear glint, without the ring round it that came with the new eyes. The eyes of the other three are untouched.
+
 ## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
 
 - **Glow in the dark**: put the moon or the ghost on him, wait for the night and turn the lamps off.
