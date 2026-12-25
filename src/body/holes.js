@@ -119,6 +119,9 @@ const over = (a, b, k) => {
 /** A sealed one leaves a seam, as fine as a crease: how wide and how deep, cm. */
 const SEAM = { wide: 0.08, deep: 0.05 };
 
+/** For the same formula on the graphics card (card.js). */
+export const NUMBERS = { RIM, SEALED, BEHIND, SOFTLY, PRESSED, CORNERS, WANDERS, SEAM };
+
 /** What the skin is at a spot of a cap, beside its place: `wall` 0 outer skin … 1 lining, `rim` 1 on the edge of a hole, up to 0.7 on the seam of a sealed one. */
 export const look = { wall: 0, rim: 0 };
 

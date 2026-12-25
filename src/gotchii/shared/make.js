@@ -56,9 +56,9 @@ export function makeSkin({ recipe, triangles, inside = false }) {
   return made;
 }
 
-/** The same skin for another shape with the same kinds of parts (`fitsWeb`), in place: `body` is that one. Its mouths are null: mouthsOf() makes them when one opens. */
-export function fitSkin(made, body) {
-  body.fit(made.mesh);
+/** The same skin for another shape with the same kinds of parts (`fitsWeb`), in place: `body` is that one. card: as body.fit() takes it. Its mouths are null: mouthsOf() makes them when one opens. */
+export function fitSkin(made, body, card = null) {
+  body.fit(made.mesh, card);
   made.mouths = null;
   lie(made, body);
 }

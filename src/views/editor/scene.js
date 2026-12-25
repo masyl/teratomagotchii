@@ -1,5 +1,6 @@
 import { REST, createBody, createMotion } from '../../body/index.js';
 import { overlapping } from '../../body/recipe.js';
+import { cardOf } from '../../body/card.js';
 import { fitsWeb, websOf } from '../../body/web.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
 import { VISION_MODES } from '../../vision/modes.js';
@@ -88,6 +89,8 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     isDirty = true;
   }
   const [skinner, barber, judge] = [createHand(), createHand(), createHand()];
+  // Asked for now it is there when he is first taken hold of.
+  cardOf();
   const hairs = createKept(KEPT);
   const motion = createMotion();
   let floor = null;
@@ -114,7 +117,7 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     const isStill = shown.keys.skin === keys.skin;
     const next = createBody(recipe, { inside, like: body, ...(isStill && { measured: shown.measured }) });
     if (!isStill && !fitsWeb(shown.mesh.web, next.caps)) return void ((want.isOther = true), begin());
-    if (!isStill) next.fit(shown.mesh);
+    if (!isStill) next.fit(shown.mesh, cardOf());
     stage.follow(next, { hair: shown.hair }, isStill);
     body = next;
     motion.feel = recipe.feel;

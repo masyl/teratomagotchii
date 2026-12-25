@@ -321,14 +321,14 @@ export function volumeIn(p, index) {
 }
 
 let sums = new Float64Array(0);
-/** `measure` again for a mesh whose spots have moved: its `normal` and `stretch`, in place. The same numbers, with nothing made anew. */
-export function remeasure({ position: p, globe: g, index, normal, stretch }) {
+/** `measure` again for a mesh whose spots have moved: its `normal` and `stretch`, in place. The same numbers, with nothing made anew. first: only of the spots from that one on, that are in no triangle before the place `from` of the index. */
+export function remeasure({ position: p, globe: g, index, normal, stretch }, first = 0, from = 0) {
   const n = p.length / 3;
   if (sums.length < n * 3) sums = new Float64Array(n * 3);
-  sums.fill(0, 0, n * 3);
-  normal.fill(0);
+  sums.fill(0, first * 3, n * 3);
+  normal.fill(0, first * 3);
   const corner = (ux, uy, uz, vx, vy, vz) => Math.acos(Math.max(-1, Math.min(1, (ux * vx + uy * vy + uz * vz) / (Math.sqrt((ux * ux + uy * uy + uz * uz) * (vx * vx + vy * vy + vz * vz)) || 1))));
-  for (let f = 0; f < index.length; f += 3) {
+  for (let f = from; f < index.length; f += 3) {
     // Covered by a patch, or room (web.js).
     if (index[f] === index[f + 1]) continue;
     const [i, j, k] = [index[f] * 3, index[f + 1] * 3, index[f + 2] * 3];
@@ -357,6 +357,7 @@ export function remeasure({ position: p, globe: g, index, normal, stretch }) {
     for (let c = 0; c < 3; c++) {
       const at = c === 0 ? i : c === 1 ? j : k;
       const w = c === 0 ? wi : c === 1 ? wj : wk;
+      if (at < first * 3) continue;
       normal[at] += (nx / size) * w;
       normal[at + 1] += (ny / size) * w;
       normal[at + 2] += (nz / size) * w;
@@ -365,7 +366,7 @@ export function remeasure({ position: p, globe: g, index, normal, stretch }) {
       sums[at + 2] += w;
     }
   }
-  for (let v = 0; v < n; v++) {
+  for (let v = first; v < n; v++) {
     const o = v * 3;
     const l = Math.sqrt(normal[o] ** 2 + normal[o + 1] ** 2 + normal[o + 2] ** 2) || 1;
     normal[o] /= l;

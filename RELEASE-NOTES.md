@@ -8,6 +8,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - After a reload the razor is still in the hand.
 
 Known rough edges: shaving and rubbing in are done in the pixel 3D only, so the other views offer no more than looking at the thing and putting it away. A water tattoo that was not on him yet goes back into the folder with a reload. Not tried on a real phone.
+## 2026-12-25 · Editor: at High he follows twice as fast
+
+- With the graphics on High or Medium, Gotchii follows a slider or a handle in the editor about twice as smoothly: at High about 20 times a second instead of 10, at Medium 27 to 45. Low is as quick as it was.
+- An eye or a mouth that is moved takes the fine relief of the skin round it along almost at once.
+
+How: the shape of his skin is worked out by the graphics card now. Where that cannot be, it is worked out as before.
+
+Known rough edges: at High it is not at 30 a second yet, except for his hair. Not tried on a phone or on another graphics card than this Mac's.
 
 ## 2026-12-25 · The pillow stands up, and the fort is there, in every view
 

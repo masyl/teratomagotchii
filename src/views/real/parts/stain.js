@@ -14,11 +14,18 @@ export function createStain(at, part, keep, { kind, wide, high, much = 1 }) {
   const middle = part.seen === 'outside' ? part.surface : part.position;
   const kept = new Map();
   const index = [];
-  const near = (i) => Math.hypot(mesh.position[i * 3] - middle[0], mesh.position[i * 3 + 1] - middle[1], mesh.position[i * 3 + 2] - middle[2]) < reach;
-  for (let f = 0; f < mesh.index.length; f += 3) {
-    const tri = [mesh.index[f], mesh.index[f + 1], mesh.index[f + 2]];
-    if (!tri.some(near)) continue;
-    for (const i of tri) {
+  const { position: all, index: faces } = mesh;
+  const drawn = mesh.web?.drawn ?? faces.length;
+  const near = new Uint8Array(mesh.count);
+  for (let i = 0, o = 0; i < near.length; i++, o += 3) {
+    const [x, y, z] = [all[o] - middle[0], all[o + 1] - middle[1], all[o + 2] - middle[2]];
+    if (x * x + y * y + z * z < reach * reach) near[i] = 1;
+  }
+  for (let f = 0; f < drawn; f += 3) {
+    // (One that a patch covers has the same spot three times.)
+    if (!(near[faces[f]] | near[faces[f + 1]] | near[faces[f + 2]]) || faces[f] === faces[f + 1]) continue;
+    for (let k = 0; k < 3; k++) {
+      const i = faces[f + k];
       if (!kept.has(i)) kept.set(i, kept.size);
       index.push(kept.get(i));
     }

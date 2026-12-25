@@ -59,7 +59,7 @@ export function createSkin(at) {
   // The first time that it is drawn there is a card to make the rest of it on.
   skin.onBeforeRender = (renderer) => {
     if (isOther && bake.isDone) {
-      bake.again(body, isOther);
+      bake.again(body, isOther, isOther === 'maps' ? moved() : null);
       isOther = null;
     }
     if (bake.isDone) return;
@@ -81,6 +81,13 @@ export function createSkin(at) {
   };
   const placesOf = ({ caps }) => caps.map(({ dir, east }) => [...dir, ...east]).join();
   let places = placesOf(body);
+  /** Where his maps have them, and where they were moved from and to since then. */
+  let mapped = body.caps;
+  const moved = () => {
+    const spots = [mapped, body.caps].flatMap((caps, k, all) => caps.filter((cap, i) => cap.dir.some((v, a) => v !== all[1 - k][i].dir[a]) || cap.east.some((v, a) => v !== all[1 - k][i].east[a])));
+    mapped = body.caps;
+    return spots.map(({ dir, reach }) => ({ dir, angle: 1.1 * Math.asin(Math.min(0.99, reach / 7)) }));
+  };
   /** Its thickness goes from the one to the other. */
   let thick = null;
   seen = joined();
@@ -207,6 +214,7 @@ export function createSkin(at) {
       thick = { to: found, done: 0 };
       seen = joined();
       isOther = null;
+      mapped = body.caps;
       bake.again(body);
     },
     /** How far light goes under the skin before it comes out, cm. */

@@ -103,8 +103,10 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   const now = () => h.ttg((ttg) => {
     const { recipe, from, refused, triangles, hairs } = ttg.views[0].now;
     const { least, most } = ttg.views[0].scene.body.box;
-    const { globe, position, count: spots } = ttg.views[0].scene.shown.mesh;
-    const some = (list) => Array.from({ length: 200 }, (_, i) => Array.from(list.subarray(Math.floor((i * globe.length) / 600) * 3, Math.floor((i * globe.length) / 600) * 3 + 3))).flat();
+    const { globe, position, index, count: spots } = ttg.views[0].scene.shown.mesh;
+    // Of what is drawn of him: a spot that a part covers has no place of its own.
+    const drawn = [...new Set(Array.from(index).filter((_, i) => { const f = i - (i % 3); return index[f] !== index[f + 1]; }))];
+    const some = (list) => Array.from({ length: 200 }, (_, i) => drawn[Math.floor((i * drawn.length) / 200)] * 3).flatMap((o) => Array.from(list.subarray(o, o + 3)));
     return { recipe, from, refused, triangles, spots, hairs, high: most[1] - least[1], globe: some(globe), position: some(position) };
   });
   const settled = () => h.ttg((ttg) => ttg.views[0].settled());
@@ -448,7 +450,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         }
         await ttg.views[0].settled();
         const { globe, position, index } = scene.shown.mesh;
-        const drawn = [...new Set(index)].filter((_, i) => !(i % 7));
+        const drawn = [...new Set(Array.from(index).filter((_, i) => index[i - (i % 3)] !== index[i - (i % 3) + 1]))].filter((_, i) => !(i % 7));
         const of = (list) => drawn.flatMap((i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]);
         const all = { waits, recipe: scene.shown.want.recipe, globe: of(globe), position: of(position), inside };
         scene.show(recipe, { inside });

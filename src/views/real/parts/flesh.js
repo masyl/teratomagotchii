@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LIGHT_GLSL, ORDER, OUT_GLSL, blendsInto, blendsOver, definesFor } from '../common.js';
 import { shadeOf } from '../stage.js';
 import { NOISE_GLSL } from './glsl.js';
+import { nearOf } from './near.js';
 import { POSE_LIVING_GLSL } from './living.js';
 
 /** What is wet and living beside the skin: the bit of pink in the corner of an eye, the tongue and the ridge of a gum in the slit; and clear water on all of it. */
@@ -191,10 +192,11 @@ export function rowsOf(geometry, columns, from, to, hollow, { flip = false } = {
 
 /** A place beside the middle of a part, on the skin → (x, y, h) → the point, x and y in cm of the skin as it lies there now, h cm above it. */
 export function laidOn(body, part) {
-  const middle = body.at(body.beside(part.id, 0, 0)).position;
-  const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...body.at(body.beside(part.id, x, y)).position.map((v, a) => v - middle[a])) / 0.3 || 1);
+  const skin = nearOf(body, part);
+  const middle = skin(0, 0).position;
+  const [kx, ky] = [[0.3, 0], [0, 0.3]].map(([x, y]) => Math.hypot(...skin(x, y).position.map((v, a) => v - middle[a])) / 0.3 || 1);
   return (x, y, h) => {
-    const here = body.at(body.beside(part.id, x / kx, y / ky));
+    const here = skin(x / kx, y / ky);
     return here.position.map((v, a) => v + here.normal[a] * h);
   };
 }

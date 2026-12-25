@@ -1,4 +1,4 @@
-import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
+import { RADIUS, VOLUME, along, angle, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
 import { createWeb, layWeb } from './web.js';
@@ -297,6 +297,69 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     return mesh;
   }
 
+  /** Every spot of the mesh to where it is: in JS. */
+  function layHere(mesh) {
+    const { globe, position, wall, rim } = mesh;
+    /** The spots of the ball itself: they are always the same ones. */
+    const plain = (mesh.web?.spots ?? 0) * 3;
+    const [d, p] = [[0, 0, 0], [0, 0, 0]];
+    // While one stroke is changed again and again, what those before it do to the ball is the same: it is kept, where that many of them brought each spot that no hole touches.
+    const words = flesh.words;
+    const was = mesh.way;
+    let same = 0;
+    while (was && same < words.length && words[same] === was.words[same]) same++;
+    const isKept = same > 0 && was.upTo === same - 1;
+    const upTo = Math.max(0, same - 1);
+    const at = was?.at ?? new Float32Array(position.length);
+    mesh.way = { words, upTo, at };
+    if (!isKept) at.fill(0);
+    for (let i = 0; i < position.length; i += 3) {
+      d[0] = globe[i];
+      d[1] = globe[i + 1];
+      d[2] = globe[i + 2];
+      if (i < plain && !caps.some(({ dir, cos }) => d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] > cos)) {
+        if (!at[i] && !at[i + 1] && !at[i + 2]) {
+          for (let a = 0; a < 3; a++) p[a] = d[a] * RADIUS;
+          // (Nothing before the first stroke but the cast: that goes along with it.)
+          if (upTo) at.set(flesh.move(p, 0, upTo), i);
+        } else for (let a = 0; a < 3; a++) p[a] = at[i + a];
+        settleDown(flesh.move(p, upTo));
+        for (let a = 0; a < 3; a++) position[i + a] = p[a];
+        wall[i / 3] = lined(0);
+        rim[i / 3] = 0;
+        continue;
+      }
+      skin(d, p);
+      position[i] = p[0];
+      position[i + 1] = p[1];
+      position[i + 2] = p[2];
+      wall[i / 3] = lined(look.wall);
+      rim[i / 3] = look.rim;
+    }
+  }
+  /** The same by the graphics card (card.js) → whether it did. */
+  function layOn(card, mesh) {
+    // Where two of them share skin, the first has it: that is found out here.
+    const shared = caps.flatMap((a, i) => caps.slice(i + 1).filter((b) => angle(a.dir, b.dir) < a.angle + b.angle).flatMap((b) => [[a, b], [b, a]]));
+    // The pocket behind a lid has a way of its own, found with the first spot of it.
+    for (const cap of caps) if (cap.type === 'lids') skin(cap.dir, [0, 0, 0]);
+    mesh.way = null;
+    if (!card.lay(mesh, { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying }, fills, lined })) return false;
+    const { first } = mesh.web;
+    const p = [0, 0, 0];
+    for (const [cap, other] of shared) {
+      const i = caps.indexOf(cap);
+      for (let n = first[i]; n < (first[i + 1] ?? mesh.count); n++) {
+        const d = [0, 1, 2].map((a) => mesh.globe[n * 3 + a]);
+        if (dot(d, other.dir) <= other.cos) continue;
+        mesh.position.set(skin(d, p), n * 3);
+        mesh.wall[n] = lined(look.wall);
+        mesh.rim[n] = look.rim;
+      }
+    }
+    return true;
+  }
+
   const body = {
     recipe, inside, lying,
     /** cm³ of flesh, for every shape. */
@@ -392,55 +455,27 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     },
     /**
      * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was.
+     * card: cardOf() of card.js, for the graphics card to do it; null: it is done here.
      */
-    fit(mesh) {
+    fit(mesh, card = null) {
       const { placed } = mesh.web ?? {};
       if (mesh.web) layWeb(mesh.web, caps);
       // Whether other spots are joined now.
       mesh.isRelaid = placed !== mesh.web?.placed;
-      const { globe, position, wall, rim, index } = mesh;
-      /** The spots of the ball itself: they are always the same ones. */
-      const plain = (mesh.web?.spots ?? 0) * 3;
-      const [d, p] = [[0, 0, 0], [0, 0, 0]];
-      // While one stroke is changed again and again, what those before it do to the ball is the same: it is kept, where that many of them brought each spot that no hole touches.
-      const words = flesh.words;
-      const was = mesh.way;
-      let same = 0;
-      while (was && same < words.length && words[same] === was.words[same]) same++;
-      const isKept = same > 0 && was.upTo === same - 1;
-      const upTo = Math.max(0, same - 1);
-      const at = was?.at ?? new Float32Array(position.length);
-      mesh.way = { words, upTo, at };
-      if (!isKept) at.fill(0);
-      for (let i = 0; i < position.length; i += 3) {
-        d[0] = globe[i];
-        d[1] = globe[i + 1];
-        d[2] = globe[i + 2];
-        if (i < plain && !caps.some(({ dir, cos }) => d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] > cos)) {
-          if (!at[i] && !at[i + 1] && !at[i + 2]) {
-            for (let a = 0; a < 3; a++) p[a] = d[a] * RADIUS;
-            flesh.move(p, 0, upTo);
-            at.set(p, i);
-          } else for (let a = 0; a < 3; a++) p[a] = at[i + a];
-          settleDown(flesh.move(p, upTo));
-          for (let a = 0; a < 3; a++) position[i + a] = p[a];
-          wall[i / 3] = lined(0);
-          rim[i / 3] = 0;
-          continue;
-        }
-        skin(d, p);
-        position[i] = p[0];
-        position[i + 1] = p[1];
-        position[i + 2] = p[2];
-        wall[i / 3] = lined(look.wall);
-        rim[i / 3] = look.rim;
-      }
+      const { position, index } = mesh;
+      const isOnCard = Boolean(card && mesh.web && layOn(card, mesh));
+      if (!isOnCard) layHere(mesh);
       // These triangles hold always the same share of what he holds: `full`.
       const k = Math.cbrt((mesh.full * VOLUME) / volumeIn(position, index));
       size *= k;
       for (let i = 0; i < position.length; i++) position[i] *= k;
       body.box = boxIn(position);
-      remeasure(mesh);
+      if (isOnCard) {
+        // Of the ball itself it said that as well, where it lies there; round the parts it is measured, as always.
+        const { spots } = mesh.web;
+        for (let i = 0; i < spots * 2; i++) mesh.stretch[i] *= k;
+        remeasure(mesh, spots, mesh.web.inPatches);
+      } else remeasure(mesh);
       place();
       return mesh;
     },
