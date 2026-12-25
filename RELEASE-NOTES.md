@@ -11,6 +11,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: how fast is too fast was set with a mouse on one computer; nobody has tried it with a real finger. A tooth pokes through the paper that lies over it. Nobody has heard the sound of the tear. Not verified: a real phone, Safari and Firefox.
 
+## 2026-12-24 · 3D realism gets its fine picture back
+
+- When the computer was busy for a while, **3D realism** made its picture simpler and it stayed so until the view was opened again. Now it gets as fine as before by itself, some ten seconds after there is time again, while you go on looking at him.
+- It does not swing back and forth: when the fine picture does not hold, the next try comes four times later.
+- When the room was too much for the computer and he was put on the simple desk, he goes back to his place in the room later.
+
+Known rough edges: when the finer picture comes up there may be a short jerk. Checked with a made-up clock, not on a slow computer or a phone.
+## 2026-12-24 · Round looks at you in his room
+
+- In the room of 3D realism, where he stands when the view opens, the round Gotchii (key 4) looks up toward you, and each of his black pupils has a clear glint, as in the pixel room.
+
+Known rough edges: this glint is a little help from us, not a true reflection of a thing in the room. Not verified: a real phone, Safari, Firefox, tattoos on this shape, what a child thinks of him.
 ## 2026-12-24 · A water tattoo on Gotchii
 
 - In 3D realism, open **Tattoos** and press one that you have. The camera comes close to Gotchii and the paper lies on his skin under your mouse or finger, round his curves. Let go where you want it.

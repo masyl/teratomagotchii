@@ -21,8 +21,12 @@ const ASIDE = 125;
 const DIM = 0.28;
 /** Places that stay as they are beside the one that is shown, so that he is back there at once: the ones that he was at last. */
 const KEPT = { full: 2, middle: 3, light: 1 };
+/** Where the room was too much: so many times thirty pictures in time on the simple desk, half a minute, before it is tried again with the simplest level; four times as many after each time. */
+const AGAIN = 60;
 /** Pictures that are drawn at a place with nothing else to do, so that it is known how the machine fares; then the light is made finer. */
 const CALM = 80;
+/** With that work beside them so many pictures were late: it rests for as long, and what the machine can draw is found out first. */
+const [MANY, LATE, PAUSE] = [30, 20, 80];
 /** ms in which a new picture comes up over the old one (style.js: real-in). */
 const FADES = 600;
 /** How much of Toma's own way of seeing there is in here: all of it would take the blood out of the skin that this view is for. The other modes are as everywhere. */
@@ -36,7 +40,7 @@ function seenIn(mode) {
 /**
  * box: takes the canvas. look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS that may be used, the best first. fast: nothing moves by itself.
  * isUsed(): whether this is the view that is played in now.
- * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), first(), still(), level(name), poor(), lost() }; still: the camera has stopped.
+ * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), room(), first(), still(), level(name), poor(), lost() }; still: the camera has stopped.
  */
 export function createScene({ box, first, inside, place, facts, light, look, levels, vision, fast, isFixed, isUsed, on }) {
   const at = { turn: 0, rise: 12, away: 1, spot: null };
@@ -45,6 +49,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   const wanted = { first, inside, light, place };
   /** A place was too much for this machine, or could not be made: from then on he is on the simple desk. */
   let isBare = false;
+  let again = AGAIN;
   const placeNow = () => (isBare ? null : wanted.place);
   /** What of the room has to be worked out before a picture that stands still is right. */
   let settling = Promise.resolve();
@@ -150,6 +155,10 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       home.stood.delete(key);
     }
   }
+  /** Before another house is opened: only what is in the picture. */
+  function clearAll() {
+    for (const [key, placed] of house.stood) if (placed !== stage) placed.dispose(), house.stood.delete(key);
+  }
   /** → what shows that place in that house, as the game has it now, with him there */
   async function stand(home, { first: name, inside: isInside, place: id }, { woven: web, body: bodyOf }) {
     const him = `${name} ${isInside}`;
@@ -208,6 +217,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
           try {
             // The words are seen before the work begins.
             if (!home) await new Promise((r) => setTimeout(r));
+            if (!home && house) clearAll();
             home ??= openFor(want.level);
             isHeld = home === house;
             made = await stand(home, want, web);
@@ -215,6 +225,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
             if (home && home !== house) close(home);
             console.warn(`view real: ${want.place}: ${error.stack ?? error}`);
             isBare = true;
+            again = Infinity; // it is not the machine
             on.bare();
             continue;
           }
@@ -314,6 +325,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   let drawn = 0;
   /** Pictures since something was made. */
   let calm = 0;
+  const strain = [];
   /** The way from his open eye to the pointer, degrees aside and up from how it is turned by itself. */
   function towardPointer() {
     const eye = body.parts.find(({ kind, open }) => kind === 'eye' && open > 0);
@@ -368,8 +380,24 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     draw(Math.min(0.1, ms / 1000));
     // While light is worked out beside the pictures, or he is made anew, they say nothing about this machine.
     calm++;
-    if (isFixed || fast || !isMine || making || stage.busy?.(calm > CALM)) return;
-    if (!pace.frame(ms, at.away)) return;
+    if (isFixed || fast || !isMine || making) return;
+    if (stage.busy?.(calm > CALM)) {
+      strain.push(ms);
+      if (strain.length < MANY) return;
+      if (strain.sort((a, b) => a - b)[MANY >> 1] > LATE) calm = Math.min(calm, CALM - PAUSE);
+      strain.length = 0;
+      return;
+    }
+    const isCalm = isStill && motion.settled;
+    const hasChanged = pace.frame(ms, at.away, isCalm);
+    if (isBare && isCalm && pace.steady >= again) {
+      again *= 4;
+      isBare = false;
+      pace = createPace(levels, levels.length - 1);
+      on.room();
+      return void remake();
+    }
+    if (!hasChanged) return;
     if (pace.isPoor && now.place) {
       isBare = true;
       pace = createPace(levels);
@@ -378,8 +406,8 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     }
     if (pace.isPoor) return on.poor();
     if (pace.level === now.level) return stage.fine(pace.fine);
-    // The old picture stays as it is until the simpler one is there.
-    on.level(pace.level);
+    // The old picture stays as it is until the other one is there.
+    if (levels.indexOf(pace.level) > levels.indexOf(now.level)) on.level(pace.level);
     remake();
   }
   // The code of the place comes with that of the view.
