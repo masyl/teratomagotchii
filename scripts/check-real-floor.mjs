@@ -33,7 +33,7 @@ try {
         return world;
       };
       const bare = await make(BARE.floor);
-      const was = { tiles: bare.bytes().tiles, triangles: bare.triangles(), solid: one.parts.triangles };
+      const was = { tiles: bare.bytes().tiles, triangles: bare.triangles().all, solid: one.parts.triangles };
       const barely = one.loaded;
       bare.dispose();
       const world = await make(await placeOf('floor'));
@@ -46,7 +46,7 @@ try {
         draws++;
         meshes.push([mesh.name, Math.round(((mesh.geometry.index ?? mesh.geometry.attributes.position).count / 3) * (mesh.count ?? 1))]);
       });
-      Object.assign(one, { draws, tiles: (world.bytes().tiles - was.tiles) / 1e6, solid: one.parts.triangles, triangles: world.triangles(), added: world.triangles() - was.triangles, error: world.renderer.getContext().getError() });
+      Object.assign(one, { draws, tiles: (world.bytes().tiles - was.tiles) / 1e6, solid: one.parts.triangles, triangles: world.triangles().all, added: world.triangles().all - was.triangles, error: world.renderer.getContext().getError() });
       if (list) one.list = meshes.sort((a, b) => b[1] - a[1]).slice(0, 80).map((m) => m.join(' ')).join(', ');
       if (size === 'light') {
         const see = () => {

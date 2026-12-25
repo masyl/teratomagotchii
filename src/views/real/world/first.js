@@ -102,16 +102,25 @@ export function createFirst({ house, scene, camera }) {
         list.push(mesh);
       });
       list.sort((a, b) => b.material.fragmentShader?.length - a.material.fragmentShader?.length);
+      let late = 0;
       for (const [i, mesh] of list.entries()) {
         const ms = await warm(mesh);
-        // The first of them also brings its shapes and pictures to the card: the next three tell.
-        if (i) house.isNew ||= ms > NEW;
+        // The first of them also brings its shapes and pictures to the card: the next three tell. A single late one is a busy machine.
+        if (i && ms > NEW) late++;
+        house.isNew ||= late > 1;
         if (i === 3 && !house.isNew) return;
         told((i + 1) / list.length);
         await pause();
       }
     },
-    step,
+    /** All that is left, before anything is shown. */
+    async all({ pause }) {
+      if (!house.isNew) {
+        for (const one of waiting) if (!one.of) begin(one);
+        await Promise.allSettled(waiting.map(({ of }) => of));
+      }
+      while (waiting.length) if (!(await step()) || house.isNew) await pause();
+    },
     /** The rest while one looks: a step in every frame (stage.js `does`). */
     *rest() {
       while (waiting.length) {

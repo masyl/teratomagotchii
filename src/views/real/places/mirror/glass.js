@@ -19,7 +19,7 @@ const BANK = { thick: 0.92, whole: 16, ends: 32, from: 50, full: 74 };
 
 /** One step of the fog's blur, cm of the glass. */
 const STEP = 2.5;
-/** What a lamp counts for in the fog at the most, 1 being about white to the eye: a blind_ bulb would burn the whole glass out, and what passes before it would show. */
+/** What a lamp counts for in the fog at the most, 1 being about white to the eye: a bare bulb would burn the whole glass out, and what passes before it would show. */
 const GLOW = 1.1;
 
 /** scale: of the screen's own size; most: spots at the most; samples of an edge; every: of so many pictures one is drawn when nobody moves the eye. */

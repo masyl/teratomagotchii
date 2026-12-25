@@ -464,7 +464,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       const drawn = performance.now();
       frameCamera();
       await first.ready({ pause, told: (share) => far(0.55 + 0.45 * share) });
-      while (!gone && first.left && (whole || !house.isNew)) await first.step(), await pause();
+      if (whole || !house.isNew) await first.all({ pause });
       if (gone) return told;
       told.drawn = [since(drawn), first.left];
       // What mirrors the room has seen it as it was before.

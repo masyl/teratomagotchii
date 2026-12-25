@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: there in half the time on a first visit
+
+- The first time a device opens 3D realism it needs about half as long: 7 to 8 seconds instead of 14 to 15 on a Mac that has never seen it. He and his place stand there first; the patterns of the things, the glass and the water come in the seconds after that, while you look.
+- A bar under the words shows how far it is.
+- The second time it is as quick as before.
+
+Known rough edges: in those first seconds the quilt is plain blue, the mirror has no glass, and the picture stands still now and then for a moment. Measured on a Mac only, with three.js and with PlayCanvas: no phone or tablet was tried.
+
 ## 2026-12-25 · The editor: use him in the game
 
 - In the editor, under "Who he is": "Use it in the game". The Gotchii you made is then the one of the game: 3D realism shows him at once, and its menu "Other shapes" has him by his name beside the four that were there. In the pixel 3D he is seen with "Shared model" on in the menu "Rendering".
