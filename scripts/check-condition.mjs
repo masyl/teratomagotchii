@@ -62,7 +62,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       for (const key of '66788') await h.page.keyboard.press(key);
       await is([0, 1, 0.5, 1], ['hunger-none', 'dirt-lot', 'tangle-some', 'fatigue-lot']);
       assert.equal(await h.game((game) => game.controls.mode), hand, 'the hands had none of it');
-      await h.game((game) => (game.link.control('open', 'visitor'), game.link.control('set', 'Gotchii is Bald.'), null));
+      await h.game((game) => (game.link.control('open', 'visitor'), game.link.control('hair', { patches: [] }), null));
       if (!(await ui('condition-menu').isVisible())) await h.page.keyboard.press('e');
       await h.page.keyboard.press('4');
       await is([1, 1, 0, 1], ['bad', 'hunger-lot', 'dirt-lot', 'tangle-none', 'fatigue-lot']);
