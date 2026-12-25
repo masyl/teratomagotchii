@@ -4,6 +4,7 @@ import { Color } from 'three';
 import { PALETTE } from '../../palette.js';
 import { createInside, makeSkin } from './make.js';
 import { createSharedFace } from './face.js';
+import { createSharedHair } from './hair.js';
 import { createSharedShape } from './shape.js';
 import { createSharedSkin } from './skin.js';
 
@@ -42,8 +43,8 @@ const untilStill = async (shape) => {
   while (shape.turning) await new Promise((resolve) => setTimeout(resolve, 100));
 };
 
-/** → { shape, eyes, createSkin(…), createLining(), createFace(…) } */
-export async function createModel({ triangles, of = recipe }) {
+/** → { shape, eyes, createSkin(…), createLining(), createFace(…), createHair(…) } */
+export async function createModel({ triangles, hairs, of = recipe }) {
   const skin = await made({ recipe: of, triangles });
   const body = createBody(of, { measured: skin.measured });
   const shape = createSharedShape(body);
@@ -63,6 +64,7 @@ export async function createModel({ triangles, of = recipe }) {
       shape.inner = inner;
       return lining;
     },
+    createHair: (what) => createSharedHair(shape, body, hairs, what),
     createFace: (tones) => createSharedFace(shape, body, tones),
   };
 }

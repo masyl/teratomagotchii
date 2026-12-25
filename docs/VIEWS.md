@@ -329,7 +329,8 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
 | the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). Where the pillow lies, how it stands, how far the spring is and what the light falls on stay the picture's: `Pillow is on Something` is its report (part 10.3) |
-| `Toma holds <thing>`, `grabs`, `releases`, `lands`, `<thing> is <Flag>` of every other object | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
+| where the mister, the fan, the magnifying glass, the snow globe, the comb, the scissors, the camera, the ball, the markers, the paper and the two controllers are, and which hand holds each | text (`window.story`, `mirror.story`, `floor.story`); where on the surface: `objects` | record `game`; the spot: record `objects` | the same | done 2026-12-25 | the reports of them (`TAKEN`) |
+| `Toma holds <thing>`, `grabs`, `releases`, `lands` of every other object (basin, bowl, jar, pillow, the photos, the razor and the creams) | `controls`, `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Gotchii is Held` | `controls` | no | stays a report | | |
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
@@ -532,7 +533,8 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 | `world/room.story` | Toma and his hands, the Clock, the five Places with `Text` and `Description`, their marks, the Bulb, `Going` and `Following`, the texts of `Waiting`, `Ending The Act`, `Giving Up`, `Staying` | C1 (places as facts), W1 (`Going`, `Following`) |
 | `world/desk.story` | as today, with marks and free hands | C1 |
 | `world/bed.story` | the bed: the blanket, tucking in, the lamp on the nightstand | W2 (its other five things: second piece) |
-| `world/mirror.story` | what he wears: the wool hat, on right or down over his eyes, and the big sock, as a costume or a sleeping bag | done 2026-12-25 |
+| `world/mirror.story` | what he wears: the wool hat, on right or down over his eyes, and the big sock, as a costume or a sleeping bag; the comb, the hair scissors, the camera | done 2026-12-25 |
+| `world/window.story`, `world/floor.story` | the mister, the hand fan, the magnifying glass, the snow globe; the ball, the markers, the paper, the two game controllers | done 2026-12-25 |
 | `world/radio.story` | the stations | W3 |
 | `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1, K2 (done 2026-12-24) |
 | `world/index.js` | `export const WORLD = ['room', 'desk', …]`: the order of the pile | C1; a track adds its line at the end |
@@ -549,12 +551,11 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each: `Toma tucks the Blanket at the Left.`) → `Gotchii is Tucked In`; `Covering The Ball` when he is inside out, where nothing can be tucked; taking the blanket, turning him over, lifting him or going to another place undoes it. `Laying The Bottle Beside Him` (`Toma puts the Bottle at Gotchii.` → `Bottle is at Gotchii`, `Gotchii is Warm`); `Sitting The Rabbit Beside Him`; `Putting Him On The Pillow` (`Toma puts Gotchii on the Pillow.`), `Taking Him Off The Pillow` (`Toma lifts Gotchii.`), a free hand each; `Winding` (`Toma winds the Musicbox.`, a free hand: it plays while Toma does 3 more things, `Fatigue` falls by 0.03 with each), `Stopping The Tune` and `Letting It Play` (`Toma pokes the Musicbox.`); `Lighting The Flashlight`, `Dousing The Flashlight` (`Toma pokes the Flashlight.`, in his hand). The nightstand lamp on and off, and `bedtime.story` to its end. All built. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: `Toma tunes the Radio.` is the next of the five stations, `Toma tunes the Radio "funk".` that one (built: part 16) |
 | Mirror | the wool hat, the big sock (`is Clothing`: `play.js` lays it with him wherever he goes) | `Toma puts the Hat on Gotchii.`, `Toma pulls the Hat on Gotchii.` (down over his eyes: he sleeps there right side out, unless it is cut), `Toma puts the Sock on Gotchii.`, and taking either off. Not over or under the blanket. In the sock nothing reaches him: no wash, no towel, no brush, no spoon (`Wrapped`). Turning him over throws both off. |
-| Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their other objects are not in text |
+| Window, Mirror, Floor | the place, its description, what is seen from it; mister, hand fan, magnifying glass, snow globe (`window.story`); comb, scissors, camera (`mirror.story`); ball, markers, paper, two game controllers (`floor.story`) | going there and looking; each of them is taken, carried and put down as any `Prop` |
 
 ### 10.3 Stays in the 3D alone for now
 
-The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, comb, scissors, camera and photos,
-markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+What the objects of the windowsill, the mirror and the rug do and how they are (the fan running, the style of the comb, the colour of the marker, what is drawn on the paper; where each is and who holds it is in the text); the photos; the razor, the creams and what puts a tattoo on him (they are in a hand or nowhere); the small TV and its game, the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -668,7 +669,9 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 | --- | --- | --- |
 | Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
 | Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 16,6 | Gotchii 4,5 · Pillow 1,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
-| Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
+| Window | Gotchii 10,3 · Mister 18,2 · Fan 5,0 · Magnifier 3,4 · Snow globe 16,6 | Gotchii 4,5 · Mister 9,4 · Fan 1,2 · Magnifier 0,6 · Snow globe 8,10 |
+| Mirror | Gotchii 10,3 · Hat 17,2 · Sock 16,6 · Camera 4,1 · Comb 5,4 · Scissors 6,7 | Gotchii 4,5 · Hat 9,3 · Sock 8,10 · Camera 0,2 · Comb 0,6 · Scissors 1,10 |
+| Floor | Gotchii 10,3 · Ball 17,6 · Markers 5,7 · Paper 4,3 · Controllers 18,2 and 6,0 | Gotchii 4,5 · Ball 8,10 · Markers 1,11 · Paper 0,6 · Controllers 9,3 and 0,2 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
 
 - **Never one on another.** What is let go slides (0.18 s) to the nearest free squares, or into its slot. A press on taken squares means the nearest free ones.
@@ -1443,6 +1446,10 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | from above | both, lying there and on him (`src/views/top/clothes.js`); a press with the hat on his crown puts it on, on his face it goes down over his eyes; the ink on his front, and on his back in the mirror, a pixel for each cell | in the mirror what he wears; the number of his warmth |
 | the device | both, lying there and on him; under the hat what his eyes say is told by the Z, or by the lids in the two holes; the ink on his front | what is on his back |
 | told | all of it in words; where on him the ink is, not | |
+
+**What lies at the window, on the trunk and on the rug, 2026-12-25.** Twelve things (10.2) with a mark each. Pictures: `src/views/top/toys.js` (squares and homes in `grid.js`, how they are held in `reach.js`), `src/views/lcd/things-toys.js` (marks in `spots.js`: there what was carried
+along stands on ledges at the back at all five places). 3D realism has them where its places have them, and leaves one out that is elsewhere or in a hand (`CARRIED`); it shows none that was brought along. A thing that `?spawn=` puts on the desk is there for the game too (`props.js`). The ball
+floats in the basin: for the game it is on the desk. `bun scripts/check-view-3d.mjs toys`.
 
 ### editor
 

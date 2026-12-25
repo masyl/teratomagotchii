@@ -158,7 +158,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `reset` | `src/core/reset.js` | `gotchii()`, `scene()`: the player's two resets, below |
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
-| `props` | `src/views/three/props.js` | the sponge, the towel, the brush, the spoon and the blanket: what a hand does with them as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
+| `props` | `src/views/three/props.js` | every thing that a hand takes in the text too (`PROPS`): what a hand does with it as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
 | `bed` | `src/views/three/bed.js` | the blanket on Gotchii and its two ends, as the game has them, and said when a hand or the picture changes them |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
@@ -970,8 +970,8 @@ By the frames alone only what lulls him, and what a blanket or a costume adds to
 emits `care` and makes him react at `point`. This call is the only way an object changes him. `play` raises `fatigue` (nothing
 while inside-out). **Mood does not exist yet**: the `care` event of kind `play` is where it will come in; nothing else has to change for it.
 
-**Which body he is drawn from**: `src/gotchii/model.js` (`bodyOf`, `detailOf`, `loadModel(settings)`). With the setting `body` at `shared`, `src/gotchii/shared/` is loaded and gives `game.model` = `{ shape, eyes, createSkin, createLining, createFace }`,
-which take the place of `shape.js`, of the skin and the lining of `body.js` and of `face.js` in `createGotchii`; the lining is promised, and made when the page has nothing else to do. The host begins to load it beside the code of the view (`begin` in `src/views/index.js`, `beginModel`); without it `game.model` is null and nothing of it is loaded. When it cannot be made he is drawn as with `own`. Contract: BODY.md part 7.7. `gotchii.isShared`, `gotchii.triangles`; `page.shared.model(key, value)` sets `body` or `detail` and loads the page again.
+**Which body he is drawn from**: `src/gotchii/model.js` (`bodyOf`, `detailOf`, `loadModel(settings)`). With the setting `body` at `shared`, `src/gotchii/shared/` is loaded and gives `game.model` = `{ shape, eyes, createSkin, createLining, createFace, createHair }`,
+which take the place of `shape.js`, of the skin and the lining of `body.js`, of `face.js` and of the locks that `hair.js` draws in `createGotchii`; the lining is promised, and made when the page has nothing else to do. The host begins to load it beside the code of the view (`begin` in `src/views/index.js`, `beginModel`); without it `game.model` is null and nothing of it is loaded. When it cannot be made he is drawn as with `own`. Contract: BODY.md part 7.7. `gotchii.isShared`, `gotchii.triangles`; `page.shared.model(key, value)` sets `body` or `detail` and loads the page again.
 
 ### 9.2 Object definition format (`src/objects/defs.js`, package `objects`)
 

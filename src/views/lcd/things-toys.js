@@ -1,0 +1,141 @@
+/** What lies at the window, on the trunk and on the rug, in rows of characters as in things.js. */
+const MISTER = [
+  '..#######.',
+  '###oooooo#',
+  '#o#oooooo#',
+  '.#.#######',
+  '...#o##o#.',
+  '..#oooooo#',
+  '..#oo#ooo#',
+  '..#o###oo#',
+  '..#oo#ooo#',
+  '..#oo#ooo#',
+  '..#oooooo#',
+  '..########',
+];
+const HANDFAN = [
+  '...#####...',
+  '..#oo##o#..',
+  '.#ooo###oo#',
+  '.###oo#ooo#',
+  '.######oo##',
+  '.#oo#o####.',
+  '.#oo##oo##.',
+  '..#o##oo#..',
+  '...#####...',
+  '....#o#....',
+  '...#ooo#...',
+  '..#######..',
+];
+const MAGNIFIER = [
+  '..#####.......',
+  '.#ooooo#......',
+  '#oo#oooo#.....',
+  '#o#ooooo#.....',
+  '#ooooooo#####.',
+  '#oooooo######.',
+  '#ooooooo#####.',
+  '.#ooooo#......',
+  '..#####.......',
+];
+const GLOBE = [
+  '...#####...',
+  '..#o#ooo##.',
+  '.#oo##oooo#',
+  '#oo#oo#o#o#',
+  '#o#oooo#oo#',
+  '#o######o##',
+  '#oo#o##o#o#',
+  '.#########.',
+  '..#######..',
+  '..#ooooo#..',
+  '.#########.',
+];
+const COMB = [
+  '.##############.',
+  '#oooooooooooooo#',
+  '################',
+  '#o#o#o#o#o#o#...',
+  '#.#.#.#.#.#.#...',
+  '#.#.#.#...#.#...',
+  '#.#.#.#...#.#...',
+];
+const SCISSORS = [
+  '##.........###..',
+  '.###......#ooo#.',
+  '...####..##oo#..',
+  '.....######.#...',
+  '...####..##oo#..',
+  '.###......#ooo#.',
+  '##.........###..',
+];
+const CAMERA = [
+  '..############..',
+  '.#o########ooo#.',
+  '#oooooooooooooo#',
+  '#oo##o####o###o#',
+  '#oo###oooo#oooo#',
+  '#oo##oo##oo#o#o#',
+  '#oo##oo##oo#ooo#',
+  '#oo###oooo#oooo#',
+  '#oo##o####oooo##',
+  '#oo##ooooooooo#.',
+  '.##############.',
+];
+const BALL = [
+  '..#####..',
+  '.#ooooo#.',
+  '#o##oooo#',
+  '#o#ooooo#',
+  '#ooooooo#',
+  '#########',
+  '#ooooooo#',
+  '.##ooo##.',
+  '..#####..',
+];
+const MARKERS = [
+  '....########.##.',
+  '####oooooo#o###.',
+  '....########.##.',
+  '.#####oooo#o###.',
+  '.###########.##.',
+  '.#o#o#oooo#o#o#.',
+  '.###########.##.',
+];
+const PAPER = [
+  '############..',
+  '#oooooooooo##.',
+  '#o#######oo###',
+  '#oooooooooo###',
+  '#o######ooo###',
+  '#oooooooooo###',
+  '#o########o###',
+  '#oooooooooo###',
+  '############.#',
+  '..############',
+];
+const CONTROLLER = [
+  '.........#......',
+  '........#.......',
+  '.##############.',
+  '#ooo#oooooooooo#',
+  '#oo###oo##oo##o#',
+  '#ooo#oooooo###o#',
+  '#oooooooooooooo#',
+  '.##############.',
+];
+/** A corner of his is bitten off. */
+const BITTEN = [
+  '.........#......',
+  '........#.......',
+  '.##########.....',
+  '#ooo#oooooo##...',
+  '#oo###oo##oo##..',
+  '#ooo#oooooo###o#',
+  '#oooooooooooooo#',
+  '.##############.',
+];
+export const TOYS = {
+  Mister: () => MISTER, Handfan: () => HANDFAN, Magnifier: () => MAGNIFIER, Globe: () => GLOBE, Comb: () => COMB, Scissors: () => SCISSORS, Camera: () => CAMERA,
+  Ball: () => BALL, Markers: () => MARKERS, Paper: () => PAPER, Controller: () => CONTROLLER, 'Controller Two': () => BITTEN,
+};

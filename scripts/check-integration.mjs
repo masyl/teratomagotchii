@@ -4291,6 +4291,20 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await p.shot(`one-body-integration${narrow ? '-390x844' : ''}`);
       assert.ok((await p.game(() => window.felt)).includes('poke'), 'he felt it');
       assert.deepEqual(await p.game((game) => [game.gotchii.isShared, game.debug.errors]), [true, []]);
+      // His hair is strands there, and the razor takes it as it takes the other: what the menu shaves is stubble to the eye too, and grows back with "his own".
+      const high = () => p.game((game) => {
+        const { geometry } = game.interactables.get('gotchii').object3D.children.find(({ name }) => name === 'hair');
+        const used = new Set(geometry.index.array.subarray(0, geometry.drawRange.count));
+        return Math.max(...[...used].map((i) => geometry.attributes.position.getY(i)));
+      });
+      const full = await high();
+      await p.game((game) => (game.gotchii.groom.ask(['stubble']), null));
+      await wait(1);
+      const shaved = await high();
+      await p.game((game) => (game.gotchii.groom.own(), null));
+      await wait(1);
+      const again = await high();
+      assert.ok(full - shaved > 1 && Math.abs(again - full) < 0.4, `${full}, shaved ${shaved}, again ${again}`);
     });
   } finally {
     await p.close();

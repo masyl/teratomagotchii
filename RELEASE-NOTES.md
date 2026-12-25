@@ -9,6 +9,21 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Before the mirror, Low draws about a third less, and he is a little darker in the glass, as his shadow side is outside it.
 
 Known rough edges: High goes the same way and was not timed. No phone or tablet was tried.
+## 2026-12-25 · The window, the trunk and the rug, in every view
+
+- Twelve more things are the same in every view: the plant mister, the hand fan, the magnifying glass and the snow globe at the window; the comb, the hair scissors and the instant camera at the mirror; the ball, the markers, the paper and the two game controllers on the rug.
+- The view from above and the little device have a picture of each, where nothing lay before. On the text screen they are named, described, taken and put down.
+- Take one in any view, carry it to another place, put it down there: it lies there in all of them. Your game keeps where you left them.
+
+Known rough edges: they can be looked at, taken, carried and put down everywhere, but only the pixel 3D makes them do something yet (the fan blows, the comb combs, the camera takes a picture). That a drawing is on the paper is seen only there too. 3D realism leaves out what was taken from its place, and shows nothing that was brought along. Nobody has tried it on a real phone.
+
+## 2026-12-25 · The shared model: hair in strands
+
+- With "Shared model" on in the menu "Rendering", Gotchii has the hair of 3D realism, in few and thick strands: the same three dark tufts, now of single hairs that stand, lie, sway and blow. In knots it is a mat, wet it lies flat in points, and combed it parts, stands in spikes or lies flat.
+- Everything in the menu "Hair", the comb, the brush and the scissors work on it as before. Shaved there are short stubs; grown long it falls down his sides and off his eyes.
+- Low, medium and high in the same menu say how many hairs there are too. At medium he has about 22,000 triangles, hair and all.
+
+Known rough edges: a shape made in the editor has its hair where the game has it, not where the editor put it. At "Low" the hairs are thicker and fewer, and look more like the old locks. He flickers a little more than the old one while he turns. Not tried on a real phone.
 
 ## 2026-12-25 · 3D realism: the first visit with PlayCanvas
 
