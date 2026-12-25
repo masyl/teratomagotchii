@@ -97,9 +97,9 @@ function crowded(parts) {
   return wrong;
 }
 
-function surfaceOf({ mottle = 0, veins = 0, moles = [], marks = [] }) {
+function surfaceOf({ mottle = 0, veins = 0, calm = 0, moles = [], marks = [] }) {
   const wrong = [];
-  if (!isNumber(mottle, [0, 1]) || !isNumber(veins, [0, 1])) wrong.push('surface: mottle, veins');
+  if (!isNumber(mottle, [0, 1]) || !isNumber(veins, [0, 1]) || !isNumber(calm, [0, 1])) wrong.push('surface: mottle, veins, calm');
   if (moles.length > LIMITS.moles || !moles.every((m) => m.length === 3 && isPlace(m.slice(0, 2)) && isNumber(m[2], [0.02, 0.6]))) wrong.push('surface: moles');
   if (marks.length > LIMITS.marks || marks.reduce((sum, { line }) => sum + (line?.length ?? 1), 0) > LIMITS.points) wrong.push('surface: too many marks');
   for (const mark of marks) {

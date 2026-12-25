@@ -58,6 +58,7 @@ export function createHair(shape, tones) {
   mesh.frustumCulled = false;
 
   const hairdo = createHairdo(patches.patches);
+  patches.dropped = hairdo.drop;
   const falls = createFall(shape, { styleOf: ({ blotch }) => hairdo.of(blotch), sideOf: hairdo.wayOf });
 
   const fall = new THREE.Vector3();
@@ -158,6 +159,8 @@ export function createHair(shape, tones) {
       }
       for (const members of clumps.values()) members.length = 0;
       for (const lock of locks) {
+        lock.falls = 0;
+        if (lock.gone) continue;
         if (!clumps.has(lock.clump)) clumps.set(lock.clump, []);
         clumps.get(lock.clump).push(lock);
       }

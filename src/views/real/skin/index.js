@@ -22,7 +22,9 @@ export function createSkin(at) {
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
   const bake = createBake({ geometry, body, size: level.edge <= 0.12 ? 2048 : level.edge <= 0.2 ? 1024 : 512 });
 
+  const calm = body.inside ? 0 : body.recipe.surface?.calm ?? 0;
   const own = {
+    uCalm: { value: calm },
     uSeed: { value: body.recipe.seed % 50000 },
     uSky: { value: bake.sky }, uRelief: { value: bake.relief }, uFlesh: { value: bake.flesh }, uMarks: { value: bake.marks },
     uTone: { value: new THREE.Color() },
