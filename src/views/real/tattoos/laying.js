@@ -54,7 +54,11 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     const button = (ui, sign, press, more_ = {}) => {
       const node = make('button', { type: 'button', 'data-ui': ui, ...more_ });
       node.innerHTML = SIGNS[sign];
-      node.addEventListener('click', press);
+      node.addEventListener('click', (event) => {
+        // The keys are for the step, not for the button that was pressed last.
+        if (event.detail) node.blur();
+        press();
+      });
       return node;
     };
     const sheet = make('div', { class: 'sheet-over' });
@@ -65,7 +69,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
       left: button('laying-left', 'left', () => round(-ROUND), { class: 'side' }), right: button('laying-right', 'right', () => round(ROUND), { class: 'side' }),
       back: button('laying-turn-back', 'back', () => turn(TURN)), on: button('laying-turn', 'on', () => turn(-TURN)),
       again: button('laying-again', 'again', again), stop: button('laying-stop', 'stop', stop),
-      peel: button('laying-peel', 'peel', () => dried(), { class: 'good' }),
+      peel: button('laying-peel', 'peel', () => dried()),
       more: button('laying-more', 'more', () => (stop(), more())), done: button('laying-done', 'done', finish, { class: 'good' }),
     };
     const bar = make('div', { class: 'card-bar', 'data-ui': 'laying-bar' }, [hint, make('div', { class: 'said' }, [words, dots]), buttons.back, buttons.on, buttons.again, buttons.stop, buttons.peel, buttons.more, buttons.done]);

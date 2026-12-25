@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos: small repairs
+
+- After a press on one of the round buttons, Enter lays, wets and peels again, instead of pressing that button once more.
+- The button that takes the paper off early is no longer green: rubbing on is what makes a whole tattoo.
+- Foil no longer glimmers through the edge of a tattoo that lies on it.
+- How fast is too fast was tried in real time: a pull across the paper in a third of a second leaves it whole, in a fifth it tears a little, a flick of a tenth tears a lot.
+
+Known rough edges: with 24 tattoos on him the next one cannot be put on, and nothing says so yet. Not verified: a real finger, a real phone, Safari and Firefox.
+
 ## 2026-12-24 · Tattoos: hair is in the way, and the sponge takes off what it rubs
 
 - On his hair a tattoo **holds only between the hairs**. On bare skin it is whole.

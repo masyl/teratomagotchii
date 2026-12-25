@@ -264,6 +264,7 @@ const fits = (h) => h.page.evaluate(() => {
       await settled(h);
       const first = await laying(h);
       await ui(h, 'laying-turn').click();
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the button keeps the keys');
       await settled(h);
       assert.equal((((await laying(h)).turn - first.turn + 540) % 360) - 180, -15);
       await putOn(h, await handOf(h), [1280, 800], ['tattoos-wet', 'tattoos-peel']);
