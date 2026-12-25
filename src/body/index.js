@@ -1,6 +1,7 @@
 import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
+import { createWeb, layWeb } from './web.js';
 import { createTree, crossings, measure, remeasure, volumeIn, volumeOf, weave, weaveFor } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
@@ -29,11 +30,21 @@ const INSIDE = 0.55;
 const LIE = { soft: 0.42, slope: 0.012, roll: 0.05, at: 3, over: 2.6, sinks: { share: 0.9, high: 6.5, up: 1.8, most: 0.16 } };
 /** The healthy one (`calm`) stands rounder: his outline is that of the pixel 3D (docs/BODY.md part 2.6). */
 const ROUNDER = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
-/** The meshes for what he measures himself with: his volume, and where a ray goes in. */
-const ROUGH = 0.8;
-const PROBE = 0.42;
-/** What he weighs himself on. */
+/** The triangles that a ray is looked for on. */
+const PROBE = { rows: 26, fine: 1 };
+/** What he weighs himself on: a ball, and then the triangles of web.js, which hold so much of what he does: as much as those that the first shapes were weighed on. */
 let BALL = null;
+const SCALES = { rows: 16, fine: 1, holds: 1.00045 };
+/** From the lowest to the highest of these spots, three numbers each. */
+function boxIn(position) {
+  const [least, most] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+  for (let i = 0; i < position.length; i += 3) for (let a = 0; a < 3; a++) {
+    const v = position[i + a];
+    if (v < least[a]) least[a] = v;
+    if (v > most[a]) most[a] = v;
+  }
+  return { least, most };
+}
 /** In so many pieces a ray is bent. */
 const BENDS = 48;
 
@@ -41,10 +52,9 @@ const BENDS = 48;
  * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
  * lying: his underside is flat on y = 0; false: he is held.
  * measured: what `body.measured` of one just like him was, made elsewhere (the slow part of this). like: the body before this one, of a recipe that is being changed: its size is
- * taken, near enough, until `fit()` finds his own, and so are the triangles that rays are looked for on; it is not asked any more. web: { globe, index } of any mesh of him, for
- * those triangles.
+ * taken, near enough, until `fit()` finds his own, and so are the triangles that rays are looked for on; it is not asked any more.
  */
-export function createBody(recipe, { inside = false, lying = true, measured = null, like = null, web = null } = {}) {
+export function createBody(recipe, { inside = false, lying = true, measured = null, like = null } = {}) {
   const wrong = validate(recipe);
   if (wrong.length) throw new Error(`Not a body: ${wrong.join('; ')}`);
   const flesh = createFlesh(recipe.flesh, inside ? INSIDE : 1);
@@ -156,13 +166,12 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     if (like) box = boxOf(points.map(settleDown));
     else {
       // What the holes and the lying down took or gave goes back into his size.
-      let points_ = null;
-      for (let i = 0; i < 3; i++) {
-        const { points: own, index: of } = weave({ skin, caps, edge: ROUGH, lips: 3 });
-        points_ = own;
-        if (i < 2) size *= Math.cbrt(VOLUME / volumeOf(own, of));
-      }
-      box = boxOf(points_);
+      const { globe, index: of } = createWeb({ ...SCALES, caps });
+      const own = new Float32Array(globe.length);
+      const spot = [0, 0, 0];
+      for (let i = 0; i < own.length; i += 3) own.set(skin([globe[i], globe[i + 1], globe[i + 2]], spot), i);
+      size = Math.cbrt((SCALES.holds * VOLUME) / volumeIn(own, of));
+      box = boxIn(own.map((v) => v * size));
     }
   }
 
@@ -178,8 +187,9 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     }
     if (!probe) {
       const threes = (list) => Array.from({ length: list.length / 3 }, (_, i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]);
-      const mine = web ? { dirs: threes(web.globe), points: threes(body.many(web.globe)), index: web.index } : weave({ skin, caps, edge: PROBE, lips: 1.5 });
-      probe = { ...mine, tree: createTree(mine.points, mine.index) };
+      const { globe, index } = createWeb({ ...PROBE, caps });
+      const points = threes(body.many(globe));
+      probe = { dirs: threes(globe), points, index, tree: createTree(points, index) };
     }
     return probe;
   };
@@ -263,6 +273,25 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       if (thickness) thick[i] = thicknessAt(woven.points[i], Array.from(numbers.normal.subarray(i * 3, i * 3 + 3)));
     }
     return { ...numbers, thickness: thick, wall, rim, count, full: volumeIn(numbers.position, numbers.index) / VOLUME };
+  }
+
+  /** The mesh of triangles that go along with him (web.js): `web` is what layWeb() needs of it. */
+  function webbed({ rows, fine, thickness }) {
+    const web = createWeb({ rows, fine, caps });
+    const { count, globe, index } = web;
+    const [three, two, one] = [3, 2, 1].map((n) => () => new Float32Array(count * n));
+    const mesh = { position: three(), normal: three(), globe, stretch: two(), thickness: one(), wall: one(), rim: one(), index, count, web, full: 1 };
+    const p = [0, 0, 0];
+    for (let i = 0; i < count; i++) {
+      skin([globe[i * 3], globe[i * 3 + 1], globe[i * 3 + 2]], p);
+      mesh.position.set(p, i * 3);
+      mesh.wall[i] = lined(look.wall);
+      mesh.rim[i] = look.rim;
+    }
+    remeasure(mesh);
+    mesh.full = volumeIn(mesh.position, index) / VOLUME;
+    if (thickness) mesh.thickness.set(body.thicken(mesh));
+    return mesh;
   }
 
   const body = {
@@ -349,20 +378,26 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     /** The first of them, or null. */
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
-     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part); bend, lips: as in mesh.js.
-     * triangles: in the place of edge, most, bend and lips, for a picture that can have only so many (from about 2 000): shared out over him, a little finer at lids and lips.
+     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part); lips: as in mesh.js.
+     * triangles: in the place of edge, most and lips, for a picture that can have only so many (from about 2 000): shared out over him, a little finer at lids and lips.
+     * rows, fine: in the place of all of these, the triangles that go along with him, whatever is changed (web.js).
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
      * globe: the spot's place on the ball: what sticks to the skin is found by it.
      */
-    mesh({ edge = 0.3, most = 200000, triangles = 0, thickness = true, bend = 0, lips = 1 } = {}) {
-      return numbered(triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most, bend, lips }), thickness);
+    mesh({ rows = 0, fine = 1, edge = 0.3, most = 200000, triangles = 0, thickness = true, lips = 1 } = {}) {
+      if (rows) return webbed({ rows, fine, thickness });
+      return numbered(triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most, lips }), thickness);
     },
     /**
      * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was. `spots`: false when its
      * positions and all that `mesh()` tells of a spot are made already, as on the graphics card; then only his size is found.
      */
     fit(mesh, { spots = true } = {}) {
-      const { globe, position, normal, wall, rim, index } = mesh;
+      const { placed } = mesh.web ?? {};
+      if (mesh.web) layWeb(mesh.web, caps);
+      // Whether other spots are joined now.
+      mesh.isRelaid = placed !== mesh.web?.placed;
+      const { globe, position, wall, rim, index } = mesh;
       if (spots) {
         const [d, p] = [[0, 0, 0], [0, 0, 0]];
         for (let i = 0; i < position.length; i += 3) {
@@ -380,15 +415,8 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       // These triangles hold always the same share of what he holds: `full`.
       const k = Math.cbrt((mesh.full * VOLUME) / volumeIn(position, index));
       size *= k;
-      const [least, most] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
-      for (let i = 0; i < position.length; i++) {
-        const v = position[i] * k;
-        const a = i % 3;
-        position[i] = v;
-        if (v < least[a]) least[a] = v;
-        if (v > most[a]) most[a] = v;
-      }
-      body.box = { least, most };
+      for (let i = 0; i < position.length; i++) position[i] *= k;
+      body.box = boxIn(position);
       if (spots) remeasure(mesh);
       place();
       return mesh;

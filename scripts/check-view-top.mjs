@@ -1540,7 +1540,7 @@ if (isAsked('candy')) for (const [size, phone] of [[[1280, 800], false], [[390, 
       await listen(h);
       await press1();
       await settled(h);
-      assert.deepEqual(await said(h), ['top Toma looks at Jar.']);
+      assert.deepEqual(await said(h), ['top Toma takes Jar.'], 'an empty one is only there to be carried');
       await agrees(h, 'top');
     });
   });

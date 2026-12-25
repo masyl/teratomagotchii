@@ -29,12 +29,14 @@ void main() {
   // What he keeps in size he loses across: so the way in which he is drawn out most counts by itself.
   vec3 along = mix(vec3(1.0), s, sqrt(max(vec3(0.0), 1.0 - normal * normal)));
   vPulled = max(along.x, max(along.y, along.z));
-  vThick = thickness;
+  vThick = abs(thickness);
   vRest = position;
   vWall = wall;
   vRim = rim;
   ivec2 at = ivec2(gl_VertexID % textureSize(uSky, 0).x, gl_VertexID / textureSize(uSky, 0).x);
-  vec4 sky = mix(texelFetch(uSky, at, 0), texelFetch(uSkyNext, at, 0), uSkyMix) / ${SKY_ALL.toFixed(1)};
+  // A spot that came out from under a hole while he changes: nobody has looked yet what it sees; all of the sky, then.
+  vec4 was = thickness < 0.0 ? vec4(normal * 0.667, 1.0) * ${SKY_ALL.toFixed(1)} : texelFetch(uSky, at, 0);
+  vec4 sky = mix(was, texelFetch(uSkyNext, at, 0), uSkyMix) / ${SKY_ALL.toFixed(1)};
   vSky = vec4(sky.xyz * 1.5, sky.w);
   // Under a finger the blood goes out of it, stands round it, and comes back as more.
   vPressed = vec2(0.0);

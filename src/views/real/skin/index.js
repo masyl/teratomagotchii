@@ -25,8 +25,11 @@ export function createSkin(at) {
   const geometry = new THREE.BufferGeometry();
   for (const [key, size] of [['position', 3], ['normal', 3], ['globe', 3], ['stretch', 2], ['thickness', 1], ['wall', 1], ['rim', 1]]) geometry.setAttribute(key, new THREE.BufferAttribute(mesh[key], size));
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
-  const wanted = { geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) };
-  const bake = at.seeds?.bake?.(wanted) ?? createBake(wanted);
+  /** After those there is only room, for when he has them otherwise. */
+  const lay = () => geometry.setDrawRange(0, mesh.web?.drawn ?? mesh.index.length);
+  lay();
+  const { thickness } = mesh;
+  const bake = createBake({ geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) });
 
   const calmOf = () => (body.inside ? 0 : body.recipe.surface?.calm ?? 0);
   const calm = calmOf();
@@ -53,8 +56,8 @@ export function createSkin(at) {
   // The first time that it is drawn there is a card to make the rest of it on.
   skin.onBeforeRender = (renderer) => {
     if (isOther && bake.isDone) {
-      isOther = false;
-      bake.again(body, 'flesh');
+      bake.again(body, isOther);
+      isOther = null;
     }
     if (bake.isDone) return;
     bake.run(renderer, isHurried ? Infinity : PIECES);
@@ -64,10 +67,18 @@ export function createSkin(at) {
     material.uniformsNeedUpdate = true;
   };
   let isHurried = false;
-  /** What colours his skin is another one than what is drawn of it. */
-  let isOther = false;
+  /** What is on his skin is not what is drawn of it any more: 'flesh', only what colours it, or 'maps', all of it. */
+  let isOther = null;
+  /** Spots of his that were joined when it was looked what each of them sees. */
+  let seen = null;
+  const joined = () => {
+    const all = new Uint8Array(mesh.count);
+    for (let i = 0; i < mesh.index.length; i += 3) if (mesh.index[i] !== mesh.index[i + 1]) all[mesh.index[i]] = all[mesh.index[i + 1]] = all[mesh.index[i + 2]] = 1;
+    return all;
+  };
   /** Its thickness goes from the one to the other. */
   let thick = null;
+  seen = joined();
   const object = new THREE.Group().add(skin);
   // With few hairs the hair's own down is all there is.
   const down = body.inside || level.hairs < FEW ? null : createDown({ body, mesh, shared, level, count: Math.round(level.hairs * 0.75), own });
@@ -118,13 +129,19 @@ export function createSkin(at) {
     const step = isHurried ? 1 : seconds / SOFTLY;
     if (own.uSkyNext.value !== own.uSky.value) {
       own.uSkyMix.value = Math.min(1, own.uSkyMix.value + step);
-      if (own.uSkyMix.value === 1) [own.uSky.value, own.uSkyMix.value] = [own.uSkyNext.value, 0];
+      if (own.uSkyMix.value === 1) {
+        [own.uSky.value, own.uSkyMix.value] = [own.uSkyNext.value, 0];
+        thickness.forEach((v, i) => { if (v < 0) thickness[i] = -v; });
+        geometry.attributes.thickness.needsUpdate = true;
+      }
     }
     if (!thick) return;
     const k = Math.min(1, step / (1 - thick.done));
     thick.done = Math.min(1, thick.done + step);
-    const { array } = geometry.attributes.thickness;
-    for (let i = 0; i < array.length; i++) array[i] += (thick.to[i] - array[i]) * k;
+    for (let i = 0; i < thickness.length; i++) {
+      const v = Math.abs(thickness[i]);
+      thickness[i] = Math.sign(thickness[i] || 1) * (v + (thick.to[i] - v) * k);
+    }
     geometry.attributes.thickness.needsUpdate = true;
     if (thick.done === 1) thick = null;
   }
@@ -156,23 +173,33 @@ export function createSkin(at) {
     object, update, inner,
     /** The same triangles on another shape of him: `mesh` as body.fit() left it. */
     follow({ body: next }, isStill) {
-      if (JSON.stringify(body.recipe.surface) !== JSON.stringify(next.recipe.surface)) isOther = true;
+      if (JSON.stringify(body.recipe.surface) !== JSON.stringify(next.recipe.surface)) isOther ??= 'flesh';
       body = next;
       ink.follow(next);
       hide();
       if (isStill) return;
       for (const key of ['position', 'normal', 'stretch', 'wall', 'rim']) geometry.attributes[key].needsUpdate = true;
-      bake.again(null);
+      if (mesh.isRelaid) {
+        geometry.attributes.globe.needsUpdate = geometry.index.needsUpdate = true;
+        lay();
+        isOther = 'maps';
+        const now = joined();
+        for (let i = 0; i < now.length; i++) if (now[i] && !seen[i]) thickness[i] = -(Math.abs(thickness[i]) || 3);
+        geometry.attributes.thickness.needsUpdate = true;
+      }
+      // What it began to look at is not so any more; its maps go on.
+      if (!bake.isMaps) bake.again(null);
       own.uCalm.value = calmOf();
       down?.follow();
       thick = null;
       isHurried = false;
     },
     /** He stays like that: what is worked out from all of him, a little at a time; at once where nothing moves by itself. thickness: of each spot, made elsewhere. */
-    rest({ thickness, isHurried: now = false }) {
+    rest({ thickness: found, isHurried: now = false }) {
       isHurried = now;
-      thick = { to: thickness, done: 0 };
-      isOther = false;
+      thick = { to: found, done: 0 };
+      seen = joined();
+      isOther = null;
       bake.again(body);
     },
     /** How far light goes under the skin before it comes out, cm. */

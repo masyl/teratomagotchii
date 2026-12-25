@@ -181,14 +181,14 @@ export function createHair(at) {
     /** The same hairs on another shape of his flesh; `hair`: what grew there. false: it is another head of hair, that has to be made. */
     follow({ body: next, seeds: { hair: its } }, isStill) {
       if (its !== at.seeds?.hair || down.count || (next.recipe.surface?.calm ?? 0) > 0.5 !== isCalm) return false;
-      if (isStill) {
-        tellHairs(next, mine);
-        if (!seats) body = next;
-        return true;
-      }
       if (!seats) {
         mine = { ...grown, lines: grown.lines.slice(), about: grown.about.slice(), locks };
         seats = createSeats(mine, body);
+      }
+      if (isStill && seats.isAt(next)) {
+        tellHairs(next, mine);
+        body = next;
+        return true;
       }
       body = next;
       seats.move(next);
@@ -206,5 +206,7 @@ export function createHair(at) {
     dispose: () => made.forEach((one) => one.dispose()),
   };
   hair.update(0, at.look);
+  // Grown for parts that were somewhere else a moment ago.
+  if (at.was) hair.follow(at, true);
   return hair;
 }

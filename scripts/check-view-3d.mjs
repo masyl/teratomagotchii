@@ -682,6 +682,21 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       assert.deepEqual([await here(), await known(), await so('Toma holds Photo Two')], [[], [], [false]]);
       await steady('all torn');
     });
+    await check(`the basin, the bowl, the jar and the pillow: taken and carried in another view and in the room (${where})`, async () => {
+      const stands = () => h.game((game) => Object.fromEntries(['basin', 'bowl', 'jar', 'pillow'].map((id) => [id, (game.objects.list.find((it) => it.id === id)?.heldBy ?? []).join('+') || game.objects.placeOf(id)])));
+      await other('Toma goes to Desk.', 'Toma takes Basin.');
+      assert.equal((await stands()).basin.length > 0 && !['desk', 'bed'].includes((await stands()).basin), true, JSON.stringify(await stands()));
+      await other('Toma goes to Floor.', 'Toma puts Basin on Floor.', 'Toma goes to Desk.', 'Toma takes Jar.', 'Toma goes to Bed.', 'Toma puts Jar on Bed.');
+      await steady('the jar at the bed');
+      assert.deepEqual([await stands(), await so('Basin is on Floor', 'Jar is on Bed', 'Bowl is on Desk')], [{ basin: 'floor', bowl: 'desk', jar: 'bed', pillow: 'bed' }, [true, true, true]]);
+      await h.shot(`view-3d-carried-${size[0]}`);
+      // By the hands of the room.
+      await h.game((game) => { game.controls.entrust(game.objects.get('pillow'), 'right'); game.time.advance(1); });
+      assert.deepEqual(await so('Toma holds Pillow', 'Pillow is on Bed'), [true, false]);
+      await h.game((game) => { game.controls.drop('all', { force: true }); game.time.advance(1.5); });
+      assert.deepEqual([await so('Toma holds Pillow', 'Pillow is on Bed'), (await stands()).pillow], [[false, true], 'bed']);
+      await steady('the pillow back');
+    });
     if (only === 'toys') continue;
     await check(`the bottle and the rabbit beside him, by the hands and by another view; lifted away from them he is alone (${where})`, async () => {
       await anew();

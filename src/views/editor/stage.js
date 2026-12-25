@@ -18,7 +18,7 @@ export { PPI, PRESETS, SWITCHES, THREE_STEPS, nameOf };
 
 const share = (key) => plainField(key, [0, 1], { none: 0 });
 export const moodFields = ['hunger', 'dirt', 'tangle', 'tired', 'wet'].map(share);
-export const detailFields = [plainField('triangles', [2000, 60000]), plainField('hairs', [300, 60000])];
+export const detailFields = [plainField('triangles', [6000, 60000]), plainField('hairs', [300, 60000])];
 
 const RANGES = Object.fromEntries([...moodFields, ...detailFields].map(({ key, from, to }) => [key, [from, to]]));
 const isHex = (v) => /^#[0-9a-f]{6}$/i.test(v ?? '');

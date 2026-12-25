@@ -403,7 +403,8 @@ export async function mount({ root, link, page }) {
   /** What he can say, the story, time, what is done to Gotchii; and in a list of its own, all there is to look at. */
   function menuEntries() {
     const looks = actionsLike(/^Toma looks at /);
-    const own = actionsLike(/^Toma (?!looks at |takes |puts (?!Gotchii)|goes to |stays|ends |turns )/);
+    // A press on the jar and on the pillow is for something else.
+    const own = actionsLike(/^Toma (takes (Jar|Pillow)\.|(?!looks at |takes |puts (?!Gotchii)|goes to |stays|ends |turns ))/).filter(({ sentence }) => !Object.values(state.hands).some((thing) => sentence === `Toma takes ${thing}.`));
     return [
       ...lineEntries(),
       ...actionsLike(/^Toma ends /).map(entryOf),
@@ -640,6 +641,9 @@ export async function mount({ root, link, page }) {
       if (kindOf(held) === 'Sponge' && is(state, 'Sponge is Wet') && !isWrung) return { id: 'squeeze', text: say('do.squeeze', { thing }), short: say('do.squeeze.short'), run: squeeze };
       return { id: 'put', text: say('do.put', { thing }), short: say('do.put.short'), run: putDown };
     }
+    // What a press on it is for something else: a candy out of the jar, him onto the pillow.
+    const takes = ['treat', 'seat'].includes(does.kind) && !(does.kind === 'seat' && is(state, 'Gotchii is on Pillow')) && target?.thing && can(state, `Toma takes ${target.thing}.`);
+    if (takes) return { id: 'take', text: takes.text, short: say('do.take.short'), run: () => ask(takes.sentence, side) };
     const looks = (target?.thing && can(state, `Toma looks at ${target.thing}.`)) || can(state, 'Toma looks around.');
     return looks && { id: 'look', text: looks.text, short: say('do.look.short'), run: () => ask(looks.sentence) };
   }
