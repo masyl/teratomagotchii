@@ -3468,7 +3468,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         await p.shot(`views-place-${place.toLowerCase()}${narrow ? '-390x844' : ''}`);
       }
     });
-    if (!narrow) await check('a new day on the calendar of the text brings three tattoos, and they are in the folder of the view real', async () => {
+    if (!narrow) await check('130 a new day on the calendar of the text brings three tattoos, and they are in the folder of the view real', async () => {
       await visit('view=told&fast=1', '__ttg');
       const have = () => p.ttg((ttg) => ({ ...ttg.link.state.tattoos.have }));
       const all = (counts) => Object.values(counts).reduce((sum, many) => sum + many, 0);
