@@ -1,6 +1,6 @@
 /**
- * The bed in the 3D (docs/VIEWS.md parts 6 and 10.2): how its things are to Gotchii, and what they do. That the blanket is around him and which of its ends are
- * tucked in, that the bottle or the rabbit is beside him, that he sits on the pillow, that the music box plays and the flashlight is lit: the game says so, whoever
+ * The bed in the 3D (docs/VIEWS.md parts 6 and 10.2), and what he wears: how those things are to Gotchii, and what they do. That the blanket is around him and which of its ends are
+ * tucked in, that the bottle or the rabbit is beside him, that he sits on the pillow, that the music box plays and the flashlight is lit, that he has the hat on, or down over his eyes, or is in the sock: the game says so, whoever
  * did it. How it looks (over his head or over all of him, how far the spring is, where the light falls) is the picture's own.
  *
  * What a hand does with them is a sentence, said with those of the props (props.js). What the picture does by itself is said as it is: he was lifted away from
@@ -13,6 +13,8 @@ import { nameOf } from './names.js';
 const BESIDE = { bottle: 13, rabbit: 15 };
 /** Where the bottle can be against him too. */
 const AGAINST = ['gotchii.under', 'gotchii.pocket'];
+/** What he wears: it goes with him from place to place. */
+const CLOTHES = ['hat', 'sock'];
 /** How much of the spring one winding is; and how often it plays on in the game after one (`Winding` in bed.story). */
 const WINDING = { gives: 0.34, tunes: 4 };
 
@@ -35,6 +37,15 @@ export function createBed(game) {
   const set = (text) => link.control('set', text).then(({ ok, why }) => ok || console.warn(`[ttg] the game did not take \`${text}\`: ${why}`));
   const isAway = () => Boolean(game.closeups?.current) || nameOf(scenes.current.id) !== link.state.here;
   const him = () => interactables.get('gotchii');
+
+  const isOnHim = (it) => Boolean(it.slot?.startsWith('gotchii.'));
+  /** How he is in the sock: as in a costume, or as in a sleeping bag. */
+  const inSock = () => (gotchii.flipped ? 'gotchii.bag' : 'gotchii.sock');
+  /** The slot on him of what he wears, as the game has it; null: he does not. */
+  function wornIn(id) {
+    if (!CLOTHES.includes(id) || !has(`${nameOf(id)} is on Gotchii`)) return null;
+    return id === 'sock' ? inSock() : has('Hat is Pulled Down') ? 'gotchii.eyes' : 'gotchii.hat';
+  }
 
   /** Whether it is beside him where it lies, or would be at that spot. */
   function isBeside(id, spot = null) {
@@ -101,8 +112,25 @@ export function createBed(game) {
         if (isWound !== wound > 0 || (isWound && isOn === stopped) || left > wound) it.run({ wound: isWound ? Math.max(wound, left) || WINDING.gives : 0, stopped: !isOn });
       },
     },
+    hat: {
+      facts: ['Hat is on Gotchii', 'Hat is Pulled Down', 'Hat is Cut'],
+      now: (it) => [isOnHim(it), it.slot === 'gotchii.eyes', Boolean(it.cutOpen)],
+      show(it, [isOn, isDown, isCut]) {
+        it.beCut(isCut);
+        wear(it, isOn ? (isDown ? 'gotchii.eyes' : 'gotchii.hat') : null);
+      },
+    },
+    sock: {
+      facts: ['Sock is on Gotchii'],
+      now: (it) => [isOnHim(it)],
+      show: (it, [isOn]) => wear(it, isOn ? inSock() : null),
+    },
     flashlight: { facts: ['Flashlight is On'], now: (it) => [it.isLit()], show: (it, [isOn]) => it.light(isOn) },
   };
+  /** Into this slot on him, or, null, off him. */
+  function wear(it, slot) {
+    if (!it.heldBy.length && (it.slot?.startsWith('gotchii.') ? it.slot : null) !== slot) objects.lieAt(it.id, scenes.current.id, { slot });
+  }
   const said = ({ facts, more }, now) => facts.map((fact, i) => `${now[i] ? fact : fact.replace(' is ', ' is not ')}.`).join(' ') + (more?.(now) ?? '');
   /** Those that are here, and with which nothing is being done just now. (With the stand-in of the objects there is nothing of the bed.) */
   const here = () => Object.entries(THINGS).map(([id, thing]) => [id, thing, objects.get?.(id)]).filter(([id, , it]) => it?.own && !props.isAsked(id));
@@ -167,11 +195,13 @@ export function createBed(game) {
     /** Where a thing goes that the game has here: on him, beside him, or null for its own place. */
     placeOf(id) {
       if (id === 'blanket') return { slot: has('Blanket is on Gotchii') ? onHim() : undefined };
+      if (CLOTHES.includes(id)) return { slot: wornIn(id) ?? undefined };
       return id in BESIDE && has(`${nameOf(id)} is at Gotchii`) ? besideHim(id) : {};
     },
+    isWorn: (id) => wornIn(id) !== null,
     /** The sentence for letting go of a thing, when it was put to use by that; or null: it is only put down. */
     letGo({ id, slot }) {
-      if (id === 'blanket' && slot?.startsWith('gotchii.')) return 'Toma puts Blanket on Gotchii.';
+      if (['blanket', ...CLOTHES].includes(id) && slot?.startsWith('gotchii.')) return `Toma ${slot === 'gotchii.eyes' ? 'pulls' : 'puts'} ${nameOf(id)} on Gotchii.`;
       return id in BESIDE && isBeside(id) ? `Toma puts ${nameOf(id)} at Gotchii.` : null;
     },
     /** Every turn, whoever asked for it. */

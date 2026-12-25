@@ -28,7 +28,8 @@ function lookOf(state) {
     isBall: is(state, 'Gotchii is Inside Out'), isAsleep: is(state, 'Gotchii is Asleep'), isTucked: is(state, 'Gotchii is Tucked In'), isBald: is(state, 'Gotchii is Bald'),
     isCovered: is(state, 'Blanket is on Gotchii'), left: is(state, 'Left End is Tucked'), right: is(state, 'Right End is Tucked'), isWarm: is(state, 'Gotchii is Warm'),
     wet: value(state, 'Gotchii', 'Wetness') ?? 0,
-    tattoos: state.tattoos?.on, hair: flatHair(state.hair),
+    tattoos: state.tattoos?.on, ink: state.ink, hair: flatHair(state.hair),
+    hat: !is(state, 'Hat is on Gotchii') ? null : is(state, 'Hat is Pulled Down') ? (is(state, 'Hat is Cut') ? 'cut' : 'down') : 'on', isSocked: is(state, 'Sock is on Gotchii'),
   };
 }
 
@@ -58,7 +59,7 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   const [hx, seat] = hisSeat(state);
   const hy = seat - (moment.lift ?? 0);
   const him = lying.get('Gotchii');
-  if (him) p.part(him, () => drawGotchii(p, hx, hy, { ...lookOf(state), blanket: lying.get('Blanket') }, { beat, ...moment.pose }));
+  if (him) p.part(him, () => drawGotchii(p, hx, hy, { ...lookOf(state), blanket: lying.get('Blanket'), hatIs: lying.get('Hat'), sockIs: lying.get('Sock') }, { beat, ...moment.pose }));
   order.filter(isBefore).forEach(put);
   moment.extra?.(p);
   for (const hand of ['left', 'right']) {
@@ -73,7 +74,7 @@ export function drawScene({ state: now, target, beat = 0, scroll = 0, deed = nul
   // What the dial is on: an arrow over it, its name under the picture.
   const held = Object.entries(state.hands).find(([, thing]) => thing === target)?.[0];
   const over = (thing, isHeld) => pictureOf(state, thing, isHeld).length + 2;
-  const point = held ? [REST[held][0], REST[held][1] - over(target, true)] : target === 'Gotchii' && him ? [hx, hy - 43] : target === 'Blanket' && !spots.Blanket && him ? [hx - 21, hy - 30] : spots[target] ? [spots[target][0] + (target === 'Radio' ? -3 : 0), spots[target][1] - over(target)] : null;
+  const point = held ? [REST[held][0], REST[held][1] - over(target, true)] : target === 'Gotchii' && him ? [hx, hy - 43] : target === 'Blanket' && !spots.Blanket && him ? [hx - 21, hy - 30] : target === 'Hat' && !spots.Hat && him ? [hx, hy - 47] : target === 'Sock' && !spots.Sock && him ? [hx + 21, hy - 26] : spots[target] ? [spots[target][0] + (target === 'Radio' ? -3 : 0), spots[target][1] - over(target)] : null;
   if (point && !deed) p.rows(ARROW, point[0] - 2, Math.max(0, point[1] - 2 + beat), { halo: 1 });
   for (let y = TEXT_Y - 1; y < TEXT_Y + LINE; y++) for (let x = 0; x < WIDE; x++) p.set(x, y, 0);
   // Under a hand on the slider, where it would go.

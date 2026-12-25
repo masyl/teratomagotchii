@@ -232,8 +232,13 @@ await pure('the dots show each state: every place, both hands full, every band, 
     ['bare, two things carried off', 'Toma takes the Blanket.', 'Toma takes the Rabbit.', 'Toma goes to the Window.'],
     ['one put down there', 'Toma puts the Rabbit on the Window.'],
     ['both put down there', 'Toma puts the Blanket on the Window.'],
+    ['the hat and the sock on him', 'Toma flips Gotchii.', 'Toma goes to the Mirror.', 'Toma takes the Hat.', 'Toma puts the Hat on Gotchii.', 'Toma takes the Sock.', 'Toma puts the Sock on Gotchii.'],
+    ['worn at the desk', 'Toma goes to the Desk.'],
+    ['the hat down', 'Toma takes the Sock.', 'Toma takes the Hat.', 'Toma pulls the Hat on Gotchii.'],
+    ['looking out of it', 'Hat is Cut.'],
+    ['in the sock inside out', 'Toma flips Gotchii.', 'Toma puts the Sock on Gotchii.'],
   ]) {
-    for (const step of steps) assert(core.do(step).ok, `${what}: ${step} ${core.do(step).why}`);
+    for (const step of steps) assert((step.startsWith('Toma') ? core.do(step) : tell(step)).ok, `${what}: ${step}`);
     shows(what);
   }
   return `dots between two bands: ${looks.join(', ')}`;

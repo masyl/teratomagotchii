@@ -5,6 +5,7 @@ import { createBody } from './body.js';
 import { CARE } from './careConfig.js';
 import { createComfort } from './comfort.js';
 import { createDress } from './dress.js';
+import { createKept } from './kept.js';
 import { createHair } from './hair.js';
 import { createGroom } from './groom.js';
 import { HAIR } from './hairConfig.js';
@@ -161,8 +162,8 @@ export function createGotchii(game) {
   }
   /** What does him good beside the rest that the game gives him inside out: under a blanket he has more of it; and what lulls him, awake too. */
   function rest(dt) {
-    const more = flipped ? CARE.insideOut.recovery * (Math.max(comfort.rest, dress.rest) - 1) : 0;
-    ledger.owe('fatigue', -(more + comfort.lulls + dress.rests) * dt);
+    const more = flipped ? CARE.insideOut.recovery * (comfort.rest - 1) : 0;
+    ledger.owe('fatigue', -(more + comfort.lulls) * dt);
   }
 
   function startBlink(i, delay = 0) {
@@ -334,8 +335,11 @@ export function createGotchii(game) {
     owe: ledger.owe,
     cut: (what) => gotchii.applyCare({ kind: 'cut', ...what }),
   });
+  const kept = createKept({ ink: body.ink, comfort });
   const gotchii = {
     radius: RADIUS,
+    /** The ink on him and his warmth, which the game keeps (kept.js). */
+    kept,
     /** Whether he is drawn from the shared body; and how many triangles he is drawn with now. */
     isShared: !!model,
     get triangles() {
@@ -671,6 +675,7 @@ export function createGotchii(game) {
         // Where he is rubbed the ink goes first, and its dirt with it.
         const inked = inkDirt();
         body.ink.wash(dirAt(point), amount);
+        kept.washed();
         ledger.owe('dirt', inkDirt() - inked);
         // His tattoos too: the game has them, by the places of the globe (src/game/tattoos.js).
         const { x, y, z } = dirAt(point);
@@ -1072,6 +1077,7 @@ export function createGotchii(game) {
 
     comfort.update(dt, gotchii.soothe);
     if (dress.hat > 0.5 || dress.sock > 0.5) hair.hairdo.press(dt);
+    kept.update(dt);
     dress.update(dt, { soothe: gotchii.soothe, say: dressed });
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
@@ -1258,13 +1264,11 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }) };
+      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }) };
     },
     load(data) {
-      // (One of before has his numbers and his hair too: they are the game's now, src/host/index.js.)
+      // (One of before has his numbers, his hair, the ink on him and his warmth too: they are the game's now, src/game/core.js.)
       if (!(data.spot ?? [0, 0]).every(Number.isFinite)) throw new Error('not numbers');
-      body.ink.load(data.ink);
-      comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       // Another view took him to another place meanwhile.
       if (!data.spot || (data.at ?? scenes.current.id) !== scenes.current.id) return spawn();
       sit(alone({ x: data.spot[0], z: data.spot[1] }));

@@ -406,6 +406,22 @@ async function pure() {
     }
     assert.equal(looks.size, 8);
   });
+  await check('what he wears: at the place on him that the game says, never the record; a press puts it on, higher or lower, and takes it off', () => {
+    for (const size of PAGES.slice(0, 2)) {
+      const on = (said) => ctxOf(coreAt('Mirror', { said: ['Toma goes to Mirror.', ...said] }).state(), size).ctx;
+      const says = (ctx, id, [dx, dy] = [0, 0]) => (([targets]) => (({ point }) => doing(ctx, targets, 'right', [point[0] + dx, point[1] + dy]).sentence)(targets.find((one) => one.id === id)))([targetsOf(ctx)]);
+      const hat = on(['Toma takes Hat.']);
+      const [x, y] = cornerOf(hat, 'Gotchii');
+      const at = (ctx, py) => doing(ctx, targetsOf(ctx), 'right', [x + 32, y + py]).sentence;
+      assert.deepEqual([at(hat, 8), at(hat, 40)], ['Toma puts Hat on Gotchii.', 'Toma pulls Hat on Gotchii.']);
+      const both = on(['Toma takes Hat.', 'Toma puts Hat on Gotchii.', 'Toma takes Sock.', 'Toma puts Sock on Gotchii.']);
+      assert.deepEqual([both.spots.Hat, both.spots.Sock], [{ slot: 'gotchii.hat' }, { slot: 'gotchii.sock' }]);
+      assert.deepEqual([says(both, 'Hat'), says(both, 'Sock')], ['Toma takes Hat.', 'Toma takes Sock.']);
+      const { facts } = createScene().draw({ ctx: both, hands: [] });
+      assert(facts.includes('Hat is on Gotchii.') && facts.includes('Sock is on Gotchii.'));
+      assert.deepEqual(on(['Toma takes Hat.', 'Toma pulls Hat on Gotchii.', 'Toma goes to Desk.']).spots.Hat, { slot: 'gotchii.eyes' });
+    }
+  });
   await check('beside him, on the pillow, under the blanket: nothing shares a square, everything can be pressed, all of it by a hand that is free', () => {
     const near = ['Toma takes Bottle.', 'Toma puts Bottle at Gotchii.', 'Toma takes Rabbit.', 'Toma puts Rabbit at Gotchii.'];
     const wrap_ = ['Toma takes Blanket.', 'Toma puts Blanket on Gotchii.'];
@@ -485,7 +501,7 @@ async function pure() {
     }
     const dir = new URL('../src/views/top/', import.meta.url);
     const files = readdirSync(dir).sort();
-    assert.deepEqual(files, ['bed.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'tattoos.js', 'things.js', 'wall.js', 'window.js']);
+    assert.deepEqual(files, ['bed.js', 'clothes.js', 'cover.js', 'desk.js', 'floor.js', 'font.js', 'grid.js', 'hands.js', 'him.js', 'index.js', 'light.js', 'mirror.js', 'palette.js', 'panel.js', 'reach.js', 'scene.js', 'screen.js', 'sheet.js', 'solid.js', 'sounds.js', 'sprites.js', 'strings.js', 'style.js', 'tattoos.js', 'things.js', 'wall.js', 'window.js']);
     // Nothing that walks, no part of him that is not a hand, in the code or in the texts.
     const figure = /drawToma|\bfeet\b|\bshoes?\b|\bsleeves?\b|\btrousers\b|\bhoodie\b|\bwalk|\bToma(?:'s|’s) (?:head|hair|face|body|back|clothes|shadow)|\b(?:marche|cheveux de Toma|visage de Toma|tête de Toma)/i;
     for (const file of files) for (const [i, line] of readFileSync(new URL(file, dir), 'utf8').split('\n').entries()) {

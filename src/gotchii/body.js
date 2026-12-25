@@ -3,6 +3,7 @@ import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { createGlow } from './glow.js';
+import { trianglesOf } from '../body/cells.js';
 import { CELL_CORNERS, createInk } from './ink.js';
 import { createInkCells } from './inkCells.js';
 import { createTattoos } from './tattoos.js';
@@ -112,11 +113,7 @@ function createBag({ shape, lining, map }) {
 
 /** The triangles that the marker's cells are counted by (ink.js), whatever he is drawn with: a saved game means these. */
 function inkCorners() {
-  const ball = new THREE.IcosahedronGeometry(1, 8);
-  const at = ball.attributes.position;
-  const corners = Array.from({ length: at.count / 3 }, (_, f) => [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(at, f * 3 + k).normalize()));
-  ball.dispose();
-  return corners;
+  return trianglesOf().map((corners) => corners.map((at) => new THREE.Vector3(...at)));
 }
 
 /** One more change of the shader of a material that is `dress`ed already, also on its clones (src/stable/texels.js). */

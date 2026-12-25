@@ -2,6 +2,17 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · What he wears, in every view
+
+- The wool hat and the big striped sock are part of the whole game now. Put the hat on him in one view, and he has it on in all of them, wherever he goes. On the text screen: "Put the wool hat on Gotchii", "Pull the wool hat down over his eyes", "Put the big sock on Gotchii".
+- The view from above and the little device have pictures of both, lying on the trunk and on him. From above, press on top of his head to put the hat on, or on his face to pull it down.
+- Under the hat over his eyes he sleeps and gets less tired, and inside out in the sock he sleeps deeper, in every view. In the sock he cannot be washed, dried, brushed or fed: take it off first.
+- What you draw on him with a marker shows from above and on the device too, and the text says that he is drawn on. Any sponge takes it off.
+- How warm he is, is kept for all the views: he stays warm for a little while after the hot-water bottle is gone.
+- Your game keeps what he had on, what was drawn on him and how warm he was.
+
+Known rough edges: 3D realism shows the hat and the sock on him only before the mirror, and no marker drawings. In the mirror from above he is seen without his hat. The puppet is a sock in the hand again after the page is loaded anew. Nobody has tried it on a real phone.
+
 ## 2026-12-25 · His hair: checks
 
 - Nothing changes for the player. Checked now as well: brushed in one place, a style in another one stays; going back in a story leaves his hair as it is; what the text shows of a game in which his hair was done.

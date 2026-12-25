@@ -19,7 +19,7 @@ const MARKS = {
     'Back Left': [9, 25], Left: [22, 38], 'Front Left': [21, 53],
     'Far Right': [88, 26], 'Back Right': [76, 36], Right: [71, 24], 'Front Right': [78, 53],
   },
-  Window: {}, Mirror: {}, Floor: {},
+  Window: {}, Mirror: { Right: [79, 36], 'Front Right': [77, 53] }, Floor: {},
 };
 /** What was carried there: on the back of the desk and of the bed, beside him elsewhere. */
 const SPARE = { Desk: [[40, 16], [73, 16], [25, 16]], Bed: [[43, 14], [24, 14], [67, 14]] };
@@ -31,11 +31,13 @@ const AGAINST = { Bottle: [28, 53], Rabbit: [67, 53] };
 
 const spare = (here) => Object.fromEntries((SPARE[here] ?? BESIDE).map((spot, i) => [`Spare ${['One', 'Two', 'Three'][i]}`, spot]));
 
+/** What can lie on him, and is drawn with him then. */
+const ON_HIM = ['Blanket', 'Hat', 'Sock'];
 /** { thing: [x, foot] } for everything at the place but Gotchii and what lies on him. */
 export function layOut(state) {
   const spots = { ...MARKS[state.here], ...spare(state.here) };
   const free = [...LEFT_OVER];
-  const things = thingsAt(state, state.here).filter((name) => name !== 'Gotchii' && !(name === 'Blanket' && is(state, 'Blanket is on Gotchii')));
+  const things = thingsAt(state, state.here).filter((name) => name !== 'Gotchii' && !(ON_HIM.includes(name) && is(state, `${name} is on Gotchii`)));
   return Object.fromEntries(things.map((name) => {
     if (AGAINST[name] && is(state, `${name} is at Gotchii`)) return [name, AGAINST[name]];
     return [name, spots[markOf(state, name)?.slice(state.here.length + 1)] ?? free.shift() ?? LEFT_OVER[0]];

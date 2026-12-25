@@ -56,6 +56,8 @@ product), made in code, with every text in English and French.
 | `src/game/texts.js` | browser only: the world texts and the stories, `?raw` | no |
 | `src/game/legacy.js` | what a 3D package may still report (part 6.2) | no |
 | `src/game/hair.js` | his hair, for every view (part 6.4) | no |
+| `src/game/ink.js`, `src/game/warmth.js`, `src/body/cells.js` | what is drawn on him with a marker, by the fine cells of his globe, and how warm he is (part 6.5) | no |
+| `src/game/takeover.js` | what an older save had only in the records of the 3D, taken over once (part 6.6) | no |
 | `src/game/tattoos.js`, `src/tattoos/` | which water tattoos one has; their drawings and names, for every view (TATTOOS.md part 6) | no |
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
@@ -120,6 +122,7 @@ State = {
   story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
   tattoos: { have: { snail: 1 }, fresh: [], on: [] },   // the folder of water tattoos, and those on him (TATTOOS.md part 6)
   hair: { own: true, patches: [ … ], bald: [], cream: [] },   // his hair (part 6.4)
+  ink: [52529, 28280052329, …],      // what is drawn on him (part 6.5)
 }
 
 Turn = {
@@ -196,13 +199,15 @@ world (`Waiting has Text "Wait a few hours".`), so they are in `state.actions` l
 | `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` and the 3D |
 | `'tattoos', { rubbed: [[az, el], …] }` | there on the globe of his body he is washed next: only there tattoos come off | the 3D |
 | `'hair', { patches, bald, cream, brushed }` | his hair is so now (part 6.4): whichever of the three is another, whole; `brushed: true`: where the brush went is in it already | the 3D |
+| `'ink', { marks, washed }` | what is drawn on him is so now (part 6.5); `washed: true`: what the sponge of that view took off is in it, now and at every wash of its | the 3D |
+| `'warmth', 0.4` | how warm he is; until the next pulse nobody else counts it (part 6.5) | the 3D |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
 
 | | |
 | --- | --- |
-| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
+| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair, ink, owns }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. `owns`: how many steps of part 6.6 it has behind it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
@@ -233,7 +238,7 @@ Resting           when { A Moment passes. Gotchii is Inside Out. }  then { Gotch
 - `Gotchii has Pace` is accepted and does nothing.
 - Deleted in the 3D: `age()` and `dry()` by the second, `gotchii.drift`, `timeScale` on the care states, `clock.hold`, the clock that runs from the device (the pulse takes their place, and the picture eases between two of them: `gotchii.live(seconds, facts)`). `game.clock` stays as a reader of `state.time` (`now()`, `period()`, the event `clock`), so the daylight, the plant and the calendar follow; its `set` and `setTime` say `Clock has Date … Hour … Minute …` through `control('set')`.
 - His numbers are whole hundredths; what a `gains` or a `loses` leaves over is kept in `play.js` and counts the next time, so that small steps add up to what they say.
-- The 3D adds, by the second, only what a blanket over all of him, the warmth of the bottle, a costume or the lullaby of its own spring gives him beside `Resting`, since the text knows of these only that they are so, or not at all: into the sum of 6.1, which it reports. So under a story, when no moment passes, he rests by falling asleep (0.5 at once) and by those alone.
+- The 3D adds, by the second, only what a blanket over all of him, the nest of the pillow or the lullaby of its own spring gives him beside `Resting`, since the text knows of these only that they are so, or not at all: into the sum of 6.1, which it reports. So under a story, when no moment passes, he rests by falling asleep (0.5 at once) and by those alone.
 - What lasts a moment and belongs to the picture (a blink, a turn of 1.5 s, the warmth of the bottle) is not time of the game.
 
 **How a new game begins** is what the text says, in every view: Gotchii at 0.5, 0.6, 0.6, 0.3 (hunger, dirt, tangle, fatigue), the lamp lit, the radio off, the spoon empty and
@@ -299,11 +304,14 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | Fact | Owner now | Saved now | Owner after | Moves in | Deleted then |
 | --- | --- | --- | --- | --- | --- |
 | `Gotchii has Hunger`, `Dirt`, `Tangle`, `Fatigue`, `Wetness`; `gains`, `loses` | text (`desk.story`, `room.story`); how they show: `gotchii` (`ledger.js`) | record `game` | the same | C4 (done) | bindings `Gotchii has/gains/loses <State>`; `age`, `dry` (C3), the sums of `applyCare` for wash, dry, feed, brush; `care`, `wet` in the record. `gotchii.setCare` stays, for the debug panel and the checks: in the picture at once, and `control('set', …)`. |
-| the same, by what is not in text yet, or lasts by the second in the 3D (comb, scissors, markers, candies, play, mister, fan, bottle, the blanket over all of him, costumes, music box, snow globe; what a meter still held) | `gotchii`, in one sum (`ledger.owe`) | | text, with its object | later | Every write to `care` and `wet` in the package goes into that sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
+| the same, by what is not in text yet, or lasts by the second in the 3D (comb, scissors, markers, candies, play, mister, fan, bottle, the blanket over all of him, music box, snow globe; what a meter still held) | `gotchii`, in one sum (`ledger.owe`) | | text, with its object | later | Every write to `care` and `wet` in the package goes into that sum, which reports `Gotchii loses Tangle 0.03.` from 0.01 on. |
 | `Gotchii has Grossness` | nobody: `grossness(state)`; the 3D's own is the look of it, eased | no | the same | C4 (done) | its binding |
 | `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | record `game` | the same | C4 (done) | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it; called by the debug panel or a check it says `control('set', 'Gotchii is Inside Out.')`. |
 | `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | text (`Fed lasts an Act.`) | record `game` | the same | C4 (done) | `cared` and its part of the record. |
 | His hair, and what is plain to see of it: `Gotchii is Bald`, `Bald In Places`, `Shaved`, `Shaved In Places`, `Cropped`, `Long Haired`, `Gotchii has Hairstyle "spike"` | the core (`src/game/hair.js`, part 6.4) | record `game` (`hair`) | the same | done | Starting over and going back keep it; Reset › Gotchii ends it. What the record `gotchii` had of it is taken over once, by a game that was saved without it. |
+| `Hat is on Gotchii`, `Hat is Pulled Down`, `Hat is Cut`, `Sock is on Gotchii`, `Gotchii is Wrapped`; the sleep it gives him | text (`mirror.story`) | record `game` | the same; how it sits on him, and that he freezes under it first: the picture's (`src/views/three/bed.js`, `src/gotchii/dress.js`) | done | their report; `holed` and the slot in the record `objects`; the rest by the second of `gotchii/dress.js`. |
+| `Gotchii is Drawn On`; what is drawn on him | the core (`src/game/ink.js`, part 6.5) | record `game` (`ink`) | the same | done | `ink` in the record `gotchii`. Starting over and going back keep it; Reset › Gotchii ends it. |
+| `Gotchii has Warmth 0.4` | text, by a view that knows it by the second, else the core (`src/game/warmth.js`, part 6.5) | record `game` | the same | done | `heat` in the record `gotchii`. `Gotchii is Warm` is something else: the bottle lies beside him. |
 | `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
 | `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded` | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same; how they look: `objects.fill(id, share)`, called by `props.js` alone | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
 | `Basin is on <Place>`, `Bowl is on <Place>`, `Jar is on <Place>`, once a hand of the 3D has carried them | `objects` | record `objects` | stays a report (part 10.3) | | |
@@ -375,6 +383,22 @@ state.hair = {                       // src/game/hair.js: plain data on places o
 - The object is the same one until something in it changes.
 
 What each view shows of it: part 16.
+
+### 6.5 What is drawn on him, and his warmth
+
+`state.ink` is a list of numbers, one for each colour in each of the 1 620 triangles that his globe is cut into (`src/body/cells.js`; they never change): the triangle × 100, the colour (its place in `INKS`) × 10,
+how much of it is left in ninths; and over that, × 1 000 000, a bit for each of its sixteen cells that has it (none: all). `cellsOf(marks)` gives them as `[{ at: [az, el], colour, left }]`, `src/views/shared/ink.js`
+as points of his front and his back. The list is the same one until something in it changes.
+
+- A view with a marker shows at once what it draws and says all that is drawn then, about once a second, and before any deed it says. A view whose sponge knows where it is says what is left (`washed`), and a wash of its
+  takes no more. A wash of any other view takes five ninths of all of it: two make him clean.
+- `Gotchii has Warmth` is a number from 0 to 1. The 3D knows it by the second (the bottle held against him, a cold mist, the sun) and says it when it is another by 0.05, when it is over, and every ten seconds while there is any. When nobody
+  said it since the last pulse, the core counts by the numbers of `CARE.comfort.warmth`: up to 0.4 with the bottle beside him, up to 0.8 with it in the sock or under the blanket over all of him, and down again, slowly while he is covered.
+
+### 6.6 A save of before
+
+`src/game/takeover.js`: a list of steps, one for each release that took something over from the 3D. A game that was saved with fewer behind it (`owns`) gets the others once, when it is made: from the records `gotchii` and `objects` they make plain facts, which go to the Session.
+Those records are only read. What a hand holds, the game knows better.
 
 ## 7. The view interface
 
@@ -506,6 +530,7 @@ bun scripts/tell.mjs [story] --serve [--port 5211] [--fresh] [--save <file>]
 | `world/room.story` | Toma and his hands, the Clock, the five Places with `Text` and `Description`, their marks, the Bulb, `Going` and `Following`, the texts of `Waiting`, `Ending The Act`, `Giving Up`, `Staying` | C1 (places as facts), W1 (`Going`, `Following`) |
 | `world/desk.story` | as today, with marks and free hands | C1 |
 | `world/bed.story` | the bed: the blanket, tucking in, the lamp on the nightstand | W2 (its other five things: second piece) |
+| `world/mirror.story` | what he wears: the wool hat, on right or down over his eyes, and the big sock, as a costume or a sleeping bag | done 2026-12-25 |
 | `world/radio.story` | the stations | W3 |
 | `world/walls.story` | the calendar on the wall over the desk, and what is only there to be looked at: the posters and notes, the bin, the laundry basket | K1, K2 (done 2026-12-24) |
 | `world/index.js` | `export const WORLD = ['room', 'desk', …]`: the order of the pile | C1; a track adds its line at the end |
@@ -521,13 +546,13 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | Desk | sponge, towel, brush, spoon, basin, bowl, jar of candies, lamp, radio, calendar | as built (looking at the calendar tells the day by the Clock, and what is circled today or next; `Turning The Calendar`: `Toma turns the Calendar "2026-12-30".` makes that day the Clock's `Date`, keeps the hour, and raises no `Period ends`, forward or back; refused in words under any story, whose day it is, and from another place), plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each: `Toma tucks the Blanket at the Left.`) → `Gotchii is Tucked In`; `Covering The Ball` when he is inside out, where nothing can be tucked; taking the blanket, turning him over, lifting him or going to another place undoes it. `Laying The Bottle Beside Him` (`Toma puts the Bottle at Gotchii.` → `Bottle is at Gotchii`, `Gotchii is Warm`); `Sitting The Rabbit Beside Him`; `Putting Him On The Pillow` (`Toma puts Gotchii on the Pillow.`), `Taking Him Off The Pillow` (`Toma lifts Gotchii.`), a free hand each; `Winding` (`Toma winds the Musicbox.`, a free hand: it plays while Toma does 3 more things, `Fatigue` falls by 0.03 with each), `Stopping The Tune` and `Letting It Play` (`Toma pokes the Musicbox.`); `Lighting The Flashlight`, `Dousing The Flashlight` (`Toma pokes the Flashlight.`, in his hand). The nightstand lamp on and off, and `bedtime.story` to its end. All built. |
 | Radio | `Radio has Station "jazz"` | `Tuning`: `Toma tunes the Radio.` is the next of the five stations, `Toma tunes the Radio "funk".` that one (built: part 16) |
-| Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their objects are not in text |
+| Mirror | the wool hat, the big sock (`is Clothing`: `play.js` lays it with him wherever he goes) | `Toma puts the Hat on Gotchii.`, `Toma pulls the Hat on Gotchii.` (down over his eyes: he sleeps there right side out, unless it is cut), `Toma puts the Sock on Gotchii.`, and taking either off. Not over or under the blanket. In the sock nothing reaches him: no wash, no towel, no brush, no spoon (`Wrapped`). Turning him over throws both off. |
+| Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their other objects are not in text |
 
 ### 10.3 Stays in the 3D alone for now
 
-The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, hat, sock, comb, scissors, camera and photos,
-markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, what Gotchii wears and his hairdo, ink on him, his
-warmth as a number, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
+The objects of the windowsill, the mirror and the rug (mister, magnifier, fan, snow globe, comb, scissors, camera and photos,
+markers and paper, ball, controllers, the small TV and its game), the fort and the shadow puppets, the wall plate and the thermostat, the weather, the daylight's picture, the plant, footsteps and notes under the door,
 the ambiences, the radio's dial between stations, the looks to the sides; **carrying the basin, the bowl, the pillow or Gotchii**. They work in the 3D as today; the facts they
 report are true everywhere, and no other view can change them. Each one is a later release of its own: its text, and its report deleted.
 
@@ -1404,3 +1429,15 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | from above | the three tufts he always had, each lock as long as those of its patch there: none, a few dots, short, long; combed to both sides, in spikes, flat; a small tuft where the hair cream made one, when it is on his front; the same from behind in the mirror (`src/views/shared/hair.js`: how a flat view gets it) | where exactly a bald spot is; how much of a style is in it; cream that lies on him; stubble and other patches in the mirror |
 | the device | his three tufts from the front: gone, a row of dots, half as high, half as high again or twice; to both sides, in spikes, flat; three dots where the hair cream made one | where in a tuft it was cut, but roughly; the rest as from above |
 | told | the facts of 6.1: in "Look at Gotchii" (`Seen Shaved`, `Seen Shaved Here`, `Seen Bald Here`, `Seen Long Haired`, `Seen Cropped`, `Seen Parted`, `Seen In Spikes`, `Seen Flat` in `desk.story`) and in the line of what is so of him | where on him, how many patches, a tuft that the cream made |
+
+### shared
+
+**What he wears, what is drawn on him, his warmth, 2026-12-25.** Parts 6.5, 6.6 and 10.2 have what it is. On what he sits was the game's already: his one seat is the pillow (`Gotchii is on Pillow`).
+
+| View | What it shows | What not |
+| --- | --- | --- |
+| the pixel 3D | all of it, and has the marker and the scissors. What he wears comes along once the picture is where the game has him | |
+| 3D realism | the hat and the sock, lying there and on him, at the mirror | on him at another place: only the mirror's scene has them; ink; his warmth, but for the bottle |
+| from above | both, lying there and on him (`src/views/top/clothes.js`); a press with the hat on his crown puts it on, on his face it goes down over his eyes; the ink on his front, and on his back in the mirror, a pixel for each cell | in the mirror what he wears; the number of his warmth |
+| the device | both, lying there and on him; under the hat what his eyes say is told by the Z, or by the lids in the two holes; the ink on his front | what is on his back |
+| told | all of it in words; where on him the ink is, not | |

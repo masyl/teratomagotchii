@@ -1678,6 +1678,11 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved. From the first cut or combing on, his patches are where the game has them, on whichever shape, with that shape's own kind of hair; "His own hair back" gives the shape its own again.
 3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
 4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.
+5. **What he wears goes with him in every view**: the wool hat, on right or down over his eyes, and the big sock. In the sock nothing reaches him: he has to be taken out of it to be washed, dried, brushed or fed, in words too. Under the hat over his
+   eyes he sleeps, and in the sock inside out he sleeps deeper, whatever view is shown.
+6. **What is drawn on him with a marker is on him in the views that can draw it**, and any sponge takes it off: that of the 3D where it goes, that of the other views all over, clean after two washes.
+7. **How warm he is, is a number of the game**, which the bottle, the blanket and the sock work on in every view; the text says "still warm" when the bottle is gone and he is not cold yet.
+8. **There is no scarf**: what there is to wear is the hat and the sock.
 
 ## 83. One body in the pixel 3D too, 2026-12-25
 

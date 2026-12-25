@@ -31,6 +31,8 @@ const SLOW = 1;
 
 const theirs = (state) => Object.fromEntries(Object.entries(NUMBERS).map(([what, key]) => [key, value(state, 'Gotchii', what) ?? 0]));
 
+const warmth = (state) => value(state, 'Gotchii', 'Warmth') ?? 0;
+
 export function createDesk(game) {
   const { link, events, gotchii, objects, say } = game;
   let now = 0;
@@ -154,6 +156,7 @@ export function createDesk(game) {
       gotchii.lie(is(link.state, 'Gotchii is Inside Out'));
       gotchii.tattoo(link.state.tattoos.on);
       gotchii.groom.begin?.(link.state.hair, game.settings.asked('hair'));
+      gotchii.kept?.begin(link.state.ink, warmth(link.state));
       isReady = true;
     },
     /** How much of a wash the hand has done that the game does not know of yet: so much water is gone too (props.js). */
@@ -226,6 +229,7 @@ export function createDesk(game) {
       const facts = theirs(state);
       gotchii.tattoo(state.tattoos.on);
       gotchii.groom.follow?.(state.hair);
+      gotchii.kept?.follow(state.ink, warmth(state));
       if (kind === 'control' && sentence === 'pulse') gotchii.live(arg, facts);
       const deed = kind === 'do' ? Object.keys(SAID).find((each) => SAID[each] === sentence) : null;
       const owe = rubs[deed] ? count(deed, facts) : {};

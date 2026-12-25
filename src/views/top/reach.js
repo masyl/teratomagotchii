@@ -18,7 +18,8 @@ const isIn = ([x, y, w, h], [px, py], more = 0) => px >= x - more && px < x + w 
 // ─── What there is ───
 
 /** A thing in a slot is found here, from the upper left of its host. */
-const IN_SLOT = { 'basin.water': [16, 10, 48, 28], 'basin.rim': [40, 38, 46, 32], 'basin.edge': [0, 34, 40, 44], 'bowl.mush': [22, 18, 42, 32], 'gotchii.top': [6, -8, 52, 28], 'gotchii.cover': [0, -8, 64, 28] };
+const IN_SLOT = { 'basin.water': [16, 10, 48, 28], 'basin.rim': [40, 38, 46, 32], 'basin.edge': [0, 34, 40, 44], 'bowl.mush': [22, 18, 42, 32], 'gotchii.top': [6, -8, 52, 28], 'gotchii.cover': [0, -8, 64, 28],
+  'gotchii.hat': [12, -18, 40, 24], 'gotchii.eyes': [8, -14, 48, 26], 'gotchii.sock': [0, 40, 64, 24], 'gotchii.bag': [0, 36, 64, 28] };
 /** Where a thing is in the scene: [x, y] the upper left of its squares, or of its host's. */
 export function cornerOf({ scene, spots }, thing) {
   const spot = spots[thing];
@@ -146,7 +147,7 @@ const giveTo = ({ scene, spots }, side, thing, target, aim) => ({ kind: 'give', 
 /**
  * What a press of a hand at a point does → { kind, side, target, sentence?, … }:
  *   take · switch · look: said at once; dip: the tool goes in; rub: as long as it is rubbed; feed; touch: the bare hand on Gotchii, by how it moves;
- *   cover: the blanket around him; tuck: an end of it; give: { thing, spot }: beside him; seat: onto the pillow, or off it; crank: of the music box; treat: a candy out of the jar for him; page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
+ *   cover: the blanket around him, or what he wears, { slot }; tuck: an end of it; give: { thing, spot }: beside him; seat: onto the pillow, or off it; crank: of the music box; treat: a candy out of the jar for him; page: the calendar comes off the wall; put: { thing, spot }; full: there is no room to put it; own: a line of the view (`target.id`); story: the leaf; none
  */
 export function doing(ctx, targets, side, aim) {
   const { state } = ctx;
@@ -158,7 +159,10 @@ export function doing(ctx, targets, side, aim) {
     const tool = TOOLS[kind];
     const dip = DIPS[kind];
     if (thing === 'Gotchii' && tool) return { kind: tool.isRubbed ? 'rub' : 'feed', side, target, sentence: tool.sentence };
-    if (kind === 'Blanket' && thing === 'Gotchii') return { kind: 'cover', side, target, sentence: 'Toma puts Blanket on Gotchii.' };
+    if (kind === 'Blanket' && thing === 'Gotchii') return { kind: 'cover', side, target, slot: 'gotchii.cover', sentence: 'Toma puts Blanket on Gotchii.' };
+    // The hat: over his face it goes down to there, higher up it sits on his head.
+    if (kind === 'Hat' && thing === 'Gotchii') return (([, y]) => (aim[1] > y + 26 ? { kind: 'cover', side, target, slot: 'gotchii.eyes', sentence: 'Toma pulls Hat on Gotchii.' } : { kind: 'cover', side, target, slot: 'gotchii.hat', sentence: 'Toma puts Hat on Gotchii.' }))(cornerOf(ctx, 'Gotchii'));
+    if (kind === 'Sock' && thing === 'Gotchii') return { kind: 'cover', side, target, slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.bag' : 'gotchii.sock', sentence: 'Toma puts Sock on Gotchii.' };
     if (dip && thing === dip.host && dip.isOfUse(state) && can(state, dip.sentence)) return { kind: 'dip', side, target, sentence: dip.sentence };
     if (COMPANY.includes(kind) && (thing === 'Gotchii' || (ctx.spots.Gotchii && isBeside(ctx.scene.form, ctx.spots, held, [aim[0] - ctx.scene.x, aim[1] - ctx.scene.y])))) return giveTo(ctx, side, held, target, aim);
     // What only a finger is for, the other hand does, when it is free.
@@ -208,6 +212,8 @@ export const HOLD = {
   Brush: { grip: [64, 15], work: [22, 15], pose: 'pinch' },
   Spoon: { grip: [60, 15], work: [13, 15], pose: 'pinch' },
   Blanket: { grip: [33, 12], work: [18, 15], pose: 'grip' },
+  Hat: { grip: [40, 34], work: [24, 30], pose: 'grip' },
+  Sock: { grip: [34, 14], work: [18, 16], pose: 'grip' },
   Pillow: { grip: [46, 44], work: [32, 28], pose: 'grip' },
   Bottle: { grip: [40, 15], work: [18, 15], pose: 'grip' },
   Rabbit: { grip: [20, 20], work: [16, 14], pose: 'grip' },
@@ -359,7 +365,7 @@ export function hintOf(ctx, does, tool) {
     if (c !== undefined) return { thing: does.thing, quarter, at: [ctx.scene.x + c * SQUARE, ctx.scene.y + r * SQUARE] };
     return { thing: does.thing, slot, at: cornerOf(ctx, SLOTS[slot].host) };
   }
-  if (does.kind === 'cover') return { thing: 'Blanket', slot: 'gotchii.cover', at: cornerOf(ctx, 'Gotchii') };
+  if (does.kind === 'cover') return { thing: ctx.state.hands[does.side], slot: does.slot, at: cornerOf(ctx, 'Gotchii') };
   if (!['dip', 'rub', 'feed'].includes(does.kind) || !can(ctx.state, does.sentence)) return null;
   return { thing: ctx.state.hands[does.side], isHeld: true, at: tool };
 }

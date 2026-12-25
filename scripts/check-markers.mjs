@@ -206,7 +206,7 @@ async function suite(size) {
     passed(`saved${tag}`, after[0]);
 
     // --- Washing: a dry sponge does nothing, neither does the towel; washing elsewhere leaves it, and its dirt ---
-    s = await g((game) => {
+    s = await g(async (game) => {
       const out = { ink: [play.ink()] };
       const { gotchii } = game;
       const c = gotchii.center();
@@ -218,9 +218,13 @@ async function suite(size) {
       gotchii.setCare({ dirt: 0.6 });
       wash(behind, 400);
       out.ink.push(play.ink());
-      // The game washes all of it off; the ink that is still on him keeps its own.
+      // The game washes all of it off; the ink that is still on him, where the sponge was not, keeps its own.
       game.link.control('set', 'Toma holds Sponge. Sponge is Wet, has Water 4.');
-      for (let i = 0; i < 3; i++) game.link.do('Toma washes Gotchii.');
+      for (let i = 0; i < 3; i++) {
+        wash(behind, 30);
+        game.time.advance(1.1);
+        await game.link.do('Toma washes Gotchii.');
+      }
       game.link.control('set', 'Toma does not hold Sponge. Sponge is not Wet, has Water 0.');
       game.time.advance(1);
       out.left = play.dirt();

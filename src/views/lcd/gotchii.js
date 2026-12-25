@@ -4,6 +4,7 @@
  */
 
 import { drawTattoos } from './tattoos.js';
+import { drawInk, peep, wearHat, wearSock } from './clothes.js';
 import { isStub } from '../shared/hair.js';
 
 /** His outline as half widths, from the top row down to the one he sits on: narrower over the eyes, heavy below, a little fuller on his right. */
@@ -106,6 +107,7 @@ const GROWL = [['#..#', '.##.'], ['.##.', '#..#']];
 
 /**
  * p: the painter; x: his middle; y: the row he sits on. how: { hunger, dirt, tangle, fatigue: bands, isBall, isAsleep, isTucked, isBald, wet: 0..1,
+ * hat: 'on', 'down' over his eyes, 'cut': down with its two holes, or null; isSocked: he is in the sock; hatIs, sockIs: the parts they are; ink: `state.ink`;
  * isCovered: the blanket is on him, left, right: that end of it is tucked in, blanket: the name of the part that it is, tattoos: `state.tattoos.on`, hair: what was done to it, flatHair() of shared/hair.js }.
  * pose: { eyes, mouth: one of the above, over what the facts give; squash: rows he is lower; stretch: rows he is taller; lean: dots to a side; heart: up to three }.
  */
@@ -141,6 +143,7 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
   }
 
   drawTattoos(p, how.tattoos, (u, v) => [mid(tall / 2) + u * 20, top + ((v + 1) / 2) * tall]);
+  drawInk(p, how.ink, (u, v) => [mid(tall / 2) + u * 19, top + ((v + 1) / 2) * (tall - 1)]);
 
   const face = top + 7 - Math.round(low * 0.35);
   const chin = face + 10 - Math.round(low * 0.25);
@@ -162,6 +165,7 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
   });
   if (how.tangle === 'high' && !how.isBald && !how.hair?.born[0].style && !(how.hair?.born[0].longs.every((long) => long < 0.12))) p.rows(beat ? ['.#', '#.', '.#'] : ['#.', '.#', '#.'], mid(0) - 15, top - 1);
 
+  if (how.isSocked) p.part(how.sockIs, () => wearSock(p, mid(tall / 2), top, tall, rowOf));
   // The eyes: how tired he is.
   const look = eyes ?? { low: 'open', middle: 'half', high: 'heavy' }[how.fatigue];
   say('Fatigue', how.fatigue, () => {
@@ -183,7 +187,7 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
 
   // The dirt.
   say('Dirt', how.dirt, () => {
-    if (how.dirt === 'low') return p.rows(GLINT, fx + 11, face - 5);
+    if (how.dirt === 'low') return p.rows(GLINT, fx + 11, how.hat === 'down' || how.hat === 'cut' ? chin + 4 : face - 5);
     PLACES[how.dirt].forEach(([dx, up], i) => p.rows(how.dirt === 'high' && i % 3 === 0 ? SMUDGE : SPECK, mid(tall - up) + dx, y - up, {}));
     return undefined;
   });
@@ -192,6 +196,12 @@ export function drawGotchii(p, x, y, how, { eyes, mouth, squash = 0, stretch = 0
     p.rows(STINK[1 - beat], x + 21, top - 3, { halo: 1 });
     p.rows(FLY[beat], x + (beat ? 1 : 4), top - 8, { halo: 1 });
   }
+  if (how.hat) p.part(how.hatIs, () => wearHat(p, mid(0), top, how.hat));
+  // Over his eyes it leaves what they say to the two holes, or to how he sleeps under it.
+  if (how.hat === 'cut') say('Fatigue', how.fatigue, () => peep(p, mid(0), top, how.fatigue));
+  if (how.hat === 'down') say('Fatigue', how.fatigue, () => {
+    for (let i = 0; i < { low: 1, middle: 2, high: 3 }[how.fatigue]; i++) p.rows(ZED, x + 18 + i * 3, top + 1 - i * 6 + beat, { halo: 1 });
+  });
   if (how.wet > 0) [[-19, 20], [17, 21], [-22, 7], [21, 5]].slice(0, how.wet > 0.3 ? 4 : 2).forEach(([dx, up], i) => p.rows(DROP, x + dx, y - up + ((beat + i) % 2) * 2, { halo: 1 }));
   for (let i = 0; i < hearts; i++) p.rows(HEART, x - 22 + i * 19, top - 6 + ((beat + i) % 2) * 2, { halo: 1 });
   if (how.isAsleep) p.rows(ZED, x + 20, top + 2 - beat, { halo: 1 });
@@ -224,6 +234,7 @@ function drawBall(p, x, y, how, { squash, lean, beat, say }) {
       if (i % 3 === 1) for (const dx of [-2, -1, 1, 2]) p.set(cx + dx, top + 3 + i + (Math.abs(dx) > 1 ? Math.sign(dx) * (i < 6 ? -1 : 1) : 0));
     }
   });
+  if (how.isSocked) p.part(how.sockIs, () => wearSock(p, x, top, tall, rowOf, { isBag: true }));
   say('Tangle', how.tangle, () => {
     if (how.isBald) return p.rows(SHINE, x - 5, top + 1);
     const rows = { low: ['#..#..#', '.#.#.#.', '..###..'], middle: ['.##...##.', '#..#.#..#', '....#..#.', '...###...'], high: ['..###.###..', '.#.#.#..#.#', '#.##.##.##.', '.##.#.##.##', '..#####.#..'] }[how.tangle];

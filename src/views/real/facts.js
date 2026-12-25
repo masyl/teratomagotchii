@@ -12,7 +12,7 @@ export const placeOf = (state) => PLACES[state.here] ?? null;
 export const wayTo = (state, name) => (state.here === name ? null : can(state, `Toma goes to ${name}.`)?.sentence ?? null);
 
 /** What the game carries from place to place; all other things are where the place has them. */
-const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight'];
+const CARRIED = ['Sponge', 'Towel', 'Brush', 'Spoon', 'Blanket', 'Bottle', 'Rabbit', 'Musicbox', 'Flashlight', 'Hat', 'Sock'];
 
 /** The game knows no weather: it is fair here. → what `set` of placed.js takes */
 export function roomOf(state) {
@@ -28,6 +28,8 @@ export function roomOf(state) {
     flags: {
       sponge: { wet: is(state, 'Sponge is Wet') ? 1 : 0 }, towel: { wet: is(state, 'Towel is Wet') ? 1 : 0 }, spoon: { loaded: is(state, 'Spoon is Loaded') ? 1 : 0 },
       blanket: is(state, 'Blanket is on Gotchii') ? { slot: is(state, 'Gotchii is Inside Out') ? 'gotchii.cover' : 'gotchii.top', tucked: ['Left', 'Right'].map((side) => is(state, `${side} End is Tucked`)) } : {},
+      hat: { on: !is(state, 'Hat is on Gotchii') ? '' : is(state, 'Hat is Pulled Down') ? 'gotchii.eyes' : 'gotchii.hat', holed: is(state, 'Hat is Cut') },
+      sock: { on: !is(state, 'Sock is on Gotchii') ? '' : is(state, 'Gotchii is Inside Out') ? 'gotchii.bag' : 'gotchii.sock' },
     },
   };
 }

@@ -10,7 +10,7 @@ import { can, is, value, where } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
-export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight'];
+export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket', 'bottle', 'rabbit', 'musicbox', 'flashlight', 'hat', 'sock'];
 /** So many washes are in a sponge. */
 const WATER = 4;
 /** While it is wet at all it looks it. */
@@ -86,6 +86,8 @@ export function createProps(game) {
     const at = where(link.state, nameOf(id));
     const now = stands(id);
     const inHand = held.has(id);
+    // What he wears goes with him, in the picture too: until that is where the game has him it is left as it is.
+    if (at?.spot && !inHand && game.bed.isWorn(id) && idOfPlace(at.spot) !== scenes.current.id) return void (isLate = true);
     if (at?.hand) {
       if (now !== at.hand && now !== 'both') {
         if (!objects.list.some((it) => it.id === id)) objects.lieAt?.(id, scenes.current.id);
