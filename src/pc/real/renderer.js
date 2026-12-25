@@ -172,7 +172,7 @@ export class PlayCanvasRenderer {
       let one = materials.get(material);
       if (!one) {
         if (!material.isShaderMaterial) throw new Error(`${material.type}: only shaders of our own are known here`);
-        materials.set(material, (one = { version: -1, now: [null, null], programs: new Map() }));
+        materials.set(material, (one = { version: -1, now: [null, null], programs: new Map(), state: {} }));
         material.addEventListener('dispose', forgetMaterial);
       }
       if (one.version !== material.version) (one.version = material.version), (one.now = [null, null]);
@@ -313,8 +313,13 @@ export class PlayCanvasRenderer {
       const isOver = object.isMesh && object.matrixWorld.determinant() < 0;
       device.setCullMode(material.side === DoubleSide ? CULLFACE_NONE : CULLFACE_BACK);
       device.setFrontFace((material.side === BackSide) !== isOver ? FRONTFACE_CW : FRONTFACE_CCW);
-      device.setBlendState(blendOf(material));
-      device.setDepthState(depthOf(material));
+      const { state } = materials.get(material);
+      if (state.blending !== material.blending || state.transparent !== material.transparent || state.depthTest !== material.depthTest || state.depthWrite !== material.depthWrite) {
+        const { blending, transparent, depthTest, depthWrite } = material;
+        Object.assign(state, { blending, transparent, depthTest, depthWrite, blend: blendOf(material), depth: depthOf(material) });
+      }
+      device.setBlendState(state.blend);
+      device.setDepthState(state.depth);
       device.setAlphaToCoverage(material.alphaToCoverage);
 
       if (!shapes.has(geometry)) {

@@ -12,10 +12,10 @@ let wrong = [];
 
 const bench = {
   get world() { return world; },
-  async make({ place = 'desk', level = 'light', tattoos = [], w = innerWidth, h = innerHeight, density = 1, hour = 22.5, hasBody = true } = {}) {
+  async make({ place = 'desk', level = 'light', tattoos = [], w = innerWidth, h = innerHeight, density = 1, hour = 22.5, body = 'slumps', camera = {} } = {}) {
     const from = performance.now();
     world = createWorld({
-      place: await placeOf(place), size: level, level: LEVELS[level], body: hasBody ? createBody(FIRST.slumps) : null, makers: MAKERS, look: { ...LOOK, tattoos },
+      place: await placeOf(place), size: level, level: LEVELS[level], body: body ? createBody(FIRST[body]) : null, makers: MAKERS, look: { ...LOOK, tattoos },
       state: { hour, weather: 'fair', lamp: true, bulb: false, nightstand: false },
     });
     wrong = [];
@@ -23,7 +23,8 @@ const bench = {
     world.size(w, h, density);
     document.body.replaceChildren(world.renderer.domElement);
     const parts = await world.load();
-    if (hasBody) world.pose({ breath: 0 });
+    Object.assign(world.camera, camera);
+    if (body) world.pose({ breath: 0 });
     world.frame(0);
     world.gpu.wait();
     return { ms: performance.now() - from, sinceStart: performance.now(), parts, wrong, error: world.gpu.gl.getError(), triangles: world.triangles(), bytes: world.bytes(), info: this.info() };
