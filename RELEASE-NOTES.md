@@ -2,6 +2,23 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · No sound of taking when nothing is taken
+
+- When the room in 3D opened with a tool in the hand, as it was left, the game made the sound of picking it up. It is there already, so nothing is heard now.
+
+Known rough edges: hardly anybody will have heard it, since a browser is silent until the first touch of the page; an older browser that does not tell of that touch may have played it. Nobody has listened: a check in a desktop Chrome says so.
+
+## 2026-12-24 · 3D realism: a quieter window at night
+
+- In the window at night the lit room stood in the glass as pale wavy streaks, with a rippled ring and a dark block over the roofs. Now it is a soft glow, and one sees the town and its lit windows through it.
+- The finger marks on the glass are fainter, and by night the dust on it no longer shines.
+
+Known rough edges: with the ceiling light on, the town is dim, as from a lit room. Things on the sill are not mirrored in the glass. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The music box left behind runs down
+
+- Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
+
+Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
 ## 2026-12-24 · Tattoos: the paper comes off over an eye, and no update in the middle
 
 - On the round Gotchii the paper often reaches over an eye. Pulling or rubbing it there turned him round instead; now it works anywhere on the paper, and a finger's breadth beside it.

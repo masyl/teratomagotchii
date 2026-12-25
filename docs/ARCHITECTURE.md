@@ -1789,6 +1789,7 @@ sound.isOn(id), sound.set(id, on), sound.toggle(id)
 sound.effects, sound.setEffects(on)
 sound.volume               // 0..1; of everything
 sound.setVolume(v)
+sound.begin()              // the saved game is shown (main.js): no effect is heard before, a tool that is put back into the hand is not taken now
 sound.setMuted(is)          // the page's mute, or a pane that is not in use: main says it each frame. The setting stays
 sound.radio                // the desk radio, below
 sound.footsteps            // somebody in the house, below
