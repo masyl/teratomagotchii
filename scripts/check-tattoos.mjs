@@ -1,16 +1,19 @@
 #!/usr/bin/env bun
 /**
  * The water tattoos (docs/TATTOOS.md): which ones one has, in the game alone; their words; then the 24 drawings and the folder in the view `real`, with the mouse
- * and keys at 1280 × 800 and with a finger at 390 × 844, and one put on him with each.
+ * and keys at 1280 × 800 and with a finger at 390 × 844, and one put on him with each; then those on him in the pixel 3D.
+ *   --part game,real,3d   these parts only
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
-import { DESIGNS, FIRST, PACK, PAGES } from '../src/game/tattoos.js';
+import { DESIGNS, FIRST, MOST, PACK, PAGES } from '../src/game/tattoos.js';
+import { COLOURS, GRID, pixelsOf } from '../src/tattoos/pixels.js';
 import { TATTOOS } from '../src/tattoos/strings.js';
 import { launch } from './lib/harness.mjs';
 import { TODAY } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
+const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['game', 'real', '3d'];
 let count = 0;
 async function check(name, fn) {
   const more = await fn();
@@ -95,6 +98,17 @@ await check('its words: a name for each in both languages, and none says what To
   }
 });
 
+await check('every design as pixel art: a square of its own, a dark outline, few colours, none like another', () => {
+  for (const id of DESIGNS) {
+    const rows = pixelsOf(id);
+    const text = rows.join('');
+    assert(rows.length === GRID && rows.every((row) => row.length === GRID && [...row].every((letter) => letter === '.' || COLOURS[letter])), id);
+    const inks = new Set(text.replaceAll('.', ''));
+    assert(inks.has('k') && inks.size >= 3 && inks.size <= 11 && text.replaceAll('.', '').length > 90, `${id}: ${[...inks]}`);
+  }
+  assert.equal(new Set(DESIGNS.map((id) => pixelsOf(id).join(''))).size, 24);
+});
+
 // ─── In the view ───
 const now = (h) => h.ttg((ttg) => ttg.views[0].folder);
 const ui = (h, name) => h.page.locator(`[data-ui="${name}"]`);
@@ -149,7 +163,7 @@ const fits = (h) => h.page.evaluate(() => {
   return wrong;
 });
 
-{
+if (asked.includes('real')) {
   const h = await start({});
   const { page } = h;
   try {
@@ -322,11 +336,38 @@ const fits = (h) => h.page.evaluate(() => {
       await page.keyboard.press('Enter');
       assert.equal(await laying(h), null);
     });
+    await check('with 24 on him the folder says so, with a picture, and none leaves its pocket', async () => {
+      const id = await h.ttg((ttg) => Object.keys(ttg.link.state.tattoos.have)[0]);
+      await h.ttg((ttg, most) => ttg.own.store.save().then(() => new Promise((done) => {
+        const opening = indexedDB.open('ttg', 1);
+        opening.onsuccess = () => {
+          const table = opening.result.transaction('state', 'readwrite').objectStore('state');
+          const asks = table.get('game');
+          asks.onsuccess = () => {
+            const { result } = asks;
+            const { tattoos } = result.data.core ?? result.data;
+            tattoos.on = Array.from({ length: most }, (_, i) => ({ ...tattoos.on[0], id: `t${i + 1}`, at: [i * 15, 0] }));
+            table.put(result).onsuccess = () => done(null);
+          };
+        };
+      })), MOST);
+      const url = new URL(page.url());
+      url.searchParams.delete('fresh');
+      url.searchParams.set('tattoo', id);
+      await page.goto(url.href);
+      await page.waitForFunction(() => window.__ttg?.views[0]);
+      assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), MOST);
+      assert.match(await ui(h, 'folder-words').textContent(), /^No room left on him/);
+      assert(await page.locator('[data-ui="folder-words"] svg').isVisible());
+      await page.locator('.sheet[data-at="open"] .take').first().click({ force: true, timeout: 3000 }).catch(() => {});
+      assert.deepEqual([await laying(h), (await now(h)) !== null, await h.ttg((ttg, one) => ttg.views[0].lay(one), id)], [null, true, false]);
+      await h.shot('tattoos-full');
+    });
   } finally {
     await h.close();
   }
 }
-{
+if (asked.includes('real')) {
   const h = await start({ size: [390, 844], phone: true, query: '&lang=fr' });
   const { page } = h;
   try {
@@ -364,6 +405,70 @@ const fits = (h) => h.page.evaluate(() => {
       await h.shot('tattoos-lay-390x844');
       await putOn(h, await handOf(h, true), [390, 844]);
       assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), 1);
+    });
+  } finally {
+    await h.close();
+  }
+}
+if (asked.includes('3d')) {
+  const h = await launch({ query: 'fresh=1&fast=1', near: true });
+  try {
+    await check('in the pixel 3D he has the ones that the game has on him, there, turned so, and rubbed off where the sponge was', async () => {
+      const on = await h.game(async (game) => {
+        const { link } = game;
+        const [one, two] = Object.keys(link.state.tattoos.have);
+        await link.control('tattoos', { put: { design: one, at: [-28, 2], turn: 20, size: 1.8 } });
+        await link.control('tattoos', { put: { design: two, at: [170, 12], turn: 0, size: 1.8 } });
+        game.time.advance(0.5);
+        return [link.state.tattoos.on.map(({ design }) => design), game.gotchii.state().tattoos];
+      });
+      assert.equal(on[0].length, 2);
+      assert.equal(on[1], 2);
+      // The picture of him with it and without: it differs at its place, and nowhere else.
+      const seen = await h.game(async (game) => {
+        const { gotchii, link, pipeline, time } = game;
+        const picture = () => {
+          pipeline.render();
+          const canvas = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight });
+          const g = canvas.getContext('2d', { willReadFrequently: true });
+          g.drawImage(pipeline.canvas, 0, 0, innerWidth, innerHeight);
+          return g.getImageData(0, 0, innerWidth, innerHeight).data;
+        };
+        const { x, y, z } = gotchii.center();
+        const [a, e] = [(-28 * Math.PI) / 180, (2 * Math.PI) / 180];
+        const at = game.debug.screenOf([x + 7 * Math.sin(a) * Math.cos(e), y + 7 * Math.sin(e), z + 7 * Math.cos(a) * Math.cos(e)]);
+        const changed = (one, two) => {
+          let [near, far] = [0, 0];
+          for (let i = 0; i < one.length; i += 4) if (one[i] !== two[i] || one[i + 1] !== two[i + 1]) (Math.hypot((i / 4) % innerWidth - at.x, Math.floor(i / 4 / innerWidth) - at.y) < 60 ? near++ : far++);
+          return [near, far];
+        };
+        const out = {};
+        for (const renderer of ['stable', 'classic']) {
+          pipeline.setRenderer(renderer);
+          const on = link.state.tattoos.on;
+          gotchii.tattoo(on);
+          gotchii.update(0);
+          const has = picture();
+          gotchii.tattoo([]);
+          gotchii.update(0);
+          out[renderer] = changed(has, picture());
+          gotchii.tattoo(on);
+        }
+        pipeline.setRenderer('stable');
+        time.advance(0.1);
+        return out;
+      });
+      for (const [near, far] of Object.values(seen)) assert(near > 900 && far < near * 0.02, JSON.stringify(seen));
+      const left = await h.game(async (game) => {
+        for (let i = 0; i < 4; i++) {
+          await game.link.control('tattoos', { rubbed: [[-28, 2]] });
+          await game.link.do('Toma washes Gotchii.');
+        }
+        game.time.advance(0.5);
+        return [game.link.state.tattoos.on.map(({ at }) => at[0]), game.gotchii.state().tattoos];
+      });
+      assert.deepEqual(left, [[170], 1]);
+      return JSON.stringify(seen);
     });
   } finally {
     await h.close();

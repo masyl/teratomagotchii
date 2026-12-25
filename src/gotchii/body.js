@@ -5,6 +5,7 @@ import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { createGlow } from './glow.js';
 import { CELL_CORNERS, createInk } from './ink.js';
 import { createInkCells } from './inkCells.js';
+import { createTattoos } from './tattoos.js';
 import { BUMPS, PUCKER, RADIUS, bell, direction, makeAnchor } from './shape.js';
 
 /** Gotchii's two bags, the outer skin and the smooth lining: low-poly balls that follow the shape. */
@@ -135,6 +136,7 @@ export function createBody(shape, { hair, eyes, tones }) {
   const ink = createInk(skin.corners);
   const inkCells = createInkCells(skin);
   const glow = createGlow();
+  const tattoos = createTattoos({ material: skin.mesh.material, geometry: skin.mesh.geometry, dirs: skin.cornerOf.map((index) => skin.anchors[index].dir), hair });
   const front = direction(0, 25);
   const group = new THREE.Group();
   group.add(skin.mesh, inkCells.mesh, lining.mesh);
@@ -177,7 +179,7 @@ export function createBody(shape, { hair, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version, hair.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version, hair.version, tattoos.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
@@ -194,7 +196,8 @@ export function createBody(shape, { hair, eyes, tones }) {
       const field = grimeField(dir);
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
       hair.over(dir, face, c);
-      if (ink.parted(face)) {
+      // (Over a tattoo in cells too: these lie on it.)
+      if (ink.parted(face) || (tattoos.count && tattoos.covers(dir))) {
         for (let cell = 0; cell < CELL_CORNERS.length; cell++) {
           if (!ink.overCell(face, cell, inked.copy(c))) continue;
           glow.over(dir, inked);
@@ -221,13 +224,16 @@ export function createBody(shape, { hair, eyes, tones }) {
     group,
     /** What the markers left on his skin (ink.js). */
     ink,
+    /** The water tattoos in his skin (tattoos.js). */
+    tattoos,
     /** The light that goes through him (glow.js). */
     glow,
     repaint: () => void (painted = ''),
     anchors: { skin: skin.anchors, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */
     skinTint,
-    update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining }) {
+    update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining, object, camera }) {
+      tattoos.update({ light: (0.2126 * tones.base.r + 0.7152 * tones.base.g + 0.0722 * tones.base.b) / PLAIN, through: glow.amount, object, camera, time });
       paint(care, wet, grossness, heat);
       glow.over(front, plainSkin(care.dirt, grossness, heat));
       skin.mesh.visible = showSkin;

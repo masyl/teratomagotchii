@@ -77,6 +77,7 @@ export function createGotchii(game) {
       return now.wet;
     },
     show: ledger.show,
+    tattoo() {},
     ahead: ledger.ahead,
     live: ledger.live,
     owes: ledger.owes,
