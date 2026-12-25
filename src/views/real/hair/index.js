@@ -41,6 +41,7 @@ function pictureOf(data, size = 4) {
 
 export function createHair(at) {
   const { body, mesh, shared, level } = at;
+  const isCalm = (body.recipe.surface?.calm ?? 0) > 0.5;
   const nodes = level.segments + 1;
   const grown = at.seeds?.hair ?? growHair({ body, nodes, most: mostOf(level.hairs) });
   const down = body.inside || at.down === false ? { count: 0 } : growDown({ body, mesh, count: downOf(level.hairs) });
@@ -150,7 +151,10 @@ export function createHair(at) {
       const tone = own.uTone.value.set(look.tone);
       // Fair skin: a dull light brown; the darker the skin the darker the hair, as in newborns.
       const light = 0.2126 * tone.r + 0.7152 * tone.g + 0.0722 * tone.b;
-      own.uPigment.value.set(0.95 + 6 * Math.max(0, 1 - light / 0.5) ** 1.3, 0.85);
+      // A newborn's is fair; the healthy one has the dark tufts of the pixel 3D.
+      const dark = Math.max(0, 1 - light / 0.5) ** 1.3;
+      if (isCalm) own.uPigment.value.set(1.75 + 3.4 * dark, 0.35);
+      else own.uPigment.value.set(0.95 + 6 * dark, 0.85);
       strands.geometry = close ? near : far;
       fuzz.geometry = close ? downNear : downFar;
       own.uDented.value = [3, 11, 19, 27].some((i) => shared.uPoseDents.value[i] !== 0);

@@ -60,6 +60,9 @@ export function openingOf(body, part) {
   return { left, right, upper: up ? upper / up : 0, lower: down ? lower / down : 0, ball: Math.min(...ring.map(([, , r]) => r)) - 0.012 };
 }
 
+/** A healthy eye that stands wide open is too large for the skin round it to be drawn over it: its lids slide out from under that skin (eye.js). */
+export const hasOwnLids = (body, part) => (body.recipe.surface?.calm ?? 0) > 0.5 && part.open > 0.8;
+
 const known = new WeakMap();
 export function livingOf({ body, shared }) {
   if (!known.has(shared)) known.set(shared, new WeakMap());
@@ -73,7 +76,7 @@ export function livingOf({ body, shared }) {
     rows.set(part.id, { part, row });
     if (part.kind === 'eye') {
       const { left, right, upper, lower, ball } = openingOf(body, part);
-      row.set([...part.position, 1, ...part.across, 0, ...part.up, ball, 0, 0, 0, 0.6, left[0], left[1], right[0], right[1], upper, lower, 0.3, part.open > 0.12 ? 1 : 0]);
+      row.set([...part.position, 1, ...part.across, 0, ...part.up, ball, 0, 0, 0, 0.6, left[0], left[1], right[0], right[1], upper, lower, 0.3, part.open > 0.12 && !hasOwnLids(body, part) ? 1 : 0]);
     } else {
       const ring = ringOf(body, part.id);
       const half = Math.hypot(...minus(ring[0], ring[24])) / 2;

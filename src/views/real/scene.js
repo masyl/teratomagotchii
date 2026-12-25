@@ -1,4 +1,4 @@
-import { FIRST } from '../../body/first/index.js';
+import { SHAPES } from '../../body/first/index.js';
 import { REST, applyPose, createBody, createMotion } from '../../body/index.js';
 import { VISION_MODES } from '../../vision/modes.js';
 import { createCamera } from './camera.js';
@@ -94,7 +94,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   const bodies = new Map();
   function partsOf(name, isInside, levelName) {
     const { edge, segments, hairs } = LEVELS[levelName];
-    const recipe = FIRST[name];
+    const recipe = SHAPES[name];
     return {
       woven: ask(`${name} ${isInside} ${levelName}`, { recipe, inside: isInside, edge, nodes: segments + 1, hairs }),
       body: () => {
@@ -331,7 +331,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     release: (id) => motion.release(id),
     /** The others, made while nothing else is to be done. */
     async ahead() {
-      for (const name of Object.keys(FIRST)) if (!isGone) await partsOf(name, false, pace.level).woven.catch(() => {});
+      for (const name of Object.keys(SHAPES)) if (!isGone) await partsOf(name, false, pace.level).woven.catch(() => {});
     },
     /** The parts of him that are on the side of the camera, as body.parts has them. */
     parts() {

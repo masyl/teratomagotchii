@@ -1,8 +1,11 @@
 /**
- * The menu "Hair" (ARCHITECTURE §9.12, §11): grow it, the razor, the cream, and his own hair back. C opens it, and while it is open 1 to 4 are its entries.
+ * The menu "Hair" (ARCHITECTURE §9.12, §11): grow it, the razor, the cream, the cream that takes it off for good, and his own hair back. C opens it, and while it is open 1 to 5 are its entries.
  * What cannot be done now is off, and the line under the heading says why.
  */
-const ENTRIES = ['grow', 'shave', 'cream', 'own'];
+const ENTRIES = ['grow', 'shave', 'cream', 'remover', 'own'];
+
+/** Which entry is which thing of a hand. */
+const TOOLS = { shave: 'razor', cream: 'cream', remover: 'remover' };
 
 /** `hud`: the Hud, whose button this is. → the button with its menu */
 export function hairMenu(hud, icon) {
@@ -24,6 +27,7 @@ export function hairMenu(hud, icon) {
     grow: () => groom().grow(),
     shave: tool('razor'),
     cream: tool('cream'),
+    remover: tool('remover'),
     own() {
       groom().own();
       game.store.save();
@@ -34,20 +38,22 @@ export function hairMenu(hud, icon) {
     // What is in the hand can always be put away.
     shave: () => !tools() || (!inHand('razor') && !!why()),
     cream: () => !tools() || (!inHand('cream') && !!why()),
+    remover: () => !tools() || (!inHand('remover') && !!why()),
     own: () => !groom() || groom().isOwn,
   };
   const says = {
-    grow: () => (groom()?.isLongest ? 'hair.longest' : 'hair.grow'),
+    grow: () => (groom()?.isBald ? 'hair.none' : groom()?.isLongest ? 'hair.longest' : 'hair.grow'),
     shave: () => (inHand('razor') ? 'hair.shave.away' : 'hair.shave'),
     cream: () => (inHand('cream') ? 'hair.cream.away' : 'hair.cream'),
-    own: () => 'hair.own',
+    remover: () => (inHand('remover') ? 'hair.remover.away' : 'hair.remover'),
+    // It is the only way back from there, so it says so.
+    own: () => (groom()?.bald?.length ? 'hair.own.bald' : 'hair.own'),
   };
   const buttons = ENTRIES.map((id, i) => {
     const button = hud._button(`hair-${id}`, {
       text: () => hud._t(says[id]()),
       name: () => hud._t('text.key', { label: hud._t(says[id]()), key: i + 1 }),
-      ...(id === 'shave' && { pressed: () => inHand('razor') }),
-      ...(id === 'cream' && { pressed: () => inHand('cream') }),
+      ...(TOOLS[id] && { pressed: () => inHand(TOOLS[id]) }),
       onClick: does[id],
     });
     hud._bind(() => isOff[id](), (off) => (button.disabled = off));
@@ -68,7 +74,7 @@ export function hairMenu(hud, icon) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, select, textarea, [popover]')) return;
       if (e.code === 'KeyC') hud.menu === 'hair' ? hud.close() : hud.setMenu('hair');
       if (hud.menu !== 'hair') return;
-      const id = ENTRIES[Number(/^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1]) - 1];
+      const id = ENTRIES[Number(/^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1]) - 1];
       if (!id) return;
       e.stopImmediatePropagation();
       e.preventDefault();

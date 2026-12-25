@@ -231,18 +231,78 @@ const ICONS = {
     '#..#...#..#',
     '....###....',
   ],
+  /** Turning Gotchii on his mat: once round him, the arrow before him. */
+  spinLeft: [
+    '.....#######.....',
+    '...###########...',
+    '..###.......###..',
+    '.##...........##.',
+    '.##...........##.',
+    '......#.......##.',
+    '.....##......###.',
+    '....###########..',
+    '...###########...',
+    '....########.....',
+    '.....##..........',
+    '......#..........',
+  ],
+  spinRight: [
+    '.....#######.....',
+    '...###########...',
+    '..###.......###..',
+    '.##...........##.',
+    '.##...........##.',
+    '.##.......#......',
+    '.###......##.....',
+    '..###########....',
+    '...###########...',
+    '.....########....',
+    '..........##.....',
+    '..........#......',
+  ],
+  loupe: [
+    '...#####.....',
+    '..#.....#....',
+    '.#..#....#...',
+    '#..#......#..',
+    '#.#.......#..',
+    '#.........#..',
+    '#.........#..',
+    '.#.......#...',
+    '..#.....##...',
+    '...#####.##..',
+    '.........###.',
+    '..........###',
+    '...........##',
+  ],
+  /** His face, from the front: two eyes that are not the same, a mouth. */
+  face: [
+    '..###########..',
+    '.#...........#.',
+    '#..###........#',
+    '#.#####..###..#',
+    '#.#..##..#.#..#',
+    '#.#..##..###..#',
+    '#..###........#',
+    '#.............#',
+    '#....#####....#',
+    '#.....#.#.....#',
+    '.#...........#.',
+    '..###########..',
+  ],
 };
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** CSS px per icon pixel. */
 const SCALE = 2;
 
-export function icon(name) {
+/** `scale`: CSS px per pixel of it. */
+export function icon(name, scale = SCALE) {
   const rows = ICONS[name];
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', `0 0 ${rows[0].length} ${rows.length}`);
-  svg.setAttribute('width', rows[0].length * SCALE);
-  svg.setAttribute('height', rows.length * SCALE);
+  svg.setAttribute('width', rows[0].length * scale);
+  svg.setAttribute('height', rows.length * scale);
   svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(SVG, 'path');

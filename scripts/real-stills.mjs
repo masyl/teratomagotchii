@@ -2,7 +2,7 @@
 /**
  * Pictures of the view `real` as the page shows it, to be looked at: each of the three whole and close, at 1280 × 800 and on a phone, and the three side by side
  * (docs/BODY.md part 9). He is washed, dried and brushed first, by sentences; --as-he-is: not.
- *   bun scripts/real-stills.mjs [slumps rises spreads three] [--light lamp|day|behind] [--skin ebony] [--vision full] [--phone | --desk] [--name word] [--do "sentence;sentence"] [--away 0.12] [--at eye]
+ *   bun scripts/real-stills.mjs [slumps rises spreads round three] [--light lamp|day|behind] [--skin ebony] [--vision full] [--phone | --desk] [--name word] [--do "sentence;sentence"] [--away 0.12] [--at eye]
  * → shots/real-<version>[-close][-390][-<word>].png, shots/real-three[-<word>].png
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,8 +16,8 @@ while (args.length) {
   if (!one.startsWith('--')) names.push(one);
   else flags[one.slice(2)] = ['phone', 'desk', 'as-he-is'].includes(one.slice(2)) ? true : args.shift();
 }
-const FIRSTS = ['slumps', 'rises', 'spreads'];
-const wanted = names.length ? names : [...FIRSTS, 'three'];
+const FIRSTS = ['slumps', 'rises', 'spreads', 'round'];
+const wanted = names.length ? names : ['slumps', 'rises', 'spreads', 'three'];
 const CLEAN = ['Toma takes Sponge.', 'Toma dips Sponge in Basin.', ...Array(5).fill('Toma washes Gotchii.'), 'Toma puts Sponge on Desk.', 'Toma takes Towel.', ...Array(5).fill('Toma dries Gotchii.'), 'Toma puts Towel on Desk.', 'Toma takes Brush.', ...Array(6).fill('Toma brushes Gotchii.'), 'Toma puts Brush on Desk.'];
 const said = flags.do ? flags.do.split(';').map((one) => one.trim()) : flags['as-he-is'] ? [] : CLEAN;
 const word = flags.name ? `-${flags.name}` : '';
@@ -30,7 +30,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   if ((phone && flags.desk) || (!phone && flags.phone)) continue;
   for (const first of FIRSTS) {
     const isAsked = wanted.includes(first);
-    if (!isAsked && (phone || !wanted.includes('three'))) continue;
+    if (!isAsked && (phone || first === 'round' || !wanted.includes('three'))) continue;
     const h = await launch({ view: 'real', query: `fresh=1&first=${first}${phone ? '' : '&quality=full'}${more}`, size, phone, density: 2 });
     try {
       await h.page.waitForFunction(() => window.__ttg.views[0]?.picture, null, { timeout: 60000 });
@@ -45,7 +45,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await new Promise((r) => setTimeout(r, 1300));
       const file = `real-${first}${phone ? '-390' : ''}${word}`;
       if (isAsked) console.log(await h.shot(file));
-      if (!phone && wanted.includes('three')) {
+      if (!phone && first !== 'round' && wanted.includes('three')) {
         await h.page.addStyleTag({ content: '.low, .menu { visibility: hidden; }' });
         cut.push((await h.page.screenshot({ clip: { x: 220, y: 90, width: 840, height: 640 } })).toString('base64'));
         await h.page.addStyleTag({ content: '.low, .menu { visibility: visible !important; }' });

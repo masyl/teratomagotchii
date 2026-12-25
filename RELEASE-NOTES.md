@@ -14,7 +14,58 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
-Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape and his dark tufts; he gets the black pupils. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · Hair removal cream
+
+- A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
+- **Nothing grows there again**: not by itself, not with Grow hair, not with the hair cream, which says why. It is remembered with the game. On bare skin it tickles him, and the spot stays smooth in advance.
+- Three to six dabs take off one of the three patches he is born with; about thirteen make him wholly bald. A Gotchii without a hair never has tangles.
+- The way back is **His own hair back**, or Reset › Gotchii.
+
+Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
+
+- "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.
+- He is healthy and friendly: no scar, no nail, no tooth out of place. He blinks softly with both eyes and looks at the pointer now and then.
+- The key 4 shows him, and once chosen he is there again at the next visit. Slumped is still the one who opens.
+
+Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
+## 2026-12-24 · Water tattoos: 24 designs and a folder to leaf through
+
+- In 3D realism there is a new button, **Tattoos**. It opens a ring binder with four pages of plastic pockets: beasts, space, tough, odd and sweet. There are 24 water tattoos, all drawn for this game: a snail with somebody at home, a rocket whose captain is a chicken, a cloud that puts out its tongue, a ghost in odd socks.
+- Six of them are yours when you first open it, by chance. The others are grey outlines. Every new day in the game brings a pack of three, doubles too, and the button says how many are new.
+- Turn the pages with the numbers at the side, the two arrows, the arrow keys, or by dragging the page. T opens and shuts the folder.
+- One is foil, one has glitter, and two are printed to glow in the dark.
+- The folder belongs to your game and is saved with it. Starting over leaves it as it is.
+
+Known rough edges: you cannot put them on Gotchii yet, that comes next; until then foil, glitter and glow are only printed, they do not shine. The folder is in 3D realism alone. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. It makes no sound.
+## 2026-12-24 · A new version waits for a held key too
+
+- A press on a button of the bar while you held a key could make the game think that you had let go of the key, and a new version did not wait for it. It does now.
+
+Known rough edges: after any reload his numbers are rounded to a hundredth, as before; what a hand did in its last moment and is less than that is gone. Tried in Chrome with a mouse, also with the clock running; not with a finger, nor in Safari or Firefox.
+
+## 2026-12-24 · Turn him round
+
+- In the pixel 3D Gotchii can be turned round on his mat, as far as you like, both ways. Near him there are two round arrows: tap one and he turns a little, hold it and he goes on turning. The keys ← and → do the same.
+- You can go near him with empty hands: press the **loupe** beside him. Look at him from every side, poke him, stroke him. ✕ or Esc goes back.
+- When he is turned away, the small button with his face, **Face me**, turns him back to you.
+- The left arrow turns his face to the left. Before, with a tool in the hand, the key ← went round him the other way.
+
+Known rough edges: when you go back from near he turns his face to you again; dragging him round with a finger or the mouse comes next. His back was hardly ever seen, and may show faults. On a phone the loupe lies over a small part of what stands behind him. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · A new version waits for your hand
+
+- When a new version comes while you wash, brush, draw, drag or hold a key, the game now waits until you let go and your hand has been still for a moment. Then it says "Updating…", saves, and comes back once, as you left it. Before, it could reload in the middle of a stroke.
+- If you begin another stroke while it says "Updating…", it waits for that one too.
+- Open games always did get the new versions. The check that said otherwise read it wrongly; it now proves it, also with a browser that keeps the old file.
+
+Known rough edges: this holds from the next release on; a game that is open now takes this one in the old way. The razor and the hair cream are not in your hand after the reload, take them again from the menu; what they did to his hair stays. Something looked at from close by is closed by the reload. Who never lets go stays on the old version. Not verified: a real phone, Safari and Firefox.
+
+## 2026-12-24 · The check of the realistic places, behind the scenes
+
+- Nothing changes on the site with this release: a check now goes from the 3D room to 3D realism and back, and finds Gotchii at the same place in both.
+
+Known rough edges: none known.
 
 ## 2026-12-24 · 3D realism: Gotchii before the real mirror
 
@@ -22,6 +73,7 @@ Known rough edges: the nail, from very close, still looks a little set in. Where
 - **Mirror** is the fifth button under the picture (or the key G). With that, Gotchii in 3D realism is wherever he is in the game.
 
 Known rough edges: the glass makes this the heaviest place after the desk: the picture may be made simpler there by itself, and it stays simpler at the other places until the view is opened again. In the glass he has no hair. A costume or drawings that he wears in the 3D are not shown. The things lie where they lie at the start of the game. Not verified: a real phone, Safari and Firefox, slower computers.
+
 ## 2026-12-24 · One sponge for every view
 
 - What your hands hold is now the same in every view. Take the sponge in the room, dip it, and change to the view from above, the text or the device: it is in your hand there, and wet. The towel, the brush and the spoon too.
@@ -34,6 +86,7 @@ Known rough edges: the glass makes this the heaviest place after the desk: the p
 - The mister wets the sponge for the whole game, enough for a wash at least.
 
 Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin, the bowl and the jar can only be carried in the room. With two views on an upright phone the room has little height; playing a whole story in it there was not tried. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+
 ## 2026-12-24 · 3D realism: Gotchii on his real rug
 
 - The fourth real place: the **rug** by the door, with the light under the door, the old TV on its crate, the console, the ball, the markers, the paper and the cushion.
@@ -41,6 +94,7 @@ Known rough edges: where exactly a thing lies on the table is each view's own, s
 - The hard white shine that lay on his head in daylight, where no sun came to him, is gone. When the picture is made simpler, the old one stays until the new one is there.
 
 Known rough edges: in the morning sun he is much too bright. The TV is always off here, nobody stands behind the door and no notes come: the game has no words for them yet. The things lie where they lie at the start of the game. The rug looks a little like cross-stitch. Not verified: a real phone, Safari and Firefox, slower computers.
+
 ## 2026-12-24 · Slumped first in 3D realism
 
 - In 3D realism Gotchii opens as Slumped, for everybody, also if you had tried another one of the three.
@@ -55,6 +109,7 @@ Known rough edges: the Gotchii that looks like the one in the pixel room is not 
 - **Window** is the third button under the picture (or the key G).
 
 Known rough edges: at night with the lamp on, the glass shows the lit room as pale streaks, and a rippled ring stands in it. The magnifier does not magnify. The weather is always fair here, also while it rains in the 3D. The things lie where they lie at the start of the game, and fog and drawings on the pane are not shown. Not verified: a real phone, Safari and Firefox, slower computers.
+
 ## 2026-12-24 · 3D realism: Gotchii on his real bed
 
 - The second real place: the **bed**. The patchwork quilt gives way under him, and beside him lie the rabbit, the pillow, the hot-water bottle, the music box, the flashlight and the folded blanket.
@@ -62,6 +117,7 @@ Known rough edges: at night with the lamp on, the glass shows the lit room as pa
 - The buttons are easier to read over a bright picture.
 
 Known rough edges: each change of place takes some five seconds. In daylight a hard white shine can lie on his head at the bed. The things on the bed lie where they lie at the start of the game, wherever the 3D has put them; the nightstand's lamp is as the 3D left it when this view opened. The weather is always fair. Not verified: a real phone, Safari and Firefox, slower computers.
+
 ## 2026-12-24 · The check of the plant mister, behind the scenes
 
 - Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.
@@ -78,6 +134,7 @@ Known rough edges: none known.
 - At the other four places he is still on the simple desk. They come next, one by one.
 
 Known rough edges: the room takes some five seconds to appear. The picture is a little softer than it could be on this Mac, to stay smooth: the real desk is the heaviest place. In the morning sun the shadowed side of him glows too red. Things that the 3D moved about on the desk lie at their first places here, and what is brought from elsewhere is not shown. The weather is always fair. Going round behind him, the camera can pass through the lamp or the books. Not verified: a real phone, Safari and Firefox, slower computers.
+
 ## 2026-12-24 · The check of the turn inside out, behind the scenes
 
 - Nothing changes on the site with this release: with Gotchii in both hands, F, Space and the button turn him inside out and back, as they did.
@@ -91,6 +148,7 @@ Known rough edges: none known.
 - The check of it looked at a spot in the shade beside his eye, where pink and beige are nearly the same, and how far he was in a breath decided. It now looks at bare skin in the light of the lamp, and he holds his breath for it.
 
 Known rough edges: none known.
+
 ## 2026-12-24 · The radio where it was
 
 - A game that was saved before the stations came to every view finds its radio at the station it was at, not back at the first one.

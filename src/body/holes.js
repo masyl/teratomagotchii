@@ -78,6 +78,13 @@ export function createCaps(parts, flesh, inside) {
       if (room < 1) for (const cap of [a, b]) cap.reach = Math.max(cap.reach * room * 0.999, Math.min(cap.reach, cap.type === 'collar' ? cap.wide * 1.8 : cap.half * 1.3));
     }
   });
+  // Lids that had to give nearly all of theirs get back what a hole beside them can still spare: they stand higher over the skin.
+  const least = (cap, k = 1.3) => Math.asin(Math.min(0.95, (cap.half * k) / RADIUS));
+  for (const lids of caps) for (const hole of caps) {
+    if (lids.type !== 'lids' || hole.type !== 'hole' || angleOf(lids) > least(lids, 1.45)) continue;
+    const free = angle(lids.dir, hole.dir) * 0.999 - least(hole);
+    if (free >= angle(lids.dir, hole.dir) - angleOf(hole)) [lids.reach, hole.reach] = [RADIUS * Math.sin(free), hole.half * 1.3];
+  }
   for (const cap of caps) {
     cap.angle = angleOf(cap);
     cap.cos = Math.cos(cap.angle);
@@ -143,8 +150,14 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
   const w = smooth(u);
   // Between the edge of the hole and the plain skin.
   const near = outside ? 1 : t / RIM;
-  const qx = lerp(x, lerp(edgeX * near, x, w), k);
-  const qy = lerp(y, lerp(edgeY * near + bow(edgeX * near), y, w), k);
+  /** With little skin round it, it is wider than the ring that makes it: then the skin goes from its edge straight out, or it would lie over itself. */
+  const isTight = cap.half > (lids ? 0.6 : 0.7) * reach;
+  const outward = (from, way) => {
+    const [to, end] = [way * reach, way * reach * (1 - RIM)];
+    return from + (0.5 * u * (1 - u) ** 2 + u * u * (3 - 2 * u)) * (to - from) + (u ** 3 - u * u) * end;
+  };
+  const qx = lerp(x, isTight && outside ? outward(edgeX, c) : lerp(edgeX * near, x, w), k);
+  const qy = lerp(y, isTight && outside ? outward(edgeY + bow(edgeX), s) : lerp(edgeY * near + bow(edgeX * near), y, w), k);
   look.wall = sink * (outside ? 0.55 * (1 - ramp(0, 0.3, u)) : lerp(1, 0.55, ramp(0.8, 1, t / RIM)));
   const seam = (1 - k) * Math.exp(-(((y - bow(x)) / SEAM.wide) ** 2)) * (1 - ramp(0.7, 1.05, Math.abs(x) / half));
   // The red of a lip goes up over its round.
@@ -175,7 +188,10 @@ export function throughCap(cap, dx, dy, dz, flesh, out) {
     /** From behind the eye along d to the ball of that size round its middle. */
     const upTo = (size) => m + Math.sqrt(m * m + size * size - (BEHIND * ball) ** 2);
     const raised = over(far, upTo(ball + lid), SOFTLY * ball);
-    return { d, to: lerp(lerp(raised, far, ramp(0.6, 1, t)) - SEAM.deep * seam, upTo(ball), away) };
+    const plain = lerp(raised, far, ramp(0.6, 1, t));
+    // With little skin round them they come down late, and never through the ball.
+    const high_ = isTight ? Math.max(plain, over(far, upTo(ball + 0.6 * lid), 0.2 * ball) - 0.6 * lid * ramp(0.85, 1, t)) : plain;
+    return { d, to: lerp(high_ - SEAM.deep * seam, upTo(ball), away) };
   };
   if (outside) {
     // Round at the edge, from the ball up to the top of the lid.
