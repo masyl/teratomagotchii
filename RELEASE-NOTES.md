@@ -10,6 +10,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: outside the pixel 3D each is carried in one hand, water and all. The pillow stands up as a wall only in the pixel 3D. Large things hide Gotchii while they are in the hand over him. Not tried on a real phone.
 
+## 2026-12-25 · The shared model: a finger held still is a press
+
+- With "Shared model" on, a finger that is held still on Gotchii is felt as a press. Before, it sank so far into his soft skin that he took it for a stroke as well.
+
+Known rough edges: played with the mouse and with an emulated finger, not on a real phone.
 ## 2026-12-25 · The zoo
 
 - "Zoo" is new at the end of the menu "Views": 13 small stages on a bare table, each with Gotchii and only the objects that belong together. Washing, feeding, hair, wet and dry, clothes, blanket and pillow, keeping warm, lulling, light and shadow, toys, drawing, water tattoos, looking.
