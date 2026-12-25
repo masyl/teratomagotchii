@@ -134,7 +134,7 @@ One release per line, each live as soon as it works.
 | P.3 | **Released.** Separation: hands and carried objects no longer pass through things. |
 | P.4 | **Released.** Staged physics, with one first object to prove it: the jar of candies. |
 
-On an upright screen a thing may be at home in a slot (the spoon in the bowl), so that the desk
+On an upright screen a thing may be at home in a slot (the spoon across the bowl), so that the desk
 keeps room for two carried things: docs/ARCHITECTURE.md §8.1 and §10, `scripts/check-spare.mjs`. **Released.**
 
 P.1 to P.4 are live, so each new object of the scene track is built with a footprint and its slots

@@ -1080,7 +1080,7 @@ No words of the owner for this one: a fault that every report on the objects nam
 No words of the owner for this one: a fault that every report on the objects named. Measured first, with everything at home at 390x844: two carried things found no room on the desk at all, the basin, bowl, spoon, brush and
 pillow none on the sill, and the basin and the bowl none on the bed. Decisions taken (all provisional):
 
-1. **On an upright screen the spoon is at home in the bowl**, full. That alone gives the desk its room. On a wide screen it lies on the table as before.
+1. **On an upright screen the spoon is at home on the bowl**: at first standing in the mush, full; since a new game begins with an empty spoon, lying across the rim. That alone gives the desk its room. On a wide screen it lies on the table as before.
 2. **Five things stand a little elsewhere in the upright layout**: the bowl changes sides with the jar, so that the spoon's handle does not cover the radio; the bottle on the bed; the fan and the mister on the sill. Gotchii stays where he was.
 3. **No footprint was made smaller**: each is about as large as the thing that is drawn.
 4. **What still does not fit is left so**: the pillow with the paper or the magnifying glass on the phone's desk, and the basin at several places. The hand keeps it.
@@ -1178,6 +1178,14 @@ Decisions taken for care as sentences (all provisional):
 4. **What does nothing says why**: a dry sponge, an empty spoon, a brush on him inside out. It is said once each time the tool comes to him.
 5. **Turned inside out he is much less tired at once**, and the rest comes with time. While a story holds the time, only the first.
 6. **"Start over" puts Gotchii back to how a game begins**, in every view. The reset menu of the room is as it was: "Scene" leaves him as he is, "Gotchii" makes him clean and fed.
+
+Decisions taken for the hands and the things of the desk as one game (all provisional):
+
+1. **There is one sponge, one towel, one brush and one spoon.** What one view takes, the hand holds in every view; where it is put down, it lies in every view; wet and full go along.
+2. **What Toma holds he still holds** when the game is opened again, in the room too, where it used to be laid down.
+3. **The spoon is empty at the start.** On an upright phone it lies across the bowl, because the desk has no room beside it.
+4. **When the game says no, the hand does not close**: it shakes, and Toma says why.
+5. **Where exactly on the table a thing lies** stays each view's own.
 
 ## 52. From above, only his hands, 2026-12-24
 

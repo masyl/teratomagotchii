@@ -71,9 +71,9 @@ export const desk = {
       bowl: [22.8, 0, -17.2],
       jar: [11.4, 0, -21],
     },
-    /** The spoon stands in the mush at the start: the squares it would lie on (its place above, while the bowl is elsewhere) are free for what is brought here. The
+    /** The spoon lies across the bowl at the start: the squares it would lie on (its place above, while the bowl is elsewhere) are free for what is brought here. The
      *  bowl is far to the right so that its handle leaves the radio free to touch. */
-    seats: { spoon: 'bowl.mush' },
+    seats: { spoon: 'bowl.rim' },
     rest: [10, 3, 22],
   },
   looks: { front: { yaw: 0, pitch: 0 }, left: { yaw: 55, pitch: 16 }, right: { yaw: -55, pitch: 16 } },

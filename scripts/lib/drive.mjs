@@ -79,9 +79,6 @@ async function useKeys({ page }, at) {
 /** The game of the page, and what one view shows of it. */
 const stateOf = ({ page }) => page.evaluate(() => JSON.parse(JSON.stringify(window.__ttg.link.state)));
 
-/** What a view does not show yet, by its id: what the hands of the 3D hold and what lies there is its own until C5 (docs/VIEWS.md part 14.2). */
-const NOT_YET = { '3d': /^((Left|Right) Hand holds|(?!Toma |Gotchii ).+ (is on|is in|is at)) / };
-
 /** Whether what it shows is at least what docs/VIEWS.md part 13.3 asks. */
 export async function agrees(h, id) {
   const at = await h.page.evaluate((name) => window.__ttg.ids.indexOf(name), id);
@@ -89,7 +86,7 @@ export async function agrees(h, id) {
   const frame = await frameOf(h, at);
   await inView(frame, (view) => view.settled());
   const [state, shown] = [await stateOf(h), await inView(frame, (view) => view.shown())];
-  const missing = visible(state).filter((fact) => !shown.includes(fact) && !NOT_YET[id]?.test(fact));
+  const missing = visible(state).filter((fact) => !shown.includes(fact));
   // Of what it says as well, nothing may be false: a band, a place, a beat that is not so. (What is so at another place it may show.)
   const wrong = shown.filter((fact) => /^(Toma is at|Act has Phase|Gotchii has|Lamp is|Radio is|(Left|Right) Hand|.+ is Done)/.test(fact) && !visible(state).includes(fact) && !state.facts.includes(fact));
   assert.deepEqual([missing, wrong], [[], []], `${id} shows another game`);

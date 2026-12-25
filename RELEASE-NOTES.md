@@ -8,6 +8,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - **Mirror** is the fifth button under the picture (or the key G). With that, Gotchii in 3D realism is wherever he is in the game.
 
 Known rough edges: the glass makes this the heaviest place after the desk: the picture may be made simpler there by itself, and it stays simpler at the other places until the view is opened again. In the glass he has no hair. A costume or drawings that he wears in the 3D are not shown. The things lie where they lie at the start of the game. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · One sponge for every view
+
+- What your hands hold is now the same in every view. Take the sponge in the room, dip it, and change to the view from above, the text or the device: it is in your hand there, and wet. The towel, the brush and the spoon too.
+- It goes the other way as well. Take the spoon in the text, and the hand in the room holds it. Leave the brush at the bed, and it lies on the bed everywhere.
+- Close the game with something in your hand, and it is still in your hand when you come back. The room used to lay it on the table.
+- A whole story can be played in the room, step by step, with another view beside it or by changing views in the middle.
+- The spoon is empty when a game begins; dip it in the bowl first. On an upright phone it lies across the bowl, where it stood in the mush before.
+- When you cannot take something, the hand shakes and does not close, and you are told why.
+- A quick tap on the bowl with the spoon, or on the basin with the sponge, dips it from wherever the hand was. Before, the hand could turn back halfway on a phone.
+- The mister wets the sponge for the whole game, enough for a wash at least.
+
+Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin, the bowl and the jar can only be carried in the room. With two views on an upright phone the room has little height; playing a whole story in it there was not tried. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 ## 2026-12-24 · 3D realism: Gotchii on his real rug
 
 - The fourth real place: the **rug** by the door, with the light under the door, the old TV on its crate, the console, the ball, the markers, the paper and the cushion.
