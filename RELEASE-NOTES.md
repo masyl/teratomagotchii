@@ -7,6 +7,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.
 
 Tried at 1280x800 and at 390x844 with a simulated finger. Not heard.
+## 2026-12-24 · Tattoos: the paper comes off over an eye, and no update in the middle
+
+- On the round Gotchii the paper often reaches over an eye. Pulling or rubbing it there turned him round instead; now it works anywhere on the paper, and a finger's breadth beside it.
+- A new version no longer loads while a tattoo is half on him. It waits until that is done, or until nothing was touched for two minutes.
+
+Known rough edges: a paper that reaches over an eye has a ragged edge there. Checked in a desktop Chrome with simulated fingers, not on a real phone.
+## 2026-12-24 · From above, the sponge and the towel are back in their places
+
+- In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.
+
+Known rough edges: from above the jar is still drawn as a parcel. Whoever opened that view in the last hours keeps the sponge and the towel a little lower until everything is put back in its place. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
+
 ## 2026-12-24 · 3D realism: in the sun he keeps his colour
 
 - On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
