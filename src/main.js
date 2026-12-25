@@ -30,6 +30,7 @@ import { createTattooing } from './views/three/tattoos/index.js';
 import { createPlaces } from './views/three/places.js';
 import { createProps } from './views/three/props.js';
 import { createDial } from './views/three/radio.js';
+import { loadModel } from './gotchii/model.js';
 
 /** Boot, package loading with stubs, and the frame loop (ARCHITECTURE §2, §4). */
 
@@ -82,11 +83,12 @@ let game;
 let shadows;
 let outline;
 
-async function boot(game, canvas) {
+async function boot(game, canvas, model) {
   game.handLook = await build(game, 'look');
   game.hands = { left: new Hand({ side: 'left', game }), right: new Hand({ side: 'right', game }) };
   game.room = createRoom(game);
   game.scenes = await build(game, 'scene');
+  game.model = await model;
   game.gotchii = await build(game, 'gotchii');
   game.objects = await build(game, 'objects');
   shadows = createShadows(game);
@@ -161,6 +163,7 @@ function step(dt) {
  * updater says that a new version comes. The HUD package finds its layer by its id (`#hud`).
  */
 export async function start({ canvas, link, page, settings, store, isNew, updater, updates }) {
+  const model = loadModel(settings); // beside the rest: null, at once, unless the shared body is chosen
   await engineReady();
   game = { config: CONFIG, settings, store, isNew, link, page, updater };
   window.__game = game;
@@ -182,7 +185,7 @@ export async function start({ canvas, link, page, settings, store, isNew, update
   game.slots = createSlots(game);
   game.grid = createGrid(game);
 
-  await boot(game, canvas).then(
+  await boot(game, canvas, model).then(
     () => {
       if (game.settings.get('paused')) game.time.pause();
       let last = performance.now();

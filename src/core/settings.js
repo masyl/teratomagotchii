@@ -50,6 +50,9 @@ const DEFAULTS = {
   folder: 1,
   /** What draws the 3D views: 'three' (three.js) or 'playcanvas' (render/engine.js). */
   engine: 'three',
+  /** Which body the pixel 3D draws Gotchii with: 'own' or 'shared' (gotchii/model.js); and how fine the shared one is: 'low', 'medium' or 'high'. */
+  body: 'own',
+  detail: 'medium',
 };
 
 function readStored() {
@@ -107,6 +110,8 @@ function readUrl(search) {
   if (q.get('engine')) out.engine = q.get('engine');
   // How Gotchii is at the start, over the saved game: a step (`bad`), or his states (`hunger:lot,dirt:none`); game/condition.js.
   if (q.has('condition')) out.condition = list('condition');
+  // The body of Gotchii in the pixel 3D, and how fine (gotchii/model.js).
+  for (const name of ['body', 'detail']) if (q.get(name)) out[name] = q.get(name);
   return out;
 }
 

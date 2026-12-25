@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE } from '../../../../room/plan.js';
-import { block, merge, pipe, sheet, turned } from '../../world/shapes.js';
+import { block, merge, pipe, sheet, sphere, turned } from '../../world/shapes.js';
 import { fibres, water } from '../../world/soft.js';
 import { CREASED, CREASE_OWN, clamp, creases, line, lumps, mix, skin, smooth, steps, fineness } from './cloth.js';
 import { FLOOR } from './bedstead.js';
@@ -176,7 +176,7 @@ function pills(kit, at) {
   const fine = kit.level.dense === 1 ? [18, 8] : [10, 4];
   for (let i = 0; i < 10; i++) {
     const [x, z] = [-3.6 + (i % 5) * 1.8, i < 5 ? -0.85 : 0.85], gone = [1, 2, 6, 7].includes(i);
-    domes.push([new THREE.SphereGeometry(0.62, ...fine, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, gone ? 0.32 : 0.72, 1), { at: [x, 0.16 + 0.35 * Math.max(0, x / 4.6 - 0.35) ** 2, z], turn: gone ? [14, i * 40, 9] : [0, 0, 0] }]);
+    domes.push([sphere(0.62, ...fine, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, gone ? 0.32 : 0.72, 1), { at: [x, 0.16 + 0.35 * Math.max(0, x / 4.6 - 0.35) ** 2, z], turn: gone ? [14, i * 40, 9] : [0, 0, 0] }]);
   }
   kit.put(merge(foil), kit.make('steel', { colour: '#c4c6c8', rough: [1, 0.12], bump: 1.4 }), { parent: at });
   kit.put(merge(domes), kit.make('newPlastic', { colour: '#c9c3a8', rough: [0.5, 0], coat: 0.6, coatRough: 0.1, age: [0, 0.05, 0.2, 0.1] }), { parent: at });

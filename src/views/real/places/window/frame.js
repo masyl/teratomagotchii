@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WINDOW } from '../../../../room/plan.js';
 import { SILL } from '../../../../room/sillPlan.js';
-import { block, flat, merge, pipe, sheet } from '../../world/shapes.js';
+import { block, flat, merge, pipe, sheet, sphere } from '../../world/shapes.js';
 import { PAINT } from './paint.js';
 import { skin, strip, turned } from './round.js';
 
@@ -226,7 +226,7 @@ export function* frame(kit) {
   kit.put(merge(hangs), cloth, { parent: group, still: { shape: merge(boxes) }, name: 'curtains' });
   const rod = kit.make('wood', { colour: '#6b452f' });
   const long = x1 + 18 - (x0 - 50);
-  kit.put(merge([[turned([[0, 0], [0.8, 0], [0.8, long], [0, long]], { sides: 20 }), { at: [x0 - 50, y1 + 9.4, 8.5], turn: [0, 0, -90] }], ...[x0 - 50, x1 + 18].map((a) => [new THREE.SphereGeometry(1.5, 20, 14), { at: [a, y1 + 9.4, 8.5] }]), ...[x0 - 44, x1 + 3].map((a) => [block([1.4, 1.4, 9], 0.3), { at: [a, y1 + 9.4, 4.4] }])]), rod, { parent: group, name: 'rail' });
+  kit.put(merge([[turned([[0, 0], [0.8, 0], [0.8, long], [0, long]], { sides: 20 }), { at: [x0 - 50, y1 + 9.4, 8.5], turn: [0, 0, -90] }], ...[x0 - 50, x1 + 18].map((a) => [sphere(1.5, 20, 14), { at: [a, y1 + 9.4, 8.5] }]), ...[x0 - 44, x1 + 3].map((a) => [block([1.4, 1.4, 9], 0.3), { at: [a, y1 + 9.4, 4.4] }])]), rod, { parent: group, name: 'rail' });
   yield;
   return { group, blue, board, white };
 }

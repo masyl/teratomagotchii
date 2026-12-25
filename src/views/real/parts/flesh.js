@@ -85,8 +85,29 @@ void main() {
   });
 }
 
-/** A sheet of rows × columns points given by point(i, j) → [x, y, z] (the shape at rest), hollow(i, j) → 0 … 1. round: the last column is the first again; points: the rows, first or last or both, that are one point. */
-export function sheet(rows, columns, point, hollow = () => 1, { round = false, flip = false, points = [] } = {}) {
+/** The share of the rows and columns that a sheet keeps, for the parts that are made right now: createParts sets it, and all of them are made in one go. */
+let share = 1;
+export function atShare(k, make) {
+  share = k ?? 1;
+  try {
+    return make();
+  } finally {
+    share = 1;
+  }
+}
+/** So many of n lines, spread evenly, the first and the last among them; in a ring there is no last. */
+export function some(n, isRing = false) {
+  const many = Math.min(n, Math.max(isRing ? 6 : 3, Math.round(n * share)));
+  return Array.from({ length: many }, (_, i) => (isRing ? Math.floor((i * n) / many) : Math.round((i * (n - 1)) / (many - 1))));
+}
+
+/** A sheet of rows × columns points given by point(i, j) → [x, y, z] (the shape at rest), hollow(i, j) → 0 … 1. round: the last column is the first again; points: the rows, first or last or both, that are one point. Fewer are made where the level has fewer (`some`); all: every one, or 'rows'. */
+export function sheet(rowsAsked, columnsAsked, pointOf, hollowOf = () => 1, { round = false, flip = false, points: ends = [], all = false } = {}) {
+  const every = (n) => Array.from({ length: n }, (_, i) => i);
+  const [is, js] = [all ? every(rowsAsked) : some(rowsAsked), all === true ? every(columnsAsked) : some(columnsAsked, round)];
+  const [rows, columns] = [is.length, js.length];
+  const [point, hollow] = [pointOf, hollowOf].map((of) => (i, j) => of(is[i], js[j]));
+  const points = ends.map((i) => is.indexOf(i));
   const position = new Float32Array(rows * columns * 3);
   const thick = new Float32Array(rows * columns);
   const index = [];
@@ -100,6 +121,7 @@ export function sheet(rows, columns, point, hollow = () => 1, { round = false, f
     }
   }
   const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(position, 3)).setAttribute('hollow', new THREE.BufferAttribute(thick, 1)).setIndex(index);
+  geometry.userData = { rows, columns };
   geometry.computeVertexNormals();
   const normal = geometry.attributes.normal.array;
   for (const i of points) {
@@ -116,7 +138,8 @@ export function sheet(rows, columns, point, hollow = () => 1, { round = false, f
  * Its edges are thin. closed: it goes round.
  */
 export function trickle(path, wide, high, { closed = false } = {}) {
-  const ACROSS = 9;
+  // Odd: one of them is its crest.
+  const ACROSS = Math.max(3, 2 * Math.round(4 * share) + 1);
   const count = path.length;
   const side = path.map((_, i) => {
     const [a, b] = [path[closed ? (i + count - 1) % count : Math.max(0, i - 1)].at, path[closed ? (i + 1) % count : Math.min(count - 1, i + 1)].at];
@@ -130,14 +153,14 @@ export function trickle(path, wide, high, { closed = false } = {}) {
     const s = (j / (ACROSS - 1)) * 2 - 1;
     const h = high(i) * (1 - s * s) - 0.002;
     return path[i].at.map((v, k) => v + side[i][k] * s * wide(i) + path[i].normal[k] * h);
-  }, (j) => 1 - Math.abs((j / (ACROSS - 1)) * 2 - 1), { round: closed });
+  }, (j) => 1 - Math.abs((j / (ACROSS - 1)) * 2 - 1), { round: closed, all: 'rows' });
 }
 
 /** Some of the rows of a sheet, with the normals that they had in the whole of it: two that meet do not show it. */
 export function rowsOf(geometry, columns, from, to, hollow, { flip = false } = {}) {
   const cut = (name) => geometry.attributes[name].array.slice(from * columns * 3, to * columns * 3);
   const [position, normal] = [cut('position'), cut('normal')];
-  const part = sheet(to - from, columns, (i, j) => position.slice((i * columns + j) * 3, (i * columns + j) * 3 + 3), hollow, { round: true, flip });
+  const part = sheet(to - from, columns, (i, j) => position.slice((i * columns + j) * 3, (i * columns + j) * 3 + 3), hollow, { round: true, flip, all: true });
   part.attributes.normal.array.set(normal);
   return part;
 }

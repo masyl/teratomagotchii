@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { carve, merge, pipe, sheet, smoothen, turned } from '../../world/shapes.js';
+import { carve, merge, pipe, sheet, smoothen, sphere, turned } from '../../world/shapes.js';
 import { fibres } from '../../world/soft.js';
 import { fineness, lumps, skin, smooth, steps } from './cloth.js';
 import { bumps3 } from '../../world/noise.glsl.js';
@@ -20,7 +20,7 @@ function part([x, y, z], at, { turn = [0, 0, 0], seed = 1, uneven = 0.07, squash
   return {
     skinAt,
     shape(sides) {
-      const g = new THREE.SphereGeometry(1, sides, Math.round(sides * 0.62));
+      const g = sphere(1, sides, Math.round(sides * 0.62));
       const { uv } = g.attributes, big = Math.max(x, z);
       for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.round(6.28 * big) + seed * 3, uv.getY(i) * 3.14 * y + seed);
       carve(g, (p) => p.copy(skinAt(p.clone().normalize())), { smooth: true });

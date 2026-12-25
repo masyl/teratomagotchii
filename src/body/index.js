@@ -1,7 +1,7 @@
 import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
-import { createTree, crossings, measure, volumeOf, weave } from './mesh.js';
+import { createTree, crossings, measure, volumeOf, weave, weaveFor } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
 import { overlapping, validate } from './recipe.js';
@@ -11,7 +11,7 @@ import { overlapping, validate } from './recipe.js';
  * Points are in the body's frame, cm: +X right, +Y up, +Z to the player, the surface he lies on is y = 0, his middle over the origin.
  */
 
-export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
+export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseAll, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
 export { MATERIAL, createMotion } from './material.js';
 export { DEG, RADIUS, VOLUME, angle, ball, dirOf, frameAt, placeOf, walk } from './globe.js';
 export { KINDS, SHOWS, seenOf, sunkOf } from './parts.js';
@@ -257,11 +257,17 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     },
     /** How much flesh is behind a spot, straight in, cm. */
     thickness: (spot) => thicknessAt(spot.position, spot.normal),
-    /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. */
-    where(point, numbers = null) {
-      const p = flesh.back(getUp(numbers ? unpose([...point], numbers) : [...point]));
+    /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. isLifted: the point is of him as `lifted` has him. */
+    where(point, numbers = null, isLifted = false) {
+      const at = numbers ? unpose([...point], numbers) : [...point];
+      const p = flesh.back(isLifted ? [at[0] / size + cx, at[1] / size + floor + drop, at[2] / size + cz] : getUp(at));
       const r = length(p);
       return { dir: unit(p), depth: (1 - r / RADIUS) * 100 };
+    },
+    /** A spot of him as he lies → where the same flesh is when he is held, with nothing flat under him; his middle and his top stay where they are. */
+    lifted(point) {
+      const p = getUp([...point]);
+      return [(p[0] - cx) * size, (p[1] - floor - drop) * size, (p[2] - cz) * size];
     },
     /** Every spot of the skin that a ray meets, the nearest first → [{ …at(dir), away, into }]; into: it goes into him there. */
     rays(from, direction, numbers = null) {
@@ -293,12 +299,13 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     /** The first of them, or null. */
     hit: (from, direction, numbers = null) => body.rays(from, direction, numbers)[0] ?? null,
     /**
-     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part).
+     * The skin as triangles for a picture. edge: the longest side, cm; most: how many spots at most; thickness: false leaves that out (it is the slow part); bend, lips: as in mesh.js.
+     * triangles: in the place of edge, most, bend and lips, for a picture that can have only so many (from about 2 000): shared out over him, a little finer at lids and lips.
      * → { position, normal, globe (three to a spot), stretch (two: the most, the least), thickness, wall, rim (one), index, count }
      * globe: the spot's place on the ball: what sticks to the skin is found by it.
      */
-    mesh({ edge = 0.3, most = 200000, thickness = true } = {}) {
-      const web = weave({ skin, caps, edge, most });
+    mesh({ edge = 0.3, most = 200000, triangles = 0, thickness = true, bend = 0, lips = 1 } = {}) {
+      const web = triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most, bend, lips });
       const count = web.dirs.length;
       const numbers = measure(web);
       const [wall, rim, thick] = [new Float32Array(count).fill(lined(0)), new Float32Array(count), new Float32Array(thickness ? count : 0)];

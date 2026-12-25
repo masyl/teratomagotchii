@@ -14,9 +14,9 @@ const DEG = Math.PI / 180;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 const UP = new THREE.Vector3(0, 1, 0);
 /** How far a pupil turns from the middle of its eye. */
-const GAZE_LIMIT = 34 * DEG;
+export const GAZE_LIMIT = 34 * DEG;
 /** Turns of a lid; `roll` lowers its outer corner, or a half-shut eye would scowl. */
-const LID = { open: -52, tired: 3, shut: 86, roll: 15 };
+export const LID = { open: -52, tired: 3, shut: 86, roll: 15 };
 const DROOL_STEPS = 6;
 
 /** `tones`: skinTones(), live. */
@@ -72,19 +72,7 @@ export function createFace(shape, tones) {
   group.add(mouth);
   const mouthAnchor = makeAnchor(MOUTH);
 
-  // Drool: a ribbon that runs down the skin from a corner of the mouth, and its drop.
-  const droolMaterial = worldMaterial({ color: '#d5e6b8', emissive: '#3c4a2a' });
-  droolMaterial.side = THREE.DoubleSide;
-  const ribbon = new THREE.BufferGeometry();
-  const ribbonAt = new THREE.BufferAttribute(new Float32Array(DROOL_STEPS * 6), 3).setUsage(THREE.DynamicDrawUsage);
-  ribbon.setAttribute('position', ribbonAt);
-  ribbon.setIndex(Array.from({ length: DROOL_STEPS - 1 }, (_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2]).flat());
-  const drool = new THREE.Mesh(ribbon, droolMaterial);
-  drool.frustumCulled = false;
-  const drop = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), droolMaterial);
-  drool.name = drop.name = 'drool';
-  group.add(drool, drop);
-  const droolAnchor = makeAnchor(MOUTH);
+  const drool = createDrool(shape, group);
 
   return {
     group,
@@ -128,24 +116,44 @@ export function createFace(shape, tones) {
       tooth.position.set(0.55, height - 0.5, 0.42);
       tooth.rotation.z = 0.12;
 
-      // Drool lengthens, thins and snaps back in slow uneven pulls.
-      const flow = masked ? 0 : clamp((hunger - 0.25) / 0.75) * size;
-      drool.visible = drop.visible = flow > 0.05;
-      if (!drool.visible) return;
-      const reach = flow * (34 + 9 * Math.sin(time * 0.9) + 4 * Math.sin(time * 2.3));
-      const corner = -5;
-      for (let i = 0; i < DROOL_STEPS; i++) {
-        const t = i / (DROOL_STEPS - 1);
-        direction(corner - 2 * t, 6 - open * 8 - t * reach, droolAnchor.dir);
-        shape.surface(updateAnchor(droolAnchor));
-        const half = lerp(0.52, 0.34, t) * lerp(0.7, 1, flow);
-        v.copy(droolAnchor.position).addScaledVector(droolAnchor.normal, lerp(0.65, 0.4, t));
-        ribbonAt.setXYZ(2 * i, v.x - half, v.y, v.z);
-        ribbonAt.setXYZ(2 * i + 1, v.x + half, v.y, v.z);
-      }
-      ribbonAt.needsUpdate = true;
-      drop.position.copy(v);
-      drop.scale.set(1, 1.3, 1).multiplyScalar(lerp(0.6, 1, flow));
+      drool({ hunger, open, masked, time, size });
     },
+  };
+}
+
+/** Drool: a ribbon that runs down the skin from a corner of the mouth, and its drop, added to `group` → what moves it, each frame; `size`: 0 while he is drawn in; `from`: the place of the mouth. */
+export function createDrool(shape, group) {
+  const droolMaterial = worldMaterial({ color: '#d5e6b8', emissive: '#3c4a2a' });
+  droolMaterial.side = THREE.DoubleSide;
+  const ribbon = new THREE.BufferGeometry();
+  const ribbonAt = new THREE.BufferAttribute(new Float32Array(DROOL_STEPS * 6), 3).setUsage(THREE.DynamicDrawUsage);
+  ribbon.setAttribute('position', ribbonAt);
+  ribbon.setIndex(Array.from({ length: DROOL_STEPS - 1 }, (_, i) => [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2]).flat());
+  const drool = new THREE.Mesh(ribbon, droolMaterial);
+  drool.frustumCulled = false;
+  const drop = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 0), droolMaterial);
+  drool.name = drop.name = 'drool';
+  group.add(drool, drop);
+  const droolAnchor = makeAnchor(MOUTH);
+  const v = new THREE.Vector3();
+  return ({ hunger, open, masked, time, size, from: [across, high] = [4, 6] }) => {
+    // Drool lengthens, thins and snaps back in slow uneven pulls.
+    const flow = masked ? 0 : clamp((hunger - 0.25) / 0.75) * size;
+    drool.visible = drop.visible = flow > 0.05;
+    if (!drool.visible) return;
+    const reach = flow * (34 + 9 * Math.sin(time * 0.9) + 4 * Math.sin(time * 2.3));
+    const corner = across - 9;
+    for (let i = 0; i < DROOL_STEPS; i++) {
+      const t = i / (DROOL_STEPS - 1);
+      direction(corner - 2 * t, high - open * 8 - t * reach, droolAnchor.dir);
+      shape.surface(updateAnchor(droolAnchor));
+      const half = lerp(0.52, 0.34, t) * lerp(0.7, 1, flow);
+      v.copy(droolAnchor.position).addScaledVector(droolAnchor.normal, lerp(0.65, 0.4, t));
+      ribbonAt.setXYZ(2 * i, v.x - half, v.y, v.z);
+      ribbonAt.setXYZ(2 * i + 1, v.x + half, v.y, v.z);
+    }
+    ribbonAt.needsUpdate = true;
+    drop.position.copy(v);
+    drop.scale.set(1, 1.3, 1).multiplyScalar(lerp(0.6, 1, flow));
   };
 }

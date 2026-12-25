@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FURNITURE, MIRROR, ROOM } from '../../../../room/plan.js';
-import { block, cut, merge, sheet, turned } from '../../world/shapes.js';
+import { block, cut, merge, sheet, sphere, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { GLASS } from './glass.js';
 import { fine } from './fine.js';
@@ -183,7 +183,7 @@ export function* door(kit, group) {
   const hinge = [];
   for (const y of [bottom + 14, 40, top - 14]) {
     hinge.push([turned([[0.001, -3], [0.42, -3, 0.1], [0.42, 3, 0.1], [0.001, 3]], { sides: 18 }), { at: [-MIRROR.leaf / 2 - 0.35, y, back - 0.1] }]);
-    for (const s of [-3.35, 3.35]) hinge.push([new THREE.SphereGeometry(0.46, n(12), n(8)), { at: [-MIRROR.leaf / 2 - 0.35, y + s, back - 0.1] }]);
+    for (const s of [-3.35, 3.35]) hinge.push([sphere(0.46, n(12), n(8)), { at: [-MIRROR.leaf / 2 - 0.35, y + s, back - 0.1] }]);
   }
   put(merge(hinge), brass, { name: 'hinges' });
   yield;

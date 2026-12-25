@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { block, cut, merge, pipe, turned } from '../../world/shapes.js';
+import { block, cut, merge, pipe, sphere, torus, turned } from '../../world/shapes.js';
 import { chance } from '../../world/soft.js';
 import { fineness } from './cloth.js';
 
@@ -108,12 +108,12 @@ export function flashlight(kit) {
   const rib = (p) => { const r = Math.hypot(p.x, p.z); if (r > 1.6) { const k = 1 + (0.03 * Math.cos(Math.atan2(p.x, p.z) * 40)) / r; p.x *= k; p.z *= k; } };
   const slide = [0, 1, 2, 3].map((i) => [block([0.10, 0.12, 0.62], 0.03, { parts: 1 }), { at: [-0.72 + i * 0.19, 1.82, 0] }]);
   kit.put(merge([[turned([[0, -3.72], [1.2, -3.72, 0.15], [1.68, -3.6, 0.15], [1.70, -2.98, 0.08], [1.40, -2.92]], { sides: n(80), parts: 2, bend: rib }), { turn: lay }], [block([1.0, 0.34, 0.78], 0.12, { parts: 3 }), { at: [-0.45, 1.62, 0] }], ...slide]), dark, { parent: all });
-  kit.put(merge([[block([2.5, 0.16, 1.1], 0.07, { parts: 2 }), { at: [-0.55, 1.46, 0] }], [new THREE.TorusGeometry(0.42, 0.055, 7, 26), { at: [-4.02, -0.28, 0], turn: [0, 0, 12] }], [turned([[0, 0], [0.2, 0], [0.2, 0.2, 0.06], [0, 0.22]], { sides: 12, parts: 2 }), { at: [-3.68, 0.1, 0], turn: [0, 0, 90] }]]), steel, { parent: all });
+  kit.put(merge([[block([2.5, 0.16, 1.1], 0.07, { parts: 2 }), { at: [-0.55, 1.46, 0] }], [torus(0.42, 0.055, 7, 26), { at: [-4.02, -0.28, 0], turn: [0, 0, 12] }], [turned([[0, 0], [0.2, 0], [0.2, 0.2, 0.06], [0, 0.22]], { sides: 12, parts: 2 }), { at: [-3.68, 0.1, 0], turn: [0, 0, 90] }]]), steel, { parent: all });
   const uniforms = { uOn: { value: 0 } };
   const mirror = kit.make('steel', { colour: '#dfe2e4', rough: [0.45, 0], bump: 0.3, side: THREE.DoubleSide, uniforms, own: 'uniform float uOn;', surface: 's.glow = uOn * vec3(0.9, 0.66, 0.39) * (0.25 + 0.75 * pow(clamp(1.0 - length(at.local.yz) / 1.8, 0.0, 1.0), 0.6));' });
   kit.put(merge([[turned([[1.74, 3.22], [1.45, 2.75, 0.4], [0.95, 2.2, 0.4], [0.42, 1.95], [0.3, 1.95]], { sides: n(48), parts: 4 }), { turn: lay }]]), mirror, { parent: all, casts: false });
   const bulb = kit.make('glow', { colour: '#cfc8bc', rough: [0.6, 0] });
-  kit.put(new THREE.SphereGeometry(0.36, 18, 12), bulb, { parent: all, at: [2.35, 0, 0], casts: false });
+  kit.put(sphere(0.36, 18, 12), bulb, { parent: all, at: [2.35, 0, 0], casts: false });
   if (dense > 0.5) kit.put(merge([[turned([[1.78, 3.26], [1.2, 3.36, 0.5], [0, 3.42]], { sides: n(48), parts: 3 }), { turn: lay }]]), kit.make('glass', { age: [0, 0.35, 0.5, 0] }), { parent: all, casts: false, seen: false, order: 1 });
   return {
     object, all, set() {},

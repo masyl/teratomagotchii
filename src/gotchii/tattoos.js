@@ -85,8 +85,8 @@ vec3 tattooed(vec3 skin, inout vec3 light) {
 }
 `.replace('SOFT', '0.7').replace('GLOW', '0.3').replace('GAIN', '1.35');
 
-/** skin: { mesh, geometry's directions } of body.js; hair: hair.js */
-export function createTattoos({ material, geometry, dirs, hair }) {
+/** skin: { mesh, geometry's directions } of body.js; hair: hair.js; light: what in the shader says how light the skin is painted, where that is not the colour of its corners: { name, head } */
+export function createTattoos({ material, geometry, dirs, hair, light = null }) {
   const [width, height] = [COLUMNS * GRID, Math.ceil(ROOM / COLUMNS) * GRID];
   const data = new Uint8Array(width * height * 4);
   const texture = Object.assign(new THREE.DataTexture(data, width, height), { colorSpace: THREE.SRGBColorSpace, needsUpdate: true });
@@ -108,7 +108,7 @@ export function createTattoos({ material, geometry, dirs, hair }) {
       .replace('void main() {', 'attribute vec3 tatAt;\nvarying vec3 vTatAt;\nvarying float vTatSkin;\nvoid main() {')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTatAt = tatAt;\nvTatSkin = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));');
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${GLSL}\nvoid main() {`)
+      .replace('void main() {', `${light ? `${light.head}\n${GLSL.replace('(vTatSkin /', `(${light.name} /`)}` : GLSL}\nvoid main() {`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb = tattooed(diffuseColor.rgb, totalEmissiveRadiance);');
   }
   const before = material.onBeforeCompile;
@@ -116,7 +116,7 @@ export function createTattoos({ material, geometry, dirs, hair }) {
     before(shader, renderer);
     dress(shader);
   };
-  material.customProgramCacheKey = () => 'gotchii-tattooed';
+  material.customProgramCacheKey = () => (light ? 'gotchii-shared' : 'gotchii-tattooed');
   /** What a clone of the material needs too: a clone does not take it along. */
   material.dress = dress;
 

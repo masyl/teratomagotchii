@@ -8,7 +8,7 @@ import { createDress } from './dress.js';
 import { createHair } from './hair.js';
 import { createGroom } from './groom.js';
 import { HAIR } from './hairConfig.js';
-import { EYES, MOUTH, createFace } from './face.js';
+import { EYES, createFace } from './face.js';
 import { WIDTH } from './ink.js';
 import { createLedger } from './ledger.js';
 import { RADIUS, REST_HEIGHT, createShape, direction, makeAnchor } from './shape.js';
@@ -42,11 +42,13 @@ export function createGotchii(game) {
 
   const object = new THREE.Group();
   object.name = 'gotchii';
-  const shape = createShape();
+  /** The shared body of src/body/, where it was loaded (model.js); else he is drawn by shape.js, body.js and face.js alone. */
+  const model = game.model ?? null;
+  const shape = model?.shape ?? createShape();
   const tones = skinTones(game.skin.shades);
   const hair = createHair(shape, tones);
-  const body = createBody(shape, { hair, eyes: EYES, tones });
-  const face = createFace(shape, tones);
+  const body = createBody(shape, { hair, eyes: model?.eyes ?? EYES, tones, own: model?.createSkin });
+  const face = model?.createFace(tones) ?? createFace(shape, tones);
   events.on('skin', ({ shades }) => {
     Object.assign(tones, skinTones(shades));
     body.repaint();
@@ -178,6 +180,7 @@ export function createGotchii(game) {
     surfacePoint(ray, target = new THREE.Vector3()) {
       object.updateMatrixWorld();
       localRay.copy(ray).applyMatrix4(toLocal.copy(object.matrixWorld).invert());
+      if (shape.meet?.(localRay, target)) return object.localToWorld(target);
       // Undoing the squash is linear up to a shift, so a line stays a line.
       q.copy(localRay.origin).add(localRay.direction);
       shape.relax(localRay.origin);
@@ -333,6 +336,15 @@ export function createGotchii(game) {
   });
   const gotchii = {
     radius: RADIUS,
+    /** Whether he is drawn from the shared body; and how many triangles he is drawn with now. */
+    isShared: !!model,
+    get triangles() {
+      let count = 0;
+      object.traverseVisible(({ isMesh, geometry }) => {
+        if (isMesh) count += Math.min((geometry.index ?? geometry.attributes.position).count, geometry.drawRange.count) / 3;
+      });
+      return Math.round(count);
+    },
     /** His four states as they show now. */
     get care() {
       const { wet, ...states } = now;
@@ -622,7 +634,7 @@ export function createGotchii(game) {
 
     contact(point, radius = 0) {
       dirAt(point);
-      const anchors = flipped ? body.anchors.lining : body.anchors.skin;
+      const anchors = flipped ? body.anchors.lining : body.anchors.skin ?? [shape.surface(makeAnchor(dir))];
       let nearest = anchors[0];
       let best = -1;
       for (const anchor of anchors) {
@@ -636,7 +648,7 @@ export function createGotchii(game) {
       const depth = surface.distanceTo(centre) + radius + (inHair ? HAIR_DEPTH : 0) - centre.distanceTo(point);
       if (depth < 0) return null;
       let zone = inHair ? 'hair' : 'skin';
-      if (!flipped && !turning() && dir.angleTo(MOUTH) * RADIUS < MOUTH_SIZE) zone = 'mouth';
+      if (!flipped && !turning() && (model ? nearest.position.distanceTo(face.mouthAnchor.position) : dir.angleTo(face.mouthAnchor.dir) * RADIUS) < MOUTH_SIZE) zone = 'mouth';
       return { point: surface, normal, zone, depth };
     },
 
@@ -1083,10 +1095,11 @@ export function createGotchii(game) {
     const ease = Math.max(calm, settles, 0.8 * hush);
     const still = gotchii.asleep || dress.dozing ? 1 : 0;
     // Asleep and settled he breathes slower and deeper still.
-    const rate = (still ? lerp(0.14, 0.1, settles) : lerp(0.34, 0.22, ease)) * (1 - 0.92 * Math.max(dress.frozen, groom.still));
+    const rate = (still ? lerp(0.14, 0.1, settles) : lerp(0.34, 0.22, ease)) * (1 - 0.92 * Math.max(dress.frozen, groom.still)) * (shape.pace ?? 1);
     breath += dt * rate * Math.PI * 2;
     // In quick, out slowly.
     const wave = Math.sin(breath + 0.45 * Math.sin(breath));
+    Object.assign(shape, { wave, sleeps: !!still });
     shape.inflate = 1 + wave * (still ? 0.032 : lerp(0.011, 0.02, settles));
 
     if (time > twitchAt && !still && !turning() && settles < 0.4 && hush < 0.5 && !dress.blind && groom.still < 0.2) {
