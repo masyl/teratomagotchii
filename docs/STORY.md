@@ -218,19 +218,19 @@ others of the place), each place by its name (`Desk`).
 - `Gotchii has Hunger 0.42.` and the same for `Dirt`, `Tangle`, `Fatigue`, `Wetness`
   (two decimals)
 - `Gotchii is Inside Out.` `Gotchii is Asleep.` `Gotchii is Held.` `Gotchii is Tucked In.` (both ends of the
-  blanket around him)
+  blanket around him: `Blanket is on Gotchii.`, `Left End is Tucked.`, `Right End is Tucked.`; done by `Toma tucks the Blanket at the Left.`)
 - `Gotchii is Fed.` `Gotchii is Washed.` `Gotchii is Dried.` `Gotchii is Brushed.`: done at least once in
   this act; no longer so once it has ended
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
 - `Toma is at the Desk.`, and `Gotchii is on the Desk.`: he is where Toma is
-- `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
+- `Lamp is Lit.` `Bulb is Lit.` `Nightstand Lamp is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
 - `Jar has Candies 12.` (how many are left)
 - `Radio has Station "jazz".` (`"rock"`, `"bossa"`, `"funk"`, `"lofi"`; `Jazz is a Station.` for each)
 - `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
 **Settable** (saying it makes it so): the five numbers of Gotchii,
-`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Radio has Station`, `Toma is at <Place>` (which asks, part 4b),
+`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Nightstand Lamp is Lit`, `Radio is On`, `Radio has Station`, `Toma is at <Place>` (which asks, part 4b),
 `Clock has Hour`. (`Gotchii has Pace 2` from an older story is accepted and does nothing.)
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses
@@ -251,7 +251,7 @@ differs between the room in 3D and the views played as text (TOLD.md part 9):
   Brush on the Desk.`, `Toma dips the Sponge in the Basin.`, `Toma looks at the Brush.`, `Toma looks around.` A story meant for both listens to what comes with them in both: `Toma grabs the Brush.`,
   `Toma releases the Brush.`, `Brush lands.`, `Sponge is Wet.`, `Gotchii flips.`
 - `Fed lasts an Act.` says that `is Fed` is over, for anything, once the act has ended.
-- Only from the 3D: `Gotchii is Held`, `is Tucked In`, any place but the desk. `Gotchii goes Home` and `Toma looks Left` are
+- Only from the 3D: `Gotchii is Held`. `Gotchii goes Home` and `Toma looks Left` are
   accepted everywhere, and carried out by the 3D.
 
 What the calendar on the wall says, wherever the world of the text is laid (`src/story/today.js`; the circled days are those
@@ -967,7 +967,7 @@ As built:
 - While a story is loaded nothing about him changes by itself: hunger, dirt, tangle and fatigue do not
   rise, he does not dry, his hair does not grow back nor lose its style.
 - What the player does keeps its effect, also when it takes a while: washing, drying, feeding and
-  brushing, and the rest he finds tucked in or by the music box. Turned inside-out he is 0.5 less tired at once; what a longer rest
+  brushing, and the rest he finds by the music box. Tucked in he rests as time goes by, so not under a story. Turned inside-out he is 0.5 less tired at once; what a longer rest
   there would add comes with time, so not under a story.
 - What time does to him is a rule of the world (`Ageing`, `Getting Hungry` and the others in `room.story`). A story that does not want what the
   end of an act does switches it off: `Getting Hungry is Off.`

@@ -32,7 +32,8 @@ export function createPointer({ canvas, camera, events }) {
 
   let wheel = 0;
   const pointer = {
-    primary: make(1, 'mouse'),
+    // On a phone a finger, from the start: its first press may be a button of the page, of which the canvas hears nothing.
+    primary: make(1, matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'mouse'),
     /** The pointers that are down now. */
     touches: [],
     ray(nx, ny, target = new THREE.Ray()) {
@@ -48,10 +49,10 @@ export function createPointer({ canvas, camera, events }) {
       return total;
     },
     /** Synthetic input, the same path as the DOM's: 'move' | 'down' | 'up' | 'wheel'. */
-    inject(type, { x, y, button = 0, deltaY = 0, pointerId = pointer.primary.pointerId, pointerType } = {}) {
+    inject(type, { x, y, button = 0, deltaX = 0, deltaY = 0, pointerId = pointer.primary.pointerId, pointerType } = {}) {
       if (type === 'wheel') {
         wheel += deltaY;
-        events.emit('wheel', { deltaY });
+        events.emit('wheel', { deltaX, deltaY });
         return;
       }
       let p = pointer.primary.pointerId === pointerId ? pointer.primary : pointer.touches.find((t) => t.pointerId === pointerId);
@@ -111,7 +112,8 @@ export function createPointer({ canvas, camera, events }) {
     'wheel',
     (e) => {
       e.preventDefault(); // no page zoom from a trackpad pinch
-      pointer.inject('wheel', { deltaY: e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1) });
+      const line = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : 1;
+      pointer.inject('wheel', { deltaX: e.deltaX * line, deltaY: e.deltaY * line });
     },
     { passive: false },
   );

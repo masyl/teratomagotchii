@@ -20,6 +20,7 @@ MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 
 // The 3D view carries these out; elsewhere nothing comes of them.
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Toma tunes Radio');
+MOMENTS.push('Toma tucks Something');
 MOMENTS.push('Act ends', 'Period ends', 'Day ends', 'Moment passes');
 /** What a story hears of and cannot say, as in the browser (docs/STORY.md part 5). A null stands for any thing. */
 const REPORTED = [
@@ -144,10 +145,13 @@ export function createPlay({ world, lang = 'en' }) {
         engine.keep(`${Object.fromEntries(HANDS)[id]} holds ${object}.`);
         // What is in a hand lies nowhere.
         for (const { subject, verb, object: at } of lying()) if (thingId(subject) === thingId(object)) engine.keep(`${subject} is not ${verb.slice(3)} ${at}.`);
+        for (const { subject } of facts(`${object} is on Gotchii`)) engine.keep(`${subject} is not on Gotchii.`);
         used = id;
       }
     },
   });
+  // What is laid on him lies where he is, too.
+  engine.bind('Something is on Gotchii', { set: ({ subject, not }) => void (not || engine.keep(`${subject} is on ${place()}.`)) });
   engine.bind('Toma has Free Hands', { read: (now) => handsOf(now.value('Toma', 'Hands')).filter(([, name]) => !now.things(name, 'holds').length).length });
 
   for (const text of MOMENTS) engine.bind(text);

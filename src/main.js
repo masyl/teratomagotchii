@@ -20,6 +20,7 @@ import { createShadows } from './world/shadows.js';
 import { createSlots } from './world/slots.js';
 import { createCloseups } from './closeups/index.js';
 import { createStory } from './story/index.js';
+import { createBed } from './views/three/bed.js';
 import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
 import { createNear } from './near/index.js';
@@ -97,6 +98,7 @@ async function boot(game, canvas) {
   game.near = createNear(game);
   game.say = createSay(game);
   game.props = createProps(game);
+  game.bed = createBed(game);
   game.desk = createDesk(game);
   game.places = createPlaces(game);
   game.dial = createDial(game, game.say);
@@ -106,6 +108,7 @@ async function boot(game, canvas) {
   await game.store.restore();
   game.follow.begin();
   game.props.begin();
+  game.bed.begin();
   game.say.begin();
   game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
@@ -134,6 +137,7 @@ function step(dt) {
     game.sound.setMuted(game.page.get('mute') || !game.page.audible);
   });
   game.props.update();
+  game.bed.update();
   game.desk.update(dt);
   game.dial.update(dt);
   game.say.update(dt);

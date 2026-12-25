@@ -22,7 +22,7 @@ const RUBS = 6;
 /** So long after the press at the latest there is a dab, s. */
 const LATEST = 0.4;
 
-/** `colours`: { band, dark, drop }; `label(put)`: the drawing on it, 24 × 12. */
+/** `colours`: { band, dark, drop }; `label(put)`: the drawing on it, 24 × 12. From the side one sees its rows 10, 11, 0 and 1, from the top down, and the columns 12 to 23 at the nozzle. */
 function buildTube({ band, dark: shade, drop: colour, label }) {
   const paper = worldMaterial({
     map: pixelTexture({
@@ -32,8 +32,8 @@ function buildTube({ band, dark: shade, drop: colour, label }) {
         put(0, 0, WHITE, 24, 12);
         put(0, 0, band, 5, 12);
         put(5, 0, shade, 1, 12);
-        label(put);
         for (let i = 0; i < 5; i++) put(17 + rng() * 6, rng() * 12, WHITE_DARK, 2, 1);
+        label(put);
       },
     }),
   });
@@ -161,8 +161,10 @@ export const CREAM = tube({
     drop: { color: '#f6efdf', emissive: '#2e2a24' },
     // A round head with three hairs.
     label(put) {
-      put(11, 4, ROSE, 5, 4);
-      for (const [x, y, h] of [[11, 1, 3], [13, 0, 4], [15, 2, 2]]) put(x, y, HAIR, 1, h);
+      put(15, 11, ROSE, 5, 1);
+      put(15, 0, ROSE, 5, 2);
+      for (const x of [15, 17, 19]) put(x, 10, HAIR, 1, 1);
+      put(17, 11, HAIR);
     },
   },
   dab: (groom, at) => groom.dab(at),

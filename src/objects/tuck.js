@@ -74,12 +74,9 @@ export function createTuck(game, it) {
   /** The end at the player's left, at the right: whether it is in, and how far it has come. */
   let tucked = [false, false];
   let at = [0, 0];
-  // For the checks and to show someone: ?tucked=1, until he is lifted out of it, or a reset.
-  let asked = new URLSearchParams(location.search).get('tucked') === '1';
-  let started = false;
   const on = () => it.slot === 'gotchii.top' && !it.falling;
   const both = () => tucked.every(Boolean);
-  const loose = () => void ((tucked = [false, false]), (asked = false));
+  const loose = () => void (tucked = [false, false]);
   return {
     /** A bare hand on him at `point` (world). */
     patted(point) {
@@ -93,13 +90,17 @@ export function createTuck(game, it) {
       game.events.emit('act', { id: it.id, what: 'tuck', side: i ? 'right' : 'left' });
       if (both()) game.gotchii.snuggle();
     },
+    /** Which ends are in: [left, right]; and that as the game has it (src/views/three/bed.js). */
+    ends: () => [...tucked],
+    set(ends) {
+      const was = both();
+      tucked = [...ends];
+      if (both() && !was) game.gotchii.snuggle();
+    },
     /** Both ends are in. */
     tucks: () => on() && both(),
     update(dt) {
-      started = true;
-      if (!on()) {
-        if (it.slot !== 'gotchii.top' && !asked) loose();
-      } else if (asked) tucked = [true, true];
+      if (it.slot !== 'gotchii.top') loose();
       if (tucked.some(Boolean) && game.interactables.get('gotchii').heldBy.length) {
         loose();
         game.events.emit('act', { id: it.id, what: 'loose' });
@@ -107,7 +108,6 @@ export function createTuck(game, it) {
       at = at.map((t, i) => damp(t, tucked[i] ? 1 : 0, tucked[i] ? 7 : 12, dt));
     },
     lay(own) {
-      if (started && !own) asked = false;
       tucked = [0, 1].map((i) => !!own?.tucked?.[i]);
       at = tucked.map(Number);
     },

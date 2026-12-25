@@ -1,5 +1,5 @@
 /**
- * The four things of the desk that the text has (docs/VIEWS.md parts 5.3 and 6): the sponge, the towel, the brush and the spoon. What a hand does with one in the 3D is
+ * The things that a hand takes in the text too (docs/VIEWS.md parts 5.3 and 6): the sponge, the towel, the brush and the spoon, and the blanket (what comes of it on him: bed.js). What a hand does with one in the 3D is
  * a sentence (`Toma takes Sponge.`, `Toma dips Sponge in Basin.`, `Toma puts Sponge on Desk.`), and who holds it, at which place it lies, whether it is wet or full is as
  * the game says, whoever did it. Where on the table it lies, and in which slot, is the picture's own (part 10.3).
  *
@@ -10,7 +10,7 @@ import { can, is, value, where } from '../../game/read.js';
 import { clamp } from '../../util/math.js';
 import { nameOf } from './names.js';
 
-export const PROPS = ['sponge', 'towel', 'brush', 'spoon'];
+export const PROPS = ['sponge', 'towel', 'brush', 'spoon', 'blanket'];
 /** So many washes are in a sponge. */
 const WATER = 4;
 /** While it is wet at all it looks it. */
@@ -58,7 +58,7 @@ export function createProps(game) {
     // Laid into the water, or the mush: it goes in while he holds it still.
     const it = objects.get(id);
     if (it?.slot && !it.dipped && slots.fitOf(it, it.slot)?.content) dips(id, slots.hostOf(it).id);
-    does(id, `Toma puts ${nameOf(id)} on ${nameOf(scenes.current.id)}.`);
+    does(id, game.bed.letGo(it) ?? `Toma puts ${nameOf(id)} on ${nameOf(scenes.current.id)}.`);
   });
   events.on('dip', ({ id, into, dipped }) => dipped && held.has(id) && isOurs(id) && !say.isQuiet && dips(id, into));
   // Everything back by itself, and not because the game began anew: a check does that.
@@ -91,7 +91,7 @@ export function createProps(game) {
       }
     } else if (at) {
       const place = idOfPlace(at.spot);
-      if (place && (inHand || now !== place)) objects.lieAt?.(id, place);
+      if (place && (inHand || now !== place)) objects.lieAt?.(id, place, { slot: game.bed.slotOf(id) ?? undefined });
     } else if (inHand) controls.drop(now === 'both' ? 'left' : now, { force: true });
     seen.set(id, stands(id));
   }
@@ -134,6 +134,10 @@ export function createProps(game) {
       showAll();
     },
     tell,
+    /** Something else is done with one of them: said after what was done before it. */
+    does,
+    /** Whether something was done with it that has no answer yet. */
+    isAsked: (id) => [...asks, ...deeds].some((each) => each.id === id),
     get isWaiting() {
       return deeds.length > 0;
     },

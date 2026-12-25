@@ -14,7 +14,60 @@ In the view "3D realism" (`?view=real`), after a hard look at the first pictures
 - The eye has a black pupil, a small sharp light and a wet line at the lid; the knot in its corner is gone.
 - The mouth has round corners, a wandering line and a lip, and is dark red inside instead of black. Gum and skin hold the tooth and the nail, and neither glows in the shade.
 
-Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape and his dark tufts; he gets the black pupils. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+Known rough edges: the nail, from very close, still looks a little set in. Where the lamp grazes him the skin lines are strong from close by, most of all on Upright. Spread out and Slumped still look somewhat alike from the front; turn them. The band of red between light and shade is broad and can look like clay on the lower side. Round keeps his shape, his eyes and his dark tufts. The other views keep their own Gotchii. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · 3D realism comes up faster
+
+- The first place in **3D realism** is there in about 3 seconds instead of 6 to 8, and another place in about one second instead of 4. Back at a place where you just were: at once.
+- No black page any more while you wait: the picture you had stays, a little darker, until the new one is there. At the very first there is a warm brown ground.
+- The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
+
+Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · Put him to bed, in text too
+
+- The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".
+- It is the same blanket everywhere: tuck one end in with the text and it is tucked in the room, and the other way round.
+- The small lamp on the nightstand can be switched in the text as well ("turn on the lamp on the nightstand"), and every view shows it the same.
+- Taken to another place, he leaves the blanket where he sat. Turned inside out it slides off him.
+
+Known rough edges: the pillow, the hot-water bottle, the rabbit, the music box and the flashlight are still in the room in 3D alone; they come next. From above the blanket can be taken but not put around him yet, so the story cannot be finished there: give up, or change the view. The device plays it to the end, and draws the blanket only once both ends are in. A game saved before this release opens with the blanket folded on the bed. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No new sounds.
+## 2026-12-24 · Turning him: the hand and the loupe out of the way
+
+- On a phone or a tablet the hand no longer hangs before him when the loupe is the first thing a finger presses.
+- The loupe, and the small button with his face under it, stand beside him at every place, never over him.
+
+Tried turned by 90, 180, 130 and to the other side: brush, comb, razor and towel. Not verified: a real phone or tablet.
+
+## 2026-12-24 · Round looks glad to see you
+
+- In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
+- His mouth smiles a little, crooked, over its one tooth. His pupils are black with a large clear glint, the red under his eyes and lips is gone or faint, and his skin is lighter.
+
+Known rough edges: close up, the edge round his large eye is still a plain ring of skin, without lashes, and by lamplight a red glow remains where his shadow begins. The drop at his mouth is hardly seen. Not verified: a real phone, Safari, Firefox, what a child thinks of him.
+
+## 2026-12-24 · Gotchii on your home screen
+
+- The game can be installed as an app, called **Gotchii**. On an iPhone or iPad: Safari, Share, Add to Home Screen. On Android: the menu of Chrome, Install app or Add to Home screen. On a computer: the install button in the address bar of Chrome or Edge. It opens in a window of its own, without the bars of the browser.
+- It has an icon: Gotchii himself, with his big eye and his small one, one tooth and his hair on end. The tab of the browser has it too.
+
+Known rough edges: it still needs the network. On an iPhone or iPad the app on the home screen keeps a game of its own: it does not begin where the game in Safari is. The name and the words of the app are in English only. Chrome was asked whether it would install it; nobody has done it on a real phone or in Safari.
+
+## 2026-12-24 · What is drawn on the two tubes
+
+- The hair cream shows a head with hairs now, and the hair removal cream a smooth round one. The drawing was on the first tube before, but where nobody could see it.
+
+Known rough edges: in the hand the fist hides most of a tube; its colour tells more than its drawing.
+
+## 2026-12-24 · Turn him with a finger, and groom him from every side
+
+- Near Gotchii, put a finger or the mouse **beside** him and pull: he turns with it, and swings on a little when you let go. A press on him stops him. The mouse wheel turns him too.
+- He stays as you turned him: change the tool, comb, cut, step back, and he still shows you the same side. From farther away the small button with his face, under the loupe, turns him back.
+- When the spoon or a candy comes, he shuffles round by himself, because his mouth is in front. In two hands he looks at you, as always.
+- Seen from behind he makes a small sound now and then and tries to look round at you.
+- Brush, comb, scissors, markers, razor, creams, sponge and towel work on the very spot you point at, whatever side he shows. His edge can be reached now, where a press did nothing before.
+- When he is wet, drops run down his back too. He leans and his hair swings the right way when he is turned.
+- On a phone your hand is out of the picture while no finger is on the glass near him, so that you see all of him.
+
+Known rough edges: his back is plain skin with a few bumps; hair is there only if you grow or paint it on with the hair cream. Two fingers at once do not turn him. He faces you again after a reload and at another place. Nobody has heard the sounds. Not verified: a real phone, Safari and Firefox.
 ## 2026-12-24 · Hair removal cream
 
 - A second tube in the menu **Hair**: the **hair removal cream**, blue where the hair cream is rose (key 4; his own hair back is now key 5). Press on Gotchii for a dab, rub it in or wait a few seconds: the hair on that spot falls off in tufts, and the skin is smooth.
@@ -23,6 +76,7 @@ Known rough edges: the nail, from very close, still looks a little set in. Where
 - The way back is **His own hair back**, or Reset › Gotchii.
 
 Known rough edges: the hair is gone in one moment and its tufts float down beside him. The other views (text, from above, the device, 3D realism) still draw or tell his usual hair. Nobody has heard the new sounds. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Round, the Gotchii of the pixel room in 3D realism
 
 - "Other shapes" has a fourth one: **Round** (« Rond »), second after Slumped. He is the Gotchii of the pixel room, in real skin: the same round body, one big and one smaller wide-open eye, the small crooked mouth with its one tooth, the three tufts of dark hair.

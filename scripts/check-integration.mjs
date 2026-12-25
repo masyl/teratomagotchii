@@ -3289,6 +3289,10 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
         await tap(await p.game((game, side) => (({ x, y, z }) => [x + side * 5, y - 2, z + 4])(game.gotchii.center()), side));
       }
       assert.deepEqual([await done(), await p.game((game) => game.story.act().phase)], [[true, true, true], 'epilogue']);
+      // Each of it a sentence of the game, for every view.
+      const has = await p.game((game) => ['Blanket is on Gotchii.', 'Left End is Tucked.', 'Right End is Tucked.', 'Gotchii is Tucked In.', 'Toma holds Blanket.'].map((fact) => game.link.state.facts.includes(fact)));
+      assert.deepEqual(has, [true, true, true, true, false]);
+      await agrees(p, '3d');
       await p.shot(`play-story-end${narrow ? '-390x844' : ''}`);
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
@@ -3886,6 +3890,12 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await there('bed');
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
+      // Back at the place just left at once, in the same canvas.
+      await p.page.locator('[data-ui="real-place-bed"]').click();
+      await there('bed');
+      assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
+      await p.page.locator('[data-ui="real-place-window"]').click();
+      await there('window');
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);
@@ -3957,9 +3967,21 @@ for (const size of sizes('near', [[1280, 800], [390, 844]])) {
       await press('near-left');
       await wait(1);
       assert.deepEqual(await p.game((game) => [game.near.on, game.near.turned]), [true, -45]);
+      // Pulled beside him he turns on, and he stays so when the player steps back.
+      const [from, to, high] = narrow ? [120, 270, 610] : [60, 190, 500];
+      await down(from, high);
+      for (let i = 1; i <= 10; i++) {
+        await move(from + ((to - from) * i) / 10, high);
+        await wait(1 / 60);
+      }
+      await up();
+      await wait(2);
+      const turned = await p.game((game) => game.near.turned);
+      assert(turned > -35, `pulled from -45 to ${turned}`);
       await press('near-close');
       await wait(1);
       assert.deepEqual(await view(), wide);
+      assert.equal(await p.game((game) => game.near.turned), turned);
       await agrees(p, '3d');
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };

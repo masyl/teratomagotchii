@@ -137,7 +137,7 @@ export function createComfort(game) {
     /** Fatigue that goes by itself, awake or not, per second. */
     get lulls() {
       const { rests, muffled } = CARE.comfort.music;
-      return (comfort.music ? rests * (comfort.music.muffled ? muffled : 1) : 0) + CARE.comfort.snow.rests * comfort.snow + (comfort.tucked ? CARE.comfort.tuck.rests : 0);
+      return (comfort.music ? rests * (comfort.music.muffled ? muffled : 1) : 0) + CARE.comfort.snow.rests * comfort.snow;
     },
     /** The bottle is held against him in this frame, `amount` 0..1 of it. */
     held: 0,

@@ -199,7 +199,7 @@ void main() {
     vec3 inEye = lamp * falls * reach * gather;
     deep = thread * (inEye * relief + roomLight(plain) * room * 1.6 + fromLids * 0.6) * openIt;
     // The lens of a newborn sends a little back.
-    deep += vec3(0.0012, 0.0010, 0.0010) * lamp * reach * (1.0 - openIt);
+    deep += vec3(0.0012, 0.0010, 0.0010) * lamp * reach * (1.0 - openIt) * (1.0 - uCalm);
     // The room between iris and bulge ends in the dark, in its corner.
     deep *= 1.0 - smoothstep(0.98, 1.14, r);
     // Clouds: in the bulge, not on the iris; so they are lit as it is.
@@ -236,6 +236,9 @@ void main() {
   // The water stands up at the lids: a thin line of light, most on the lower one, broken here and there.
   float stands = exp(-pow((near - 0.012) / 0.011, 2.0)) * mix(0.35, 1.0, step(down, up)) * (0.35 + 0.65 * smoothstep(0.35, 0.65, noise3s(vEye * 6.0 + uSeed)));
   shine += stands * (0.10 * lamp * reach + 0.55 * roomLight(plain));
+
+  // A clear, large glint: it makes a healthy eye look back. A lamp that is wide makes one by itself.
+  shine += uCalm * clear * lamp * reach * hides * 0.35 * smoothstep(0.945, 0.965, dot(seen, to)) * (1.0 - smoothstep(0.2, 0.35, uLampWide / length(uLampAt - vPoint)));
 
   // No light of the skin spreads into it: that would lie like red milk over the iris.
   oLight = vec4(0.0);

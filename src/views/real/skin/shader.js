@@ -211,6 +211,8 @@ void main() {
   // Pressed out of blood it is waxen.
   colour = mix(colour, dot(colour, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
   colourSoft = mix(colourSoft, dot(colourSoft, vec3(0.4, 0.4, 0.2)) * vec3(1.24, 1.02, 0.84), 0.6 * pale);
+  colour *= 1.0 + 0.10 * uCalm;
+  colourSoft *= 1.0 + 0.10 * uCalm;
   // What is dark on top (a mole, the grain of a pore) hides the light under it, and is not spread with it.
   colour *= exp(-vec3(0.62, 1.1, 1.4) * 11.0 * pow(max(0.0, flesh.g - 0.62), 1.5));
   colour *= (1.0 - 0.28 * pit) * (1.0 - 0.10 * furrow);
