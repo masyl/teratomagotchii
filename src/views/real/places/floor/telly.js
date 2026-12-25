@@ -68,6 +68,9 @@ function tubeLight(world, set) {
   sources.all.telly = { id: 'telly', kind: 5, at: there([SCREEN.at[0], SCREEN.at[1], 9.6]), axis: along([0, 0, 1]), across: along([SCREEN.size[0] / 2, 0, 0]), up: along([0, SCREEN.size[1] / 2, 0]), strength: TUBE };
   const light = { now: 0 };
   Object.defineProperty(sources, 'level', { configurable: true, get: () => ({ ...shape.get.call(sources), telly: Array(3).fill(light.now) }) });
+  const undo = new THREE.Group();
+  undo.dispose = () => { Object.defineProperty(sources, 'level', shape); delete sources.all.telly; };
+  set.add(undo);
   return light;
 }
 
@@ -150,7 +153,7 @@ export function* telly(kit, world, hall) {
   glass.computeVertexNormals();
   const on = { value: 0 }, clock = { value: 0 }, line = { value: 0 };
   const tube = kit.make('newPlastic', {
-    colour: '#1d2220', tile: 'plastic', bump: 0.06, rough: [0.10, 0.02], coat: 1, coatRough: 0.035, shine: 0.05, age: [0, 0, 0, 0], tint: [0.02, 0.02, 0.02],
+    colour: '#1d2220', tile: 'plastic', bump: 0.004, rough: [0.10, 0.02], coat: 1, coatRough: 0.035, shine: 0.05, age: [0, 0, 0, 0], tint: [0.02, 0.02, 0.02],
     uniforms: { uPicture: { value: picture.texture }, uOn: on, uClock: clock, uLine: line }, own: 'uniform sampler2D uPicture; uniform float uOn, uClock, uLine;',
     surface: `
       vec2 u = at.cm / vec2(${w.toFixed(1)}, ${h.toFixed(1)}), m = (u - 0.5) * (1.0 + 0.05 * dot(u - 0.5, u - 0.5)) + 0.5;

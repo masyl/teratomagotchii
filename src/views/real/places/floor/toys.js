@@ -184,7 +184,7 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
     [pipe(lead, 0.17, { sides: 7, steps: 8 }), {}], ...strands,
   ]);
   kit.put(top, kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], uniforms: { uOnes: { value: [buttons[0], buttons[3], buttons[4]].map((c) => new THREE.Color(c)) } }, own: 'uniform vec3 uOnes[3];',
-    surface: `if (at.local.z > -1.05) { s.tint *= uOnes[at.local.x < 1.5 ? 0 : at.local.x < 3.15 ? 1 : 2] / uColour; s.rough = mix(s.rough, 0.42, 0.5); }
+    surface: `if (at.local.z > -1.05 || abs(at.local.x) > 2.3) { s.tint *= uOnes[at.local.x < 1.5 ? 0 : at.local.x < 3.15 ? 1 : 2] / uColour; s.rough = mix(s.rough, 0.42, 0.5); }
     float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);
     // The lead's copper.
     float copper = step(at.local.z, -4.01); s.tint = mix(s.tint, vec3(0.72, 0.32, 0.15), copper); s.metal = copper; s.rough = mix(s.rough, 0.35, copper);` }), { parent: object, name: `${id}-top` });

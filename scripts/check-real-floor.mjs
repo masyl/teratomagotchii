@@ -72,9 +72,12 @@ try {
         one.drawn = apart(first, (same(eye), see()), [7, 17, 20, 26]);
         world.move('ball', [1, 20, 3]);
         one.held = where('ball');
+        const top = () => { let y = 0; world.things.get('controller').object.traverse((mesh) => { if (mesh.name === 'controller-top') y = mesh.geometry.attributes.position.array.reduce((sum, v, i) => sum + (i % 3 === 1 ? v : 0), 0); }); return y; };
+        const pressed = top();
         world.move('ball', null);
         one.back = where('ball');
         world.set({ marks: {}, flags: {} });
+        one.press = top() - pressed;
         await world.settle();
         same(eye);
         const dark = see();
@@ -97,7 +100,10 @@ try {
         one.legs = [apart(dark, see(), [4, 25, 13, 15]), Math.abs(apart(dark, see(), [28, 40, 18, 30]))];
       }
       await world.settle();
+      const { sources } = world;
+      one.tube = Boolean(sources.all.telly);
       world.dispose();
+      one.undone = !sources.all.telly && !('telly' in sources.level);
       one.left = { ...world.renderer.info.memory };
     }
     return out;
@@ -115,6 +121,7 @@ try {
       assert(one.tiles <= tiles, `${size}: ${one.tiles} MB of tiles`);
       assert(one.triangles <= triangles, `${size}: ${one.triangles} triangles`);
       assert.deepEqual([one.left.geometries, one.left.textures], [0, 0], `${size}: left on the card`);
+      assert(one.tube && one.undone, `${size}: the light of the tube is not taken back`);
     }
     const { light: one } = told;
     const { floor } = await import('../src/scene/defs/floor.js');
@@ -123,6 +130,7 @@ try {
     for (const [id, [at, rest]] of Object.entries(one.spawns)) assert(near(at, [floor.spawns[id][0], rest, floor.spawns[id][2]]), `${id} begins at ${at}`);
     assert(near(one.laid, [-6, 3, 12]) && near(one.held, [1, 20, 3]) && near(one.back, one.laid), `the ball: laid ${one.laid}, held ${one.held}, back ${one.back}`);
     assert(one.noNote && one.note && one.gone, `a note that did not come is there, or one that came is not, or what was taken away stays: ${[one.noNote, one.note, one.gone]}`);
+    assert(one.press > 1, `pressed buttons do not come up again: ${one.press}`);
     assert(one.drawn < -1.5, `a drawing does not show: ${one.drawn}`);
     assert(one.telly[0] > 15 && one.telly[1] > 1.5, `the TV: its screen ${one.telly[0]}, the rug before it ${one.telly[1]}`);
     assert(one.off < 1, `the TV leaves light behind when it is off: ${one.off}`);
