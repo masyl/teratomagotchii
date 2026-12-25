@@ -8,6 +8,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A new version no longer loads while a tattoo is half on him. It waits until that is done, or until nothing was touched for two minutes.
 
 Known rough edges: a paper that reaches over an eye has a ragged edge there. Checked in a desktop Chrome with simulated fingers, not on a real phone.
+## 2026-12-24 · From above, the sponge and the towel are back in their places
+
+- In the view from above on an upright screen, the jar of candies had no place of its own: it stood pressed against Gotchii and pushed the sponge and the towel down. Now it has one, between the basin and the bowl, and the sponge and the towel lie where they belong. On a wide screen the jar stands behind him, a little farther back.
+
+Known rough edges: from above the jar is still drawn as a parcel. Whoever opened that view in the last hours keeps the sponge and the towel a little lower until everything is put back in its place. Checked in a desktop Chrome; the window at the size of a phone, not a real one.
 
 ## 2026-12-24 · 3D realism: in the sun he keeps his colour
 
