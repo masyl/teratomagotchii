@@ -1510,3 +1510,21 @@ the drawing, the open marker sticks out. The device and the told view offer all 
 - **The address**: `item=` its id, `lit=day|lamp|dark` (`light=` is of the view `real`), `state=` a state's id, `real=1` 3D realism. The first two follow what is looked at.
 - **In the menu** `aside` of the view (`src/views/index.js`) leaves out the stories and "Start over": they are about the saved game.
 - `bun scripts/check-museum.mjs`; `--time` says how long a picture takes. It fails with the name of an object that is defined and not shown.
+
+### zoo
+
+**The zoo, 2026-12-25** (DESIGN, "A museum and a zoo"), id `zoo`: small stages, each with Gotchii and only the objects that belong together, to play with and to try their combinations. `src/views/zoo/`, loaded when it is opened; the pixel 3D itself on a bare stage with a game of its own in memory, as the museum.
+
+| File | What |
+| --- | --- |
+| `stages.js` | **a stage is data**: a row with its id, its names, its things with their places, how he is and which light at the start. A new stage is one more row; the list, the menus and the check have it by itself. No imports |
+| `tries.js` | **what can be tried**: a row for each interaction of SCENES.md 5.1 and 5.2 (`of`: its first column, word for word) and of the first care objects: which things it takes, its line in both languages, and how one knows that it happened (an event of the game, or what is so of him). It is on every stage that has all its things. `WAITS`: the rows of SCENES.md that no stage has, and why |
+| `ground.js` | what the things stand on: the museum's table, which does not move. In an upright window the places are drawn together |
+| `index.js`, `panel.js`, `strings.js`, `style.js` | the stages one after another, the bar and its two boxes, the keys, the address |
+
+- **The bar**: the stage before and after, the list, "Start again", "What can be tried" with a tick for each that has happened since the stage began, "Set up": wet, inside out (which is how he sleeps), the light, the things on the stage (press one and it is gone) and every other object of the game to add. Under it the game's own bar with the hands, his condition, the sounds, and "Hair and tattoos".
+- **"Start again"** resets the game in memory, lays the row's things and gives him the row's numbers, at once. What was made (photos) and what was added is gone.
+- The light is the game's too: the hour and the desk lamp of the game in memory are set with it, so that the flashlight and the hands go by it.
+- **Keys**: Page Up and Page Down the stage before and after, R start again; the others are the room's.
+- **The address**: `stage=` its id, `stagelight=day|lamp|dark` when it is not the stage's own. No other view has these words.
+- `bun scripts/check-zoo.mjs`: each stage opens with its things and nothing else, one of its lines really happens, "Start again" puts it back, the saved game is the same; it fails with the name of a row of SCENES.md or of an object that has no stage. `--all` plays every line there is, `--try nest,fort` these.

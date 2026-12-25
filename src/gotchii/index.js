@@ -738,6 +738,7 @@ export function createGotchii(game) {
       body.ink.clear();
       groom.own();
       comfort.setHeat(0);
+      comfort.forget();
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
         flipped = shape.toLining = false;

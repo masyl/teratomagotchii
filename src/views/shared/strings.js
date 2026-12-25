@@ -75,6 +75,7 @@ export const SHARED = {
     'view.real': '3D realism',
     'view.editor': 'Editor',
     'view.museum': 'Museum',
+    'view.zoo': 'Zoo',
   },
   fr: {
     ...ofGame('fr'),
@@ -145,5 +146,6 @@ export const SHARED = {
     'view.real': 'Réalisme 3D',
     'view.editor': 'Éditeur',
     'view.museum': 'Musée',
+    'view.zoo': 'Zoo',
   },
 };

@@ -163,6 +163,10 @@ export function createComfort(game) {
     setHeat(heat) {
       Object.assign(comfort, { heat, hot: 0, sweat: 0, held: 0 });
     },
+    /** A reset: nothing of what he heard, saw or minded is still on his mind. */
+    forget() {
+      Object.assign(comfort, { sulk: 0, lull: 0, drowsy: 0, snow: 0, glare: 0, settled: 0 });
+    },
     /** Something cool on his skin takes this much of his heat. */
     cool(amount) {
       comfort.heat = Math.max(0, comfort.heat - amount);

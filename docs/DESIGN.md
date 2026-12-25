@@ -1741,14 +1741,16 @@ Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
 
 > also, queue work for a zoo and a museum for game objects (zoo and museum in game dev lingo. The museum show all objects in a row on a sort of infinite table. And the zoo is a series of thematic stages that showcase object combinations with gotchii so that you can play with and test without being bothered by other objects or a busy context/scene. accessible through the menua
 
-The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), the zoo comes after it. Decisions taken (all provisional):
+The museum is built, in the pixel 3D and by a switch in 3D realism (VIEWS.md part 16, museum), and the zoo in the pixel 3D (part 16, zoo). Decisions taken (all provisional):
 
-1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée »), and later "Zoo".
+1. **Two entries at the end of the menu "Views"**: "Museum" (« Musée ») and "Zoo".
 2. **Bare**: a table, even light, nobody there, no story and no passing event.
 3. **Nothing done there touches the saved game.** It has a game of its own in memory that is gone on leaving.
 4. **The game's own objects and hands**, never copies, and the list is the game's own: a new object is there by itself.
 5. **One row, by theme**, with a sign for each theme and a card for each object; after the last one comes the first.
 6. **First one looks** (turn it, come nearer, see its states), and the hands come with "Take it".
+7. **In the zoo the hands are there from the start**: it is to play with. A stage has what is of one kind (washing, light and shadow, …) and nothing else, a list says what can be tried, and a tick what has happened, so that one sees what is still untested.
+8. **"Start again" goes back at once**, and what was added by hand is gone with it.
 
 ## 86. A change of his body is instant, 2026-12-25
 
