@@ -166,6 +166,7 @@ export const OBJECT_DEFS = [
     takes: null,
     gives: null,
     use: { kind: 'brush', rate: 0.25, zone: 'hair', rub: true },
+    closeWork: { lift: 0.15, tip: [-6.6, 1.7, 0] },
     // Its handle to the player.
     fits: [{ slot: 'gotchii.side', beside: true, where: ['side', 'near'], reach: 5, yaw: -90 }],
   },

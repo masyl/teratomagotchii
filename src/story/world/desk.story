@@ -89,8 +89,6 @@ Desk World {
         when { Toma looks at the Lamp. Lamp is On. }
     Lamp Seen Out has Telling "It is out."
         when { Toma looks at the Lamp. Lamp is Off. }
-    Radio Seen On has Telling "It is on: something slow, with a saxophone."
-        when { Toma looks at the Radio. Radio is On. }
     Radio Seen Off has Telling "It is off."
         when { Toma looks at the Radio. Radio is Off. }
     Sponge Seen Wet has Telling "It is soaked, and drips."
@@ -188,8 +186,15 @@ Desk World {
         has Refusal "You need the brush in your hand."
         when { Toma brushes Gotchii. Toma holds the Brush. Gotchii is not Inside Out. }
         then { Gotchii loses Tangle 0.25, is Brushed. }
+    // Damp, neither dry nor dripping, half as much again: `CARE.wet.eases` of src/gotchii/careConfig.js.
+    Brushed Damp has Telling "His hair is damp, and more of it comes undone."
+        when { Toma brushes Gotchii. Gotchii has Wetness more than 0.04. Gotchii has Wetness less than 0.6. }
+        then { Gotchii loses Tangle 0.125. }
     Brushed In Part has Telling "The brush still catches in knots."
-        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.1. }
+        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.225. }
+    // Each of the three is read where `Brushed Damp` has got to: told one after another they have to make sense.
+    Brushed Nearly has Telling "The last knots give way."
+        when { Toma brushes Gotchii. Gotchii has Tangle at least 0.1. Gotchii has Tangle less than 0.225. }
     Brushed Smooth has Telling "His hair stands up, free of knots."
         when { Toma brushes Gotchii. Gotchii has Tangle less than 0.1. }
 
@@ -221,6 +226,12 @@ Desk World {
     Waking Up
         when { Gotchii is not Inside Out. }
         then { Gotchii is not Asleep. }
+    // A whole period of it does more than the turn itself: he gets up rested. (While no story is loaded, he rests by the moment: room.story.)
+    Sleeping On
+        when { Period ends. Gotchii is Inside Out. }
+        then { Gotchii loses Fatigue 1. }
+    Slept On has Telling "Gotchii has slept all that time. He is rested."
+        when { Toma waits. Gotchii is Inside Out. }
 
     // ─── The lamp and the radio ───
     Putting The Lamp Out is an Action, has Text "Put the lamp out", has Words "turn off, turn … off, switch off, switch … off, put out, put … out, touch, poke",
@@ -290,7 +301,6 @@ Desk World In French {
     Radio Heard has Telling "La radio joue, tout bas."
     Lamp Seen Lit has Telling "Elle est allumée."
     Lamp Seen Out has Telling "Elle est éteinte."
-    Radio Seen On has Telling "Elle est allumée : quelque chose de lent, avec un saxophone."
     Radio Seen Off has Telling "Elle est éteinte."
     Sponge Seen Wet has Telling "Elle est trempée, et goutte."
     Sponge Seen Dry has Telling "Elle est sèche."
@@ -340,7 +350,9 @@ Desk World In French {
     Brushing has Text "Brosser Gotchii", has Words "brosser, brosse, peigner, peigne, coiffer, coiffe",
         has Telling "Les poils de la brosse passent dans ses cheveux. Il ronronne.",
         has Refusal "Il te faut la brosse en main."
+    Brushed Damp has Telling "Ses cheveux sont humides, et ils se démêlent mieux."
     Brushed In Part has Telling "La brosse accroche encore dans les nœuds."
+    Brushed Nearly has Telling "Les derniers nœuds cèdent."
     Brushed Smooth has Telling "Ses cheveux se dressent, sans un nœud."
 
     Stroking has Text "Caresser Gotchii", has Words "caresser, caresse, flatter, flatte",
@@ -356,6 +368,7 @@ Desk World In French {
         has Telling "Il grince comme du caoutchouc, de plus en plus aigu, et pop : une boule lisse qui respire lentement."
     Turning Back has Text "Remettre Gotchii à l'endroit", has Words "retourner, retourne, remettre … à l'endroit, remets … à l'endroit",
         has Telling "Il grince, et pop, le revoilà : les yeux, la dent, les cheveux. Il cligne des yeux."
+    Slept On has Telling "Gotchii a dormi tout ce temps-là. Il est reposé."
     Putting The Lamp Out has Text "Éteindre la lampe", has Words "éteindre, éteins, toucher, touche",
         has Telling "Clic. La lampe est éteinte.",
         has Refusal "Ta main est pleine. Pose d'abord ce que tu tiens."

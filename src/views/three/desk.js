@@ -7,6 +7,7 @@
  * does to him itself (`gotchii.owe`, src/gotchii/ledger.js), which say.js reports.
  */
 import { is, value } from '../../game/read.js';
+import { CARE } from '../../gotchii/careConfig.js';
 
 /** His numbers, by the name each has in the game. */
 export const NUMBERS = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue', Wetness: 'wet' };
@@ -15,11 +16,11 @@ const SAID = {
   wash: 'Toma washes Gotchii.', dry: 'Toma dries Gotchii.', brush: 'Toma brushes Gotchii.', feed: 'Toma feeds Gotchii.',
   poke: 'Toma pokes Gotchii.', press: 'Toma presses Gotchii.', stroke: 'Toma strokes Gotchii.', flip: 'Toma flips Gotchii.',
 };
-/** What fills a meter, in what `care` counts (src/objects/defs.js: as much as a second of rubbing gives); and what one deed changes, until the first has shown it. */
+/** What fills a meter, in what `care` counts (src/objects/defs.js: as much as a second of rubbing gives); and what one deed changes, until the first has shown it; `eases`: more of it while he is damp. */
 const RUBS = {
   wash: { full: 0.25, step: { dirt: -0.25, wet: 0.25 } },
   dry: { full: 0.35, step: { wet: -0.35 } },
-  brush: { full: 0.25, step: { tangle: -0.25 } },
+  brush: { full: 0.25, step: { tangle: -0.25 }, eases: CARE.wet.eases },
 };
 /** A contact is over after this long without it, s. */
 const REST = 0.5;
@@ -39,7 +40,7 @@ export function createDesk(game) {
   /** What was done since the last frame: [{ kind, hand }]. */
   let deeds = [];
   /** meter: 0..1; paid: how much of that is in the sum already; fresh: what came since the last frame; asked: for each deed that is on its way, how much of it was paid. */
-  const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step }]) => [kind, { full, step: { ...step }, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
+  const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step, eases }]) => [kind, { full, step: { ...step }, eases, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
@@ -47,11 +48,13 @@ export function createDesk(game) {
   let turning = null;
 
   const handOf = (tool) => (({ length, 0: side }) => (length === 1 ? side : null))(objects.get?.(tool)?.heldBy ?? []);
+  /** How many times its step a deed does now. */
+  const times = ({ eases }) => (eases && had.wet > eases.from && had.wet < eases.to ? eases.times : 1);
   function ahead() {
     const all = {};
-    for (const { step, meter, paid, asked } of Object.values(rubs)) {
-      const part = meter - paid + asked.reduce((sum, was) => sum + 1 - was, 0);
-      for (const [name, by] of Object.entries(step)) all[name] = (all[name] ?? 0) + by * part;
+    for (const it of Object.values(rubs)) {
+      const part = (it.meter - it.paid + it.asked.reduce((sum, was) => sum + 1 - was, 0)) * times(it);
+      for (const [name, by] of Object.entries(it.step)) all[name] = (all[name] ?? 0) + by * part;
     }
     return all;
   }
@@ -118,11 +121,13 @@ export function createDesk(game) {
     const it = rubs[kind];
     const owe = {};
     const paid = it.asked.shift() ?? 0;
-    for (const [name, by] of Object.entries(it.step)) {
+    const much = times(it);
+    for (const [name, step] of Object.entries(it.step)) {
+      const by = step * much;
       const change = facts[name] - had[name];
       const room = by < 0 ? had[name] : 1 - had[name];
       if (paid) owe[name] = -Math.sign(by) * Math.max(0, Math.abs(change) - Math.abs(by) * (1 - paid));
-      if (change * by > 0 && room >= Math.abs(by)) it.step[name] = change;
+      if (change * by > 0 && room >= Math.abs(by)) it.step[name] = change / much;
     }
     return owe;
   }
@@ -178,7 +183,8 @@ export function createDesk(game) {
         if (left < SLIGHT) it.meter = it.paid;
         else {
           it.paid = it.meter;
-          gotchii.owe(Object.fromEntries(Object.entries(it.step).map(([name, by]) => [name, by * left])));
+          const much = left * times(it);
+          gotchii.owe(Object.fromEntries(Object.entries(it.step).map(([name, by]) => [name, by * much])));
         }
         if (left > 0 && left < SLIGHT) gotchii.show({}, { ahead: ahead() });
       }

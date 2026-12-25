@@ -42,6 +42,8 @@ const DEFAULTS = {
   views: ['3d'],
   /** Whether the page is silent. */
   mute: false,
+  /** Whether the camera comes near Gotchii for close work (near/index.js). */
+  near: true,
 };
 
 function readStored() {
@@ -61,12 +63,12 @@ function readUrl(search) {
   for (const name of ['lang', 'vision', 'mode', 'renderer']) if (q.get(name)) out[name] = q.get(name);
   if (q.get('px')) out.density = Number(q.get('px')) - 1;
   if (q.get('skin')) out.skin = q.get('skin').replace(/^(?=[0-9a-f]{6}$)/i, '#');
-  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand']) if (q.get(name)) out[name] = q.get(name) !== '0';
+  for (const name of ['forearms', 'lamp', 'effects', 'footsteps', 'grid', 'dither', 'fine', 'bulb', 'daylight', 'telly', 'nightstand', 'near']) if (q.get(name)) out[name] = q.get(name) !== '0';
   if (q.get('update')) out.autoUpdate = q.get('update') !== '0';
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
-  // Not settings, but where the saved game (`radio`, with `lamp` and `bulb`: host/index.js) and the radio's own state (sound/radio/index.js) are overruled.
+  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp` and `bulb` (host/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
   // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.

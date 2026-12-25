@@ -458,6 +458,7 @@ export class Hud {
       own('dither', () => stable.options.dither, (on) => stable.set('dither', on)),
       own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
       own('texels', () => stable.texels, (on) => stable.setTexels(on)),
+      this._button('render-near', { text: () => this._t('near.label'), pressed: () => this.game.settings.get('near'), onClick: () => this.game.near.set(!this.game.near.enabled) }),
     );
   }
 

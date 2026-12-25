@@ -3612,6 +3612,79 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.deepEqual(await p.game((game) => game.debug.errors), []);
       return words[0];
     });
+    await check(`124 damp hair: brushed in the text and by hand in the room, more comes undone than dry, and both have the same number${tag}`, async () => {
+      const tangle = (all) => Number(/[\d.]+(?=\.$)/.exec(all.find((fact) => fact.startsWith('Gotchii has Tangle ')))[0]);
+      const facts = () => p.ttg(({ link }) => link.state.facts);
+      await visit('view=told&fast=1&fresh=1&lang=en', '__ttg');
+      await p.ttg((ttg) => (ttg.link.control('set', 'Gotchii has Tangle 1, has Wetness 0.3.'), null));
+      for (const sentence of ['Toma takes the Brush.', 'Toma brushes Gotchii.']) await actIn(p, 'told', sentence, { touch: narrow });
+      assert(Math.abs(tangle(await facts()) - 0.625) < 0.0051, `${tangle(await facts())}`);
+      assert.match(await p.page.locator('body').textContent(), /His hair is damp, and more of it comes undone\./);
+      await p.shot(`damp-told${narrow ? '-390x844' : ''}`);
+      const was = tangle(await facts());
+
+      await visit('mode=right&lang=en', '__game');
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const down = async ([x, y]) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const brush = await p.game((game) => (({ x, y }) => [x, y])(game.debug.screenOf('brush')));
+      await down(brush);
+      await wait(0.1);
+      await up();
+      await wait(0.8);
+      await p.game((game) => (window.said = [], game.link.on(({ kind, ok, sentence }) => kind === 'do' && window.said.push([sentence, ok]))));
+      const [x, y] = await p.game((game) => (({ x, y, z }) => (({ x, y }) => [x, y])(game.debug.screenOf([x - 2.1, y + 6.4, z + 1.8])))(game.gotchii.center()));
+      await down([x, y]);
+      for (let i = 1; i <= 1.4 * 60; i++) {
+        const to = [x + Math.sin((i / 60) * 14) * (narrow ? 11 : 18), y + Math.cos((i / 60) * 9) * 2];
+        await (narrow ? finger('touchMove', ...to) : p.page.mouse.move(...to));
+        await wait(1 / 60);
+      }
+      await up();
+      await wait(1);
+      const [said, shown] = await p.game((game) => (game.say.flush(), [window.said, game.gotchii.care.tangle]));
+      assert.deepEqual(said, [['Toma brushes Gotchii.', true]]);
+      const { left, now } = await p.game((game) => ({ left: game.link.state.facts, now: game.debug.errors }));
+      assert(was - tangle(left) >= 0.36 && Math.abs(tangle(left) - shown) < 0.011, `${was} → ${tangle(left)}, ${shown} in the room`);
+      assert.deepEqual(now, []);
+      await agrees(p, '3d');
+      await p.shot(`damp-room${narrow ? '-390x844' : ''}`);
+      return `${was} → ${tangle(left)}`;
+    });
+    await check(`125 the stations: tuned in the text, it plays that one in the room; tuned there, the text tells of it; a reload and a story keep to it${tag}`, async () => {
+      const ofRadio = () => p.ttg(({ link }) => link.state.facts.filter((fact) => fact.startsWith('Radio ')));
+      await visit('view=told&fast=1&fresh=1&lang=en', '__ttg');
+      for (const sentence of ['Toma pokes the Radio.', 'Toma tunes the Radio.', 'Toma tunes the Radio.']) await actIn(p, 'told', sentence, { touch: narrow });
+      assert.deepEqual((await ofRadio()).filter((fact) => /is On|has/.test(fact)), ['Radio has Station "bossa".', 'Radio is On.']);
+      assert.match(await p.page.locator('body').textContent(), /Out of the crackle comes a soft guitar that sways\./);
+      await p.shot(`radio-told${narrow ? '-390x844' : ''}`);
+
+      await visit('mode=right&lang=en&footsteps=0', '__game');
+      assert.deepEqual(await p.game((game) => game.state().radio), { on: true, station: 'bossa', dial: 0.5, volume: 0.6 });
+      await p.page.mouse.click(size[0] / 2, size[1] * 0.94);
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'bossa', null, { timeout: 8000 });
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert((await ofRadio()).includes('Radio has Station "funk".'));
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'funk', null, { timeout: 8000 });
+      await agrees(p, '3d');
+      // A story has it where it wants it.
+      await p.game((game) => (game.link.control('open', 'One { Dance is a Story, has Text "dance". Begin when { Toma tunes the Radio. } then { Dance is Begun. Radio has Station "lofi". } }'), null));
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert.equal(await p.game((game) => game.state().radio.station), 'lofi', 'said by the menu, it is no deed: the next one');
+      await p.game((game) => game.link.do('Toma tunes the Radio "rock".').then(() => null));
+      assert.deepEqual(await p.game((game) => [game.link.state.act.phase, game.state().radio.station, game.debug.errors]), ['stage', 'lofi', []]);
+      await p.game((game) => (game.link.control('close'), null));
+
+      await visit('view=told&fast=1&lang=fr', '__ttg');
+      await actIn(p, 'told', 'Toma looks at the Radio.', { touch: narrow });
+      assert.match(await p.page.locator('body').textContent(), /quelques accords chauds, comme d'une cassette usée/);
+    });
     await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {
@@ -3684,6 +3757,69 @@ for (const size of [[1280, 800], [390, 844]]) {
       await agrees(p, '3d');
       await p.shot(`props-bed${narrow ? '-390x844' : ''}`);
       await p.game((game) => (game.link.control('reset', 'scene'), null));
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+// The near view, as a player has it (check-near goes through all of it).
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < size[1];
+  const tag = narrow ? ' (390x844)' : '';
+  const p = await launch({ size, phone: narrow, near: true, query: 'mode=right&fresh=1&lang=fr&footsteps=0' });
+  try {
+    await check(`124 closer for close work: over him with the brush the camera comes, his hair is brushed there, "Reculer" goes back, and the wide view is the same as before${tag}`, async () => {
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const at = (target) => p.game((game, target) => game.debug.screenOf(target), target);
+      const view = () => p.game((game) => [...game.camera.position.toArray(), ...game.camera.quaternion.toArray(), game.camera.fov].map((v) => +v.toFixed(4)));
+      const move = (x, y) => (narrow ? finger('touchMove', x, y) : p.page.mouse.move(x, y));
+      const down = async (x, y) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const wide = await view();
+      const brush = await at('brush');
+      await down(brush.x, brush.y);
+      await wait(0.1);
+      await up();
+      await wait(0.8);
+      assert.equal(await p.game((game) => game.state().controls.holding.right), 'brush');
+      if (narrow) await p.page.locator('[data-ui="near-closer"]').tap();
+      else {
+        const him = await at('gotchii');
+        await p.page.mouse.move(him.x, him.y);
+      }
+      await wait(1.5);
+      assert.deepEqual(await p.game((game) => [game.near.on, game.near.amount]), [true, 1]);
+      const tangle = () => p.game((game) => game.gotchii.care.tangle);
+      const was = await tangle();
+      const near = await view();
+      const { x, y } = await at('gotchii');
+      await down(x - 20, y - 60);
+      for (let i = 0; i < 90; i++) {
+        await move(x - 20 + Math.sin(i / 5) * 40, y - 60 + Math.cos(i / 7) * 10);
+        await wait(1 / 60);
+      }
+      assert.deepEqual(await view(), near, 'the picture stands still under the brush');
+      await p.shot(`near-integration${narrow ? '-390x844' : ''}`);
+      await up();
+      await wait(1);
+      const brushed = await tangle();
+      assert(brushed < was - 0.05, `${was} → ${brushed}`);
+      const back = p.page.locator('[data-ui="near-close"]');
+      assert.equal(await back.getAttribute('aria-label'), 'Reculer (Esc)');
+      await (narrow ? back.tap() : back.click());
+      await wait(1);
+      assert.deepEqual([await view(), await p.game((game) => [game.near.on, game.state().controls.holding.right])], [wide, [false, 'brush']]);
+      assert.equal(await p.page.locator('[data-ui="near-closer"]').textContent(), 'Plus près');
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => game.debug.errors), []);
+      return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };
     });
   } finally {
     await p.close();

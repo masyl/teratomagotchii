@@ -74,9 +74,9 @@ export function createScenes(game) {
   let turning = null; // { from, to, time, duration, resolve }
   let cut = null; // { id, fade, time, swapped, resolve }
 
+  const aimed = (target) => target.setFromAxisAngle(UP, THREE.MathUtils.degToRad(angles.yaw)).multiply(facing).multiply(turn.setFromAxisAngle(RIGHT, THREE.MathUtils.degToRad(angles.pitch)));
   function applyAngles() {
-    camera.quaternion.setFromAxisAngle(UP, THREE.MathUtils.degToRad(angles.yaw)).multiply(facing);
-    camera.quaternion.multiply(turn.setFromAxisAngle(RIGHT, THREE.MathUtils.degToRad(angles.pitch)));
+    aimed(camera.quaternion);
     camera.updateMatrixWorld();
   }
 
@@ -87,9 +87,9 @@ export function createScenes(game) {
 
   /** Which layout the window asks for, and a view wide enough for it. */
   const isNarrow = (def) => !!def.narrow && camera.aspect < def.narrow.aspect;
+  const lensOf = ({ camera: { fov, minHalfWidth = 0 } }) => Math.max(fov, 2 * THREE.MathUtils.radToDeg(Math.atan(minHalfWidth / camera.aspect)));
   function fit(def) {
-    const { fov, minHalfWidth = 0 } = def.camera;
-    const wanted = Math.max(fov, 2 * THREE.MathUtils.radToDeg(Math.atan(minHalfWidth / camera.aspect)));
+    const wanted = lensOf(def);
     if (Math.abs(camera.fov - wanted) < 1e-3) return;
     camera.fov = wanted;
     camera.updateProjectionMatrix();
@@ -286,6 +286,14 @@ export function createScenes(game) {
       });
     },
 
+    /** Fills { position, quaternion, fov } with the place's own view, looks included, wherever the camera is now (src/near). */
+    view(target) {
+      const { def } = scenes.current;
+      target.position.fromArray(def.camera.position);
+      aimed(target.quaternion);
+      target.fov = lensOf(def);
+      return target;
+    },
     /** The name of the look we have, or are turning to; null for one that has no name. */
     get looking() {
       return looking;

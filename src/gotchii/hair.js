@@ -113,8 +113,8 @@ export function createHair(shape, tones) {
   return {
     mesh,
     /** The scissors close at `dir`: the locks there are shorter. → how much hair came off, 1: a whole patch of it */
-    trim(dir) {
-      const { reach, leaves, least, strays } = CARE.scissors;
+    trim(dir, reach = CARE.scissors.reach) {
+      const { leaves, least, strays } = CARE.scissors;
       let cut = 0;
       for (const lock of locks) {
         if (lock.dir.angleTo(dir) > reach * DEG) continue;

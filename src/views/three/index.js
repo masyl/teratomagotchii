@@ -9,7 +9,7 @@ import { PROPS } from './props.js';
 import './menu.css';
 
 /** The settings that every view shares go through the page, which tells the others. */
-const SHARED = ['lang', 'vision', 'volume', 'skin'];
+const SHARED = ['lang', 'vision', 'volume', 'radiovolume', 'skin'];
 
 const waits = (game) => (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
 /** A press on a thing of the room, or on a point of it ({ onScreen: { x, y } }: of the picture), where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
@@ -89,7 +89,7 @@ export async function mount({ root, link, page, settings, ...own }) {
   root.append(canvas, hud);
   const game = await start({ canvas, link, page, settings: { ...settings, set: (key, to) => (SHARED.includes(key) ? page : settings).set(key, to) }, ...own });
 
-  const put = { lang: (to) => game.i18n.setLang(to), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), skin: (to) => game.skin.set(to) };
+  const put = { lang: (to) => game.i18n.setLang(to), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
   const off = page.on(({ key, value: to }) => put[key]?.(to));
   // The page's menu; the other keys are the bar's.
   const onKey = (event) => event.code === 'KeyO' && !event.target.closest?.('input, select, textarea') && page.key(event) && event.preventDefault();
@@ -121,6 +121,7 @@ export async function mount({ root, link, page, settings, ...own }) {
       if (/^Toma pokes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-radio"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
       const prop = withProp(game, sentence);
       if (prop) return [...clear, ...prop];
+      if (/^Toma tunes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-station"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
       const deed = /^Toma (washes|dries|brushes|feeds|pokes|presses|strokes) Gotchii\.$/.exec(sentence)?.[1];
       if (deed) {
         const { gotchii, objects } = game;

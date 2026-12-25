@@ -7,6 +7,7 @@ import { createComfort } from './comfort.js';
 import { createDress } from './dress.js';
 import { BLOTCHES, createHair } from './hair.js';
 import { EYES, MOUTH, createFace } from './face.js';
+import { WIDTH } from './ink.js';
 import { createLedger } from './ledger.js';
 import { RADIUS, REST_HEIGHT, createShape, direction } from './shape.js';
 import { skinTones } from './skinTones.js';
@@ -63,6 +64,8 @@ export function createGotchii(game) {
   let breath = 0;
   let speed = 0;
   let resting = true;
+  let turnedNow = false; // from near, in this frame
+  let hush = 0; // worked on from near: he keeps calmer
   let falling = false; // let go and not down yet
   let moved = false; // has left the place he had at the start
   let hops = false; // something stands between him and his place
@@ -108,6 +111,7 @@ export function createGotchii(game) {
   const dir = new THREE.Vector3();
   const upright = new THREE.Quaternion();
   const turnBack = new THREE.Quaternion();
+  const about = new THREE.Vector3(0, 1, 0);
   const toLocal = new THREE.Matrix4();
   const toFloor = new THREE.Matrix4();
   const leaning = new THREE.Quaternion();
@@ -360,6 +364,7 @@ export function createGotchii(game) {
     ride() {
       if (!it.slot || !seated || held() || !game.slots.hostOf(it)) return;
       game.slots.matrix(it, it.slot, seatMatrix).decompose(object.position, object.quaternion, p);
+      object.quaternion.multiply(upright);
       object.updateMatrixWorld(true);
     },
     /** Nothing reaches his skin: he is under the blanket, or in the sock. */
@@ -369,9 +374,9 @@ export function createGotchii(game) {
     /** Fills an anchor (shape.js) with where that spot of him is now, in his frame: for what is fitted to him. */
     surface: (anchor) => shape.surface(anchor),
     /** The scissors close in his hair at `point`. → how much came off, 1: a whole patch of it */
-    trim({ point, by }) {
+    trim({ point, by, fine }) {
       if (gotchii.wrapped || flipped || turning()) return 0;
-      const cut = hair.trim(dirAt(point));
+      const cut = hair.trim(dirAt(point), fine ? CARE.scissors.fine : undefined);
       if (!cut) return 0;
       ledger.owe('tangle', -CARE.scissors.tangle * cut);
       startBlink(0);
@@ -599,7 +604,7 @@ export function createGotchii(game) {
       return { point: surface, normal, zone, depth };
     },
 
-    applyCare({ kind, amount, point, tool, speed, colour, from, style }) {
+    applyCare({ kind, amount, point, tool, speed, colour, from, style, fine }) {
       const rule = CARE.kinds[kind];
       if (!rule) throw new Error(`applyCare: unknown kind "${kind}"`);
       // Nothing reaches him through what covers him.
@@ -613,7 +618,7 @@ export function createGotchii(game) {
         events.emit('offer', { kind, tool });
         return 0;
       }
-      if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour) * CARE.ink.each;
+      if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour, WIDTH[fine ? 'fine' : 'wide']) * CARE.ink.each;
       if (kind === 'wash' && point && !flipped && !turning()) {
         // Where he is rubbed the ink goes first, and its dirt with it.
         const inked = inkDirt();
@@ -621,11 +626,7 @@ export function createGotchii(game) {
         ledger.owe('dirt', inkDirt() - inked);
       }
       if (kind === 'comb') amount = combed(point, style, amount);
-      if (kind === 'brush') {
-        if (point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
-        const { from: least, to: most, times } = CARE.wet.eases;
-        if (now.wet > least && now.wet < most) amount *= times;
-      }
+      if (kind === 'brush' && point) hair.hairdo.loosen((amount / 0.25) * CARE.hair.brush, dirAt(point));
       // What the text has too (`said`) is a deed once there is enough of it: src/views/three/desk.js counts, from the event.
       let applied = amount;
       if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));
@@ -779,6 +780,15 @@ export function createGotchii(game) {
       gotchii.soothe({ state: 'mood', amount: dazzle.mood, by: 'camera' });
       return true;
     },
+    /** He is worked on from near (src/near): turned round on his mat by `yaw`, rad, 0: his face to the player. */
+    turnTo(yaw) {
+      const now = 2 * Math.atan2(upright.y, upright.w);
+      if (Math.abs(now - yaw) < 1e-6) return;
+      upright.setFromAxisAngle(about, yaw);
+      turnedNow = true;
+    },
+    /** … and calmer, 0..1: he breathes slower, twitches less and gives less way to the tool. */
+    hush: (amount) => void (hush = amount),
     /** Back at his place, as he is; what lies there makes room. */
     goHome: () => spawn(),
     neglect(seconds) {
@@ -844,6 +854,7 @@ export function createGotchii(game) {
   function sitDown(dt) {
     const at = object.position;
     game.slots.matrix(it, it.slot, seatMatrix).decompose(seat, seatTurn, p);
+    seatTurn.multiply(upright);
     if (seated) at.copy(seat);
     else {
       at.x = damp(at.x, seat.x, SLIDE, dt);
@@ -882,7 +893,8 @@ export function createGotchii(game) {
       at.z = damp(at.z, it.spot.z, SLIDE, dt);
       far = Math.hypot(at.x - it.spot.x, at.z - it.spot.z);
       if (far < 0.01) at.set(it.spot.x, at.y, it.spot.z);
-      object.quaternion.slerp(upright, 1 - Math.exp(-7 * dt));
+      object.quaternion.slerp(upright, turnedNow ? 1 : 1 - Math.exp(-7 * dt));
+      turnedNow = false;
     }
     const support = scenes.current.supportAt(at.x, at.z);
     const rest = (support ?? 0) + REST_HEIGHT;
@@ -994,7 +1006,7 @@ export function createGotchii(game) {
     body.glow.update(dt);
     const { lean: onIt, shrugs } = CARE.comfort.rabbit;
     const leans = comfort.fort ? null : comfort.wall ?? comfort.company; // in a fort he would lift the blanket
-    against.lerp(leans ? q.set(leans.x, 0, leans.z).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
+    against.lerp(leans ? q.set(leans.x, 0, leans.z).applyQuaternion(turnBack.copy(upright).invert()).multiplyScalar(comfort.wall ? CARE.comfort.wall.lean : onIt) : q.set(0, 0, 0), 1 - Math.exp(-1.8 * dt));
     if (comfort.sulk < 0.5) shrugAt = time + 1.5;
     else if (time > shrugAt) {
       // He would have it off.
@@ -1010,7 +1022,7 @@ export function createGotchii(game) {
       events.emit('felt', { how: 'play', strength: 0.5 });
     }
     const settles = Math.max(comfort.settled, dress.settles);
-    const ease = Math.max(calm, settles);
+    const ease = Math.max(calm, settles, 0.8 * hush);
     const still = gotchii.asleep || dress.dozing ? 1 : 0;
     // Asleep and settled he breathes slower and deeper still.
     const rate = (still ? lerp(0.14, 0.1, settles) : lerp(0.34, 0.22, ease)) * (1 - 0.92 * dress.frozen);
@@ -1019,7 +1031,7 @@ export function createGotchii(game) {
     const wave = Math.sin(breath + 0.45 * Math.sin(breath));
     shape.inflate = 1 + wave * (still ? 0.032 : lerp(0.011, 0.02, settles));
 
-    if (time > twitchAt && !still && !turning() && settles < 0.4 && !dress.blind) {
+    if (time > twitchAt && !still && !turning() && settles < 0.4 && hush < 0.5 && !dress.blind) {
       shape.dent(direction(between(-90, 90), between(-10, 60)), { dent: -0.7, width: 0.06, hold: 0.1 });
       shape.leanX.v += between(-1, 1) * 0.7;
       twitchAt = time + between(7, 21);
@@ -1034,7 +1046,7 @@ export function createGotchii(game) {
     windGoal.multiplyScalar(Math.exp(-9 * dt));
     goal.leanX = clamp(-velocity.x * 0.006, -0.3, 0.3) + lean.x + wind.x * CARE.blow.lean + against.x + CARE.comfort.music.sway * comfort.lull * rocks;
     goal.leanZ = clamp(-velocity.z * 0.006, -0.3, 0.3) + lean.z + wind.z * CARE.blow.lean + against.z;
-    swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6);
+    swayGoal.multiplyScalar(Math.exp(-7 * dt)).clampLength(0, 1.6 * (1 - 0.65 * hush));
     p.set(shape.leanX.v * -0.35 + swayGoal.x, clamp(-velocity.y * 0.02, -1, 1.4), shape.leanZ.v * -0.35 + swayGoal.z);
     sway.lerp(p, 1 - Math.exp(-14 * dt));
     shape.grossness = grossness;

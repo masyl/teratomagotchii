@@ -688,7 +688,7 @@ check('the text world: its files, and nothing said in one language alone', () =>
 });
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
-  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|vision\/modes\.js))/;
+  const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/careConfig\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng)\.js|vision\/modes\.js))/;
   // The two views that draw with it: each is loaded when it is asked for.
   const DOORS = ['src/views/three/index.js', 'src/views/real/index.js'];
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));

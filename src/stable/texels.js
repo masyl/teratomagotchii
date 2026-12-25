@@ -266,6 +266,7 @@ export function dressSoft(root, materials) {
     const own = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(geometry.attributes)) own.setAttribute(name, attribute);
     own.setIndex(geometry.index);
+    own.drawRange = geometry.drawRange; // the same one: it may change
     const { uv, position } = geometry.attributes;
     const at = new Float32Array(position.count * 3);
     const cm = geometry.userData.cmPerRepeat ?? 1;

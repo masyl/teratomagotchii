@@ -111,6 +111,7 @@ export function createControls(game) {
     },
     lateUpdate(dt) {
       if (!game.closeups?.current) separation.update(dt);
+      grabs.steady(dt);
       holds.update(dt);
     },
   };

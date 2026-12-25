@@ -224,16 +224,17 @@ others of the place), each place by its name (`Desk`).
 - `Toma holds the Sponge.` `Sponge is Wet.` `Spoon is Loaded.`
 - `Toma is at the Desk.`, and `Gotchii is on the Desk.`: he is where Toma is
 - `Lamp is Lit.` `Bulb is Lit.` `Radio is On.` (`Lamp is On.` and `Bulb is On.` are the same, so `Lamp is Off.` puts it out)
+- `Radio has Station "jazz".` (`"rock"`, `"bossa"`, `"funk"`, `"lofi"`; `Jazz is a Station.` for each)
 - `Desk is a Place.` for every place; `Toma is asked to the Bed.` while a change of place is offered
 - `Clock has Hour 22.` `Clock has Period "night".`
 
 **Settable** (saying it makes it so): the five numbers of Gotchii,
-`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Toma is at <Place>` (which asks, part 4b),
+`Gotchii is Inside Out`, `Lamp is Lit`, `Bulb is Lit`, `Radio is On`, `Radio has Station`, `Toma is at <Place>` (which asks, part 4b),
 `Clock has Hour`. (`Gotchii has Pace 2` from an older story is accepted and does nothing.)
 
 **For a moment** (what happens): `Toma pokes Gotchii.` `Toma strokes Gotchii.` `Toma presses
 Gotchii.` `Toma grabs the Sponge.` `Toma releases the Sponge.` `Toma washes Gotchii.` and the same
-for `dries`, `feeds`, `brushes`; `Gotchii flips.` `Sponge lands.`
+for `dries`, `feeds`, `brushes`; `Toma tunes the Radio.` (the next station; with a station in quotes, that one); `Gotchii flips.` `Sponge lands.`
 `Act ends.` `Day ends.` (part 9.7)
 
 **Commands** (said in a `then`, or told): `Toma looks Left.` (`Right`, `Front`), `Gotchii goes

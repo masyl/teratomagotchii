@@ -15,11 +15,13 @@ export function createReset(game) {
     /** What the 3D itself does when the game was reset, whoever asked for it (src/views/three/follow.js). */
     show: {
       gotchii() {
+        game.near.reset();
         game.closeups.asRoom(() => game.gotchii.reset()); // what makes room for him has to be in the room's picture
         game.store.save();
       },
       scene() {
         game.closeups.reset();
+        game.near.reset();
         game.objects.reset();
         game.scenes.reset();
         game.sound.reset();

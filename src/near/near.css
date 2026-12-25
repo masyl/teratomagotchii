@@ -1,0 +1,6 @@
+/* Closer: where Step back was (closeups.css), as wide as its word. */
+#hud .near-closer {
+  position: absolute;
+  margin: 12px 0 0 -12px;
+  translate: -100% 0;
+}
