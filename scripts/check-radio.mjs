@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { createStation } from '../src/sound/radio/station.js';
 import { STYLES } from '../src/sound/radio/styles/index.js';
+import { pressBar } from './lib/bar.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -284,9 +285,9 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.waitForTimeout(500);
       assert.deepEqual(await turns(), []);
       await p.game((game) => game.closeups.close({ now: true }));
-      await ui('sound').click();
+      await pressBar(p.page, 'sound');
       await ui('sound-station').click();
-      await ui('sound').click();
+      await pressBar(p.page, 'sound');
       assert.deepEqual([await fact(), await turns()], ['Radio has Station "lofi".', ['control set Radio has Station "lofi".']]);
       await p.game((game) => game.sound.radio.reset());
       await p.page.waitForTimeout(100);
@@ -294,7 +295,7 @@ for (const size of [[1280, 800], [390, 844]]) {
     });
 
     await check(say('from the menu; it is found again after a reload, and starts at the first press; the address wins'), async () => {
-      await ui('sound').click();
+      await pressBar(p.page, 'sound');
       const [menu, bar, station] = [await ui('sound-menu').boundingBox(), await ui('sound').boundingBox(), await ui('sound-station').boundingBox()];
       assert(menu.x >= 0 && menu.x + menu.width <= size[0] && menu.y >= bar.y + bar.height && menu.y + menu.height <= size[1] && station.x + station.width <= menu.x + menu.width, JSON.stringify([menu, station]));
       await ui('sound-radio').click();

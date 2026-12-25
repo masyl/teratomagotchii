@@ -9,6 +9,7 @@ import { VIEWS } from '../src/views/index.js';
 import { agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
+import { pressBar, showDrawer } from './lib/bar.mjs';
 
 let count = 0;
 async function check(name, fn) {
@@ -118,7 +119,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     await check(`the language, the vision and the volume are one; only the pane in use is heard (${where})`, async () => {
       await h.ttg((ttg) => (ttg.page.set('lang', 'fr'), ttg.page.set('vision', 'full'), ttg.page.set('volume', 0.3)));
       assert.deepEqual(await room(h, (game) => [game.i18n.lang, game.vision.mode, game.sound.volume]), ['fr', 'full', 0.3]);
-      await inside(h, '3d').locator('[data-ui="lang"]').click();
+      await pressBar(inside(h, '3d'), 'lang');
       assert.deepEqual(await h.ttg((ttg) => [ttg.page.get('lang'), ttg.link.state.lang]), ['en', 'en']);
       assert.deepEqual(await h.ttg((ttg) => ttg.panes.map((each) => each.__ttg.page.audible)), [true, false]);
     });
@@ -156,7 +157,8 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     await check(`the button at the end of the bar opens the views, and gives the keys back to the hands (${size.join('x')})`, async () => {
       const { page, game } = h;
       const press = (it) => (phone ? it.tap() : it.click());
-      const [opener, list] = [page.locator('#hud [data-ui="page-menu-open"]'), page.locator('#hud [data-ui="page-menu-list"]')];
+      const list = page.locator('#hud [data-ui="page-menu-list"]');
+      const open = () => pressBar(page, 'page-menu-open', press);
       const inHands = async (how) => {
         assert.equal(await list.isVisible(), false, how);
         // The browser tells of a list that closed at its next frame.
@@ -170,26 +172,28 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
         await game((each) => (each.time.advance(0.1), null));
         assert.equal(await list.isVisible(), false, `${how}: Space opened it again`);
       };
-      const box = await opener.boundingBox();
+      await showDrawer(page);
+      const box = await page.locator('#hud [data-ui="page-menu-open"]').boundingBox();
       assert(box.width >= 36 && box.height >= 36 && box.x + box.width <= size[0], JSON.stringify(box));
-      await press(opener);
+      await showDrawer(page, false);
+      await open();
       assert.equal(await list.isVisible(), true);
       for (const id of ['show-told', 'beside-top', 'story-visitor', 'reset']) assert.equal(await page.locator(`[data-menu="${id}"]`).isEnabled(), true, id);
       await h.shot(`split-menu-${size[0]}`);
       await press(page.locator('[data-menu="done"]'));
       await inHands('closed with its button');
-      await press(opener);
+      await open();
       await page.keyboard.press('Escape');
       await inHands('closed with Escape');
       await page.keyboard.press('o');
       assert.equal(await list.isVisible(), true, 'O opens it');
       await page.keyboard.press('o');
       await inHands('closed with O');
-      await press(opener);
+      await open();
       await press(page.locator('[data-menu="story-visitor"]'));
       assert.equal(await game((each) => (each.time.advance(0.2), each.link.state.lines.length > 0)), true, 'a story begun from it');
       await inHands('after a story');
-      await press(opener);
+      await open();
       await Promise.all([page.waitForURL((url) => url.href.includes('paused') || true), press(page.locator('[data-menu="show-told"]'))]);
       await page.waitForFunction(() => window.__ttg?.ids?.[0] === 'told' && document.querySelector('[data-ui="lost"], [role="log"]'));
       assert((await h.ttg((ttg) => ttg.link.state.lines.length)) > 0, 'the same game in the text');
@@ -201,7 +205,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 
 /** The pairs of the views that are built. The whole story is played in one of them, and in the room in 3D too where it has room: in half the height of
  * a phone its bars and the beats of the act lie over Gotchii (alone on the phone it is driven by check-view-3d.mjs). */
-const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub);
+const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub && !VIEWS[id].looks);
 const pairs = built.flatMap((a, i) => built.slice(i + 1).map((b) => [a, b]));
 for (const pair of pairs) {
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {

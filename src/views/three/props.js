@@ -87,7 +87,7 @@ export function createProps(game) {
     if (at?.hand) {
       if (now !== at.hand && now !== 'both') {
         if (!objects.list.some((it) => it.id === id)) objects.lieAt?.(id, scenes.current.id);
-        controls.give?.(objects.get(id), at.hand);
+        controls.entrust?.(objects.get(id), at.hand);
       }
     } else if (at) {
       const place = idOfPlace(at.spot);

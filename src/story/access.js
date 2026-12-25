@@ -16,7 +16,7 @@ export function createAccess() {
   document.querySelector('#hud').append(live);
 
   const roots = [];
-  const buttons = () => roots.flatMap((root) => [...root.querySelectorAll('button')]).filter((button) => !button.disabled && button.offsetParent);
+  const buttons = () => [...new Set(roots.flatMap((root) => [...(root.matches('button') ? [root] : []), ...root.querySelectorAll('button')]))].filter((button) => !button.disabled && button.offsetParent);
   const isIn = (root) => root.contains(document.activeElement);
 
   function onKey(e) {
@@ -32,7 +32,7 @@ export function createAccess() {
   addEventListener('pointerdown', (e) => roots.some(isIn) && !roots.some((root) => root.contains(e.target)) && document.activeElement.blur(), true);
 
   return {
-    /** The buttons in this element take part, in the order the elements are given. */
+    /** The buttons in this element take part, or this button, in the order the elements are given. */
     join(root) {
       roots.push(root);
       root.addEventListener('keydown', onKey);

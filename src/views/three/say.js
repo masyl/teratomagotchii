@@ -6,7 +6,7 @@
  * - The lamp, the bulb, the radio: the picture shows a press at once, and the sentence that goes with it follows. What is done to Gotchii: desk.js; the dial of the radio: radio.js. What is done
  *   with the sponge, the towel, the brush and the spoon: props.js.
  * - What the packages do to his numbers that the text does not have (the comb, a marker, a lullaby): one sum, said as `Gotchii loses Tangle 0.03.`
- * - What is only so in the picture (who holds any other thing, where the basin and the bowl stand, tucked in): said when it is another than what was said before.
+ * - What is only so in the picture (who holds any other thing, where the basin, the bowl and the jar stand, tucked in): said when it is another than what was said before.
  */
 import { is } from '../../game/read.js';
 import { parse, sentence } from '../../story/lang.js';
@@ -15,9 +15,9 @@ import { nameOf } from './names.js';
 import { PROPS } from './props.js';
 
 /** What the text has on the desk and only the hands of the 3D can carry away. */
-const VESSELS = ['basin', 'bowl'];
+const VESSELS = ['basin', 'bowl', 'jar'];
 /** The sentences of the third kind. */
-const OURS = /^(Toma holds (?!(Sponge|Towel|Brush|Spoon)\.).+|Gotchii is (Held|Tucked In)|(Basin|Bowl) is on .+|Nightstand Lamp is On)\.$/;
+const OURS = /^(Toma holds (?!(Sponge|Towel|Brush|Spoon)\.).+|Gotchii is (Held|Tucked In)|(Basin|Bowl|Jar) is on .+|Nightstand Lamp is On)\.$/;
 
 const TOUCHES = { poke: 'pokes', stroke: 'strokes', press: 'presses' };
 /** Something that goes on is said again after this long without it, s. */
@@ -163,8 +163,6 @@ export function createSay(game) {
       now += dt;
       flush(false);
     },
-    /** Something that happened, to be said in the next frame. */
-    happens: (text) => void happened.add(text),
     /** Has the picture do something that is not to be said back. */
     quietly,
     get isQuiet() {

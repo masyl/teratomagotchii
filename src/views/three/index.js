@@ -12,18 +12,23 @@ import './menu.css';
 const SHARED = ['lang', 'vision', 'volume', 'radiovolume', 'skin'];
 
 const waits = (game) => (seconds) => (game.settings.get('paused') ? { advance: seconds } : { wait: 'settled' });
+/** What is unfolded of the story over a point of the picture is folded first, as a player does it. */
+function uncover(x, y) {
+  const over = document.elementFromPoint(x, y);
+  return [...(over?.closest('.story-act') ? ['story-act-toggle'] : []), ...(over?.closest('.story-window') ? ['story'] : [])].map((name) => ({ click: `[data-ui="${name}"]` }));
+}
 /** A press on a thing of the room, or on a point of it ({ onScreen: { x, y } }: of the picture), where it is on the screen now: the hand comes, presses for so many seconds, and goes back up. */
 function press(game, target, seconds = 0.12) {
   const { x, y } = target.onScreen ?? game.debug.screenOf(target);
   const wait = waits(game);
-  return [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
+  return [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, wait(seconds), { pointer: 'up' }, wait(0.5), { wait: 'settled' }];
 }
 /** Round and round over a point of him for so many seconds, `reach` cm to each side; first the hand gets there and lies still for `rests`. */
 function rub(game, target, seconds, { reach = 1.7, high = 0.5, rests = 0.4 } = {}) {
   const { x, y } = game.debug.screenOf(target);
   const wide = reach * Math.abs(game.debug.screenOf([target[0] + 1, target[1], target[2]]).x - x);
   const wait = waits(game);
-  const steps = [{ pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
+  const steps = [...uncover(x, y), { pointer: 'move', x, y }, wait(0.5), { pointer: 'down' }, ...(rests ? [wait(rests)] : [])];
   for (let t = 1 / 60; t <= seconds + 1e-6; t += 1 / 60) steps.push({ pointer: 'move', x: x + Math.sin(t * 14) * wide, y: y + (Math.cos(t * 14) - 1) * wide * high }, wait(1 / 60));
   return [...steps, { pointer: 'up' }, wait(0.8), { wait: 'settled' }];
 }
@@ -32,19 +37,23 @@ function rub(game, target, seconds, { reach = 1.7, high = 0.5, rests = 0.4 } = {
 const FINGER = 14;
 
 const propOf = (name) => PROPS.find((id) => nameOf(id) === name) ?? null;
-/** The one hand that is driven for a press: its button in the bar, when it is not that one already. */
-const withHand = (game, side) => (game.controls.effectiveMode === side ? [] : [{ click: `[data-ui="mode-${side}"]` }, waits(game)(0.1)]);
+/** The one hand that is driven for a press: its button in the bar, when it is not that one already; in a compact window the button that is on unfolds the others. */
+function withHand(game, side) {
+  if (game.controls.effectiveMode === side) return [];
+  const isFolded = !document.querySelector(`[data-ui="mode-${side}"]`)?.offsetParent;
+  return [...(isFolded ? [{ click: '#hud .modes [aria-pressed="true"]' }] : []), { click: `[data-ui="mode-${side}"]` }, waits(game)(0.1)];
+}
 /** The hand that does something with this thing: the one that holds it. */
 const holderOf = (game, id) => ['right', 'left'].find((side) => game.controls.holding(side)?.id === id) ?? null;
 /** The hand that a hand is asked for of: the right one, when it holds nothing. */
 const freeHand = (game) => ['right', 'left'].find((side) => !game.controls.holding(side)) ?? null;
 
-/** The point of the picture nearest to `middle` (CSS px, or a thing or point of the room) where a press of that hand does what `suits` asks, and no button is under the finger; the open lines are closed first (`clear`). */
+/** The point of the picture nearest to `middle` (CSS px, or a thing or point of the room) where a press of that hand does what `suits` asks, and no button is under the finger; what is unfolded of the story is folded first (`uncover`). */
 function pointFor(game, middle, side, suits, reach = 160) {
   const canvas = game.pipeline.renderer.domElement;
   const box = canvas.getBoundingClientRect();
   const { x, y } = game.debug.screenOf(middle);
-  const top = (px, py) => document.elementsFromPoint(px, py).find((node) => !node.closest('[data-ui="story-window"]'));
+  const top = (px, py) => document.elementsFromPoint(px, py).find((node) => !node.closest('.story-window, .story-act'));
   const isBare = (at) => [[0, 0], [-FINGER, 0], [FINGER, 0], [0, -FINGER], [0, FINGER]].every(([dx, dy]) => top(box.left + at.x + dx, box.top + at.y + dy) === canvas);
   for (let r = 0; r <= reach; r += 6) {
     const count = Math.max(1, Math.round(r / 2));
@@ -112,23 +121,26 @@ export async function mount({ root, link, page, settings, ...own }) {
     /** For what is the game's in it already (docs/VIEWS.md part 14.2): the things of the desk, the lamp, the radio, what is done to Gotchii, the lines, where a story wants him, the end of an act. */
     plan(sentence) {
       const click = (name) => [{ click: `[data-ui="${name}"]` }, { wait: 'settled' }];
-      // The hands are for the room: what is said is out of the way.
-      const isOpen = ui('story')?.getAttribute('aria-expanded') === 'true';
-      const clear = isOpen ? [{ click: '[data-ui="story"]' }, waits(game)(0.1)] : [];
+      // The list of the act may be folded.
+      const ofAct = (name) => [...(isShown(ui('story-act')) ? [] : [{ click: '[data-ui="story-act-toggle"]' }]), ...click(name)];
       const line = /^Toma says (.+)\.$/.exec(sentence)?.[1];
-      if (line) return [...(isOpen ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
-      if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return freeHand(game) && [...clear, ...withHand(game, freeHand(game)), ...press(game, 'lamp')];
-      if (/^Toma pokes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-radio"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
+      if (line) return [...(ui('story').getAttribute('aria-expanded') === 'true' ? [] : [{ click: '[data-ui="story"]' }]), { click: `[data-line="${line}"]` }, { wait: 'settled' }];
+      if (/^Toma pokes (the )?Lamp\.$/.test(sentence) && game.scenes.current.id === 'desk') return freeHand(game) && [...withHand(game, freeHand(game)), ...press(game, 'lamp')];
       const prop = withProp(game, sentence);
-      if (prop) return [...clear, ...prop];
-      if (/^Toma tunes (the )?Radio\.$/.test(sentence)) return [{ click: '[data-ui="sound"]' }, { click: '[data-ui="sound-station"]' }, { click: '[data-ui="sound"]' }, { wait: 'settled' }];
+      if (prop) return prop;
+      const dial = /^Toma (pokes|tunes) (?:the )?Radio\.$/.exec(sentence)?.[1];
+      if (dial) {
+        // In a compact window the sounds are in the bar's drawer.
+        const [open, shut] = !isShown(ui('tools')) ? [[], 'sound'] : [isShown(ui('sound')) ? [] : ['tools'], 'tools'];
+        return [...[...open, 'sound', dial === 'pokes' ? 'sound-radio' : 'sound-station', shut].map((name) => ({ click: `[data-ui="${name}"]` })), { wait: 'settled' }];
+      }
       const deed = /^Toma (washes|dries|brushes|feeds|pokes|presses|strokes) Gotchii\.$/.exec(sentence)?.[1];
       if (deed) {
         const { gotchii, objects } = game;
         const tool = { washes: 'sponge', dries: 'towel', brushes: 'brush', feeds: 'spoon' }[deed];
         const side = tool ? holderOf(game, tool) : freeHand(game);
         if (!side) return null;
-        const hand = [...clear, ...(objects.get(tool)?.heldBy.length === 2 ? [] : withHand(game, side))];
+        const hand = objects.get(tool)?.heldBy.length === 2 ? [] : withHand(game, side);
         const { x, y, z } = gotchii.center();
         if (deed === 'feeds') return [...hand, ...press(game, gotchii.mouthWorld(), 0.8)];
         if (deed === 'pokes') return [...hand, ...press(game, 'gotchii')];
@@ -137,8 +149,8 @@ export async function mount({ root, link, page, settings, ...own }) {
         // A little over a second of it is one deed, with what the hand moves by itself as it gets there.
         return [...hand, ...(deed === 'brushes' ? rub(game, [x - 2.1, y + 6.4, z + 1.8], 0.8, { high: 0.1 }) : rub(game, [x, y, z], 0.84))];
       }
-      if (/^Toma ends (the )?Act\.$/.test(sentence)) return click('story-end-act');
-      if (/^Toma gives up\.$/.test(sentence)) return click('story-give-up');
+      if (/^Toma ends (the )?Act\.$/.test(sentence)) return ofAct('story-end-act');
+      if (/^Toma gives up\.$/.test(sentence)) return ofAct('story-give-up');
       if (/^Toma stays\.$/.test(sentence)) return click('story-stay');
       const place = /^Toma goes to (?:the )?(.+)\.$/.exec(sentence)?.[1];
       const id = place && game.scenes.list().find((each) => nameOf(each) === place);
@@ -165,7 +177,8 @@ export async function mount({ root, link, page, settings, ...own }) {
     shown() {
       const { gotchii, objects, scenes, sound } = game;
       const act = ui('story-act');
-      const phase = !isShown(act) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
+      // Folded, the act is one press away, and its button says how far it is.
+      const phase = !isShown(ui('story-act-toggle')) ? 'open' : act.classList.contains('over') ? 'epilogue' : 'stage';
       const beats = phase === 'open' ? [] : [...act.querySelectorAll('[data-beat][aria-checked="true"]')].map((node) => `${node.dataset.beat} is Done.`);
       const bands = [['Hunger', 'hunger'], ['Dirt', 'dirt'], ['Tangle', 'tangle'], ['Fatigue', 'fatigue']].map(([what, key]) => `Gotchii has ${what} "${bandOf(Math.round(gotchii.care[key] * 100) / 100)}".`);
       const here = nameOf(scenes.current.id);

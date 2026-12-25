@@ -5,7 +5,9 @@ import { createBody } from './body.js';
 import { CARE } from './careConfig.js';
 import { createComfort } from './comfort.js';
 import { createDress } from './dress.js';
-import { BLOTCHES, createHair } from './hair.js';
+import { createHair } from './hair.js';
+import { createGroom } from './groom.js';
+import { HAIR } from './hairConfig.js';
 import { EYES, MOUTH, createFace } from './face.js';
 import { WIDTH } from './ink.js';
 import { createLedger } from './ledger.js';
@@ -41,8 +43,8 @@ export function createGotchii(game) {
   object.name = 'gotchii';
   const shape = createShape();
   const tones = skinTones(game.skin.shades);
-  const body = createBody(shape, { blotches: BLOTCHES, eyes: EYES, tones });
   const hair = createHair(shape, tones);
+  const body = createBody(shape, { hair, eyes: EYES, tones });
   const face = createFace(shape, tones);
   events.on('skin', ({ shades }) => {
     Object.assign(tones, skinTones(shades));
@@ -299,17 +301,31 @@ export function createGotchii(game) {
       lean.set(dir.x, 0, dir.z).multiplyScalar(stroke.lean);
       if (delta) swayGoal.addScaledVector(q.copy(delta).setY(0), 0.6);
       calm = clamp(calm + dt * 0.45);
+      groom.rub(point, speed * dt);
       events.emit('felt', { how: 'stroke', speed });
     },
-    onPress({ point }) {
+    onPress({ point, dt }) {
       const { press } = CARE.reactions;
       game.slots.guest('gotchii.top')?.patted?.(point);
+      groom.rub(point, HAIR.cream.pressed * dt);
       dirAt(point);
       shape.dent(dir, press);
       pressing = 1;
       events.emit('felt', { how: 'press' });
     },
   });
+
+  const groom = createGroom(game, hair, {
+    object, shape, comfort,
+    dirAt: (point) => dirAt(point),
+    why: () => (flipped || turning() ? 'inside' : gotchii.wrapped ? 'covered' : null),
+    blink: startBlink,
+    gasp: (amount) => void (gasp = Math.max(gasp, amount)),
+    owe: ledger.owe,
+    cut: (what) => gotchii.applyCare({ kind: 'cut', ...what }),
+  });
+  /** How the address wants his hair (groom.js, `ask`), over what was saved. */
+  const asked = game.settings?.asked('hair') ?? [];
 
   const gotchii = {
     radius: RADIUS,
@@ -384,6 +400,8 @@ export function createGotchii(game) {
       gotchii.applyCare({ kind: 'cut', amount: CARE.scissors.dirt * cut, point, tool: by });
       return cut;
     },
+    /** What the menu "Hair" does to him (groom.js). */
+    groom,
     /** `count` tufts of cut hair lie near him for `dt` seconds. */
     litter: (count, dt) => void ledger.owe('dirt', CARE.scissors.litter * count * dt),
     /** How long his hair is, 0..1 of all of it; its colour. */
@@ -596,7 +614,7 @@ export function createGotchii(game) {
       const surface = object.localToWorld(nearest.position.clone());
       const normal = nearest.normal.clone().applyQuaternion(object.quaternion);
       const centre = gotchii.center(p);
-      const inHair = !flipped && !turning() && BLOTCHES.some((blotch) => dir.dot(blotch.dir) > Math.cos(blotch.angle));
+      const inHair = !flipped && !turning() && hair.patches.at(dir) >= 0;
       const depth = surface.distanceTo(centre) + radius + (inHair ? HAIR_DEPTH : 0) - centre.distanceTo(point);
       if (depth < 0) return null;
       let zone = inHair ? 'hair' : 'skin';
@@ -614,9 +632,9 @@ export function createGotchii(game) {
         if (!turning()) events.emit('vain', { kind, tool });
         return 0;
       }
-      if (kind === 'feed') {
+      if (kind === 'feed' || kind === 'treat') {
         events.emit('offer', { kind, tool });
-        return 0;
+        return kind === 'feed' ? 0 : amount;
       }
       if (kind === 'draw') amount = body.ink.draw(from ? dirAt(from, penFrom) : null, dirAt(point, penAt), colour, WIDTH[fine ? 'fine' : 'wide']) * CARE.ink.each;
       if (kind === 'wash' && point && !flipped && !turning()) {
@@ -632,7 +650,7 @@ export function createGotchii(game) {
       if (rule.raises) applied = ledger.owe(rule.raises, clamp((rule.most ?? 1) - now[rule.raises], 0, amount));
       else if (!rule.said) applied = -ledger.owe(rule.lowers, -amount);
       reel(rule, point);
-      events.emit('care', { kind: rule.as ?? kind, amount: applied, tool, speed });
+      events.emit('care', { kind, amount: applied, tool, speed });
       return applied;
     },
     /** He was fed, whoever did it: he chews. */
@@ -680,8 +698,7 @@ export function createGotchii(game) {
       if (held()) game.controls?.drop('all', { force: true });
       gotchii.setCare({ ...Object.fromEntries(STATES.map((name) => [name, 0])), wet: 0 });
       body.ink.clear();
-      hair.hairdo.clear();
-      hair.whole();
+      groom.own();
       comfort.setHeat(0);
       // In the middle of turning inside-out he cannot turn back: he is right side out at once.
       if (!gotchii.flip(false) && flipped) {
@@ -811,6 +828,7 @@ export function createGotchii(game) {
       time += dt;
       const lived = ledger.update(dt);
       if (lived > 0) wear(lived);
+      groom.update(dt);
       rest(dt);
       grossness = damp(grossness, weigh(), 1 / CARE.grossness.smoothing, dt);
       move(dt);
@@ -1025,13 +1043,13 @@ export function createGotchii(game) {
     const ease = Math.max(calm, settles, 0.8 * hush);
     const still = gotchii.asleep || dress.dozing ? 1 : 0;
     // Asleep and settled he breathes slower and deeper still.
-    const rate = (still ? lerp(0.14, 0.1, settles) : lerp(0.34, 0.22, ease)) * (1 - 0.92 * dress.frozen);
+    const rate = (still ? lerp(0.14, 0.1, settles) : lerp(0.34, 0.22, ease)) * (1 - 0.92 * Math.max(dress.frozen, groom.still));
     breath += dt * rate * Math.PI * 2;
     // In quick, out slowly.
     const wave = Math.sin(breath + 0.45 * Math.sin(breath));
     shape.inflate = 1 + wave * (still ? 0.032 : lerp(0.011, 0.02, settles));
 
-    if (time > twitchAt && !still && !turning() && settles < 0.4 && hush < 0.5 && !dress.blind) {
+    if (time > twitchAt && !still && !turning() && settles < 0.4 && hush < 0.5 && !dress.blind && groom.still < 0.2) {
       shape.dent(direction(between(-90, 90), between(-10, 60)), { dent: -0.7, width: 0.06, hold: 0.1 });
       shape.leanX.v += between(-1, 1) * 0.7;
       twitchAt = time + between(7, 21);
@@ -1040,7 +1058,7 @@ export function createGotchii(game) {
     // With the lullaby from side to side, once each way in two bars, wherever it has got to.
     if (comfort.music) rocks = Math.sin((comfort.music.bar % 2 + comfort.music.at) * Math.PI);
     const { goal } = shape;
-    goal.tall = 1 + CARE.dress.hat.taller * dress.proud - CARE.dress.crouch * dress.frozen - 0.07 * comfort.sulk + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
+    goal.tall = 1 + CARE.dress.hat.taller * dress.proud - CARE.dress.crouch * Math.max(dress.frozen, groom.still) - 0.07 * comfort.sulk + (held() ? grab.droop : 0) - (flat ? CARE.reactions.squash.gentle * flat : press.flatten * pressing) + wave * (still ? 0.03 : 0.008);
     goal.wide = held() ? clamp((spread * it.grab.width) / (2 * RADIUS), grip.min, grip.max) : 1;
     wind.lerp(windGoal, 1 - Math.exp(-6 * dt));
     windGoal.multiplyScalar(Math.exp(-9 * dt));
@@ -1140,6 +1158,7 @@ export function createGotchii(game) {
     const showLining = flipped || turning();
     body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining });
     hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
+    groom.draw(dt, showSkin && comfort.veil < 0.6 && dress.sock < 0.5);
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = now.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));
     face.update(dt, {
@@ -1183,14 +1202,15 @@ export function createGotchii(game) {
       // Never moved: his place may be another one on another screen.
       const { x, z } = held() || it.slot ? object.position : it.spot;
       const spot = held() || it.slot || moved ? [x, z] : null;
-      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }) };
+      return { at: scenes.current.id, spot, ...(it.slot && { slot: it.slot }), ...(comfort.heat > 0.05 && { heat: comfort.heat }), ...(body.ink.total && { ink: body.ink.save() }), ...(hair.hairdo.save() && { hair: hair.hairdo.save() }), ...(hair.save().length && { locks: hair.save() }), ...groom.save() };
     },
     load(data) {
       // (One of before has his numbers too: they are the game's now, src/host/index.js.)
       if (!(data.spot ?? [0, 0]).every(Number.isFinite)) throw new Error('not numbers');
       body.ink.load(data.ink);
+      groom.load(data); // the patches before what the comb made of them
       hair.hairdo.load(data.hair);
-      hair.load(data.locks);
+      groom.ask(asked, true);
       comfort.setHeat(Number.isFinite(data.heat) ? clamp(data.heat) : 0);
       // Another view took him to another place meanwhile.
       if (!data.spot || (data.at ?? scenes.current.id) !== scenes.current.id) return spawn();
@@ -1203,6 +1223,7 @@ export function createGotchii(game) {
       }
     },
   });
+  groom.ask(asked, true);
   gotchii.update(0);
   return gotchii;
 }

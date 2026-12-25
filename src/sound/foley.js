@@ -19,6 +19,7 @@ const PLAY = 700;
 const SNEEZE = 1500;
 const HUM = 190;
 const SIZZLE = 160;
+const BITE = 90;
 /** Strained under a hand, or between two: often at first, then slower, as if he got used to it; over so many ms. */
 const STRAIN = { first: 420, later: 1300, over: 5000 };
 /** After a pause this long, ms, it is a new one. */
@@ -103,9 +104,13 @@ export function createFoley(game, play) {
     else if (how === 'burn') say('gotchii.burn');
     else if (how === 'cheer') say('gotchii.play', { strength });
     else if (how === 'mist') keep('gotchii.mist', { strength }, SNEEZE);
+    else if (how === 'cold' || how === 'sprout') say(`gotchii.${how}`);
+    else if (how === 'tickle') keep('gotchii.tickle', {}, TICKLE);
   });
   events.on('scorch', ({ id }) => keep(`${id}.sizzle`, {}, SIZZLE));
   events.on('blow', ({ id, strength }) => keep(`${id}.hum`, { strength }, HUM));
+  events.on('shave', ({ id, strength }) => (keep(`${id}.hum`, { strength }, HUM), strength > 0.5 && keep(`${id}.bite`, {}, BITE)));
+  events.on('smear', ({ id, speed }) => speed > SLOW && keep(`${id}.rub`, rubbing(speed), RUB));
   events.on('turn', ({ at }) => (at < 1 ? keep('gotchii.turn', { strength: at }, TURN) : say('gotchii.pop')));
 
   // Not the `lamp` event: a reset lights the lamp too, in silence.

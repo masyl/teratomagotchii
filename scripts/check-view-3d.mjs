@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { PLACES, VISITOR } from './lib/playthrough.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const failed = [];
 let count = 0;
@@ -135,11 +136,10 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       goesOn(series, 'dirt', -1);
       assert.deepEqual(await told(), ['The sponge is dry. Dip it in the basin first.']);
       const [words, aside] = await Promise.all(['story-caption', 'turn-left'].map((name) => h.page.locator(`[data-ui="${name}"]`).boundingBox()));
-      assert(words.y + words.height <= aside.y || words.x >= aside.x + aside.width, `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
+      assert(words.y + words.height <= aside.y || words.x >= aside.x + aside.width || (phone && words.y >= aside.y + aside.height), `the words are over the button to look aside: ${JSON.stringify([words, aside])}`);
       // In the language of the page, also when it changes while he plays.
       const speak = async () => {
-        const button = h.page.locator('[data-ui="lang"]');
-        await (phone ? button.tap() : button.click());
+        await pressBar(h.page, 'lang', (button) => (phone ? button.tap() : button.click()));
         await wait(1);
       };
       await speak();

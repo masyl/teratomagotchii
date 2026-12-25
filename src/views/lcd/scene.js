@@ -13,6 +13,7 @@ const DESK = {
   'Far Left': [8, 26], 'Back Left': [20, 37], Left: [7, 45], 'Front Left': [19, 53],
   'Far Right': [88, 26], 'Back Right': [78, 38], Right: [88, 43], 'Front Right': [79, 53],
   'Spare One': [6, 53], 'Spare Two': [91, 53], 'Spare Three': [91, 11],
+  'Back Middle': [28, 28],
   // On the wall behind him, between the hands.
   Wall: [58, 13],
 };
@@ -99,6 +100,10 @@ const DEEDS = {
     t < 0.45
       ? { before: true, hand: [lerp(home[0], hx + 7, t / 0.35), lerp(home[1], hy - 14, t / 0.35)], pose: { mouth: 'gape', still: true } }
       : { hand: [lerp(hx + 7, home[0], (t - 0.45) / 0.2), lerp(hy - 14, home[1], (t - 0.45) / 0.2)], pose: { mouth: Math.floor(t * 14) % 2 ? 'chew' : 'chewed', eyes: 'happy', still: true, hearts: t > 0.8 ? 1 : 0 } },
+  'Giving A Candy': (t, home) =>
+    t < 0.5
+      ? { before: true, pointing: [lerp(DESK['Back Middle'][0], hx + 7, (t - 0.15) / 0.3), lerp(DESK['Back Middle'][1] - 8, hy - 14, (t - 0.15) / 0.3)], pose: { mouth: 'gape', still: true } }
+      : { pointing: [lerp(hx + 7, home[0], (t - 0.5) / 0.2), lerp(hy - 14, -6, (t - 0.5) / 0.2)], pose: { mouth: Math.floor(t * 14) % 2 ? 'chew' : 'chewed', eyes: 'happy', still: true, hearts: t > 0.8 ? 1 : 0 } },
   Soaking: dip([DESK['Back Left'][0], DESK['Back Left'][1] - 13]),
   Loading: dip([DESK['Back Right'][0], DESK['Back Right'][1] - 15]),
   Stroking: (t) => ({ over: [hx - 9 + Math.sin(t * 12) * 9, 18 + Math.abs(Math.cos(t * 12)) * 2], pose: { eyes: 'happy', mouth: 'smile', squash: 2, still: true, hearts: Math.floor(t * 3.4) } }),
@@ -125,7 +130,7 @@ const shutter = (t) => (p) => {
   for (let y = 0; y < TEXT_Y - 1; y++) for (let x = 0; x < WIDE; x++) if ((x * 7 + y * 13) % 17 < shown * 20) p.set(x, y);
 };
 /** How long each is shown, ms. */
-const LONG = { Feeding: 1500, 'Turning In': 1300, 'Turning Back': 1300, Washing: 1100, Drying: 1100, Brushing: 1100, Stroking: 1300, Pressing: 1100, Taking: 500, 'Putting Down': 500, refused: 450 };
+const LONG = { Feeding: 1500, 'Giving A Candy': 1300, 'Turning In': 1300, 'Turning Back': 1300, Washing: 1100, Drying: 1100, Brushing: 1100, Stroking: 1300, Pressing: 1100, Taking: 500, 'Putting Down': 500, refused: 450 };
 export const lasts = (name) => (DEEDS[name] ? (LONG[name] ?? 800) : 0);
 
 /**

@@ -1291,7 +1291,7 @@ Decisions taken (all provisional):
 2. **A hole is a patch of the one skin that goes inside**, never a gap in it. So it can be opened and sealed as often as one likes, and what is drawn beside it stays.
 3. **Three first days**: slumped, upright, spread out. Their outlines are approved. In each the open eye, the sealed one, the slit, the odd tooth, the nail, the scar and the hair ended up elsewhere.
 4. **Between gel and starch, in numbers**: a poke springs back within a third of a second and wobbles late; a long press leaves about half its dent, which fills in some ten seconds.
-5. **The realistic view is called "Up close" (« De tout près »)**. It shows him alone on the desk at night, and nothing is played there yet.
+5. **The realistic view is called "3D realism" (« Réalisme 3D »)**, his own word for it. It shows him alone on the desk, and nothing is played there yet.
 6. **It is drawn with WebGL2**, which every browser has, on phones too; the newest way (WebGPU) is still missing in some.
 7. **Shaping, being hot, waking by being shaped, parts that come and go**: written down as rules with numbers to try (BODY.md part 5), none of it built. Sleep and inside out become two things there; today they are one.
 
@@ -1306,6 +1306,8 @@ Decisions taken (all provisional):
 3. **The station is the same in every view.** Changed anywhere, it is another one everywhere, and each has its words. In the room the needle still goes between two stations; whoever comes back finds it on the nearest one.
 4. **How loud the radio is, is a taste like the volume**, not part of the game: a new game leaves it.
 5. **The music is heard in every view**, in the text too: whoever turns the radio on hears it. With several views side by side one radio plays, that of the view in use.
+6. **The jar of candies is one jar in every view.** A candy is given with a free hand, takes a quarter of what a spoonful does, and counts as feeding him, also for a story. In the other views the jar stays where it is and does not tip over.
+7. **An empty jar stays empty** until "Reset › Scene", as in the room.
 
 ## 57. The five places, realistic, 2026-12-24
 
@@ -1339,3 +1341,50 @@ Decisions taken (all provisional), contract in [ARCHITECTURE.md](ARCHITECTURE.md
 5. **The rest of the room is dark and out of reach** meanwhile, and the other hand is out of the picture.
 6. **From near a line is a third as wide, and a snip takes a lock or two.** The brush and the comb still work on a whole patch of hair.
 7. **Step back** (a button, or Esc) goes back with the tool still in the hand. It comes near again when the tool leaves him and comes back. A switch in the rendering menu puts all of it off.
+
+## 59. Hair: grow, shave, cream, 2026-12-24
+
+The owner, verbatim:
+
+> A button to grow hair, shave them or add hair cream to ass growth spots, as the next feature.
+
+Read as: hair cream to add growth spots, that is, new places where hair grows.
+
+Decisions taken (all provisional):
+
+1. **One button, "Hair", three entries**, and a small one that gives him back his own hair.
+2. **Grow is a press, not a tool.** Four presses take him from the length he has today to three times as long. That is the end: the button says "As long as it gets".
+3. **Long hair may cover part of his larger eye, never the smaller one.** He always looks out.
+4. **Hair by itself grows back to its first length only.** What was grown longer stays until it is cut.
+5. **The razor and the tube live nowhere.** They come into the hand from the menu and are gone when put away. They are not among the things of the room, and nothing is cluttered by them.
+6. **The razor leaves stubble**, only where it goes. He holds very still while it is in his hair, and it tickles where there is none. It never hurts him.
+7. **A dab of cream is cold, and takes a few seconds.** Rubbed, it goes faster. A new patch is small and short at first. Beside a patch the cream makes it larger, inside it thicker.
+8. **Not in his eyes, not in his mouth**, and twelve patches are the most.
+9. **The three patches he is born with are as they were**, to the pixel.
+10. In French the button is « Cheveux ».
+11. **The camera comes near with the razor and with the tube**, as with the scissors (§58). They do the same from near as from afar. Escape first steps back, then puts the tool away.
+
+## 60. Gotchii seen in 3D realism, 2026-12-24
+
+No new words of the owner: it is what he asked for in part 55, on the site for the first time.
+
+Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
+
+1. **The three first days are all there**, with a button each, for the owner to choose from. The choice changes this view alone.
+2. **Three lights**: the desk lamp, daylight, a lamp behind him. The lamp stands low on the side, so that pores and folds show.
+3. **The view only looks.** What is done to him in the other views shows here: dirt, water, tangles, tiredness, inside out. A poke or a press here squeezes him and has no part in the game.
+4. **The way Toma sees is laid over it at two fifths**, so that skin keeps the colours that the view was made for. Full colour is one key away (V), as everywhere.
+5. **He looks at the pointer now and then**, and mostly elsewhere: nothing says whether he notices.
+
+## 61. The bar on a phone, and the tasks out of the way, 2026-12-24
+
+The owner's words:
+
+> quick fixes: When on mobile, all the buttons take up too much space. reorganize the toolbar to only take the top of the screen. And the tasks to do should collapse back into a smaller footpring or in the toolbar when interacting with the scene to prevent blocking the view
+
+Decisions taken (all provisional):
+
+1. **One row at the top**: the hand that is on, the place, the two arrows to look aside, "Think aloud", the tasks, and "More" ("Plus"). The rest is in a drawer under "More". A larger window keeps the bar it had.
+2. **What is used while playing is in the row**, what is set once in a while is in the drawer: the hour, the vision, the language, the pixels, the forearms, the sound, the skin, the hair, the rendering, starting over and the views.
+3. **The tasks fold at the first press on the room, at every size**, into a button with their count. They come back by that button, and once by themselves when the story is resolved. A task done lights the button for a moment.
+4. **Two things stay low**: what Toma says, and the button of the thing in his hands, which is under the thumb there. On a phone a press on the room shuts the open window of what he says.

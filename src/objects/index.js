@@ -3,6 +3,7 @@ import { damp } from '../util/math.js';
 import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createTufts } from './tufts.js';
+import { createHairTools } from './hairTools.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
 import { CANDIES, JAR } from './jar.js';
@@ -24,6 +25,7 @@ export function createObjects(game) {
   const { scenes, interactables, world, events, placement, slots } = game;
   const drips = createDrips(game);
   const tufts = createTufts(game);
+  const hairTools = createHairTools(game);
   let time = 0;
 
   const _v = new THREE.Vector3();
@@ -424,7 +426,7 @@ export function createObjects(game) {
     const care = (what) => (has ? gotchii.applyCare({ kind: def.use.kind, tool: it.id, speed: it.speed, ...what }) : events.emit('vain', { kind: def.use.kind, tool: it.id }));
     if (!def.use.rub) {
       const near = tip.distanceTo(gotchii.mouthWorld(_mouth)) < def.use.reach;
-      // One offer each time it comes near. A spoonful is a deed: the game says that it is empty once he has it. A candy he takes, or not.
+      // One offer each time it comes near. Both are deeds: the game says that the spoon is empty once he has had it, the candy is gone at once.
       if (near && !it.offered && care({ amount: def.use.amount, point: _mouth.clone() }) > 0) it.own.used?.();
       it.offered = near;
       return;
@@ -720,12 +722,15 @@ export function createObjects(game) {
     list,
     get,
     reset() {
+      hairTools.putAway();
       reset();
       tufts.reset();
       events.emit('objects:reset');
     },
     /** Cut hair on the table (tufts.js). */
     tufts,
+    /** The razor and the hair cream, in a hand or nowhere (hairTools.js). */
+    hairTools,
     /** How full a thing that is dipped is, 0..1, as the game has it: the sponge, the spoon. */
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */

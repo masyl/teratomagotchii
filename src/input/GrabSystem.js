@@ -169,6 +169,13 @@ export class GrabSystem {
     return this.tasks.find((task) => task.kind === 'use' && task.sides.includes(side))?.it ?? null;
   }
 
+  /** Where on it: what is under the pointer there, or null. */
+  workAt(side) {
+    const it = this.workOf(side);
+    const spot = this.tasks.find((task) => task.kind === 'use' && task.sides.includes(side))?.spot ?? this.spots[side];
+    return it && spot?.it === it ? spot.point : null;
+  }
+
   /** Active hands, together when the same pointer drives them. */
   groups() {
     const groups = [];
@@ -290,6 +297,14 @@ export class GrabSystem {
     };
 
     if (this.game.near?.on && (!it || holding.some((hold) => !worksOn(hold, it)))) return plan(null); // beside him nothing is put down
+    // A tool that is made for one job (`passing`, ARCHITECTURE §9.12) is laid down nowhere; the hand that takes another thing puts it away.
+    const passes = holding.length === 1 && !!holding[0].it.passing;
+    if (passes && !it) return plan(null);
+    if (passes && !free.length && it.grab && !it.touch && !isFixture(it) && !worksOn(holding[0], it)) {
+      const takers = this.takers(it, [...holding[0].sides], [...holding[0].sides], spot.point);
+      return takers ? plan('take', { hands: takers, takers }) : plan('refuse', { free: sides });
+    }
+
     // A slot of the thing it is on or near takes it, unless a press still does something there (ARCHITECTURE §8.2).
     if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
@@ -341,7 +356,10 @@ export class GrabSystem {
       for (const { hold } of places.filter((place) => !place.spot)) this.refuse(hold.it, hold.sides, 'full');
     } else if (kind === 'tool') start('tool', { holding });
     else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
-    else if (kind === 'take') this.take(it, takers);
+    else if (kind === 'take') {
+      for (const hold of holding) if (hold.it.passing) this.release(hold, { force: true });
+      this.take(it, takers);
+    }
     else if (kind === 'refuse') this.refuse(it, free, 'busy');
   }
 
@@ -578,7 +596,7 @@ export class GrabSystem {
   }
 
   /** The game has `it` in the hand `side`, whoever took it: what that hand held is let go (or stays in the other, when both held it), and what another one holds goes over. */
-  give(it, side) {
+  entrust(it, side) {
     this.tasks = this.tasks.filter((task) => task.it !== it && !task.sides.includes(side));
     const other = this.holds.of(side);
     if (other && other.it !== it) {

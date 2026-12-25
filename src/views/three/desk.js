@@ -13,7 +13,7 @@ import { CARE } from '../../gotchii/careConfig.js';
 export const NUMBERS = { Hunger: 'hunger', Dirt: 'dirt', Tangle: 'tangle', Fatigue: 'fatigue', Wetness: 'wet' };
 /** The sentence of each thing that is done to him. */
 const SAID = {
-  wash: 'Toma washes Gotchii.', dry: 'Toma dries Gotchii.', brush: 'Toma brushes Gotchii.', feed: 'Toma feeds Gotchii.',
+  wash: 'Toma washes Gotchii.', dry: 'Toma dries Gotchii.', brush: 'Toma brushes Gotchii.', feed: 'Toma feeds Gotchii.', treat: 'Toma feeds Gotchii at Jar.',
   poke: 'Toma pokes Gotchii.', press: 'Toma presses Gotchii.', stroke: 'Toma strokes Gotchii.', flip: 'Toma flips Gotchii.',
 };
 /** What fills a meter, in what `care` counts (src/objects/defs.js: as much as a second of rubbing gives); and what one deed changes, until the first has shown it; `eases`: more of it while he is damp. */
@@ -41,6 +41,8 @@ export function createDesk(game) {
   let deeds = [];
   /** meter: 0..1; paid: how much of that is in the sum already; fresh: what came since the last frame; asked: for each deed that is on its way, how much of it was paid. */
   const rubs = Object.fromEntries(Object.entries(RUBS).map(([kind, { full, step, eases }]) => [kind, { full, step: { ...step }, eases, meter: 0, paid: 0, fresh: 0, asked: [], still: Infinity, isRefused: false, hand: null }]));
+  /** Candies that were offered here, and are on their way. */
+  let treats = 0;
   /** When something was last tried that does nothing: kind → time. */
   const tried = new Map();
   let stroke = null;
@@ -91,8 +93,6 @@ export function createDesk(game) {
   });
   events.on('care', ({ kind, amount, tool }) => {
     if (rubs[kind]) Object.assign(rubs[kind], { fresh: rubs[kind].fresh + amount, hand: handOf(tool) });
-    // A candy is no spoon: the text has none yet (src/game/legacy.js).
-    if (kind === 'feed' && tool !== 'spoon') for (const text of ['Gotchii is Fed.', SAID.feed]) say.happens(text);
   });
   events.on('offer', ({ kind, tool }) => deeds.push({ kind, hand: handOf(tool) }));
   // It does nothing: said once each time, for the reason why.
@@ -153,6 +153,9 @@ export function createDesk(game) {
         if (rubs[kind]) {
           rubs[kind].hand = hand;
           rub(kind);
+        } else if (kind === 'treat') {
+          treats += 1;
+          act(kind, hand).then((ok) => !ok && (treats -= 1));
         } else act(kind, hand);
       }
       if (stroke) {
@@ -189,6 +192,9 @@ export function createDesk(game) {
         if (left > 0 && left < SLIGHT) gotchii.show({}, { ahead: ahead() });
       }
       if (isMoving) gotchii.ahead(ahead());
+      // What another view took out of the jar is gone here; not while one is on its way to him.
+      const left = value(link.state, 'Jar', 'Candies');
+      if (!treats && left !== undefined) objects.get?.('jar')?.own?.agree?.(left);
     },
     /** What a turn made of him, whoever asked for it. */
     follow({ kind, sentence, arg }) {
@@ -201,6 +207,10 @@ export function createDesk(game) {
       had = facts;
       gotchii.show(facts, { ahead: ahead(), owe, isWashed: deed === 'wash' });
       if (deed === 'feed') gotchii.eat({ tool: 'spoon', amount: fed });
+      if (deed === 'treat') {
+        gotchii.eat({ tool: 'candy', amount: fed });
+        if (treats) treats -= 1;
+      }
       const inside = is(state, 'Gotchii is Inside Out');
       if (inside !== (turning ?? Boolean(gotchii.flipped))) turn(inside);
     },

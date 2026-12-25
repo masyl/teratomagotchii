@@ -13,6 +13,7 @@ Desk World {
     Bowl belongs at Desk Back Right.
     Lamp belongs at Desk Far Left.
     Radio belongs at Desk Far Right.
+    Jar belongs at Desk Back Middle.
     Desk Left is a Mark of the Desk.
     Desk Right is a Mark of the Desk.
     Desk Back Left is a Mark of the Desk.
@@ -21,6 +22,7 @@ Desk World {
     Desk Front Right is a Mark of the Desk.
     Desk Far Left is a Mark of the Desk.
     Desk Far Right is a Mark of the Desk.
+    Desk Back Middle is a Mark of the Desk.
 
     // ─── Gotchii: 0 is fine, 1 is the worst ───
     Gotchii is on the Desk,
@@ -61,6 +63,13 @@ Desk World {
         has Words "bowl of mush, mush",
         has Description "A bowl of mush: beige, thick, still warm. He loves it.",
         has Refusal "The bowl is fine there, within reach of the spoon."
+    // Its candies are taken out one at a time, for him. (In the room in 3D it can be carried about, and spilt.)
+    Jar is on the Desk, has Candies 12,
+        has Text "the jar of candies",
+        has Words "jar, candy, candies, sweets",
+        has Description "An open glass jar of round boiled sweets, striped, in six colours.",
+        has Refusal "The jar is fine there. It tips over easily."
+    Empty has Refusal "The jar is empty."
     Lamp is on the Desk, is Lit,
         has Text "the lamp",
         has Words "desk lamp, light",
@@ -99,6 +108,10 @@ Desk World {
         when { Toma looks at the Spoon. Spoon is Loaded. }
     Spoon Seen Empty has Telling "It is empty."
         when { Toma looks at the Spoon. Spoon is not Loaded. }
+    Jar Seen Low has Telling "There are not many left."
+        when { Toma looks at the Jar. Jar has Candies at least 1. Jar has Candies less than 5. }
+    Jar Seen Empty has Telling "It is empty, but for a little sugar at the bottom."
+        when { Toma looks at the Jar. Jar is Empty. }
 
     Seen Inside Out has Telling "He is inside out just now: a smooth ball that breathes slowly. He sleeps."
         when { Toma looks at Gotchii. Gotchii is Inside Out. }
@@ -174,8 +187,20 @@ Desk World {
     Feeding is an Action, has Text "Feed Gotchii", has Words "feed, give",
         has Telling "He slurps the spoon clean, and chews for a long time.",
         has Refusal "You need the spoon in your hand, and full."
-        when { Toma feeds Gotchii. Toma holds the Spoon. Spoon is Loaded. Gotchii is not Inside Out. }
+        when { Toma feeds Gotchii. Toma does not feed Gotchii at the Jar. Toma holds the Spoon. Spoon is Loaded. Gotchii is not Inside Out. }
         then { Gotchii loses Hunger 0.2, is Fed. Spoon is not Loaded. }
+    // It feeds him too, a little: whoever waits for `Toma feeds Gotchii.` hears this as well.
+    Giving A Candy is an Action, has Text "Give Gotchii a candy", has Words "give, give candy, feed candy, feed … candy",
+        has Telling "You fish a candy out of the jar. He takes it from your fingers, and it cracks on his one tooth.",
+        has Refusal "Your hand is full. Put down what you hold first."
+        when { Toma feeds Gotchii at the Jar. Gotchii is not Inside Out. Jar is not Empty. Toma has Free Hands at least 1. }
+        then { Gotchii loses Hunger 0.05, is Fed. Jar has Candies 1 less. }
+    Last Candy has Telling "That was the last one."
+        when { Jar has Candies less than 1. Jar is not Empty. }
+        then { Jar is Empty. }
+    Filled Again
+        when { Jar has Candies at least 1. Jar is Empty. }
+        then { Jar is not Empty. }
     Fed In Part has Telling "He opens his mouth again: he wants more."
         when { Toma feeds Gotchii. Gotchii has Hunger at least 0.2. }
     Fed Full has Telling "He burps. That was enough."
@@ -286,6 +311,11 @@ Desk World In French {
         has Words "bol de purée, purée",
         has Description "Un bol de purée : beige, épaisse, encore chaude. Il adore ça.",
         has Refusal "Le bol est très bien là, à portée de cuillère."
+    Jar has Text "le pot de bonbons",
+        has Words "pot, bonbon, bonbons",
+        has Description "Un pot de verre ouvert, avec des bonbons ronds et rayés, de six couleurs.",
+        has Refusal "Le pot est très bien là. Il se renverse facilement."
+    Empty has Refusal "Le pot est vide."
     Lamp has Text "la lampe",
         has Words "lampe de bureau, lumière",
         has Description "Une lampe de bureau au long bras plié. On touche sa tête pour l'allumer ou l'éteindre.",
@@ -306,6 +336,8 @@ Desk World In French {
     Sponge Seen Dry has Telling "Elle est sèche."
     Spoon Seen Loaded has Telling "Elle déborde de purée."
     Spoon Seen Empty has Telling "Elle est vide."
+    Jar Seen Low has Telling "Il n'en reste pas beaucoup."
+    Jar Seen Empty has Telling "Il est vide, à part un peu de sucre au fond."
     Seen Inside Out has Telling "Il est à l'envers en ce moment : une boule lisse qui respire lentement. Il dort."
     Seen Starving has Telling "Il bave. Son ventre gargouille : il a très faim."
     Seen Hungry has Telling "Il a l'air d'avoir un peu faim."
@@ -345,6 +377,10 @@ Desk World In French {
     Feeding has Text "Nourrir Gotchii", has Words "nourrir, nourris, donner à manger, donne à manger",
         has Telling "Il vide la cuillère d'un coup, et mâche longtemps.",
         has Refusal "Il te faut la cuillère en main, et pleine."
+    Giving A Candy has Text "Donner un bonbon à Gotchii", has Words "donner, donne, donner un bonbon, donne un bonbon",
+        has Telling "Tu pêches un bonbon dans le pot. Il te le prend des doigts, et ça craque sous son unique dent.",
+        has Refusal "Ta main est pleine. Pose d'abord ce que tu tiens."
+    Last Candy has Telling "C'était le dernier."
     Fed In Part has Telling "Il rouvre la bouche : il en veut encore."
     Fed Full has Telling "Il rote. Ça suffit comme ça."
     Brushing has Text "Brosser Gotchii", has Words "brosser, brosse, peigner, peigne, coiffer, coiffe",

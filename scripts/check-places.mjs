@@ -11,6 +11,7 @@ import { agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
 import { PLACES } from './lib/playthrough.mjs';
+import { showDrawer } from './lib/bar.mjs';
 
 const ui = (name) => `[data-ui="${name}"]`;
 const near = (a, b, eps = 1e-3) => a.every((v, i) => Math.abs(v - b[i]) < eps);
@@ -35,16 +36,19 @@ for (const size of [[1280, 800], [390, 844]]) {
         await g((game, id) => {
           document.querySelector('[data-ui="place"] .label').textContent = game.i18n.t(`scene.${id}`); // the longest name
         }, id);
+        if (tag) await showDrawer(page); // on a phone the others are in there, and the hands are one button
         const box = async (name) => page.locator(ui(name)).boundingBox();
         const mine = await box('place');
         assert(mine.x >= 9 && mine.x + mine.width <= size[0] - 9, JSON.stringify(mine));
         for (const other of ['mode-left', 'mode-right', 'mode-both', 'time', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'render', 'reset']) {
           const b = await box(other);
+          if (tag && !b && ['mode-left', 'mode-both'].includes(other)) continue;
           assert(mine.x >= b.x + b.width || b.x >= mine.x + mine.width || mine.y >= b.y + b.height || b.y >= mine.y + mine.height, `${lang} place over ${other}`);
         }
       }
     }
     await h.shot(`places-bar${tag}`);
+    await showDrawer(page, false);
     assert.equal((await page.textContent(ui('place'))).trim(), 'Desk');
 
     // From the menu, with a tool in the hand and a Gotchii in a state.
@@ -147,8 +151,8 @@ for (const size of [[1280, 800], [390, 844]]) {
     if (tag) {
       await page.setViewportSize({ width: 320, height: 640 });
       await g((game) => (game.i18n.setLang('fr'), game.clock.setTime(18), game.time.advance(0.1)));
-      const [place, time] = [await page.locator(ui('place')).boundingBox(), await page.locator(ui('time')).boundingBox()];
-      assert(place.x >= 9 && time.x + time.width <= 311, JSON.stringify([place, time]));
+      const [hand, place, tools] = await Promise.all(['mode-right', 'place', 'tools'].map((name) => page.locator(ui(name)).boundingBox()));
+      assert(hand.x >= 9 && place.x >= hand.x + hand.width && tools.x + tools.width <= 311, JSON.stringify([hand, place, tools]));
     }
     console.log(`places ok at ${size.join('x')}`);
   } finally {
@@ -450,7 +454,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 }
 
 // Every view that is built goes round the room by its own inputs, beside the 3D; the 3D beside the told view.
-for (const id of Object.keys(VIEWS).filter((each) => !VIEWS[each].stub)) {
+for (const id of Object.keys(VIEWS).filter((each) => !VIEWS[each].stub && !VIEWS[each].looks)) {
   const other = id === '3d' ? 'told' : '3d';
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
     const h = await launch({ view: `${id},${other}`, query: 'fast=1&fresh=1', size, phone });

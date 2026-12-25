@@ -25,8 +25,8 @@ export const LEGACY = [
   { pattern: 'Gotchii loses Something' },
   { pattern: 'Nightstand Lamp is On' },
   ...['pokes', 'strokes', 'presses'].map((verb) => ({ pattern: `Toma ${verb} Something`, except: ['Gotchii', 'Lamp', 'Radio'] })),
-  // A candy (src/objects/jar.js) feeds him too; the spoon is the text's.
-  ...['Gotchii is Fed', 'Toma feeds Gotchii'].map((pattern) => ({ pattern, until: 'W3' })),
+  // The jar of candies stays where it is in the text; here it is carried about.
+  { pattern: 'Jar is on Something' },
 ];
 
 const ANY = 'something';

@@ -110,13 +110,12 @@ export function createGotchii(game) {
         events.emit('vain', { kind, tool });
         return 0;
       }
-      if (kind === 'feed') {
+      if (kind === 'feed' || kind === 'treat') {
         events.emit('offer', { kind, tool });
-        return 0;
+        return kind === 'feed' ? 0 : amount;
       }
-      const applied = kind === 'treat' ? -ledger.owe('hunger', -amount) : amount;
-      events.emit('care', { kind: kind === 'treat' ? 'feed' : kind, amount: applied, tool, speed });
-      return applied;
+      events.emit('care', { kind, amount, tool, speed });
+      return amount;
     },
     eat: ({ tool, amount = 0 } = {}) => events.emit('care', { kind: 'feed', amount, tool }),
     flip(to = !gotchii.flipped) {
@@ -140,6 +139,24 @@ export function createGotchii(game) {
       object.position.set(x, y + RADIUS, z);
     },
     neglect: (seconds) => age(seconds),
+    /** The menu "Hair" (ARCHITECTURE §9.12): his hair is a zone of the ball, so all of it is only counted. */
+    groom: {
+      why: null,
+      isLongest: false,
+      isOwn: true,
+      dabs: 0,
+      still: 0,
+      longest: 1,
+      grow: () => (events.emit('act', { id: 'gotchii', what: 'grow' }), true),
+      shave: () => ({ cut: 0, tuft: 0 }),
+      plan: () => ({ how: 'new' }),
+      dab: () => ({ how: 'new' }),
+      rub: () => false,
+      coat: (point) => gotchii.contact(point)?.zone === 'hair' ? 'hair' : 'skin',
+      own() {},
+      told: () => [],
+      locks: () => [],
+    },
     state: () => ({
       care: gotchii.care,
       wet: gotchii.wet,

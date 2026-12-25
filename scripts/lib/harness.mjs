@@ -74,12 +74,13 @@ async function waitForQuietMachine() {
  * @param {boolean} [options.phone] a touch screen: fingers instead of a mouse, no hover, as on a phone's browser
  * @param {boolean} [options.near] the near view (src/near) as a player has it. Without it, it is off: the checks point at places of the wide view.
  * @param {string} [options.view] the views to show, "told" or "top,lcd" (docs/VIEWS.md part 8): waits for them instead of the 3D game
+ * @param {number} [options.density] device pixels to a CSS px
  * @param {string} [options.url] load the game from here (lib/site.mjs) instead of a dev server of its own
  * @returns {Promise<{ page, errors: string[], game(fn, arg), ttg(fn, arg), ready(), shot(name), close() }>}
  *   game(fn, arg): runs `fn(game, arg)` in the page (it sees nothing of the caller's scope) and
  *   returns its JSON value; ttg(fn, arg): the same with `window.__ttg`; ready(): waits as the launch does, after a reload. close(): always stops everything, then throws if there were errors.
  */
-export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, near = false, view, url } = {}) {
+export async function launch({ only = [], stub = [], query = '', size = [1280, 800], deviceTime = DEVICE_TIME, places = false, phone = false, near = false, view, url, density = 1 } = {}) {
   const cacheDir = join(tmpdir(), `ttg-vite-${process.pid}`);
   let server;
   let browser;
@@ -106,7 +107,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
       headless: true,
       args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
     });
-    const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
+    const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: density, hasTouch: phone, isMobile: phone });
 
     await page.addInitScript((ahead) => {
       const Device = Date;
@@ -124,7 +125,8 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(places === true ? null : places)}?.includes(id) ?? true);` }));
 
     const renderer = process.env.TTG_RENDERER;
-    if (renderer || (!near && !process.env.TTG_NEAR)) {
+    // Only what the dev server serves: a build has no such file, and a page that is listened in on hides some headers.
+    if (renderer || (server && !near && !process.env.TTG_NEAR)) {
       await page.route('**/src/core/settings.js*', async (route) => {
         // Whole: a pane, or a reload, asks whether what the browser has is still good, and the answer to that has no text.
         const { 'if-none-match': known, ...headers } = route.request().headers();

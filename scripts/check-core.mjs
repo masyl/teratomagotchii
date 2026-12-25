@@ -54,7 +54,7 @@ check('a new game: its state', () => {
   assert.throws(() => 'use strict' && state.facts.push('Lamp is Off.'), TypeError, 'nobody changes it');
   const spots = read.thingsAt(state, 'Desk');
   const marks = spots.map((thing) => read.markOf(state, thing));
-  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [10, 10, false], 'everything has a mark of its own');
+  assert.deepEqual([spots.length, new Set(marks).size, marks.includes(null)], [11, 11, false], 'everything has a mark of its own');
   for (const place of ['Desk', 'Bed', 'Window', 'Mirror', 'Floor']) assert(read.marksOf(state, place).length >= 4, place);
 });
 
@@ -584,9 +584,8 @@ check('the 3D beside it: a deed is said in the words of every view, and what the
   assert(core.report(['Gotchii gains Dirt 0.03.', 'Gotchii loses Wetness 0.05.']).ok);
   assert.deepEqual(numbers(core), { Hunger: 0.5, Dirt: 0.38, Tangle: 0.6, Fatigue: 0.3, Wetness: 0.2 });
   for (const wrong of ['Gotchii has Dirt 0.1.', 'Gotchii is Washed.', 'Toma washes Gotchii.', 'Gotchii is Inside Out.', 'Gotchii flips.', 'Gotchii is Asleep.']) assert.equal(core.report([wrong]).ok, false, wrong);
-  // A candy, which the text does not have before W3.
-  assert(core.report(['Gotchii is Fed.', 'Toma feeds Gotchii.', 'Gotchii loses Hunger 0.12.']).ok);
-  assert.deepEqual([numbers(core).Hunger, read.is(core.state(), 'Gotchii is Fed')], [0.38, true]);
+  // A candy is the text's, as the spoon is.
+  for (const wrong of ['Gotchii is Fed.', 'Toma feeds Gotchii.', 'Toma feeds Gotchii at Jar.', 'Jar has Candies 3.']) assert.equal(core.report([wrong]).ok, false, wrong);
   // Turned inside out he sleeps, and what time gives him there is the text's, with the 3D open as without it.
   assert(core.do('Toma flips Gotchii.').ok);
   const turned = numbers(core);

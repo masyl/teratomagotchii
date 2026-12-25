@@ -331,6 +331,18 @@ function behaveJar(game, it) {
       for (const i of Array.isArray(own?.eaten) ? own.eaten : []) if (Number.isInteger(i)) sweets.eaten.add(i);
     },
     save: () => ({ over, eaten: [...sweets.eaten] }),
+    /** The game has so many left (`Jar has Candies 11`): one was given in another view, or all are back. Those in the jar go first. */
+    agree(left) {
+      const gone = COUNT - left;
+      while (sweets.eaten.size > Math.max(0, gone)) sweets.eaten.delete([...sweets.eaten].at(-1));
+      while (sweets.eaten.size < gone) {
+        const lies = CANDIES.findLastIndex(({ id }) => game.objects.get(id)?.heldBy.length === 0);
+        const i = inside().at(-1) ?? lies;
+        if (i < 0) return;
+        sweets.eaten.add(i);
+        game.objects.unspawn(CANDIES[i].id);
+      }
+    },
     view: () => ({ over: tilt, lift, inside: inside() }),
     gone() {
       phase = null;
@@ -427,7 +439,8 @@ export const CANDIES = Array.from({ length: COUNT }, (_, i) => ({
   needs: null,
   takes: null,
   gives: null,
-  use: { kind: 'treat', amount: 0.05, zone: 'mouth', rub: false, reach: 2 },
+  // How much it takes of his hunger the text says (src/story/world/desk.story).
+  use: { kind: 'treat', amount: 1, zone: 'mouth', rub: false, reach: 2 },
   fits: [{ slot: 'jar.mouth', where: ['side'], content: true, at: [0, H - 1.4, 0], pick: { at: [0, 0, 0], radius: 1.5 } }],
   behave: (game, it) => behaveCandy(game, it, i),
 }));

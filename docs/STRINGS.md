@@ -306,6 +306,8 @@ the code holds; change both together. `{name}` is a placeholder.
 | `panel.layer` | {name}: {n} | {name} : {n} |
 | `story.done` | Done: {name} | Fait : {name} |
 | `story.stay` | Stay | Rester |
+| `tools.label` | More | Plus |
+| `story.tasks` | {name}: {n} of {total} done | {name} : {n} sur {total} de fait |
 
 ## The views
 
@@ -318,6 +320,7 @@ the languages from the table above.
 | `view.3d` | The room in 3D | La chambre en 3D |
 | `view.top` | From above | Vue de haut |
 | `view.lcd` | The device | L’appareil |
+| `view.real` | 3D realism | Réalisme 3D |
 | `view.coming` | {name} (coming) | {name} (à venir) |
 | `menu.open` | Views | Vues |
 | `menu.title` | Settings | Réglages |
@@ -518,6 +521,25 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.footboard` | the foot of the bed | le pied du lit |
 | `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |
+| `hair.label` | Hair | Cheveux |
+| `hair.grow` | Grow hair | Faire pousser |
+| `hair.longest` | As long as it gets | Longueur maximale |
+| `hair.shave` | Shave | Raser |
+| `hair.shave.away` | Put the razor away | Ranger le rasoir |
+| `hair.cream` | Hair cream | Crème à cheveux |
+| `hair.cream.away` | Put the cream away | Ranger la crème |
+| `hair.own` | His own hair back | Ses cheveux d’origine |
+| `hair.no.inside` | He is inside out: turn him back first | Il est à l’envers : retourne-le d’abord |
+| `hair.no.covered` | He is covered: his hair is under it | Il est couvert : ses cheveux sont dessous |
+| `hair.no.eyes` | Not in his eyes | Pas dans ses yeux |
+| `hair.no.mouth` | Not in his mouth | Pas dans sa bouche |
+| `hair.no.full` | There is no room for more hair on him | Il n’y a plus de place pour d’autres cheveux |
+| `hair.no.thick` | Hair is as thick as it gets here | Ici, les cheveux ne peuvent pas être plus épais |
+| `object.razor` | Electric razor | Rasoir électrique |
+| `held.razor` | the electric razor | le rasoir électrique |
+| `object.cream` | Hair cream | Crème à cheveux |
+| `held.cream` | the hair cream | la crème à cheveux |
+| `action.putAway` | Put away | Ranger |
 
 ## Near him
 
@@ -528,3 +550,47 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `near.closer` | Closer | Plus près |
 | `near.left` | Around him to the left | Autour de lui, vers la gauche |
 | `near.right` | Around him to the right | Autour de lui, vers la droite |
+
+## 3D realism
+
+The view `real`: `src/views/real/strings.js`. `real.name` is the name of its picture for a screen reader.
+
+| Key | English | Français |
+| --- | --- | --- |
+| `real.first` | Which body he has, in this view alone | Le corps qu’il a, dans cette vue seulement |
+| `real.first.slumps` | Slumped | Affalé |
+| `real.first.rises` | Upright | Dressé |
+| `real.first.spreads` | Spread out | Étalé |
+| `real.light` | Light: {name}. Change it | Lumière : {name}. En changer |
+| `real.light.lamp` | Lamp | Lampe |
+| `real.light.day` | Daylight | Jour |
+| `real.light.behind` | From behind | Contre-jour |
+| `real.note` | Here you only look at him. He is cared for in the other views. | Ici, on ne fait que le regarder. On s’occupe de lui dans les autres vues. |
+| `real.wait` | He is coming… | Il arrive… |
+| `real.simpler` | The picture is made simpler now, so that it moves smoothly. | L’image est simplifiée maintenant, pour qu’elle bouge sans à-coups. |
+| `real.none` | This device or browser cannot show him in 3D realism: it needs WebGL 2 on a graphics card. The other views show the same game. | Cet appareil ou ce navigateur ne peut pas le montrer en réalisme 3D : il faut WebGL 2 et une carte graphique. Les autres vues montrent la même partie. |
+| `real.poor` | This device is too slow for 3D realism. The other views show the same game. | Cet appareil est trop lent pour le réalisme 3D. Les autres vues montrent la même partie. |
+| `real.lost` | The picture was lost: the graphics card was needed elsewhere. | L’image s’est perdue : la carte graphique servait ailleurs. |
+| `real.again` | Show him again | Le montrer de nouveau |
+| `real.name` | Gotchii on the desk, {first}, {light}, seen from {side}: {parts} | Gotchii sur le bureau, {first}, {light}, vu {side} : {parts} |
+| `real.name.inside` | Gotchii on the desk, inside out, {light}: a wet pink ball that breathes slowly | Gotchii sur le bureau, à l’envers, {light} : une boule rose et mouillée qui respire lentement |
+| `real.name.slumps` | slumped | affalé |
+| `real.name.rises` | upright | dressé |
+| `real.name.spreads` | spread out | étalé |
+| `real.name.lamp` | in lamplight | à la lumière de la lampe |
+| `real.name.day` | in daylight | à la lumière du jour |
+| `real.name.behind` | the light behind him | la lumière derrière lui |
+| `real.side.front` | the front | de face |
+| `real.side.right` | the right | de droite |
+| `real.side.back` | the back | de dos |
+| `real.side.left` | the left | de gauche |
+| `real.side.above` | above | d’en haut |
+| `real.part.eye` | a half-open eye | un œil à demi ouvert |
+| `real.part.bulge` | a closed eye under the skin | un œil fermé sous la peau |
+| `real.part.mouth` | a slit of a mouth | une fente de bouche |
+| `real.part.tooth` | a tooth | une dent |
+| `real.part.nail` | a nail | un ongle |
+| `real.part.bone` | a bit of bone | un bout d’os |
+| `real.part.scar` | a sewn scar | une cicatrice cousue |
+| `real.part.hair` | hair | des cheveux |
+| `real.part.none` | skin | de la peau |

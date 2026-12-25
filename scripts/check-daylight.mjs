@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
+import { pressBar } from './lib/bar.mjs';
 
 const only = process.argv.includes('--shots');
 let count = 0;
@@ -254,7 +255,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         const seen = [];
         for (const [lang, names] of [['en', EN], ['fr', FR]]) {
           await g((game, lang) => game.i18n.setLang(lang), lang);
-          await h.page.click(ui('time'));
+          await pressBar(h.page, 'time');
           for (const id of PERIODS) {
             await h.page.click(ui(`time-${id}`));
             const { text, h: hour, m, day, period, free } = await read();
