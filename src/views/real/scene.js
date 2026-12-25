@@ -261,11 +261,10 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       return void remake();
     }
     if (pace.isPoor) return on.poor();
-    stage.fine(pace.fine);
-    if (pace.level !== now.level) {
-      on.level(pace.level);
-      remake();
-    }
+    if (pace.level === now.level) return stage.fine(pace.fine);
+    // The old picture stays as it is until the simpler one is there.
+    on.level(pace.level);
+    remake();
   }
   remake();
   frame = requestAnimationFrame(onFrame);
