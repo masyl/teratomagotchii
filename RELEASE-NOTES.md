@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Pixel tattoos
+
+- The tattoos that were put on Gotchii in 3D realism are now seen on him in the pixel 3D too, at the same place, as pixel art: all 24, each drawn anew by hand. They bend and squash with him, his hair lies over them, and where one rubs him with the wet sponge they come off in flakes.
+- The beetle's foil changes colour as he turns, the comet's tails glitter, the moon and the ghost shine in the dark.
+- With 24 tattoos on him the folder now says so before one starts, with a picture of the sponge: wash some off first.
+
+Known rough edges: on a phone, from afar, a tattoo is only ten pixels wide: one sees a colourful spot, and what it is only from near. They are put on in 3D realism only. The first drawings of all 24; some will still get better. His eyes, mouth and hair sit elsewhere in 3D realism, so a tattoo may be half under them in the pixel 3D. Looked at in a desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · The music box left behind runs down
 
 - Wound in the 3D room and left at the bed, the music box no longer plays on for ever in the text: it goes down with what Toma does elsewhere, from where its spring was, and is silent when he comes back later.

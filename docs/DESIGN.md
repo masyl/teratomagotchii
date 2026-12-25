@@ -1529,3 +1529,16 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
+
+## 73. The pixel tattoos, 2026-12-24
+
+The owner's words (the whole of it in part 64):
+
+> tatoos have a realist and 2d pixel version. start with the realist ones.
+
+Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
+
+1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
+2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
+3. **They are not brighter than he is**: they lie in his skin, in its light and in Toma's eyes.
+4. **With 24 on him the folder says so before one begins**, with a picture.

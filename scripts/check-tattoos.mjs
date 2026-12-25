@@ -359,7 +359,8 @@ if (asked.includes('real')) {
       assert.equal(await h.ttg((ttg) => ttg.link.state.tattoos.on.length), MOST);
       assert.match(await ui(h, 'folder-words').textContent(), /^No room left on him/);
       assert(await page.locator('[data-ui="folder-words"] svg').isVisible());
-      await page.locator('.sheet[data-at="open"] .take').first().click({ force: true, timeout: 3000 }).catch(() => {});
+      await ui(h, `folder-page-${Object.values(PAGES).findIndex((ids) => ids.includes(id)) + 1}`).click();
+      await page.locator(`.pocket[data-design="${id}"]`).click();
       assert.deepEqual([await laying(h), (await now(h)) !== null, await h.ttg((ttg, one) => ttg.views[0].lay(one), id)], [null, true, false]);
       await h.shot('tattoos-full');
     });
@@ -499,6 +500,7 @@ if (asked.includes('3d')) {
       });
       for (const [near, far] of Object.values(seen)) assert(near > 900 && far < near * 0.02, JSON.stringify(seen));
       const left = await h.game(async (game) => {
+        for (const said of ['Toma takes Sponge.', 'Toma dips Sponge in Basin.']) await game.link.do(said, { hand: 'right' });
         for (let i = 0; i < 4; i++) {
           await game.link.control('tattoos', { rubbed: [[-28, 2]] });
           await game.link.do('Toma washes Gotchii.');
