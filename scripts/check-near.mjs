@@ -12,6 +12,7 @@ import { PARTS, WIDTH, createInk } from '../src/gotchii/ink.js';
 import { launch } from './lib/harness.mjs';
 
 const only = process.argv[2];
+const angles = process.argv[3] === 'angles';
 const PLACES = ['desk', 'bed', 'window', 'mirror', 'floor'];
 let count = 0;
 async function check(name, fn) {
@@ -654,7 +655,7 @@ if (!only || only === 'look') {
   }
 }
 if (!only || only === 'turn') {
-  for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+  for (const [size, phone] of angles ? [] : [[[1280, 800], false], [[390, 844], true]]) {
     const h = await launch({ near: true, size, phone, query: 'mode=both&lang=en&footsteps=0&fresh=1' });
     const { page, game: g } = h;
     const ui = (name) => page.locator(`[data-ui="${name}"]`);
@@ -716,9 +717,245 @@ if (!only || only === 'turn') {
         assert.equal(await g((game) => game.near.on), false);
         return { held, swung };
       });
+      await check(`dragged beside him he goes with the ${phone ? 'finger' : 'mouse'} and swings on; a press on him stops him and turns nothing; from the wide view he is still turned, his face comes back there too (${size.join('x')})`, async () => {
+        const s = await g((game) => {
+          play.up();
+          game.near.look();
+          game.time.advance(1);
+          const him = game.debug.screenOf('gotchii');
+          const y = Math.min(innerHeight - 100, him.y + (innerWidth < innerHeight ? 215 : 0));
+          const drag = (from, to, hold = 0) => {
+            play.to([from * innerWidth, y], 0.1);
+            play.down();
+            game.time.advance(1 / 60);
+            for (let k = 1; k <= 20; k++) {
+              play.at = [(from + ((to - from) * k) / 20) * innerWidth, y];
+              game.debug.pointer('move', ...play.at, play.by);
+              game.time.advance(1 / 60);
+            }
+            game.time.advance(hold);
+          };
+          const out = {};
+          const [a, b] = innerWidth < innerHeight ? [0.35, 0.65] : [0.05, 0.17];
+          drag(a, b);
+          out.dragged = game.near.turned;
+          play.up();
+          game.time.advance(2);
+          out.swung = game.near.turned;
+          drag(b, a, 1);
+          const still = game.near.turned;
+          play.up();
+          game.time.advance(1);
+          out.heldStill = game.near.turned - still;
+          drag(a, b);
+          play.up();
+          play.to([him.x, him.y], 0);
+          play.down();
+          game.time.advance(0.05);
+          const caught = game.near.turned;
+          game.time.advance(1);
+          out.caught = game.near.turned - caught;
+          game.debug.pointer('move', him.x + 60, him.y, play.by);
+          game.time.advance(0.5);
+          out.onHim = game.near.turned - caught;
+          play.up();
+          out.wheel = game.near.turned;
+          game.debug.pointer('wheel', 0, 0, { deltaY: 100 });
+          game.time.advance(1);
+          out.wheel -= game.near.turned;
+          out.near = game.near.turned;
+          game.near.stepBack();
+          game.time.advance(1);
+          out.wide = [game.near.on, play.wide(), game.near.turned === out.near];
+          return out;
+        });
+        const text = JSON.stringify(s);
+        assert(s.dragged > 15 && s.swung > s.dragged + 5, text);
+        assert.deepEqual([s.heldStill, s.caught, s.onHim, s.wide], [0, 0, 0, [false, true, true]], text);
+        assert(s.wheel > 10 && s.wheel < 25, text);
+        await h.shot(`near-turned-wide-${size.join('x')}`);
+        await press('near-face');
+        await wait(2);
+        assert.equal(await g((game) => game.near.turned), 0);
+        return s;
+      });
     } finally {
       await h.close();
     }
+  }
+  const h = await launch({ near: true, query: 'mode=right&footsteps=0&fresh=1&scene=floor' });
+  try {
+    const url = h.page.url();
+    /** What the checks at the angles use. */
+    const aids = (game) => {
+      const V = game.camera.position.constructor;
+      const him = game.interactables.get('gotchii').object3D;
+      /** A world point → where it is on him, whatever way he is turned: from the angle alone, not from his own frame. */
+      play.local = (p) => {
+        const c = game.gotchii.center();
+        const a = (-game.near.turned * Math.PI) / 180;
+        const [x, y, z] = [p.x - c.x, p.y - c.y, p.z - c.z];
+        return new V(x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)).normalize();
+      };
+      /** What is under the pointer there. */
+      play.under = () => play.local(game.interactables.get('gotchii').surfacePoint(game.pointer.ray(game.pointer.primary.nx, game.pointer.primary.ny)));
+      /** By the wheel: right to any angle. */
+      play.turnTo = (degrees) => {
+        game.debug.pointer('wheel', 0, 0, { deltaY: ((game.near.turned - degrees) * Math.PI) / 180 / 0.003 });
+        game.time.advance(2);
+      };
+      play.saved = async () => {
+        await game.store.save();
+        const db = await new Promise((done) => { const o = indexedDB.open('ttg'); o.onsuccess = () => done(o.result); });
+        const data = await new Promise((done) => { const o = db.transaction('state').objectStore('state').get('gotchii'); o.onsuccess = () => done(o.result.data); });
+        db.close();
+        return data;
+      };
+      /** The place on him of one of his patches, world. */
+      play.patch = (az, el) => him.localToWorld(new V(Math.sin(az * 0.01745) * Math.cos(el * 0.01745), Math.sin(el * 0.01745), Math.cos(az * 0.01745) * Math.cos(el * 0.01745)).multiplyScalar(7));
+      return null;
+    };
+    /** As at the start, every thing at its own place. */
+    const anew = async () => {
+      const again = new URL(url);
+      again.searchParams.set('fresh', '1');
+      again.searchParams.set('scene', 'floor');
+      await h.page.goto(again.href);
+      await h.ready();
+      await h.game(install);
+      await h.game(aids);
+    };
+    const { position } = new THREE.IcosahedronGeometry(1, 8).attributes;
+    const middleOf = (saved) => {
+      const f = Math.floor((saved % 1e6) / 100);
+      return [0, 1, 2].reduce((sum, k) => sum.add(new THREE.Vector3().fromBufferAttribute(position, f * 3 + k)), new THREE.Vector3()).normalize();
+    };
+    const away = (a, b) => THREE.MathUtils.radToDeg(new THREE.Vector3(...a).angleTo(new THREE.Vector3(...b)));
+    for (const degrees of [180, 130, -90]) {
+      await check(`turned by ${degrees}: a line, a snip, a dab of each cream and the sponge land right under the pointer`, async () => {
+        await anew();
+        const drawn = await h.game(async (game, degrees) => {
+          await play.go('floor');
+          await play.with('markers');
+          play.in();
+          play.turnTo(degrees);
+          const under = [];
+          play.line([play.on(-3, 0, 6), play.on(3, 1.5, 6)], 0.9, () => under.push(play.under().toArray()));
+          play.up();
+          game.time.advance(0.3);
+          return { turned: game.near.turned, under, ink: (await play.saved()).ink };
+        }, degrees);
+        assert(Math.abs(drawn.turned - degrees) < 8, `${drawn.turned}`);
+        const off = drawn.ink.map((n) => Math.min(...drawn.under.map((at) => away(at, middleOf(n).toArray()))));
+        assert(off.length > 5 && Math.max(...off) < 9, `ink ${Math.max(...off)}° beside it, ${off.length} triangles`);
+        await h.shot(`near-line-${degrees}`);
+        const cut = await h.game(async (game, degrees) => {
+          await play.go('mirror');
+          const back = game.near.turned;
+          await play.with('scissors');
+          play.in();
+          play.turnTo(degrees);
+          play.to(play.patch(-50, 78).toArray());
+          const under = play.under().toArray();
+          const was = game.gotchii.groom.locks();
+          play.down();
+          game.time.advance(0.35);
+          play.up();
+          game.time.advance(0.4);
+          const locks = game.gotchii.groom.locks();
+          return { back, under, held: game.controls.holding('right')?.id, turned: game.near.turned, coat: game.gotchii.groom.coat(game.interactables.get('scissors').tipWorld()), tip: play.local(game.interactables.get('scissors').tipWorld()).toArray(), off: play.off(game.interactables.get('scissors')), diff: locks.map(({ long }, i) => +(long - was[i].long).toFixed(3)).filter(Boolean), cut: locks.filter(({ long }, i) => long < was[i].long - 0.01).map(({ dir }) => dir) };
+        }, degrees);
+        const snips = cut.cut.map((dir) => away(dir, cut.under));
+        assert(cut.back === 0 && snips.length && Math.max(...snips) < 25, JSON.stringify(cut));
+        const dabs = [];
+        for (const id of ['cream', 'remover']) {
+          const dab = await h.game(async (game, [degrees, id]) => {
+            play.up();
+            game.controls.drop('all', { force: true });
+            game.objects.hairTools.take(id);
+            play.in();
+            play.turnTo(degrees);
+            play.to(play.on(2.5, 0.5, 6), 0.8);
+            const under = play.under().toArray();
+            play.down();
+            game.time.advance(0.7);
+            play.up();
+            const lies = game.gotchii.groom.save()[id];
+            game.objects.hairTools.putAway();
+            game.gotchii.groom.own();
+            return { under, lies, turned: game.near.turned };
+          }, [degrees, id]);
+          assert(dab.lies?.length === 1 && away(dab.lies[0], dab.under) < 12, JSON.stringify(dab));
+          dabs.push(+away(dab.lies[0], dab.under).toFixed(1));
+        }
+        const washed = await h.game(async (game, degrees) => {
+          await play.go('desk');
+          play.up();
+          game.controls.setMode('right');
+          game.near.reset();
+          game.gotchii.reset();
+          game.near.look();
+          game.time.advance(1);
+          play.turnTo(degrees);
+          game.near.stepBack();
+          game.time.advance(1);
+          // Two dots of ink, by hand: one before the player, one behind him.
+          for (const z of [6.5, -6.5]) game.gotchii.applyCare({ kind: 'draw', amount: 0, colour: 1, point: new game.camera.position.constructor(...play.on(0, 0, z)), tool: 'markers' });
+          play.click('sponge');
+          for (const it of ['basin', 'gotchii']) {
+            play.to(it, 0.6);
+            if (it === 'basin') (play.down(), game.time.advance(0.7), play.up(), game.time.advance(0.6));
+          }
+          const out = { held: game.controls.holding('right')?.id, was: (await play.saved()).ink.length, turned: game.near.turned };
+          play.line([play.on(-1, 0, 6.5), play.on(1, 0, 6.5), play.on(-1, 0, 6.5), play.on(1, 0, 6.5)], 0.7);
+          play.up();
+          game.time.advance(0.3);
+          out.front = play.local(new game.camera.position.constructor(...play.on(0, 0, 6.5))).toArray();
+          out.left = (await play.saved()).ink;
+          out.after = game.near.turned;
+          return out;
+        }, degrees);
+        const rest = washed.left.map((n) => away(middleOf(n).toArray(), washed.front));
+        assert.equal(washed.held, 'sponge');
+        assert.equal(washed.after, washed.turned, 'the sponge does not turn him');
+        // What is left of each, in ninths: that behind him all of it.
+        const left = washed.left.map((n, i) => [rest[i] > 100, n % 10]);
+        assert(left.some(([behind]) => behind) && left.every(([behind, ninths]) => (behind ? ninths === 9 : ninths < 8)), JSON.stringify({ ...washed, rest }));
+        return { ink: +Math.max(...off).toFixed(1), snip: +Math.max(...snips).toFixed(0), dabs };
+      });
+    }
+    await check('his face is needed: he turns round by himself when the spoon comes, and is straight in two hands', async () => {
+      const s = await h.game(async (game) => {
+        const out = {};
+        for (const id of ['spoon', 'gotchii']) {
+          await play.go('desk');
+          play.up();
+          game.controls.drop('all', { force: true });
+          game.gotchii.reset();
+          game.near.reset();
+          game.controls.setMode(id === 'spoon' ? 'right' : 'both');
+          game.near.look();
+          game.time.advance(1);
+          play.turnTo(180);
+          game.near.stepBack();
+          game.time.advance(1);
+          const was = game.near.turned;
+          play.click(id);
+          if (id === 'spoon') play.to(play.on(0, 1, 6.5), 0.3);
+          const during = game.near.turned;
+          game.time.advance(1.6);
+          const { x, y, z } = game.interactables.get('gotchii').object3D.quaternion;
+          out[id] = { was, during, now: game.near.turned, held: game.controls.holding('right')?.id, off: Math.hypot(x, y, z) };
+        }
+        return { ...out, errors: game.debug.errors };
+      });
+      const text = JSON.stringify(s);
+      assert.deepEqual([s.spoon.held, s.spoon.now, s.gotchii.held, s.gotchii.now, s.errors], ['spoon', 0, 'gotchii', 0, []], text);
+      assert(Math.abs(s.spoon.was) > 150 && Math.abs(s.spoon.during) > 0 && s.spoon.off < 0.02 && s.gotchii.off < 0.1, text);
+      return s.spoon;
+    });
+  } finally {
+    await h.close();
   }
 }
 console.log(`near ok, ${count} checks`);

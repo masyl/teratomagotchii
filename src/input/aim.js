@@ -57,7 +57,7 @@ export function createAim(game) {
         return { it, point, ray: rayTo(point), exact: true };
       }
       if (!intent.ray) return null;
-      const hit = interactables.pick(intent.ray, counts);
+      const hit = interactables.pick(intent.ray, counts) ?? (near?.meets?.(intent.ray) ? { it: interactables.get('gotchii') } : null);
       const point = hit ? surface(hit.it, intent.ray) : (near ?? game.scenes.current)[near ? 'beside' : 'raycastSupport'](intent.ray, new THREE.Vector3());
       return point && { it: hit?.it ?? null, point, ray: intent.ray, exact: false, beside: !!near && !hit };
     },

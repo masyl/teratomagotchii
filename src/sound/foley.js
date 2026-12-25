@@ -104,6 +104,8 @@ export function createFoley(game, play) {
     else if (how === 'burn') say('gotchii.burn');
     else if (how === 'cheer') say('gotchii.play', { strength });
     else if (how === 'mist') keep('gotchii.mist', { strength }, SNEEZE);
+    else if (how === 'wonder') say('gotchii.play', { strength: 0.25 });
+    else if (how === 'shuffle') keep('gotchii.roll', { strength: 0.35 }, ROLL);
     else if (how === 'cold' || how === 'sprout' || how === 'shed') say(`gotchii.${how}`);
     else if (how === 'tickle') keep('gotchii.tickle', {}, TICKLE);
   });
