@@ -64,14 +64,17 @@ export function createControls(game) {
     refuse: (it, sides, why) => grabs.refuse(it, sides, why),
     /**
      * Puts a thing into the hand `side` at once; what that hand holds goes down first. `appears()` is called when it does: the thing may be nowhere until then.
-     * → whether it is in the hand: without room for what it holds the hand keeps that, and shakes.
+     * `side` 'both': into the two hands. → whether it is in the hand: without room for what it holds the hand keeps that, and shakes.
      */
     give(it, side, appears) {
-      const hold = holds.of(side);
-      if (hold && !grabs.release(hold)) return false;
-      grabs.tasks = grabs.tasks.filter((task) => !task.sides.includes(side));
+      const sides = side === 'both' ? [...SIDES] : [side];
+      for (const each of sides) {
+        const hold = holds.of(each);
+        if (hold && !grabs.release(hold)) return false;
+      }
+      grabs.tasks = grabs.tasks.filter((task) => !task.sides.some((each) => sides.includes(each)));
       appears?.();
-      grabs.grab(it, [side]);
+      grabs.grab(it, sides);
       return true;
     },
     /** Put down near where it is, or at `spot`. Without room for it the hand keeps it; `force`: it lets go all the same (a reset, which lays it down). */

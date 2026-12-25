@@ -248,6 +248,8 @@ function behave(game, it) {
     },
     view: () => ({ flakes, sway: it.heldBy.length ? sway : 0, nod: it.heldBy.length ? nod : 0 }),
     thing: {
+      /** As a shake of the hand does, `strength` 0..1. */
+      shake,
       /** For the checks: how much of the snow is in the water, 0..1, how wild it is, and how far the flake that is farthest is from the middle. */
       snows: () => ({ falling: falling(), stir, far: Math.max(...flakes.map(({ at }) => at.length())), low: Math.min(...flakes.map(({ at }) => at.y)) }),
     },

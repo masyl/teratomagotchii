@@ -3,7 +3,7 @@ import { easing } from '../util/easing.js';
 import { clamp, lerp } from '../util/math.js';
 import { LAMP, NIGHT_LAMP } from '../room/plan.js';
 import { nameOf } from '../views/three/names.js';
-import { DEFS } from './defs/index.js';
+import { DEFS as PLACES } from './defs/index.js';
 import { createSceneLook, SCENE_LOOK } from './sceneLook.glsl.js';
 
 /**
@@ -25,12 +25,6 @@ const _tint = new THREE.Color();
 const _other = new THREE.Color();
 const _at = new THREE.Vector3();
 const _eye = new THREE.Vector3();
-
-function definition(id) {
-  const def = DEFS.find((d) => d.id === id);
-  if (!def) throw new Error(`scenes: no scene "${id}"`);
-  return def;
-}
 
 /**
  * Where hands and things can be over the table: supportAt and raycastSupport.
@@ -65,6 +59,13 @@ function createSupport(bounds) {
 export function createScenes(game) {
   const { camera, world, pipeline, events, interactables, room } = game;
   const params = { ...SCENE_LOOK };
+  /** The places of the bedroom, or the one bare stage that a view brought along (`game.stage`, ARCHITECTURE §10.8). */
+  const DEFS = game.stage ? [game.stage.def] : PLACES;
+  function definition(id) {
+    const def = DEFS.find((d) => d.id === id);
+    if (!def) throw new Error(`scenes: no scene "${id}"`);
+    return def;
+  }
   const look = createSceneLook(params);
 
   const facing = new THREE.Quaternion(); // the definition's own camera direction
@@ -140,7 +141,7 @@ export function createScenes(game) {
     adapt();
     const { ambient, at, least, most } = HAND_LIGHT;
     _at.fromArray(at);
-    const { strength, color, from } = room.lightAt(_at, _eye.copy(camera.position).sub(_at).normalize());
+    const { strength, color, from } = (scenes.current.def.lightAt ?? room.lightAt)(_at, _eye.copy(camera.position).sub(_at).normalize());
     const shown = strength ** (1 / 2.2) * params.gain;
     _tint.copy(color).multiplyScalar(1 / Math.max(color.r, color.g, color.b, 1e-6));
     const light = { ambient, room: clamp(shown, least, most), tint: `#${_tint.getHexString()}`, direction: from.toArray() };
