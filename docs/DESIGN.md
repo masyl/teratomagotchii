@@ -1707,6 +1707,7 @@ Decisions taken (all provisional), contract in BODY.md part 7.7:
 5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
 6. **Inside out he is smooth and soft too**, from the same model, with the knot and the folds he had. His mouth is only a seam there.
 7. **His hair is that of the realistic model with few and thick strands**: 270 at medium as he is born, darker and denser than a newborn's, in the same three tufts, so that he is the same Gotchii from across the room. The level of detail says how many. Every tool and every style works on it as on the other. Long hair falls to both sides of the larger eye, and may cover half of it.
+8. **Any other recipe is cared for as the round one is**: the hand reaches him to his real edge, the spoon finds a mouth wherever it is, and the blanket is as large as he is. The hole of the sock stays where the face of the round one is.
 
 ## 84. A bare stage to edit him on, 2026-12-25
 

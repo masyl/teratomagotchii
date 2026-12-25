@@ -949,7 +949,7 @@ async function suite(size) {
         assert.deepEqual(await g((game) => {
           dress.fresh('right');
           const { gotchii } = game;
-          const point = gotchii.center().add({ x: -2, y: 6.6, z: 1.6 });
+          const point = gotchii.skinAt([-51, 69]);
           for (let i = 0; i < 6; i++) gotchii.trim({ point, by: 'scissors' });
           const short = gotchii.hairLong < 0.8;
           gotchii.reset();

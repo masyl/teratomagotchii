@@ -93,6 +93,16 @@ await check('any recipe, lying, squashed, pressed, held: a spot of him, the way 
     const met = shape.meet(new THREE.Ray(new THREE.Vector3(14, 0, 60), new THREE.Vector3(0, 0, -1)), new THREE.Vector3());
     assert.ok(met.length() < 13 && met.x > 3, `${name} ${how}: ${met.toArray()}`);
   }
+  // A hand that goes off him to the side stays at his edge there: no leap to another height of him.
+  const shape = createSharedShape(body);
+  const eye = new THREE.Vector3(0, 22, 44);
+  let last = null;
+  for (let x = 4; x < 12; x += 0.4) {
+    const met = shape.meet(new THREE.Ray(eye, new THREE.Vector3(x, -2.3, 6).sub(eye).normalize()), new THREE.Vector3());
+    assert.ok(!last || met.distanceTo(last) < 3, `${name}: from ${last?.toArray()} to ${met.toArray()}`);
+    last = met;
+  }
+  assert.ok(!shape.met && shape.size.reach >= 7, `${name}: ${shape.size.reach}`);
   return `${(worst * 10).toFixed(2)} mm`;
 }));
 
@@ -308,6 +318,68 @@ try {
     const own = await now();
     assert.ok(!own.isShared && own.triangles < 9000 && Math.abs(own.ink - low.ink) < 0.1 && own.ink > 1, JSON.stringify([low, own]));
     return `${low.triangles}, as before ${own.triangles}`;
+  });
+  await check('another recipe: fed at a mouth low on his side, washed at his widest, brushed on his hair', async () => {
+    const told = [];
+    for (const name of ['slumps', 'rises', 'spreads']) {
+      await g.game(async (game, recipe) => {
+        game.controls.drop('all');
+        await game.link.control('body', { recipe, name: null });
+        await game.store.save();
+      }, SHAPES[name]);
+      const { origin } = new URL(g.page.url());
+      await g.page.goto(`${origin}/?paused=1&body=shared&mode=right&footsteps=0`);
+      await g.ready();
+      const s = await g.game((game) => {
+        const { debug, time, gotchii, objects, controls } = game;
+        const tap = (to) => {
+          debug.moveTo(to);
+          time.advance(0.6);
+          const { x, y } = debug.screenOf(to);
+          debug.pointer('down', x, y);
+          time.advance(0.12);
+          debug.pointer('up', x, y);
+          time.advance(0.8);
+        };
+        const rub = (at) => {
+          const to = gotchii.skinAt(at).toArray();
+          debug.moveTo(to);
+          time.advance(0.7);
+          const { x, y } = debug.screenOf(to);
+          debug.pointer('down', x, y);
+          for (let t = 0; t < 1.5; t += 1 / 60) (debug.pointer('move', x + 14 * Math.sin(t * 12), y + 4 * Math.cos(t * 9)), time.advance(1 / 60));
+          debug.pointer('up', x, y);
+          time.advance(0.3);
+        };
+        const least = (state, from, does) => {
+          gotchii.setCare({ [state]: from });
+          does();
+          return +(from - gotchii.care[state]).toFixed(2);
+        };
+        const out = {};
+        objects.reset();
+        time.advance(1);
+        tap('spoon');
+        tap('bowl');
+        out.loaded = objects.get('spoon').flags.loaded;
+        out.fed = least('hunger', 0.8, () => tap(gotchii.mouthWorld().toArray()));
+        controls.drop('all');
+        time.advance(1);
+        tap('sponge');
+        tap('basin');
+        out.washed = [[40, 0], [55, 20], [-30, 10]].map((at) => least('dirt', 0.8, () => rub(at)));
+        controls.drop('all');
+        time.advance(1);
+        tap('brush');
+        out.brushed = least('tangle', 0.8, () => rub([-50, 60]));
+        controls.drop('all');
+        return { ...out, isShared: gotchii.isShared, errors: debug.errors };
+      });
+      assert.ok(s.isShared && s.fed > 0.15 && s.washed.every((by) => by > 0.2) && s.brushed > 0.2, `${name} ${JSON.stringify(s)}`);
+      assert.deepEqual(s.errors, []);
+      told.push(name);
+    }
+    return told.join(', ');
   });
 } finally {
   await g.close();

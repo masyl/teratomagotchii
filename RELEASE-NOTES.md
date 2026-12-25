@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
+
+- With "Shared model" on, a Gotchii of another shape than the round one can be fed, washed and brushed like the round one, all the way to his edge. Before, the spoon missed a mouth low on his side and was put down behind him, and the sponge jumped up when it slid off his widest part.
+- The blanket is as large as he is, over him and round his head, and his hair does not stick out through it.
+- His skin does not come through the sock any more when he is shaken.
+
+Known rough edges: on the high and on the flat shape the hole of the sock is where the round one has his face, so his eyes or his mouth stay under it, and the hat sits askew on the high one. Not tried on a real phone.
+
 ## 2026-12-25 · The shared model: hair in strands
 
 - With "Shared model" on in the menu "Rendering", Gotchii has the hair of 3D realism, in few and thick strands: the same three dark tufts, now of single hairs that stand, lie, sway and blow. In knots it is a mat, wet it lies flat in points, and combed it parts, stands in spikes or lies flat.

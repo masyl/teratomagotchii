@@ -88,7 +88,7 @@ function costume() {
   const cloth = worldMaterial({ map: knit([[0.075, TOE, TOE_DARK], ...stripes(0.075, 0.8, 5), [1, WOOL, WOOL_DARK]], 192, 50) });
   const ribs = worldMaterial({ map: knit([[1, WOOL, WOOL_DARK]], 193, 8) });
   const hem = createWorn({ axis: HOLE, rings: [[-1, 0.1, 0], [-0.6, 0.75, 0.3], [2.5, 0.95, 0.6], [5.5, 0.55, 1]].map(([more, out, v]) => ({ at: holeAt(more), out, v })), material: rim, around: 9 });
-  const bag = createWorn({ axis: HOLE, rings: Array.from({ length: 15 }, (_, i) => ({ at: between(i / 14), out: 0.5, v: i / 14 })), sides: 30, material: cloth, around: 10 });
+  const bag = createWorn({ axis: HOLE, rings: Array.from({ length: 15 }, (_, i) => ({ at: between(i / 14), out: 0.65, v: i / 14 })), sides: 30, material: cloth, around: 10 });
   const cuff = createWorn({ axis: new THREE.Vector3(0, 1, 0), rings: [[117, 0.4, 0], [119, 1.05, 0.2], [128, 1.2, 0.6], [138, 1.1, 0.9], [142, 0.4, 1]].map(([at, out, v]) => ({ at, out, v })), material: ribs, around: 12 });
   const parts = [hem, bag, cuff];
   return { all: group(...parts.map((part) => part.mesh)), fit: (surface) => parts.forEach((part) => part.fit(surface)) };

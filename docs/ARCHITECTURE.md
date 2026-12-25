@@ -764,6 +764,7 @@ Interactable = {
   nameKey,                         // i18n key
   object3D,                        // its transform is the thing's world transform
   pickRadius,                      // cm
+  pickReach, meets(ray),           // optional, for a thing that is not round: a wider sphere to pick it by, and whether the ray meets it there; its edge is what its surfacePoint says
   pickCenter(target),              // world Vector3; optional (default: object3D's world position)
   surfacePoint(ray, target),       // optional: where a hand lands on it (default: the sphere)
   grab: null | {

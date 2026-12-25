@@ -177,6 +177,11 @@ export function createGotchii(game) {
     object3D: object,
     pickRadius: RADIUS,
     pickCenter: (target) => gotchii.center(target),
+    // Wider or higher than the ball: to be picked there too, where the ray meets him.
+    ...(shape.size?.reach > RADIUS && {
+      pickReach: shape.size.reach,
+      meets: (ray) => ray.distanceSqToPoint(gotchii.center(p)) < RADIUS * RADIUS || (it.surfacePoint(ray, q), shape.met),
+    }),
     /** Where the ray meets his squashed body. */
     surfacePoint(ray, target = new THREE.Vector3()) {
       object.updateMatrixWorld();
@@ -224,7 +229,7 @@ export function createGotchii(game) {
       return target.copy(object.matrixWorld).setPosition(q);
     },
     /** Height of the top of him now, with what lies there, world. */
-    crown: () => object.position.y + shape.offsetY + shape.scale.y * RADIUS + (dress.hat > 0.5 ? 2.5 : comfort.hidden || game.slots.guest('gotchii.top') ? 0.7 : 0),
+    crown: () => object.position.y + shape.offsetY + shape.scale.y * (shape.size?.top ?? RADIUS) + (dress.hat > 0.5 ? 2.5 : comfort.hidden || game.slots.guest('gotchii.top') ? 0.7 : 0),
     /** His bare shape at rest, to draw the outline of the place where he would sit. */
     ghost: () => new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 2).scale(1, 0.95, 1)),
     /** On it now, at rest. */
@@ -241,6 +246,8 @@ export function createGotchii(game) {
     stepOff: () => leave(),
     /** How he is stretched now, 1 at rest: what covers him follows. */
     swell: () => swell.set(shape.scale.x, (shape.scale.y * RADIUS + shape.offsetY + REST_HEIGHT) / (RADIUS + REST_HEIGHT), shape.scale.z),
+    /** By how much his shape is larger than the round one, each way, never less than 1: what covers him is cut for that one. */
+    larger: () => shape.size?.more ?? null,
     /** What covered him was whisked off. */
     startle() {
       const { startle } = CARE.reactions;
@@ -1219,7 +1226,7 @@ export function createGotchii(game) {
     const showSkin = !flipped || turning();
     const showLining = flipped || turning();
     body.update({ care: now, wet: now.wet, grossness, heat: comfort.heat, sweat: comfort.sweat, time, showSkin, showLining, object, camera: game.camera });
-    hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
+    hair.update({ tangle: now.tangle, wet: now.wet, sway, wind, time, covered: Math.max(comfort.top, dress.hat), draped: game.slots.guest('gotchii.top')?.tucks ? comfort.top : 0, veil: Math.max(comfort.veil, dress.sock), visible: showSkin });
     groom.draw(dt, showSkin && comfort.veil < 0.6 && dress.sock < 0.5);
     const chew = chewing > 0 ? 0.32 + 0.32 * Math.sin(time * 13) : 0;
     const slack = now.hunger ** 1.4 * (0.72 + 0.06 * Math.sin(breath));

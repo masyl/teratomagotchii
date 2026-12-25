@@ -489,6 +489,7 @@ export function createObjects(game) {
       width: (it.def.grab.width ?? 0) * it.spread,
       time,
       swell: slots.hostOf(it)?.swell?.(),
+      larger: slots.hostOf(it)?.larger?.(),
       ...it.own.view?.(),
     });
   }
