@@ -26,6 +26,8 @@ export function createSound(game) {
   const engine = createEngine();
   /** Whether the page is silent, or another pane of it is the one in use. */
   let isMuted = false;
+  /** Whether the room is as it was saved. What is put back in a hand until then is not taken now, and not heard. */
+  let isBegun = false;
 
   /** Make what is heard follow what is on; before the first gesture, do nothing. */
   const allowed = () => engine.state !== 'none' || navigator.userActivation?.hasBeenActive !== false;
@@ -63,6 +65,8 @@ export function createSound(game) {
       if (!isMuted) engine.setVolume(sound.volume);
       changed('volume', sound.volume);
     },
+    /** The saved game is shown: from now on what the hands do is heard. */
+    begin: () => void (isBegun = true),
     /** Nothing is heard for a while; the volume stays what it is. */
     setMuted(on) {
       if (isMuted === !!on) return;
@@ -95,7 +99,7 @@ export function createSound(game) {
   /** An effect by its name; one that has none is silent. No two alike: pitch and level vary a little. */
   function play(name, params) {
     const recipe = EFFECTS[name];
-    if (!recipe || !sound.effects || !allowed()) return;
+    if (!recipe || !isBegun || !sound.effects || !allowed()) return;
     const vary = { build: recipe.build, gain: recipe.gain * (0.86 + 0.14 * Math.random()) };
     engine.effect(vary, { strength: 1, pitch: 0.94 + 0.13 * Math.random(), ...params }, () => {
       sound.played.push(name);

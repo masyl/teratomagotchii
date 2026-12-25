@@ -27,13 +27,15 @@ const DIRTY = /* glsl */ `
   for (int i = 0; i < 4; i++) {
     vec2 m = on - vec2(-9.0 + 1.9 * float(i) + 11.0 * step(2.5, float(i)), 22.0 + 1.1 * sin(float(i) * 2.2)); m = mat2(0.94, 0.34, -0.34, 0.94) * m;
     float l = length(m * vec2(1.0, 0.72));
-    float ridge = 0.5 + 0.5 * sin(26.0 * (length(m * vec2(1.0, 0.7) - vec2(0.05, -0.2)) + 0.05 * sin(m.x * 7.0)));
-    dirt += 0.10 * smoothstep(0.78, 0.55, l) * smoothstep(0.35, 0.65, ridge) * (0.4 + 0.9 * grit.b);
+    // Its ridges are half a millimetre apart: from further away than a hand they are one grey spot.
+    float over_ = 75.0 * (length(m * vec2(1.0, 0.7) - vec2(0.05, -0.2)) + 0.05 * sin(m.x * 7.0)), ridge = 0.5 + 0.5 * sin(over_) * smoothstep(1.6, 0.6, length(vec2(dFdx(m.x), dFdy(m.y))) * 75.0);
+    dirt += 0.035 * smoothstep(0.78, 0.40, l) * ridge * (0.4 + 0.9 * grit.b);
   }
   n = normalize(mix(flat_, n, 0.28));
   vec2 w = on - vec2(2.0, 8.0); float arc = length(w), turn_ = atan(w.y, w.x);
-  dirt += 0.018 * smoothstep(22.0, 24.0, arc) * smoothstep(33.0, 30.0, arc) * smoothstep(0.7, 1.0, turn_) * smoothstep(2.5, 2.0, turn_) * smoothstep(0.35, 0.7, clouds(vec2(arc * 1.4, turn_ * 1.5), 7.0).g);
-  dirt = clamp(dirt, 0.0, 0.6);
+  dirt += 0.006 * smoothstep(22.0, 24.0, arc) * smoothstep(33.0, 30.0, arc) * smoothstep(0.7, 1.0, turn_) * smoothstep(2.5, 2.0, turn_) * smoothstep(0.35, 0.7, clouds(vec2(arc * 1.4, turn_ * 1.5), 7.0).g);
+  // By night what lies on the far side of the glass is not lit from here: a lit room shows little of it.
+  dirt = clamp(dirt * (uHere.w > 0.0 ? 0.22 : 1.0), 0.0, 0.6);
   // The sun is behind it: dirt lights up.
   { vec3 to; float wide; vec3 key = keyLight(0, vPoint, to, wide);
     if (uKeyColour[0].w > 0.5) light += key * dirt * (0.020 + 0.16 * pow(max(0.0, dot(-v, to)), 6.0)); }
@@ -42,12 +44,15 @@ const DIRTY = /* glsl */ `
   float fog = clamp(uFog.x * (0.55 + 0.9 * much.g) + uFog.y * low * (0.7 + 0.6 * grit.g), 0.0, 0.88);
   fog *= 0.86 + 0.28 * clouds(on, 1.9).r;
   vec3 out_ = townAt(normalize(-v), 5.5);
-  light += fog * (out_ * 0.72 + 0.30 * roomDiffuse(vPoint, flat_)); cover = fog;
-  // The room in it, twice: a pane has two faces, and neither is quite even. By day there is nothing to be seen of it.
-  if (uHere.w > 0.5) {
-    vec3 wave = vec3(sin(on.y * 0.31 + 1.7 * sin(on.x * 0.13)) + 0.5 * sin(on.y * 0.83 + on.x * 0.35), 0.7 * sin(on.x * 0.21 + 1.3 * sin(on.y * 0.17 + 2.0)) + 0.4 * sin(on.x * 0.71 - on.y * 0.2), 0.0);
-    vec3 face = normalize(flat_ + 0.0035 * wave), other = normalize(flat_ + 0.0035 * wave.yxz * vec3(1.0, -1.0, 0.0) + vec3(0.0045, 0.0025, 0.0));
-    light += (1.0 - fog) * (1.0 - dirt) * f * (0.52 * roomSeen(vPoint, reflect(-v, face), 0.0) + 0.44 * roomSeen(vPoint, reflect(-v, other), 0.7));
+  light += fog * (out_ * 0.72 + (uHere.w > 0.0 ? 0.10 : 0.30) * roomDiffuse(vPoint, flat_)); cover = fog;
+  // The room in it, by night: soft, since the eye rests on him and on the town and not on what stands as far behind the glass; each of its two faces a little aside.
+  // What is brighter there than all else, a lamp or the table under it, is held to a glow.
+  if (uHere.w > 0.0) {
+    vec3 wave = vec3(sin(on.y * 0.11 + 1.1 * sin(on.x * 0.05)), 0.7 * sin(on.x * 0.09 + sin(on.y * 0.06 + 2.0)), 0.0);
+    vec3 face = normalize(flat_ + 0.0022 * wave), other = normalize(flat_ + 0.0022 * wave.yxz * vec3(1.0, -1.0, 0.0) + vec3(0.0045, 0.0025, 0.0));
+    vec3 back = 0.52 * roomSeen(vPoint, reflect(-v, face), 3.2) + 0.44 * roomSeen(vPoint, reflect(-v, other), 3.8);
+    float much_ = max(back.r, max(back.g, back.b)) / uHere.w;
+    light += (1.0 - fog) * (1.0 - dirt) * f * 0.6 * back / (1.0 + much_);
   }
   float thrown = f; f = 0.0;`;
 
@@ -79,7 +84,8 @@ export function* panes(kit, town, world) {
   const group = kit.group(kit.root, WALL);
   group.name = 'panes';
   const fog = { value: new THREE.Vector4(0, 0, 0, 0) };
-  const mirror = createMirror(kit, world, () => [group, ...kit.root.children.flatMap((one) => (one.name === 'window' ? one.children.filter(({ name }) => ['sashes', 'window-handle'].includes(name)) : []))]);
+  // Of what stands on the sill nothing is in it, as he is not either: only the room behind.
+  const mirror = createMirror(kit, world, () => kit.root.children.filter((one) => one !== world.roomRoot));
   const boxes = [];
   for (const [a, b] of [[x0 + 1.42, middle - 0.06], [middle + 0.06, x1 - 1.42]]) for (const [lo, hi] of [[y0 + 5.95, rail - 1], [rail + 1, y1 - 4.8]]) boxes.push([a + 3.5, lo, b - 3.5, hi]);
   // Four in one draw; none was set quite straight, so that each throws back something else.

@@ -3937,6 +3937,33 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);
       await agrees(p, '3d');
     });
+    // What check-real-seen asks of the places by themselves, once in the view as the player opens it.
+    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, and the pane at night shows no streaks', async () => {
+      const look = async (query, run) => {
+        await visit(`view=real&fast=1&quality=light&light=room&lang=en&${query}`, '__ttg');
+        await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture, null, { timeout: 90000 });
+        await p.page.evaluate(() => window.__ttg.views[0].settled());
+        const png = (await p.page.locator('[data-ui="real-picture"] canvas').screenshot()).toString('base64');
+        return p.page.evaluate(async ([png, run]) => {
+          const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const pen = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true });
+          pen.drawImage(image, 0, 0);
+          return (0, eval)(`(${run})`)((x, y) => [...pen.getImageData(Math.floor(x * image.width), Math.floor(y * image.height), 1, 1).data].slice(0, 3), window.__ttg.views[0]);
+        }, [png, String(run)]);
+      };
+      const [r, g, b] = await look('scene=floor&clock=2026-12-24T08:30&lamp=0&bulb=0', (at, view) => {
+        const [x, y] = view.where('tooth') ?? [0.5, 0.62];
+        const spots = [[0.02, 0.03], [0.03, 0], [-0.01, 0.05], [0.04, 0.05]].map(([dx, dy]) => at(x + dx, y + dy));
+        return [0, 1, 2].map((c) => spots.reduce((sum, one) => sum + one[c], 0) / spots.length);
+      });
+      assert(r > 150 && r > g + 8 && g > b && b < 235, `in the sun: ${[r, g, b]}`);
+      const most = await look('scene=window&clock=2026-12-24T23:00&lamp=1&bulb=0', (at) => {
+        let most = 0;
+        for (let y = 0.2; y < 0.42; y += 0.01) for (let x = 0.4; x < 0.6; x += 0.01) most = Math.max(most, at(x, y)[0]);
+        return most;
+      });
+      assert(most < 170, `the pane at night: ${most}`);
+    });
   } finally {
     await p.close();
   }
