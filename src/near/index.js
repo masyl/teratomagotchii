@@ -38,6 +38,8 @@ const LEAN = { aside: 17, high: 47, level: 28, low: 15, rate: 5 };
 const ZONES = { out: 34, back: 12, high: [50, 34], low: [-14, 2] };
 /** Where the hand comes from in the picture, degrees: 0 its own side, −90 below, + above. */
 const FROM = { best: -42, least: -132, most: 42 };
+/** A mouse that moved less than this lies still, CSS px. */
+const STILL = 24;
 /** The tip of the tool is this far above a finger on the glass, CSS px. */
 const ABOVE = 46;
 /** Turned this far, degrees, he has a button to face the player again. */
@@ -71,6 +73,8 @@ export function createNear(game) {
   let drag = null; // { id, x }: the pointer that turns him
   let wonders = 8; // s until he makes himself heard
   let looks = false; // it was opened to look at him: it stays without a tool
+  /** Where the pointer was when something was done to him, until it moves. */
+  let lies = null;
   let comes = FROM.best;
   let wideFov = 0;
   let worked = false;
@@ -251,6 +255,19 @@ export function createNear(game) {
       looks = true;
       zone.side = zone.up = 0;
       begin();
+    },
+    /** Near him already: it stays when what is in the hand goes. */
+    stay() {
+      if (!on) return;
+      looks = true;
+      const { x, y } = game.pointer.primary;
+      lies = { x, y };
+    },
+    /** Since `stay` the pointer lies still: the bare hands rest beside him, so that one sees what was done. */
+    get isStill() {
+      const { x, y, down } = game.pointer.primary;
+      if (lies && (!on || down || Math.hypot(x - lies.x, y - lies.y) > STILL)) lies = null;
+      return !!lies;
     },
     /** One step round: + his face to the right. He is turned on his mat, so that no wall, mirror or lamp comes between. */
     around(way) {

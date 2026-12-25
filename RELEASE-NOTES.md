@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos in the pixel 3D: the folder, and one pressed on him
+
+- The menu of his hair is now "Hair and tattoos", and its last entry opens the folder of water tattoos: the same four pages and the same tattoos as in 3D realism, drawn in pixels.
+- Choose one: Toma has its paper between his fingers and the camera goes near Gotchii. Over him the paper lies on his skin, with the picture faintly through it. Turn him, turn the paper, press where you want it, and it is on him.
+- With the mouse, a finger or the keys (C, 6; R turns the paper, Enter presses it on, Esc puts it back).
+
+Known rough edges: no water and no peeling in this view yet, that comes next. The hand is large beside a tattoo. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; the sounds are those of a small paper, and nobody has heard them here.
 ## 2026-12-24 · 3D realism: a rug with a pile
 
 - The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.

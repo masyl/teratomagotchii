@@ -1,0 +1,196 @@
+/* The folder of water tattoos and the card of the steps, in the look of the HUD (hud.css). The colours come from folder.js, as Toma sees them. */
+#hud .tattoo-folder {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  background: rgb(27 22 32 / 0.72);
+  pointer-events: auto;
+  touch-action: none;
+}
+#hud .album {
+  position: relative;
+  padding: 9px 9px 9px 24px;
+  background: var(--cover);
+  box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink);
+}
+/* Three rings. */
+#hud .album::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 9px;
+  top: 84px;
+  bottom: 84px;
+  width: 24px;
+  background: linear-gradient(var(--ring) 9px, var(--ink) 9px 12px, transparent 12px) 0 0 / 100% calc((100% - 12px) / 2) repeat-y;
+}
+#hud .album header,
+#hud .album footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#hud .album .tabs {
+  display: flex;
+  gap: 6px;
+  align-self: flex-end;
+}
+#hud .album .tabs button {
+  min-width: 48px;
+  box-shadow: none;
+  background: var(--tab);
+  color: #fff;
+}
+#hud .album .tabs button[aria-pressed='true'] {
+  background: var(--page);
+  color: var(--word);
+}
+#hud .album header > button {
+  margin-bottom: 6px;
+}
+#hud .leaf {
+  padding: 9px 6px 6px 18px;
+  background: var(--page);
+  color: var(--word);
+}
+#hud .leaf h2 {
+  color: var(--word);
+  min-height: 18px;
+}
+#hud .pockets {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#hud .pockets li {
+  padding: 3px;
+}
+#hud .pockets li > * {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 3px 3px;
+  background: var(--card);
+  color: var(--word);
+  box-shadow: inset 0 0 0 3px var(--edge);
+}
+#hud .pockets li > div {
+  background: none;
+  color: var(--pale);
+}
+@media (hover: hover) {
+  #hud .pockets li > button:hover:not(:disabled) {
+    background: var(--card);
+    box-shadow: inset 0 0 0 3px var(--word);
+  }
+}
+#hud .pockets canvas {
+  flex: none;
+  image-rendering: pixelated;
+}
+#hud .pockets .name {
+  height: 42px;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+#hud .pockets small {
+  display: block;
+  font-size: 10px;
+  opacity: 0.7;
+}
+#hud .pockets b {
+  position: absolute;
+  top: 3px;
+  padding: 0 6px;
+  font: inherit;
+  line-height: 18px;
+}
+#hud .pockets .many {
+  right: 3px;
+  background: var(--word);
+  color: var(--card);
+}
+#hud .pockets .fresh {
+  left: 3px;
+  background: var(--fresh);
+  color: var(--word);
+}
+#hud .album footer {
+  padding-top: 12px;
+}
+#hud .album footer p {
+  flex: 1;
+  width: 0;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  text-align: center;
+}
+
+/* What is to be done, at the lower edge: under him, where the action button is otherwise. */
+#hud .tattoo-card {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 9px 6px 6px;
+  background: var(--ink);
+  pointer-events: auto;
+}
+#hud .tattoo-card p {
+  min-width: 90px;
+  max-width: 180px;
+}
+#hud .tattoo-hint {
+  flex: none;
+  overflow: hidden;
+  background: var(--fill);
+}
+#hud .tattoo-hint canvas {
+  display: block;
+  max-width: none;
+  image-rendering: pixelated;
+}
+#hud .tattoo-hint[data-goes] canvas {
+  animation: tattoo-hint calc(var(--many) * 0.4s) steps(var(--many)) infinite;
+}
+@keyframes tattoo-hint {
+  to {
+    transform: translateX(var(--wide));
+  }
+}
+@media (max-width: 720px), (max-height: 480px) {
+  #hud .menu[data-ui='hair-menu'] > [data-ui='hair-tattoos'] {
+    grid-column: 1 / -1;
+  }
+}
+/* Held sideways it stands beside him, at the right. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .tattoo-card {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+    translate: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 180px;
+  }
+}

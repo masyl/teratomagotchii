@@ -1588,3 +1588,13 @@ From the owner's words on the view from above (part 52). Provisional, until he s
 2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
 3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
 4. **The blanket is green and white checks in this view too**, as the words say.
+
+## 77. Tattoos put on in the pixel 3D, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 8:
+
+1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
+2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
+3. **A press lays it.** One can turn him and the paper until then.
