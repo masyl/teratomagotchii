@@ -4,6 +4,7 @@
  */
 import { createMenu } from './menu.js';
 import { DEFAULT_VIEWS, VIEWS, viewsOf } from '../views/index.js';
+import { VOLUME } from '../sound/radio/stations.js';
 import { DEFAULT_MODE, VISION_MODES } from '../vision/modes.js';
 
 export const LANGS = ['en', 'fr'];
@@ -13,6 +14,7 @@ const KEYS = {
   lang: (value) => (LANGS.includes(value) ? value : LANGS[0]),
   vision: (value) => (Object.hasOwn(VISION_MODES, value) ? value : DEFAULT_MODE),
   volume: (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.6),
+  radiovolume: (value) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : VOLUME),
   mute: (value) => value === true,
   views: (value) => viewsOf(value ?? DEFAULT_VIEWS),
   skin: (value) => String(value),

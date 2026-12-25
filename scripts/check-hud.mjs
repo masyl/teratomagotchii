@@ -199,7 +199,7 @@ await run({}, async (h, ui) => {
 
   // Rendering: the renderers, the six sizes, and the switches that only the stable renderer has.
   await ui('render').click();
-  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading']);
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading', 'Closer for close work']);
   assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
   await h.shot('hud-render');
   const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
@@ -381,11 +381,11 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await h.game((game) => game.debug.click('sponge'));
   await h.shot('hud-mobile');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action']) {
+  for (const name of ['mode-left', 'mode-right', 'mode-both', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }
-  for (const id of ['time', 'sound', 'skin', 'render', 'reset']) {
+  for (const id of ['time', 'sound', 'skin', 'render', 'reset', 'hair']) {
     await ui(id).click();
     await h.shot(`hud-mobile-${id}`);
     assert.deepEqual(await overflows(h), []);

@@ -3,7 +3,8 @@ import { PALETTE } from '../palette.js';
 import { clamp, lerp } from '../util/math.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
 import { createGlow } from './glow.js';
-import { createInk } from './ink.js';
+import { CELL_CORNERS, createInk } from './ink.js';
+import { createInkCells } from './inkCells.js';
 import { BUMPS, PUCKER, RADIUS, bell, direction, makeAnchor } from './shape.js';
 
 /** Gotchii's two bags, the outer skin and the smooth lining: low-poly balls that follow the shape. */
@@ -84,7 +85,10 @@ function createBag({ shape, lining, map }) {
   return {
     mesh,
     anchors,
+    cornerOf,
     faces,
+    /** The corners of each triangle, directions. */
+    corners: faces.map((_, f) => [0, 1, 2].map((k) => anchors[cornerOf[f * 3 + k]].dir)),
     update() {
       for (const anchor of anchors) shape.surface(anchor);
       cornerOf.forEach((index, i) => {
@@ -119,7 +123,7 @@ function grimeField(dir) {
 }
 
 /** `tones`: skinTones(), live: `repaint()` after they change. */
-export function createBody(shape, { blotches, eyes, tones }) {
+export function createBody(shape, { hair, eyes, tones }) {
   const skin = createBag({
     shape, lining: false,
     map: speckled(texel([1, 1, 1]), texel(SPECKLE.light), texel(SPECKLE.dark), 11, 16, 9),
@@ -128,11 +132,12 @@ export function createBody(shape, { blotches, eyes, tones }) {
     shape, lining: true,
     map: speckled(PALETTE.lining, between(PALETTE.lining, '#ffffff', 0.12), between(PALETTE.lining, PALETTE.liningDark, 0.4), 5, 8, 5),
   });
-  const ink = createInk(skin.faces);
+  const ink = createInk(skin.corners);
+  const inkCells = createInkCells(skin);
   const glow = createGlow();
   const front = direction(0, 25);
   const group = new THREE.Group();
-  group.add(skin.mesh, lining.mesh);
+  group.add(skin.mesh, inkCells.mesh, lining.mesh);
 
   // Pale heads on the bumps.
   const headMaterial = worldMaterial();
@@ -171,13 +176,15 @@ export function createBody(shape, { blotches, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version, hair.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
     const damp = 1 - 0.16 * wet;
     // Grime covers the field from its highest spots down.
     const line = lerp(1.02, 0.44, dirt);
+    const inked = new THREE.Color();
+    inkCells.clear();
     skin.paint((dir, c, face) => {
       c.copy(plainSkin(dirt, grossness, heat));
       if (heat > 0.15) for (const cheek of cheeks) if (bell(dir, cheek, 0.045) > lerp(0.95, 0.4, heat)) c.lerp(tones.blush, 0.92);
@@ -185,8 +192,14 @@ export function createBody(shape, { blotches, eyes, tones }) {
       if (grossness > BUMP_FROM) for (const [centre, , width] of BUMPS) c.lerp(tones.bump, 0.75 * grossness * bell(dir, centre, width * 1.6));
       const field = grimeField(dir);
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
-      for (const { dir: centre, angle } of blotches) if (dir.dot(centre) > Math.cos(angle)) c.lerp(tones.hair, 0.72);
-      ink.over(face, c);
+      hair.over(dir, face, c);
+      if (ink.parted(face)) {
+        for (let cell = 0; cell < CELL_CORNERS.length; cell++) {
+          if (!ink.overCell(face, cell, inked.copy(c))) continue;
+          glow.over(dir, inked);
+          inkCells.add(face, cell, inked.multiplyScalar(damp));
+        }
+      } else ink.over(face, c);
       glow.over(dir, c);
       c.multiplyScalar(damp / PLAIN);
     });
@@ -219,6 +232,7 @@ export function createBody(shape, { blotches, eyes, tones }) {
       skin.mesh.visible = showSkin;
       lining.mesh.visible = showLining;
       if (showSkin) skin.update();
+      inkCells.update(showSkin);
       if (showLining) lining.update();
       const swell = clamp((grossness - BUMP_FROM) / (1 - BUMP_FROM));
       for (const { mesh, anchor } of heads) {

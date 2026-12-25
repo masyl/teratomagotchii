@@ -58,8 +58,9 @@ product), made in code, with every text in English and French.
 | `src/story/world/*.story` | the text world, one file per place (part 10) | |
 | `src/story/play.js`, `teller.js`, `engine.js`, `lang.js` | the story language, and the game over it; the core is built on `createPlay` | no |
 | `src/host/index.js` | the page's entry (`index.html` loads it) | no |
+| `src/host/radio.js` | the music of the desk radio for a page whose view in use has no sound package: loads `src/sound/radio/alone.js` when it is first to be heard | no |
 | `src/host/page.js`, `menu.js`, `stories.js`, `panes.js`, `links/local.js`, `links/parent.js`, `links/remote.js` | shared page parts, the page menu, panes, the three links | no |
-| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
+| `src/views/index.js` | the registry `VIEWS`: `{ told, '3d', top, lcd, real }`, each `{ load: () => import(…), nameKey }` and, where it holds, `stub: true` (it only says what it will be), `owns: true` (it has settings and records of its own: `mount` gets more, 7.1; there is one of it in a page), `looks: true` (it shows the game and plays nothing: `plan` gives null for every sentence, and the checks that play leave it out). A track that builds a view takes its `stub` out. `viewsOf(asked, most)` → the ids that can be shown together | no |
 | `src/views/shared/` | `synth.js`, `vision.js`, `pixels.js`, `strings.js`, `told.js`, `status.js`, `paper.js`, `stub.js` (part 7.4) | no |
 | `src/views/told/`, `src/views/top/`, `src/views/lcd/` | views 1, 3 and 4 | no |
 | `src/views/three/` | view 2: `index.js` (mount), `follow.js` (turns → packages), `say.js` (events → sentences and reports), `names.js`, `menu.css` and one adapter per place | yes |
@@ -67,10 +68,10 @@ product), made in code, with every text in English and French.
 | `src/core/squares.js` | the rules of the squares on which things lie, for the 3D and for view 3 (11.3) | no |
 | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `scripts/lib/texts.mjs` | the terminal; the same texts read from disk | no |
 | `src/body/` | Gotchii's body, from which every view is to draw him (BODY.md) | no |
-| `src/views/real/` | the view `real`, begun, not registered yet (BODY.md parts 7 and 8) | yes |
+| `src/views/real/` | the view `real`: Gotchii alone, as he would look (BODY.md parts 7 and 8) | yes |
 
 `src/game/`, `src/host/`, `src/body/`, `src/views/shared|told|top|lcd/` must never import `three`, `src/main.js` nor a package of
-the picture. `check-core.mjs` reads the import graph and fails otherwise.
+the picture; of `src/sound/` only the radio and its engine, which have no three.js. `check-core.mjs` reads the import graph and fails otherwise.
 
 ## 4. The core
 
@@ -195,7 +196,7 @@ world (`Waiting has Text "Let time pass".`), so they are in `state.actions` like
 | What | `Saved = { format: 2, story, session, rules, act, marks, ahead }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
-| Old saves | The records `gotchii`, `objects`, `radio` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
+| Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
 | "Is there a story" | A layer of the world is not a story: `state.act` and the 3D's story window look at the story layers only. |
 
 ## 5. Time, hands, gestures, place
@@ -299,7 +300,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes`, `flips` | text (the Actions); the 3D says them (`src/views/three/desk.js`) | no | the same | C4 (done) | the moments from `touch` and `care`, and their 0.5 s rest |
 | `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
 | `Radio is On` | `sound.radio` | record `radio` | text | C2 | its binding; `on` in the record |
-| `Radio has Station`, the dial, its volume | `sound.radio` | record `radio` | text (`Station`); the volume stays a taste of the page | W3 | `station`, `dial` in the record |
+| `Radio has Station`, the dial, its volume | text (`radio.story`), the needle and the volume: `sound.radio` | record `game`; the volume: setting `radiovolume`; the needle beside a station: nowhere | the same | W3 (done) | the record `radio`; its volume and its dial are taken over once |
 | `Clock has Hour`, `has Period`, the date | the core | record `game` | the core (5.1) | C3 | done |
 | `Gotchii has Pace` | nobody | story text | nobody (5.1) | C3 | `setPace`, `repace` |
 | `Act ends`, `Day ends`; the act | `story/index.js`, the engine | record `story` | the core | C2 | `endAct`, `nextPeriod`, `holdTime` of `story/index.js` |
@@ -349,7 +350,7 @@ view.shown()               → string[]          // 13.3: the facts it shows now
 
 **A view holds no state of the game.** It keeps only what can be made again from a `State`: what is drawn, where a hand or a menu is, a meter of 5.3.
 Unmounted and mounted again, it shows the same game. It never keeps a fact that the state does not have, and never reads the database. One thing it may keep in a record of its own in
-`localStorage` (`ttg:<id>`): where on a surface a thing lies, which no other view asks for (`ttg:top`, 11.3). The state wins over it, and the game is the same without it.
+`localStorage` (`ttg:<id>`): where on a surface a thing lies, which no other view asks for (`ttg:top`, 11.3); and what is only a taste of that view (`ttg:real`: which body, which light, BODY.md 7.2). The state wins over it, and the game is the same without it.
 What the 3D packages still own (6.1, "report") is the one exception, and shrinks to part 10.3.
 
 ### 7.2 The link
@@ -422,7 +423,7 @@ The 3D's `lang` and `vision` buttons stay in its bar and call `page.set`. The ga
 | Pointer and keys | A pointer acts on the pane under it. Keys go to the pane that has the focus: a press or a tap in it gives it, a frame of 2 px shows it, `Shift+O` goes to the next pane. The page itself binds no other key. Only that pane is `audible`. |
 | The link | `link=1` in the address: remote, to `ws://<this host>/link` (part 9). In a pane: parent. Else local, with `createCore` and `src/game/texts.js`. |
 | Save, update, reset | The host of the core saves (4.6). The one updater is the host's, in the top page: it saves, then reloads. The 3D shows the notice in its HUD (`notices`), else the host does. "Start over" is the page's; the 3D's resets stay in its bar: Scene is `control('reset', 'room')` and then what it does today to what the 3D owns, Gotchii is `control('reset', 'gotchii')`. |
-| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=`, `clock=` and `scene=` are said to the game when it is made (`scene=bed` as `Toma goes to Bed.`; a place that is not there gives a warning; with `link=1` it is the terminal's game, and none of them is said); they are the game's from then on. |
+| `story=<name>` | `control('open', name)` when the saved game has no story. `fresh=1` starts without the record `game`. `lamp=`, `bulb=`, `radio=`, `station=` (or `dial=`), `clock=` and `scene=` are said to the game when it is made (`scene=bed` as `Toma goes to Bed.`; a place that is not there gives a warning; with `link=1` it is the terminal's game, and none of them is said); they are the game's from then on. |
 | For the checks | `window.__ttg = { link, page, ids, views: [view, …], panes: [contentWindow, …], ready }`: `ids` of the views in order, `ready` once they are mounted. In the 3D, `window.__game` as today, with `game.link` and `game.page`. |
 | The 3D's record | `three`, version 1: `{ said }`: what the 3D reported last of what it owns. At the next start only what differs from it is said. It goes with C5. |
 | `src/main.js` | Its body is `export async function start({ canvas, link, page, settings, store, isNew, updater, updates })`, with those of the host; the HUD package finds `#hud` by its id. It still imports three.js at its top; only `src/views/three/index.js` imports it. |
@@ -470,7 +471,7 @@ Each has its French layer in the same file. `src/game/texts.js` and `scripts/lib
 | Travelling | `Desk`, `Bed`, `Window`, `Mirror`, `Floor` | `Going To The Bed`: `when { Toma goes to the Bed. Toma is not at the Bed. }` `then { Toma is at the Bed. }`, one per place, so a story can shut one way (`Going To The Floor is Off.`) and say why (its `Refusal`); what the hands hold comes along; `Following To The Bed` puts Gotchii on the place Toma is at, whatever brought him. `Putting Down On The Bed`, one per place. What lies at another place is out of reach for every Action (`Out Of Reach has Refusal`), so `state.actions` never has it; a place itself can be looked at from anywhere. A story that says `Toma is at the Bed.` still only asks (`state.asked`). |
 | Desk | sponge, towel, brush, spoon, basin, bowl, lamp, radio, calendar | as built (looking at the calendar tells the day by the Clock, and what is circled today or next; `Turning The Calendar`: `Toma turns the Calendar "2026-12-30".` makes that day the Clock's `Date`, keeps the hour, and raises no `Period ends`, so nothing ages, forward or back; refused in words under any story, whose day it is, and from another place), plus: his rest inside out (`Fatigue` falls at `Period ends` while he is so, more than the 0.5 of the turn), brushing damp hair, `Jar` and one candy as a feed |
 | Bed | blanket, pillow, hot-water bottle, plush rabbit, music box, flashlight, nightstand lamp | `Covering` (`Blanket is on Gotchii`), `Tucking The Left End`, `Tucking The Right End` (a free hand each) → `Gotchii is Tucked In`; taking the blanket undoes it; pillow under him; bottle beside him (`Gotchii is Warm`); rabbit beside him; `Winding` the music box (it plays for 3 Actions, `Fatigue` falls); flashlight and nightstand lamp on and off. `bedtime.story` plays to its end. |
-| Radio | `Radio has Station "jazz"` | `Tuning`: the next of the five stations |
+| Radio | `Radio has Station "jazz"` | `Tuning`: `Toma tunes the Radio.` is the next of the five stations, `Toma tunes the Radio "funk".` that one (built: part 16) |
 | Window, Mirror, Floor | the place, its description, what is seen from it | going there and looking; their objects are not in text |
 
 ### 10.3 Stays in the 3D alone for now
@@ -866,11 +867,12 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
-| `radio` | W3 | the stations in text; the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
+| `radio` | W3 | the stations in text, and their music in every view (both done); the jar; rest inside out; damp hair | `world/radio.story`, `world/desk.story`, `src/views/three/radio.js`, `src/sound/radio/index.js`, `src/closeups/defs/` (the radio's), `src/objects/jar.js`, `scripts/check-radio.mjs`, `check-jar.mjs` | C2 (the jar and the rest: C4) | those, `check-core` |
 | `bed` | W2 | `bed.story`; `bedtime.story` to its end in text and in the 3D | `world/bed.story`, `src/views/three/bed.js`, `src/objects/bed.js`, `tuck.js`, `pillow.js`, `bottle.js`, `rabbit.js`, `musicbox.js`, `flashlight.js`, `src/gotchii/comfort.js`, `src/story/stories/bedtime.story`, `scripts/check-bed.mjs`, `check-nightlamp.mjs`, `BEDTIME` in `playthrough.mjs`; and, one row each: `src/room/index.js` (the nightstand lamp), `src/views/three/say.js` and `src/game/legacy.js` (`Tucked In`), `src/host/stories.js` (`bedtime` out of `COMING`: the menu lets it be begun), and its line in the menu check of `check-view-told.mjs` | C5; W1 to get there in views 1, 3, 4 | those, `check-core`, `check-view-3d` |
 | `calendar` | K1 (done 2026-12-24) | the calendar can be looked at from the desk in every view and tells the day and what is circled; the posters and notes, the bin, the basket | `world/walls.story`, `src/story/today.js`, `src/core/month.js`, `scripts/check-calendar.mjs`; lines in others: part 16, walls | C3, W1 | `check-calendar`, `check-core`, `check-story-told`, `check-view-told`, `check-view-top`, `check-view-lcd`, `check-places` |
 | | K2 (done 2026-12-24) | a day is chosen by one sentence in every view, and refused under a story; the page in words in the told view and the terminal | `play.js` (`Turning The Calendar`), `world/walls.story`, `src/story/today.js` (`monthIn`), `src/core/month.js`, `src/closeups/defs/calendar.js`; lines in others: part 16, walls | K1, C3 | `check-core`, `check-calendar`, `check-clock`, `check-story-told`, `check-view-told`, `check-view-lcd`, `check-integration` |
-| `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): nothing of it is on the site yet. The fifth view, `real`, and what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
+| `body` | B1 (done 2026-12-24) | Gotchii's body as one recipe from which every view is to be drawn, and its contract, [BODY.md](BODY.md): what comes after it: BODY.md part 9 | `src/body/**`, `src/views/real/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `real-bench.mjs`, `scripts/lib/clay.mjs` | | `check-body`, `check-body-gl` |
+| | B2 (done 2026-12-24) | the fifth view, `real`, on the site: Gotchii alone in lamplight, as he would look, to be turned and looked at from close by | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-stills.mjs`; lines in `src/views/index.js`, `shared/strings.js` | B1 | `check-view-real` |
 
 ```
 C1 ──┬── T1 ── H1 (W1) ── H2 ── H3 (W2)
@@ -1172,6 +1174,18 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 **W3, 2026-12-24, damp hair.** `Brushed Damp` (`desk.story`): `Toma brushes Gotchii.` with Wetness more than 0.04 and less than 0.6 takes 0.125 of Tangle more, and says so. It is a rule that hears the deed, no second Action, so `turn.action` stays `Brushing` and a view needs nothing for it.
 `Brushed Nearly` is new between `Brushed In Part` and `Brushed Smooth`: rules read the number where the ones before them left it, so two of them can be told in one turn, and in this order they are true. The 3D's meter fills at one pace; while he is damp a deed is worth
 `CARE.wet.eases.times` as much (`RUBS.brush.eases` of `src/views/three/desk.js`), and `check-desk-told.mjs` holds the text to those numbers. Files beside those of 14.3: `src/gotchii/index.js`, `careConfig.js` (a comment), `src/views/three/desk.js`.
+**W3, 2026-12-24, the stations.** `radio.story`: `Jazz is a Station, has Text "smooth jazz"` and four more, `Radio has Station "jazz"`, what is told of each when it is tuned in and when the radio is looked at.
+`Tuning` is one Action and one entry of `state.actions`, for every station: its rule makes `Radio has Station "next"`, and `play.js` puts in the place of "next" the one that follows, or the one that was asked for. A station that is none is refused, also in a story. It takes a
+free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` gives the entry back with that sentence.
+
+- *For L3 (the radio wheel).* `R` turns it on and off: `Toma pokes the Radio.` `Shift+R`, or one notch of the wheel: `Toma tunes the Radio.` The name on it: `state.texts` of the thing whose `Station` it is (`Jazz`, `Rock`, `Bossa`, `Funk`, `Lofi`). Until then `Tuning` is on the dial like
+  every deed on the radio. For a picture of its own: `Tuning` in `DEEDS` and `ICON`.
+- *From above* (`top`) a press on the radio is its switch; the stations are in the list of what can be done.
+- *In the 3D* `src/views/three/radio.js`: the knob is a deed once it is let go or rests for a quarter of a second, with nothing for the stations that it went by; the menu is `control('set', …)`; a turn from elsewhere moves the needle, never while a hand is on the knob.
+- *The music* is heard in every view (the open question of 14.3): `src/host/radio.js` in the page that holds the game, one player for all its panes. It follows `Radio is On`, `Radio has Station` and the keys `volume`, `mute`, `radiovolume`, and stops while the
+  pane in use is the 3D, which plays its own. The code (14 kB packed) is loaded when the radio is on and the player has touched the page. `check-radio-heard.mjs` measures it. The view `lcd` mutes with the page, so its grille closes the radio too.
+- Repairs: part 3 lets the host import the radio of `src/sound/` (the engine, the voices, the stations; `check-core.mjs` still follows every import down to none of three.js); the volume is a key of the page (part 7.3), `radiovolume`.
+- Files beside those of 14.3: `src/story/play.js`, `world/index.js`, `src/game/read.js`, `legacy.js`, `src/host/index.js`, `page.js`, `src/core/settings.js`, `src/main.js`, `src/views/three/say.js`, `follow.js`, `index.js`, `src/stubs/sound.js`, `scripts/lib/drive.mjs`, and the checks `store`, `closeups`, `views-split`, `integration`.
 
 ### mirror
 
@@ -1183,7 +1197,9 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 ### body
 
 **B1, 2026-12-24.** Everything is in [BODY.md](BODY.md): its part 6 says how the shared game will own Gotchii's shape, its part 5.4 what changes here when sleep and inside out are two facts (6.1, 13.3).
-This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing. It is not in `src/views/index.js` until B2 registers it. Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+This document speaks of four views; `real` is a fifth, which shows him alone and plays nothing (`looks` in the registry). Like the 3D it draws with three.js and is loaded when it is asked for; `check-core.mjs` knows it as the second view that may, and keeps `src/body/` free of it (one repair of that check, in `core`'s file).
+
+**B2, 2026-12-24.** The view, as BODY.md part 7 has it. `plan()` gives null for every sentence and `shown()` what the state has to show; `check-views-split.mjs`, `check-places.mjs` and `check-radio-heard.mjs`, which play in every view, leave out the views that only look. Beside another view it draws at most eight pictures a second while that one is in use.
 
 ### real-room
 

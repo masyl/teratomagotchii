@@ -50,7 +50,7 @@ export function createParts(at) {
       put(ball, solid(at, '#e8e0d4', 'oLight = vec4(0.0); oShine = vec4(uColour * light, 1.0);'), part);
       const [x, y] = [part.aimX ?? 0, part.aimY ?? 0].map((v) => (v * Math.PI) / 180);
       put(new THREE.SphereGeometry(part.size * 1.004, 32, 12, 0, Math.PI * 2, 0, 0.45).rotateX(Math.PI / 2).rotateX(-y).rotateY(x), solid(at, '#4b5a60', 'oLight = vec4(0.0); oShine = vec4(uColour * light * smoothstep(0.1, 0.3, 1.0), 1.0);'), part);
-      const wet = solid(at, '#ffffff', 'vec3 d = reflect(normalize(vPoint - cameraPosition), n); float k = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, normalize(cameraPosition - vPoint))), 5.0); oLight = vec4(0.0, 0.0, 0.0, k); oShine = vec4(k * roomShine(vPoint, d, 0.02), k);');
+      const wet = solid(at, '#ffffff', 'vec3 d = reflect(normalize(vPoint - cameraPosition), n); float k = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, normalize(cameraPosition - vPoint))), 5.0); oLight = vec4(0.0); oShine = vec4(k * roomShine(vPoint, d, 0.02), k);');
       put(new THREE.SphereGeometry(part.size * 1.012, 48, 32), Object.assign(wet, blendsOver(THREE)), part, ORDER.wet);
     } else put(part.kind === 'nail' ? new THREE.SphereGeometry(part.size, 24, 12).scale(0.8, 1, 0.16) : new THREE.SphereGeometry(part.size, 24, 16).scale(0.6, 0.6, 1), solid(at, '#d9caa6', 'oLight = vec4(0.0); oShine = vec4(uColour * light + 0.05 * roomShine(vPoint, reflect(normalize(vPoint - cameraPosition), n), 0.15), 1.0);'), part);
   }

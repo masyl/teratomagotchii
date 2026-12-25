@@ -1,6 +1,7 @@
 /**
  * Every package real, end to end (docs/plan/99-integration.md): what no package could check alone.
  * The player's input goes through the pointer, the keyboard and the HUD.
+ *   --part story,near   these parts only (PARTS), each with browsers of its own; without it, all of them
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -8,6 +9,28 @@ import { installOverlap } from './lib/overlap.mjs';
 import { act as actIn, agrees, drive } from './lib/drive.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 import { serveSite } from './lib/site.mjs';
+
+/** What each part goes through. A track runs the part it touches (ARCHITECTURE §2). */
+const PARTS = {
+  desk: 'the desk, wide',
+  phone: 'the desk, 390x844',
+  places: 'changing place, with two places that only the checks have',
+  mirror: 'the wardrobe mirror, and dressing, combing and cutting him before it',
+  floor: 'the rug: the small TV, the door, the ball',
+  controls: 'the controls at three sizes',
+  story: 'the story, from its line to its end',
+  update: 'a real build, with a new release while it is played',
+  views: 'one game, told and in the room',
+  near: 'the near view',
+};
+const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : Object.keys(PARTS);
+for (const part of asked) {
+  if (PARTS[part]) continue;
+  console.error(`No part "${part}". There are: ${Object.keys(PARTS).join(', ')}`);
+  process.exit(1);
+}
+/** The sizes that a part runs at: none when it is not asked for. */
+const sizes = (part, all) => (asked.includes(part) ? all : []);
 
 const failed = [];
 let count = 0;
@@ -2602,8 +2625,8 @@ async function suite(h, size, narrow) {
   });
 }
 
-const h = await launch({ query: 'mode=right' });
-try {
+const h = asked.includes('desk') && (await launch({ query: 'mode=right' }));
+if (h) try {
   const g = h.game;
   await suite(h, [1280, 800], false);
 
@@ -2755,15 +2778,15 @@ try {
   await h.close();
 }
 
-const small = await launch({ size: [390, 844], query: 'mode=right' });
-try {
+const small = asked.includes('phone') && (await launch({ size: [390, 844], query: 'mode=right' }));
+if (small) try {
   await suite(small, [390, 844], true);
 } finally {
   await small.close();
 }
 
 // Two places more, that only the checks have (lib/places.js), until the game has some.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('places', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, places: true, query: 'mode=right&footsteps=0' });
   const wait = (s) => p.game((game, s) => game.time.advance(s), s);
@@ -2851,7 +2874,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The game's own places.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('mirror', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, query: 'mode=right&footsteps=0' });
   try {
@@ -3065,7 +3088,7 @@ for (const size of [[1280, 800], [390, 844]]) {
   }
 }
 
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('floor', [[1280, 800], [390, 844]])) {
   const tag = size[0] < 720 ? ' (390x844)' : '';
   const p = await launch({ size, query: 'mode=right&footsteps=0' });
   try {
@@ -3182,7 +3205,7 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // The controls at the size of each screen, the phone held sideways too (check-phone goes through all of it, with fingers).
-for (const size of [[1280, 800], [390, 844], [844, 390]]) {
+for (const size of sizes('controls', [[1280, 800], [390, 844], [844, 390]])) {
   const p = await launch({ size, phone: size[0] < 900, query: 'mode=right&lang=fr' });
   try {
     await check(`90 the longest menus fit, the debug panel closes, what is held has its button, a tap beside a close-up closes it (${size.join('x')})`, async () => {
@@ -3215,7 +3238,7 @@ for (const size of [[1280, 800], [390, 844], [844, 390]]) {
 }
 
 // The story (docs/STORY.md part 9), from its line to its end, with the mouse and the keyboard alone.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('story', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const tag = narrow ? ' (390x844)' : '';
   const open = (query) => launch({ size, query: `mode=right&lang=en&footsteps=0${query}` });
@@ -3328,8 +3351,8 @@ for (const size of [[1280, 800], [390, 844]]) {
 }
 
 // A real build, served as the live site serves it, with a new release while it is played.
-const site = serveSite();
-try {
+const site = asked.includes('update') && serveSite();
+if (site) try {
   for (const size of [[1280, 800], [390, 844]]) {
     const narrow = size[0] < 720;
     const p = await launch({ url: site.url, size, query: 'mode=right&lang=fr' });
@@ -3377,7 +3400,7 @@ try {
 }
 
 // One game, told and in the room (docs/VIEWS.md): what is done in the one is found in the other, and a story played as text to its end is over in the room.
-for (const size of [[1280, 800], [390, 844]]) {
+for (const size of sizes('views', [[1280, 800], [390, 844]])) {
   const narrow = size[0] < 720;
   const tag = narrow ? ' (390x844)' : '';
   const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1' });
@@ -3664,6 +3687,34 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.shot(`damp-room${narrow ? '-390x844' : ''}`);
       return `${was} → ${tangle(left)}`;
     });
+    await check(`125 the stations: tuned in the text, it plays that one in the room; tuned there, the text tells of it; a reload and a story keep to it${tag}`, async () => {
+      const ofRadio = () => p.ttg(({ link }) => link.state.facts.filter((fact) => fact.startsWith('Radio ')));
+      await visit('view=told&fast=1&fresh=1&lang=en', '__ttg');
+      for (const sentence of ['Toma pokes the Radio.', 'Toma tunes the Radio.', 'Toma tunes the Radio.']) await actIn(p, 'told', sentence, { touch: narrow });
+      assert.deepEqual((await ofRadio()).filter((fact) => /is On|has/.test(fact)), ['Radio has Station "bossa".', 'Radio is On.']);
+      assert.match(await p.page.locator('body').textContent(), /Out of the crackle comes a soft guitar that sways\./);
+      await p.shot(`radio-told${narrow ? '-390x844' : ''}`);
+
+      await visit('mode=right&lang=en&footsteps=0', '__game');
+      assert.deepEqual(await p.game((game) => game.state().radio), { on: true, station: 'bossa', dial: 0.5, volume: 0.6 });
+      await p.page.mouse.click(size[0] / 2, size[1] * 0.94);
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'bossa', null, { timeout: 8000 });
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert((await ofRadio()).includes('Radio has Station "funk".'));
+      await p.page.waitForFunction(() => window.__game.sound.radio.notes.at(-1)?.station === 'funk', null, { timeout: 8000 });
+      await agrees(p, '3d');
+      // A story has it where it wants it.
+      await p.game((game) => (game.link.control('open', 'One { Dance is a Story, has Text "dance". Begin when { Toma tunes the Radio. } then { Dance is Begun. Radio has Station "lofi". } }'), null));
+      await actIn(p, '3d', 'Toma tunes the Radio.', { touch: narrow });
+      assert.equal(await p.game((game) => game.state().radio.station), 'lofi', 'said by the menu, it is no deed: the next one');
+      await p.game((game) => game.link.do('Toma tunes the Radio "rock".').then(() => null));
+      assert.deepEqual(await p.game((game) => [game.link.state.act.phase, game.state().radio.station, game.debug.errors]), ['stage', 'lofi', []]);
+      await p.game((game) => (game.link.control('close'), null));
+
+      await visit('view=told&fast=1&lang=fr', '__ttg');
+      await actIn(p, 'told', 'Toma looks at the Radio.', { touch: narrow });
+      assert.match(await p.page.locator('body').textContent(), /quelques accords chauds, comme d'une cassette usée/);
+    });
     await check(`123 the calendar from above: off the wall by a press, a day chosen is the day in the room, the day of the game there is the day on the sheet, and under a story none is chosen${tag}`, async () => {
       const settled = () => p.ttg((ttg) => ttg.views[0].settled());
       const press = async (selector) => {
@@ -3706,6 +3757,135 @@ for (const size of [[1280, 800], [390, 844]]) {
       assert.match(await p.ttg((ttg) => ttg.views[0].now().told.join(' ')), /^Not now\. While there is a story/);
       await p.shot(`calendar-top-refused-integration${narrow ? '-390x844' : ''}`);
       await p.ttg((ttg) => (ttg.link.control('close'), null));
+    });
+  } finally {
+    await p.close();
+  }
+}
+
+// The near view, as a player has it (check-near goes through all of it).
+for (const size of sizes('near', [[1280, 800], [390, 844]])) {
+  const narrow = size[0] < size[1];
+  const tag = narrow ? ' (390x844)' : '';
+  const p = await launch({ size, phone: narrow, near: true, query: 'mode=right&fresh=1&lang=fr&footsteps=0' });
+  try {
+    await check(`126 closer for close work: over him with the brush the camera comes, his hair is brushed there, "Reculer" goes back, and the wide view is the same as before${tag}`, async () => {
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      const wait = (s) => p.game((game, s) => void game.time.advance(s), s);
+      const at = (target) => p.game((game, target) => game.debug.screenOf(target), target);
+      const view = () => p.game((game) => [...game.camera.position.toArray(), ...game.camera.quaternion.toArray(), game.camera.fov].map((v) => +v.toFixed(4)));
+      const move = (x, y) => (narrow ? finger('touchMove', x, y) : p.page.mouse.move(x, y));
+      const down = async (x, y) => {
+        if (!narrow) await p.page.mouse.move(x, y);
+        await wait(0.5);
+        await (narrow ? finger('touchStart', x, y) : p.page.mouse.down());
+      };
+      const up = () => (narrow ? finger('touchEnd') : p.page.mouse.up());
+      const wide = await view();
+      const brush = await at('brush');
+      await down(brush.x, brush.y);
+      await wait(0.1);
+      await up();
+      await wait(0.8);
+      assert.equal(await p.game((game) => game.state().controls.holding.right), 'brush');
+      if (narrow) await p.page.locator('[data-ui="near-closer"]').tap();
+      else {
+        const him = await at('gotchii');
+        await p.page.mouse.move(him.x, him.y);
+      }
+      await wait(1.5);
+      assert.deepEqual(await p.game((game) => [game.near.on, game.near.amount]), [true, 1]);
+      const tangle = () => p.game((game) => game.gotchii.care.tangle);
+      const was = await tangle();
+      const near = await view();
+      const { x, y } = await at('gotchii');
+      await down(x - 20, y - 60);
+      for (let i = 0; i < 90; i++) {
+        await move(x - 20 + Math.sin(i / 5) * 40, y - 60 + Math.cos(i / 7) * 10);
+        await wait(1 / 60);
+      }
+      assert.deepEqual(await view(), near, 'the picture stands still under the brush');
+      await p.shot(`near-integration${narrow ? '-390x844' : ''}`);
+      await up();
+      await wait(1);
+      const brushed = await tangle();
+      assert(brushed < was - 0.05, `${was} → ${brushed}`);
+      const back = p.page.locator('[data-ui="near-close"]');
+      assert.equal(await back.getAttribute('aria-label'), 'Reculer (Esc)');
+      await (narrow ? back.tap() : back.click());
+      await wait(1);
+      assert.deepEqual([await view(), await p.game((game) => [game.near.on, game.state().controls.holding.right])], [wide, [false, 'brush']]);
+      assert.equal(await p.page.locator('[data-ui="near-closer"]').textContent(), 'Plus près');
+      await agrees(p, '3d');
+      assert.deepEqual(await p.game((game) => game.debug.errors), []);
+      return { tangle: [was, brushed].map((v) => +v.toFixed(2)) };
+    });
+  } finally {
+    await p.close();
+  }
+}
+// The menu "Hair" (ARCHITECTURE §9.12), with a real mouse and a finger.
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < 720;
+  const tag = narrow ? ' (390x844)' : '';
+  const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1&lang=en&footsteps=0' });
+  try {
+    await check(`126 his hair is grown, shaved on one side and sprouts where the cream was; it is there after a reload, and his own comes back${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
+      const press = async (name) => {
+        await (narrow ? p.page.locator(ui(name)).tap() : p.page.locator(ui(name)).click());
+        await wait(0.6);
+      };
+      const at = (dx, dy, dz) => p.game((game, by) => game.debug.screenOf(game.gotchii.center().toArray().map((v, i) => v + by[i])), [dx, dy, dz]);
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+      /** Down at the first place on him, along the others, up at the last. */
+      const along = async (places) => {
+        const points = [];
+        for (const place of places) points.push(await at(...place));
+        if (!narrow) (await p.page.mouse.move(points[0].x, points[0].y), await wait(0.6), await p.page.mouse.down());
+        else await touch('touchStart', [points[0]]);
+        await wait(narrow ? 0.9 : 0.4);
+        for (const { x, y } of points.slice(1)) (await (narrow ? touch('touchMove', [{ x, y }]) : p.page.mouse.move(x, y)), await wait(0.3));
+        await (narrow ? touch('touchEnd', []) : p.page.mouse.up());
+        await wait(0.3);
+      };
+      const read = () => p.game((game) => {
+        const locks = game.gotchii.groom.locks();
+        return { held: game.controls.state().holding.right, menu: game.hud.menu, patches: game.gotchii.groom.told().length, long: locks.filter(({ long }) => long > 1.4).length, shorn: locks.filter(({ long }) => long < 0.05).length };
+      });
+      await wait(0.5);
+      await press('hair');
+      await press('hair-grow');
+      await wait(1);
+      assert.deepEqual(await read(), { held: null, menu: 'hair', patches: 3, long: 30, shorn: 0 });
+      await p.shot(`hair-integration-grown${narrow ? '-390x844' : ''}`);
+      await press('hair-shave');
+      assert.deepEqual([(await read()).held, (await read()).menu], ['razor', null]);
+      await agrees(p, '3d');
+      await along([[-3.5, 5, 3.5], [-4, 4, 4], [-3, 6, 3], [-4, 5, 3]]);
+      const shaved = await read();
+      assert(shaved.shorn > 2 && shaved.long > 8, JSON.stringify(shaved));
+      await p.shot(`hair-integration-shaved${narrow ? '-390x844' : ''}`);
+      await press('action');
+      assert.equal((await read()).held, null);
+      await agrees(p, '3d');
+      await press('hair');
+      await press('hair-cream');
+      await along([[4.4, -1.4, 5.2], [3.9, -1.4, 5.4]]);
+      await wait(6);
+      const creamed = await read();
+      assert.deepEqual([creamed.held, creamed.patches, creamed.shorn], ['cream', 4, shaved.shorn], JSON.stringify(creamed));
+      await p.shot(`hair-integration-sprouted${narrow ? '-390x844' : ''}`);
+      await p.game((game) => game.store.save());
+      await p.page.goto(p.page.url().replace('fresh=1', ''));
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual(await read(), { ...creamed, held: null });
+      await press('hair');
+      await press('hair-own');
+      assert.deepEqual([await read(), await p.game((game) => [game.gotchii.groom.isOwn, game.debug.errors])], [{ held: null, menu: 'hair', patches: 3, long: 0, shorn: 0 }, [true, []]]);
     });
   } finally {
     await p.close();

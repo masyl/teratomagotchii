@@ -32,7 +32,7 @@ export function createOutline(game) {
       const marked = ['left', 'right'].map((side) => {
         const landing = controls.landing?.(side);
         if (landing?.slot || landing?.beside) return ghostOf(landing);
-        return controls.target(side)?.object3D;
+        return game.near?.on ? null : controls.target(side)?.object3D; // near him there is nothing else to tell him from
       });
       pipeline.marked = [...new Set(marked.filter(Boolean))];
     },

@@ -1,23 +1,22 @@
-import { is } from '../game/read.js';
+import { is, value } from '../game/read.js';
+import { placeOf, stationAt, STATIONS } from '../sound/radio/stations.js';
 import { clamp } from '../util/math.js';
 
 /** Stub sound: which ambiences are on, the radio, whether there are effects and footsteps, and how loud, kept, stored and announced; nothing is heard. */
 const AMBIENCES = ['rain', 'storm', 'birds', 'tv', 'fan'];
-const STATIONS = ['jazz', 'rock', 'bossa', 'funk', 'lofi'];
 
 export function createSound({ settings, events, link }) {
   const stored = settings.get('sound');
   const volume = Number(settings.get('volume'));
   const announce = () => events.emit('sound', { active: [...sound.active], effects: sound.effects, footsteps: footsteps.on, volume: sound.volume });
   const tell = () => events.emit('radio', radio.state());
-  const placeOf = (id) => (STATIONS.indexOf(id) + 0.5) / STATIONS.length;
   const radio = {
     stations: STATIONS,
     on: is(link.state, 'Radio is On'),
-    dial: settings.get('dial') ?? placeOf(STATIONS.includes(settings.get('station')) ? settings.get('station') : STATIONS[0]),
+    dial: settings.get('dial') ?? placeOf(value(link.state, 'Radio', 'Station') ?? STATIONS[0]),
     volume: settings.get('radiovolume') ?? 0.6,
     get station() {
-      return STATIONS[Math.min(STATIONS.length - 1, Math.floor(radio.dial * STATIONS.length))];
+      return stationAt(radio.dial);
     },
     get clear() {
       return Math.abs(radio.dial - placeOf(radio.station)) < 0.05 ? 1 : 0;
@@ -31,6 +30,7 @@ export function createSound({ settings, events, link }) {
     setVolume(v) {
       if (!Number.isFinite(v) || clamp(v) === radio.volume) return;
       radio.volume = clamp(v);
+      settings.set('radiovolume', radio.volume);
       tell();
     },
     set(on) {

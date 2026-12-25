@@ -10,6 +10,7 @@ import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
 import { timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
+import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
 import { SHARED } from '../views/shared/strings.js';
@@ -19,6 +20,7 @@ import { createRemoteLink } from './links/remote.js';
 import { mostPanes } from './menu.js';
 import { createPage, createShared, viewName } from './page.js';
 import { createPanes } from './panes.js';
+import { createHouseRadio } from './radio.js';
 import { createStories } from './stories.js';
 
 /** The record of the game in the database. */
@@ -106,6 +108,7 @@ async function openPage() {
   const ttg = { link, page, ids, own, views: [], panes: [], select: (n) => panes?.mark(n) };
   window.__ttg = ttg;
   followLang(link, page);
+  ttg.radio = createHouseRadio({ link, page, settings, isElsewhere: () => Boolean(VIEWS[ids[panes?.active ?? 0]].owns) });
 
   if (core) keep(core, store);
   // A view that has a notice of its own shows it.
@@ -128,7 +131,7 @@ async function openPage() {
     }
     if (!isOwning) restored();
     paper(root, page);
-    panes = createPanes({ root, views: ids, name: (id) => viewName(page.t(SHARED), id) });
+    panes = createPanes({ root, views: ids, name: (id) => viewName(page.t(SHARED), id), marked: () => ttg.radio.follow() });
     ttg.panes = panes.windows;
     addEventListener('keydown', nextPane(page));
     await panes.ready;
@@ -140,7 +143,7 @@ async function openPage() {
 
 /**
  * The game as it was saved; a new one when there is none, or none that can be read. What the
- * address says of it is told to it: the lamp, the bulb, the radio, the time, the place, and the story when there is none.
+ * address says of it is told to it: the lamp, the bulb, the radio and its station, the time, the place, and the story when there is none.
  */
 async function createGame(store) {
   const options = { world, stories, lang: settings.get('lang'), today: new Date() };
@@ -153,6 +156,9 @@ async function createGame(store) {
     }
   };
   const found = make(await store.peek(RECORD.key, RECORD.version));
+  // Where the volume knob of the radio stood before it was a setting.
+  const knob = (await store.peek('radio', 2))?.volume;
+  if (Number.isFinite(knob) && settings.get('radiovolume') === undefined) settings.set('radiovolume', Math.min(1, Math.max(0, knob)));
   // Of a game from before this record: its story and what was played.
   const core = found ?? make(await store.peek('story', 1)) ?? createCore(options);
   const left = found ? {} : await leftByRoom(store);
@@ -161,6 +167,9 @@ async function createGame(store) {
     const isOn = settings.asked(name) ?? left[name];
     if (isOn !== undefined) said.push(`${thing} is ${isOn ? 'On' : 'Off'}.`);
   }
+  const dial = settings.get('dial');
+  const station = (Number.isFinite(dial) ? stationAt(dial) : settings.get('station')) ?? left.station;
+  if (STATIONS.includes(station)) said.push(`Radio has Station "${station}".`);
   const time = settings.get('clock') ?? left.time;
   if (time && !Number.isNaN(time.getTime())) said.push(timeSaid(time));
   if (said.length) core.control('set', said.join(' '));
@@ -190,6 +199,7 @@ async function leftByRoom(store) {
     bulb: settings.get('bulb'),
     place: scene?.id,
     radio: typeof radio?.on === 'boolean' ? radio.on : undefined,
+    station: Number.isFinite(radio?.dial) ? stationAt(radio.dial) : undefined,
     time: clock && Number.isFinite(clock.held ?? clock.ahead) ? new Date(clock.held ?? Date.now() + clock.ahead) : undefined,
   };
 }
@@ -293,4 +303,6 @@ function nextPane(page) {
   };
 }
 
+// A browser plays nothing before a gesture, in whatever pane; a phone may stop it at any time. (Lifting a finger is one, putting it down is not.)
+for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => (isPane ? window.parent : window).__ttg?.radio.follow(), { capture: true, passive: true });
 addEventListener('pointerdown', ({ pointerType }) => window.__ttg?.page.shared.pointer(pointerType), true);

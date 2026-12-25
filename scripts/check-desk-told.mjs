@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 /**
- * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out, damp hair. No browser.
+ * What the desk does as text alone (docs/VIEWS.md part 10.2), beside what check-core.mjs and check-story-told.mjs play: his rest inside out, damp hair, the stations of the radio. No browser.
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
-import { is, value } from '../src/game/read.js';
+import { can, is, plain, value } from '../src/game/read.js';
+import { STATIONS } from '../src/sound/radio/stations.js';
+import { STYLES } from '../src/sound/radio/styles/index.js';
 import { CARE } from '../src/gotchii/careConfig.js';
 import { TODAY } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
@@ -88,6 +90,68 @@ check('damp hair: half as much again comes undone, by the numbers of the room, a
     core.control('set', `Gotchii has Tangle ${tangle}, has Wetness ${wet}.`);
     assert.equal(told(does(core, 'Toma brushes Gotchii.')).at(-1), last);
   }
+});
+
+check('the stations: those of the music, in its order, around and straight to one; each has its words, on and off', () => {
+  const IDS = STYLES.map(({ id }) => id);
+  assert.deepEqual(STATIONS, IDS);
+  for (const lang of ['en', 'fr']) {
+    const core = game({ lang });
+    const station = () => of(core, 'Station', 'Radio');
+    assert.deepEqual(core.state().facts.filter((fact) => fact.endsWith(' is Station.')).map((fact) => fact.split(' ')[0].toLowerCase()).sort(), [...IDS].sort());
+    assert(IDS.every((id) => core.state().texts[id[0].toUpperCase() + id.slice(1)].text));
+    assert.equal(station(), IDS[0]);
+    const quiet = told(does(core, 'Toma tunes the Radio.'));
+    assert.deepEqual([station(), quiet.length], [IDS[1], 2]);
+    does(core, 'Toma pokes the Radio.');
+    const [heard, seen] = [new Set(), new Set()];
+    for (let i = 0; i < IDS.length; i++) {
+      const turn = does(core, 'Toma tunes the Radio.');
+      assert.deepEqual([station(), turn.action, turn.hand, turn.moments, turn.changed], [IDS[(i + 2) % IDS.length], 'Tuning', 'right', ['Toma tunes Radio.'], [{ was: `Radio has Station "${IDS[(i + 1) % IDS.length]}".`, now: `Radio has Station "${station()}".` }]]);
+      assert(!told(turn).includes(quiet[1]));
+      heard.add(told(turn).at(-1));
+      const look = told(does(core, 'Toma looks at the Radio.'));
+      assert.equal(look.length, 2);
+      seen.add(look[1]);
+    }
+    assert.deepEqual([heard.size, seen.size], [IDS.length, IDS.length]);
+    // Straight to one of them.
+    const turn = does(core, 'Toma tunes the Radio "lofi".');
+    assert.deepEqual([station(), turn.sentence, turn.moments], ['lofi', 'Toma tunes Radio "lofi".', ['Toma tunes Radio "lofi".']]);
+    does(core, 'Toma tunes the Radio.');
+    assert.equal(station(), IDS[0]);
+    assert.equal(can(core.state(), 'Toma tunes the Radio "funk".').sentence, 'Toma tunes Radio "funk".');
+    const none = core.do('Toma tunes the Radio "polka".');
+    assert.deepEqual([none.ok, station(), none.moments], [false, IDS[0], []]);
+    assert.match(none.why, /no station "polka"/);
+    assert.equal(core.control('set', 'Radio has Station "polka".').ok, false);
+    assert.equal(station(), IDS[0]);
+    // Nothing of it stays behind as a fact, and it is found again.
+    assert(!core.state().facts.some((fact) => fact.includes('tunes')));
+    assert(core.control('set', 'Radio has Station "bossa".').ok);
+    assert.equal(value(game({ lang, saved: JSON.parse(JSON.stringify(core.save())) }).state(), 'Radio', 'Station'), 'bossa');
+    // Both hands full: said why, and nothing moves. From elsewhere it is out of reach.
+    for (const thing of ['Sponge', 'Brush']) does(core, `Toma takes the ${thing}.`);
+    assert.equal(can(core.state(), 'Toma tunes the Radio.'), null);
+    const full = core.do('Toma tunes the Radio.');
+    assert.deepEqual([full.ok, full.action, full.refusal !== '', station()], [false, 'Tuning', true, 'bossa']);
+    does(core, 'Toma puts the Sponge on the Desk.');
+    does(core, 'Toma goes to the Bed.');
+    assert.deepEqual([core.do('Toma tunes the Radio.').ok, core.state().actions.some(({ name }) => name === 'Tuning')], [false, false]);
+    assert(core.control('reset', 'scene').ok);
+    assert.deepEqual([station(), is(core.state(), 'Radio is On')], [IDS[0], false]);
+  }
+  assert.equal(plain('Toma tunes the Radio "funk".'), 'Toma tunes Radio "funk".');
+});
+
+check('a story hears the dial, and has the radio at the station that it wants', () => {
+  const core = game();
+  assert(core.control('open', 'One { Dance is a Story, has Text "dance". Funky is a Beat of Dance, has Text "Find the funk" when { Radio is On. Radio has Station "funk". } Begin when { Toma tunes the Radio. } then { Dance is Begun. Radio has Station "rock". } }').ok);
+  does(core, 'Toma tunes the Radio.');
+  assert.deepEqual([core.state().act.phase, of(core, 'Station', 'Radio')], ['stage', 'rock']);
+  does(core, 'Toma pokes the Radio.');
+  does(core, 'Toma tunes the Radio "funk".');
+  assert.equal(core.state().act.phase, 'epilogue');
 });
 
 console.log(`desk told: ${count} checks passed`);

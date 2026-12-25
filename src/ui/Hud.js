@@ -2,6 +2,7 @@ import { STRINGS } from '../i18n/strings.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
 import { wordsHeld } from './words.js';
+import { hairMenu } from './hairMenu.js';
 import { thingsAt, wentHome } from './whereabouts.js';
 
 const MODES = ['left', 'right', 'both'];
@@ -235,7 +236,7 @@ export class Hud {
       'div.bar',
       {},
       el('div.hands', {}, modes, lock),
-      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), this._render(), this._resets(), game.page.menu())),
+      el('div.tools', {}, el('div.group.time', {}, ...this._place(), this._time()), el('div.group', {}, vision, lang), el('div.group', {}, density, this._forearms(), this._sound(), this._skin(), hairMenu(this, icon), this._render(), this._resets(), game.page.menu())),
     );
   }
 
@@ -458,6 +459,7 @@ export class Hud {
       own('dither', () => stable.options.dither, (on) => stable.set('dither', on)),
       own('fine', () => stable.options.fine, (on) => stable.set('fine', on)),
       own('texels', () => stable.texels, (on) => stable.setTexels(on)),
+      this._button('render-near', { text: () => this._t('near.label'), pressed: () => this.game.settings.get('near'), onClick: () => this.game.near.set(!this.game.near.enabled) }),
     );
   }
 

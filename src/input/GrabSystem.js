@@ -43,7 +43,9 @@ const POKE_TIME = 0.14;
 /** However short the click, a tool stays on what it works on until this long after it began, s. */
 const USE_TIME = 0.12;
 /** How deep each contact goes, cm. */
-const SINK = { poke: 0.8, stroke: 0.4, press: 1.6, tool: 0.6 };
+const SINK = { poke: 0.8, stroke: 0.4, press: 1.6, tool: 0.6, near: 0.2 };
+/** How fast the tip of a tool follows the pointer over him from near, 1/s: a hand follows at 16. */
+const STEADY = 30;
 const PALM_DOWN = GAME_POSES.flat.root[0];
 
 /** Fingers level over the table, rising toward the wall: the wrist never sinks in the wood. Pitch at y = 0 and at HIGH. */
@@ -102,6 +104,8 @@ export class GrabSystem {
     this.landings = { left: null, right: null };
     this.spots = { left: null, right: null };
     this.onTable = { left: null, right: null };
+    // Near him the hand with the tool works alone (ARCHITECTURE §10.7).
+    if (this.game.near?.on) for (const side of SIDES) if (!this.holds.of(side) && !intents[side].part) intents[side] = { ...intents[side], active: false };
     const groups = this.groups();
     this.handOver(groups);
     this.runTasks(dt);
@@ -161,6 +165,13 @@ export class GrabSystem {
   workOf(side) {
     for (const { kind, it, hands } of this.presses.values()) if (kind === 'tool' && hands.includes(side)) return it;
     return this.tasks.find((task) => task.kind === 'use' && task.sides.includes(side))?.it ?? null;
+  }
+
+  /** Where on it: what is under the pointer there, or null. */
+  workAt(side) {
+    const it = this.workOf(side);
+    const spot = this.tasks.find((task) => task.kind === 'use' && task.sides.includes(side))?.spot ?? this.spots[side];
+    return it && spot?.it === it ? spot.point : null;
   }
 
   /** Active hands, together when the same pointer drives them. */
@@ -283,6 +294,15 @@ export class GrabSystem {
       return plan(places.every((place) => place.spot !== null) ? 'place' : 'full', { places });
     };
 
+    if (this.game.near?.on && (!it || holding.some((hold) => !worksOn(hold, it)))) return plan(null); // beside him nothing is put down
+    // A tool that is made for one job (`passing`, ARCHITECTURE §9.12) is laid down nowhere; the hand that takes another thing puts it away.
+    const passes = holding.length === 1 && !!holding[0].it.passing;
+    if (passes && !it) return plan(null);
+    if (passes && !free.length && it.grab && !it.touch && !isFixture(it) && !worksOn(holding[0], it)) {
+      const takers = this.takers(it, [...holding[0].sides], [...holding[0].sides], spot.point);
+      return takers ? plan('take', { hands: takers, takers }) : plan('refuse', { free: sides });
+    }
+
     // A slot of the thing it is on or near takes it, unless a press still does something there (ARCHITECTURE §8.2).
     if (this.seatFor(holding, spot)) return down();
     if (!it) return holding.length ? down() : plan(null);
@@ -323,7 +343,10 @@ export class GrabSystem {
       for (const { hold } of places.filter((place) => !place.spot)) this.refuse(hold.it, hold.sides, 'full');
     } else if (kind === 'tool') start('tool', { holding });
     else if (kind === 'touch') start('touch', { sides: [...hands], lifts, verb: null, points: {} });
-    else if (kind === 'take') this.take(it, takers);
+    else if (kind === 'take') {
+      for (const hold of holding) if (hold.it.passing) this.release(hold, { force: true });
+      this.take(it, takers);
+    }
     else if (kind === 'refuse') this.refuse(it, free, 'busy');
   }
 
@@ -611,6 +634,7 @@ export class GrabSystem {
   /** A hand nobody drives: on the table, its fingers drifting; or where it is, if it holds something. */
   rest(side) {
     if (this.holds.of(side)) return;
+    if (this.game.near?.on) return void this.set(side, this.game.near.restOf(side), 'rest', { grasp: this.life(side) });
     const [x, y, z] = this.game.scenes.current.rest ?? this.game.config.hand.rest;
     const goal = new THREE.Vector3(x * signOf(side), y, z);
     // It draws back toward the player, off the table if need be, while the other hand works before it.
@@ -703,7 +727,7 @@ export class GrabSystem {
   }
 
   /** What one hand holds follows the pointer; a press on something brings it into contact. */
-  moveTool(hold, { it, ray, point, exact }, offset, press) {
+  moveTool(hold, { it, ray, point, exact, beside }, offset, press) {
     const goal = point.clone();
     if (offset) {
       goal.x += offset;
@@ -716,15 +740,37 @@ export class GrabSystem {
       goal.copy(contact);
       const middle = on.pickCenter(new THREE.Vector3());
       // A thing that says nothing of its surface is only a sphere around it: dip toward its middle.
-      if (on.touch) goal.addScaledVector(middle.sub(contact).normalize(), SINK.tool);
+      if (this.game.near?.on) goal.addScaledVector(ray.direction, SINK.near); // away from the eye: it stays right under the pointer
+      else if (on.touch) goal.addScaledVector(middle.sub(contact).normalize(), SINK.tool);
       else if (!on.surfacePoint) goal.lerp(middle, 0.7);
     } else if (this.landings[hold.sides[0]]?.slot) {
       this.beforeSlot(goal, this.landings[hold.sides[0]], signOf(hold.sides[0]));
     } else if (!exact) {
-      if (it) goal.addScaledVector(ray.direction, -this.game.config.hand.hover);
+      if (it || beside) goal.addScaledVector(ray.direction, -this.game.config.hand.hover);
       else this.aim.lifted(goal, ray, CARRY, goal);
     }
-    this.aimHeld(hold, goal, true, it || exact ? -Infinity : PALM_ABOVE);
+    this.aimHeld(hold, goal, true, it || exact || beside ? -Infinity : PALM_ABOVE);
+    if (contact && this.game.near?.on) hold.tipTo = goal;
+  }
+
+  /**
+   * From near a tool that is pressed on him has its tip exactly where it is aimed, however the hand turns with his skin: the hand is moved by what is
+   * missing. After everything else that moves a hand, before what it holds is put in it.
+   */
+  steady(dt) {
+    for (const hold of this.holds.all()) {
+      const to = hold.tipTo;
+      hold.tipTo = null;
+      if (!to) {
+        hold.tipAt = null;
+        continue;
+      }
+      const { it, sides } = hold;
+      const tip = it.object3D.worldToLocal(it.tipWorld(new THREE.Vector3())).applyMatrix4(this.holds.matrix(hold, new THREE.Matrix4()));
+      hold.tipAt ??= tip.clone();
+      hold.tipAt.lerp(to, 1 - Math.exp(-STEADY * dt));
+      this.game.hands[sides[0]].nudge(tip.subVectors(hold.tipAt, tip));
+    }
   }
 
   /** `goal`, moved to wait before the slot; it still follows the pointer a little. */
@@ -738,7 +784,7 @@ export class GrabSystem {
     const goal = this.holds.reach(hold, useTip, new THREE.Vector3()).negate().add(point);
     goal.y = Math.max(goal.y, lowest);
     this.game.hands[hold.sides[0]].aim(goal);
-    this.poseHeld(hold);
+    this.poseHeld(hold, point);
   }
 
   carryPair(hold, { it, ray, point, exact }, press) {
@@ -777,13 +823,15 @@ export class GrabSystem {
     this.poseHeld(hold);
   }
 
-  poseHeld(hold) {
+  /** `at`: what its tip goes to, for the near view. */
+  poseHeld(hold, at = null) {
     const pair = hold.sides.length === 2;
     for (const side of hold.sides) {
       const hand = this.game.hands[side];
       this.still(side);
-      hand.setPose(GAME_POSES[pair ? (hold.it.grab.pose?.two ?? 'cup') : (hold.it.grab.pose?.one ?? 'grip')]);
-      hand.setFacing(null);
+      const pose = GAME_POSES[pair ? (hold.it.grab.pose?.two ?? 'cup') : (hold.it.grab.pose?.one ?? 'grip')];
+      hand.setPose(pose);
+      hand.setFacing((pair ? null : this.game.near?.facing(hold, pose.root, at)) ?? null);
       hand.setGrasp(pair ? null : hold.grasp);
     }
   }

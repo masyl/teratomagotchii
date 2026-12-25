@@ -78,6 +78,12 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await through(h, 'told', 'Toma pokes the Radio.', phone);
       assert.equal(await room(h, (game) => game.sound.radio.on), false);
       await both();
+      // The stations: one further from the bar, one further from the text.
+      await through(h, '3d', 'Toma tunes the Radio.', phone);
+      assert.deepEqual((await facts(h)).filter((fact) => fact.startsWith('Radio has')), ['Radio has Station "rock".']);
+      await through(h, 'told', 'Toma tunes the Radio.', phone);
+      assert.equal(await room(h, (game) => game.sound.radio.station), 'bossa');
+      await both();
     });
     await check(`what is done to him in the room is told, and what is done in the text shows on him (${where})`, async () => {
       await room(h, (game) => (game.gotchii.setCare({ hunger: 0.8, dirt: 0.75 }), game.time.advance(0.5)));
@@ -194,7 +200,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 }
 
 /** The pairs of the views that are built; `told` plays the whole story, the 3D what of it is the game's. */
-const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub);
+const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub && !VIEWS[id].looks);
 const pairs = built.flatMap((a, i) => built.slice(i + 1).map((b) => [a, b]));
 for (const pair of pairs) {
   for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
