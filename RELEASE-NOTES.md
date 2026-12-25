@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The shared model: the sock fits him inside out
+
+- With "Shared model" on, what he wears inside out, the sock as a sleeping bag, lies on the shape that he has then. Before, it was laid over the one he has right side out.
+
+Known rough edges: at the detail "Low" the lid of his smaller eye has jagged corners from near.
+
 ## 2026-12-25 · The shared model: inside out too
 
 - With "Shared model" on in the menu "Rendering", Gotchii is smooth and soft inside out as well, and gives way under a finger there. Before, his inside was the old ball with its corners.
