@@ -13,7 +13,7 @@ import { isDark } from './light.js';
 import { CLEAR, mixed, packed, palettes } from './palette.js';
 import { endOf, firstFor, lettersOf, listOf, pagesOf, paintPanel } from './panel.js';
 import { widthOf } from './font.js';
-import { cornerOf, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
+import { cornerOf, crankSays, doing, endsOf, handFor, nextTarget, other, pointOn, puttingDown, restOf, targetAt, targetsOf, TOOLS, workingHand } from './reach.js';
 import { createScene, wallOf } from './scene.js';
 import { createScreen } from './screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from './sheet.js';
@@ -34,7 +34,7 @@ const STILL = 160;
 /** A finger's drag has the hand so far above it, px. */
 const ABOVE = 25;
 /** How long the pictures of a deed are, ms. */
-const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620 };
+const LASTS = { poke: 260, press: 450, stroke: 1000, rub: 1000, feed: 700, dip: 460, wring: 620, tuck: 620, wind: 1100, crank: 320, carry: 300 };
 const SLIDE = 180;
 const SHAKE = 300;
 /** The colours of the next period come in so many steps, one every so many ms; from place to place it is dark in so many, and light again. */
@@ -61,7 +61,7 @@ function openedWith() {
 }
 
 /** What is seen of a deed, by the name of its action. */
-const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck' };
+const MOVES = { Soaking: 'dip', Loading: 'dip', Washing: 'rub', Drying: 'rub', Brushing: 'rub', Feeding: 'feed', Stroking: 'stroke', Poking: 'poke', Pressing: 'press', 'Tucking The Left End': 'tuck', 'Tucking The Right End': 'tuck', Winding: 'wind', 'Stopping The Tune': 'crank', 'Letting It Play': 'crank', 'Putting Him On The Pillow': 'carry', 'Taking Him Off The Pillow': 'carry' };
 const clamp = (number, least, most) => Math.min(most, Math.max(least, number));
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -146,6 +146,8 @@ export async function mount({ root, link, page }) {
     ctx = { state, scene: layout.scene, spots: record.of(state, layout.form), wall: wallOf(state, layout.scene) };
     targets = targetsOf(ctx);
     layReach();
+    const isHeard = is(state, 'Musicbox is On') && (ctx.spots.Musicbox || Object.values(state.hands).some((thing) => kindOf(thing ?? '') === 'Musicbox'));
+    if (!page.fast) sounds.lullaby(Boolean(isHeard), (value(state, 'Musicbox', 'Tunes') ?? 9) < 2);
   }
 
   /** The hand of the mode, the point of the scene that it is at, what an arrow took it to, and what a press would do there. */
@@ -187,7 +189,7 @@ export async function mount({ root, link, page }) {
   /** Does what a press does here, but for what is done to him by moving. */
   function act(what) {
     const { kind, sentence, target } = what;
-    if (kind === 'put') {
+    if (kind === 'put' || kind === 'give') {
       if (sent.size) return;
       putting = { thing: what.thing, spot: what.spot };
       ask(sentence, what.side);
@@ -618,6 +620,10 @@ export async function mount({ root, link, page }) {
     const target = isAiming ? does.target : null;
     // The blanket: around him, then one end after the other.
     if (does.kind === 'cover' && target && can(state, does.sentence)) return { id: 'cover', text: can(state, does.sentence).text, short: say('do.cover.short'), run: () => ask(does.sentence, does.side) };
+    if (does.kind === 'give' && can(state, does.sentence)) return { id: 'give', text: can(state, does.sentence).text, short: say('do.give.short'), run: () => act(does) };
+    // What a held thing does by itself: the flashlight's switch under the thumb, the music box's crank by the other hand.
+    const works = held && { Flashlight: ['Toma pokes Flashlight.', side], Musicbox: [crankSays(state), other(side)] }[kindOf(held)];
+    if (works && (kindOf(held) === 'Flashlight' || !heldBy(works[1])) && can(state, works[0])) return { id: 'work', text: can(state, works[0]).text, short: say(kindOf(held) === 'Flashlight' ? 'do.switch.short' : works[0].includes('winds') ? 'do.wind.short' : is(state, 'Musicbox is On') ? 'do.stop.short' : 'do.play.short'), run: () => ask(works[0], works[1]) };
     const tuck = target && !held && (target.end || target.thing === 'Gotchii') ? tuckNow(target) : null;
     if (tuck) return { id: 'tuck', text: tuck.text, short: say('do.tuck.short'), run: () => ask(tuck.sentence, tuck.hand) };
     if (mode === 'both' && target?.thing === 'Gotchii' && !heldBy('left') && !heldBy('right')) {
@@ -1118,7 +1124,8 @@ export async function mount({ root, link, page }) {
     const beat = page.fast ? 0 : Math.floor(time / BEAT);
     days.classList.toggle('pointed', isReading() && pointing() !== null);
     const isMoving = moveHands();
-    const order = [other(side), side];
+    // Who turns the crank of what the other hand holds is over it.
+    const order = ['wind', 'crank'].includes(gesture?.kind) && gesture.side !== side ? [side, other(side)] : [other(side), side];
     const shift = (hand) => (shaking[hand] > time ? Math.sin(((shaking[hand] - time) / SHAKE) * Math.PI * 6) * 3 : 0);
     const drawnHands = order.map((hand) => {
       const { at, pose, tool, lift: up } = hands[hand];
@@ -1333,16 +1340,21 @@ export async function mount({ root, link, page }) {
         const start = from[thing] ?? [to[0], layout.scene.height];
         moving.set(thing, { from: [start[0] - to[0], start[1] - to[1]], since: now() });
       }
+      // He goes to the pillow, and what lies beside or over him goes with him.
+      for (const thing of Object.keys(ctx.spots)) if (from[thing] && !moving.has(thing) && !holds(before).includes(thing)) {
+        const [to, start] = [cornerOf(ctx, thing), from[thing]];
+        if (Math.hypot(start[0] - to[0], start[1] - to[1]) > 2) moving.set(thing, { from: [start[0] - to[0], start[1] - to[1]], since: now() });
+      }
     }
     const kind = MOVES[turn.action];
-    if (!kind) return;
+    if (!kind || (kind === 'crank' && state.here !== before.here)) return;
     if (kind === 'feed') chewing = now() + 1300;
     if (gesture?.isMine) return;
     if (gesture?.kind === 'press' && isMine) return;
     if (!isMine) {
       // Somebody else had it done: the hand goes there.
       const thing = kind === 'dip' ? (turn.action === 'Soaking' ? 'Basin' : 'Bowl') : 'Gotchii';
-      const target = targets.find((one) => one.thing === thing);
+      const target = targets.find((one) => (['wind', 'crank'].includes(kind) ? one.id === 'crank' : one.thing === thing));
       if (target) {
         const hand = turn.hand ?? ['right', 'left'].find((one) => TOOLS[kindOf(state.hands[one] ?? '')]);
         isAiming = true;
@@ -1351,6 +1363,11 @@ export async function mount({ root, link, page }) {
     }
     // The text does not say which hand drew it.
     const end = kind === 'tuck' ? /(Left|Right)/.exec(turn.action)[1] : undefined;
+    if (['wind', 'crank'].includes(kind)) {
+      // At a box that is held it is the other hand's.
+      const holder = ['left', 'right'].find((hand) => kindOf(heldBy(hand) ?? '') === 'Musicbox');
+      return show(kind, holder ? other(holder) : heldBy(side) ? other(side) : side);
+    }
     show(kind, turn.hand ?? (kind === 'tuck' && mode === 'both' && !heldBy(end.toLowerCase()) ? end.toLowerCase() : side), { end });
   }
 
@@ -1513,7 +1530,7 @@ export async function mount({ root, link, page }) {
     const isPut = new RegExp(`^Toma puts (.+) on ${state.here}\\.$`).exec(goal);
     // What takes goes to the right hand, or to the left one when that is full; what is done with a thing, to the hand that has it.
     const free = ['right', 'left'].find((hand) => !heldBy(hand));
-    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks|tucks)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
+    const hand = isPut ? ['right', 'left'].find((one) => heldBy(one) === isPut[1]) : /^Toma (takes|pokes|strokes|presses|looks|tucks|winds|lifts|puts Gotchii)/.test(goal) ? free : ['right', 'left'].find((one) => does_(goal, one));
     if (!hand) return null;
     const steps_ = [];
     if (mode !== hand) steps_.push(by === 'keys' ? { press: hand === 'left' ? 'Digit1' : 'Digit2' } : layout.buttons[hand] ? { click: `[data-ui="hand-${hand}"]` } : null);

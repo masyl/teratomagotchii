@@ -88,7 +88,7 @@ function eye(screen, cx, cy, r, look, lid) {
 const AMOUNT = { low: 0.1, middle: 0.5, high: 0.85 };
 /**
  * him: { bands: { Hunger, Dirt, Tangle, Fatigue: 'low' | 'middle' | 'high' }, amounts: { Dirt, Tangle } 0..1, or as the bands say; wet, insideOut, asleep, tucked, bald,
- * covered: something is on him, which is drawn over him (cover.js) };
+ * warm: there is something hot against him; dazzled: a light is in his eyes; covered: something is on him, which is drawn over him (cover.js) };
  * [x, y]: the middle of his squares; look: [x, y], -1..1, where he looks; squash: 0..1, how flat he is pressed; swell: 0..1, on his way inside out; suds: 0..1,
  * side: 'right' or 'left', where they are. → { box: [x, y, wide, high], face: the part of him that nothing should cover, null when he has none; mouth }
  */
@@ -135,14 +135,15 @@ export function drawHim(screen, x, y, him, { beat = 0, look = [0, 0], squash = 0
   // A few pores, a mole.
   for (const [dx, dy] of [[-24, 7], [-21, 5], [20, 9], [23, 7], [8, 17], [-4, 18]]) if (isOn(x + dx, cy + dy)) screen.put(x + dx, Math.round(cy + dy), 9);
   screen.rect(x + 18, Math.round(cy + 4), 2, 2, 8);
-  // His cheeks.
-  for (const side of [-19, 17]) for (let j = -3; j <= 3; j++) for (let i = -5; i <= 5; i++) if ((i / 5) ** 2 + (j / 3) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
+  // His cheeks, larger and pinker when he is warm.
+  const [across, down] = him.warm ? [7, 5] : [5, 3];
+  for (const side of [-19, 17]) for (let j = -down; j <= down; j++) for (let i = -across; i <= across; i++) if ((i / across) ** 2 + (j / down) ** 2 < 1 && dithers(x + side + i, Math.round(cy) + 6 + j, him.warm ? 0.75 : 0.5)) screen.put(x + side + i, Math.round(cy) + 6 + j, 6);
 
   // Under the blanket his hair lies flat.
   if (him.bald) shine(screen, x, cy);
   else if (him.covered) hair(screen, x, cy + 4, 0, beat, 0.55);
   else hair(screen, x, cy, tangle, beat);
-  const lid = isBlinking || him.asleep ? 1 : Math.max(him.tucked ? 0.45 : 0, { low: 0, middle: 0.3, high: 0.52 }[Fatigue]);
+  const lid = isBlinking || him.asleep ? 1 : Math.max(him.tucked ? 0.45 : 0, him.dazzled ? 0.6 : 0, { low: 0, middle: 0.3, high: 0.52 }[Fatigue]);
   eye(screen, x - 9.5, cy - 3, 8, look, lid);
   eye(screen, x + 10.5, cy - 2, 5.6, look, lid);
   if (Fatigue === 'high') for (const [ex, wide] of [[-15, 11], [7, 8]]) for (let i = 0; i < wide; i++) screen.put(x + ex + i, Math.round(cy + 7 - ((i / (wide - 1) - 0.5) * 2) ** 2 * 2), 8);
