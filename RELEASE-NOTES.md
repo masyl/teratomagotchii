@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: a quieter window at night
+
+- In the window at night the lit room stood in the glass as pale wavy streaks, with a rippled ring and a dark block over the roofs. Now it is a soft glow, and one sees the town and its lit windows through it.
+- The finger marks on the glass are fainter, and by night the dust on it no longer shines.
+
+Known rough edges: with the ceiling light on, the town is dim, as from a lit room. Things on the sill are not mirrored in the glass. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · 3D realism: in the sun he keeps his colour
 
 - On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
