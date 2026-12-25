@@ -8,6 +8,11 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Cutting his hair in another view lets three tufts fall, also in the pixel 3D.
 
 Known rough edges: from above the tufts lie at other spots than in the 3D; the device does not draw them, nor does 3D realism; tufts of red wool are not told apart. Not tried on a real phone.
+## 2026-12-25 · Editor: 30 pictures a second at High with both beside each other
+
+- With both renderings beside each other at High, Gotchii follows a slider or a handle about 30 times a second in both; it was about 21. 3D realism alone is at about 40, on PlayCanvas at 35 to 47.
+
+Known rough edges: while a drag goes on and the pictures come late he is one picture behind the hand; where it is quick enough, and when the hand lets go, he is not. Many strokes on him at once can take it to 27. Not tried on a phone or on another graphics card than this Mac's.
 
 ## 2026-12-25 · Pick Gotchii up in every view
 

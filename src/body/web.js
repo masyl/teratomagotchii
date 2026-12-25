@@ -117,6 +117,14 @@ export function layWeb(web, caps) {
   return Object.assign(web, { placed, drawn: faces + seams.length });
 }
 
+/** The same without touching it: → { globe, placed }, where on the globe its spots will be. */
+export function webAhead(web, caps) {
+  const placed = caps.map(placeOf);
+  const globe = web.globe.slice();
+  caps.forEach((cap, c) => placed[c] !== web.placed[c] && lay(globe, cap, patchFor(cap.type, web.fine), web.first[c]));
+  return { globe, placed };
+}
+
 function lay(globe, { reach, east, north, dir }, { flat, count }, start) {
   for (let i = 0; i < count; i++) {
     const [x, y] = [flat[i * 2] * reach, flat[i * 2 + 1] * reach];

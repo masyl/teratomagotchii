@@ -1,5 +1,6 @@
 import { REST, createBody, createMotion } from '../../body/index.js';
 import { overlapping } from '../../body/recipe.js';
+import { createAhead } from './ahead.js';
 import { cardOf } from '../../body/card.js';
 import { fitsWeb, websOf } from '../../body/web.js';
 import { engineFailed, engineName, engineReady, onEngineTrouble } from '../../render/engine.js';
@@ -111,11 +112,28 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   const combedAs = () => `${level.segments} ${level.hairs}`;
   const about = ({ recipe, inside }, measured) => ({ recipe, inside, measured });
   const canFollow = (want) => Boolean(stage && shown && !want.isOther && shown.keys.web === want.keys.web && shown.woven === wovenAs());
+  const isSkinOf = ({ keys }) => shown.keys.skin === keys.skin;
+  const bodyOf = (want) => createBody(want.recipe, { inside: want.inside, like: body, ...(isSkinOf(want) && { measured: shown.measured }) });
+  const ahead = createAhead();
+  /** { want, next, from: the one before } that the card works at, for the picture after. */
+  let asked = null;
+  function step(time) {
+    const isOther = wanted !== shown?.want && canFollow(wanted);
+    const isAhead = ahead.step(time, isOther && wanted.isDragged);
+    if (asked) {
+      const { want, next, from } = asked;
+      asked = null;
+      if (from === body && canFollow(want) && (isAhead || want === wanted)) follow(want, next);
+    }
+    if (wanted === shown?.want || !canFollow(wanted)) return;
+    if (!isAhead || isSkinOf(wanted)) return void follow(wanted);
+    asked = { want: wanted, next: bodyOf(wanted), from: body };
+    asked.next.ask(shown.mesh, cardOf());
+  }
   /** He is what is wanted, in the picture that comes now; his hair is the one that he has, and goes along. */
-  function follow(want) {
-    const { recipe, inside, isDragged, keys } = want;
-    const isStill = shown.keys.skin === keys.skin;
-    const next = createBody(recipe, { inside, like: body, ...(isStill && { measured: shown.measured }) });
+  function follow(want, next = bodyOf(want)) {
+    const { recipe, isDragged, keys } = want;
+    const isStill = isSkinOf(want);
     if (!isStill && !fitsWeb(shown.mesh.web, next.caps)) return void ((want.isOther = true), begin());
     if (!isStill) next.fit(shown.mesh, cardOf());
     // Nobody sees this picture: only where he is is known, for a hand on the other one.
@@ -137,6 +155,8 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
   }
   const restOf = ({ keys }) => keys.skin + keys.maps;
   let resting = null;
+  /** Once in each picture. */
+  let isStepped = false;
   /** What is not known at once of him as he is now comes in a moment later, softly. */
   function rest(want) {
     const { mesh, measured } = shown;
@@ -268,13 +288,17 @@ export function createScene({ box, level, look, light = 'lamp', ground: colour, 
     last = time;
     scene.follow();
     draw(Math.max(1e-4, seconds));
+    isStepped = false;
   }
   frame = requestAnimationFrame(onFrame);
 
   const scene = {
     /** He is what was asked for last, when that can be at once. */
     follow() {
-      if (stage && shown && isUsed() && wanted !== shown.want && canFollow(wanted)) follow(wanted);
+      if (stage && shown && isUsed() && !isStepped) {
+        isStepped = true;
+        step(performance.now());
+      }
     },
     camera, at,
     ...createGrip(() => stage && body && numbers && { body, numbers, inside: shown?.want.inside ?? false, size, aim: stage.aim, see: stage.see }),

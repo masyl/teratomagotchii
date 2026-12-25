@@ -286,20 +286,20 @@ export function createCard(gl, numbers) {
   bindTo(0, gl.TEXTURE_2D, strokes);
   /** The cast that is there. */
   let known = null;
-  /** The newest few meshes that were asked for: web → { from: where on the globe its spots are, to: what comes back, back: the same here, list, placed: how its patches lay then }. */
+  /** The newest few meshes that were asked for: web → { from: where on the globe its spots are, to, answered: what comes back, back: the same here, list, placed: how its patches lay then, asked: the newest that ask() gave }. */
   const meshes = new Map();
   function forget(web) {
-    const { from, to, list } = meshes.get(web);
-    for (const buffer of [from, to]) gl.deleteBuffer(buffer);
+    const { from, to, answered, list } = meshes.get(web);
+    for (const buffer of [from, to, answered]) gl.deleteBuffer(buffer);
     gl.deleteVertexArray(list);
     meshes.delete(web);
   }
   /** The places of a mesh, on the card. */
-  function placesOf(web, globe, count) {
+  function placesOf(web, { globe, placed }, count) {
     let its = meshes.get(web);
     if (!its) {
       while (meshes.size >= MESHES) forget(meshes.keys().next().value);
-      its = { from: gl.createBuffer(), to: gl.createBuffer(), list: gl.createVertexArray(), back: new Float32Array(web.spots * OF_BALL + (count - web.spots) * OF_PATCH), placed: web.placed };
+      its = { from: gl.createBuffer(), to: gl.createBuffer(), answered: gl.createBuffer(), list: gl.createVertexArray(), back: new Float32Array(web.spots * OF_BALL + (count - web.spots) * OF_PATCH), placed: placed.join(), asked: null };
       gl.bindVertexArray(its.list);
       gl.bindBuffer(gl.ARRAY_BUFFER, its.from);
       gl.bufferData(gl.ARRAY_BUFFER, globe, gl.DYNAMIC_DRAW);
@@ -311,8 +311,8 @@ export function createCard(gl, numbers) {
       meshes.delete(web);
       gl.bindVertexArray(its.list);
       gl.bindBuffer(gl.ARRAY_BUFFER, its.from);
-      if (its.placed !== web.placed) gl.bufferSubData(gl.ARRAY_BUFFER, web.spots * 12, globe, web.spots * 3);
-      its.placed = web.placed;
+      if (its.placed !== placed.join()) gl.bufferSubData(gl.ARRAY_BUFFER, web.spots * 12, globe, web.spots * 3);
+      its.placed = placed.join();
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     meshes.set(web, its);
@@ -320,7 +320,7 @@ export function createCard(gl, numbers) {
   }
 
   /** For what is asked beside his mesh: another number of spots each time. */
-  const [asked, answered, askedAs] = [gl.createBuffer(), gl.createBuffer(), gl.createVertexArray()];
+  const [asked, askedAs] = [gl.createBuffer(), gl.createVertexArray()];
   gl.bindVertexArray(askedAs);
   gl.bindBuffer(gl.ARRAY_BUFFER, asked);
   gl.enableVertexAttribArray(0);
@@ -358,10 +358,12 @@ export function createCard(gl, numbers) {
      * A mesh of web.js to where the body has its spots: position, wall, rim, and of the spots of the ball also normal and stretch. of: { numbers: flesh.numbers, caps, lie, now: { cx, cz, floor, drop, size, lying },
      * fills, lined(wall), asks: { points, starts } }: other spots of his, those in the flesh first, then those in each cap, from `starts` on. The spots of the ball that a patch covers are where they were without it. → where those other spots are; null: it did not do it, and nothing was changed.
      */
-    lay(mesh, of) {
-      const { web, globe, position, normal, stretch, wall, rim, count } = mesh;
+    lay(mesh, of) { return this.take(mesh, this.ask(mesh, of)); },
+    /** The first half of it: the card begins, and nobody waits. at: webAhead(), when the web is not there yet. → for take() */
+    ask({ web, globe, count }, of, at = { globe, placed: web.placed }) {
       const { spots, first } = web;
-      const { to, back } = placesOf(web, globe, count);
+      const its = placesOf(web, at, count);
+      const { to, answered } = its;
       gl.activeTexture(gl.TEXTURE0);
       const { rows, count: many, lattice } = of.numbers;
       if (many) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 4, many, 0, gl.RGBA, gl.FLOAT, rows);
@@ -385,21 +387,21 @@ export function createCard(gl, numbers) {
       run(0, OF_BALL, 0, spots);
       const start = spots * OF_BALL;
       const { points, starts } = of.asks;
-      const others = new Float32Array((points.length / 3) * OF_PATCH);
-      if (of.caps.length || others.length) {
+      const others = (points.length / 3) * OF_PATCH;
+      if (of.caps.length || others) {
         gl.useProgram(patch.program);
         flesh(patch, of);
         of.caps.forEach((cap, i) => {
           capOf(patch, cap);
           run(start + (first[i] - spots) * OF_PATCH, OF_PATCH, first[i], (first[i + 1] ?? count) - first[i]);
         });
-        if (others.length) {
+        if (others) {
           gl.bindVertexArray(askedAs);
           gl.bindBuffer(gl.ARRAY_BUFFER, asked);
           gl.bufferData(gl.ARRAY_BUFFER, points, gl.STREAM_DRAW);
           gl.bindBuffer(gl.ARRAY_BUFFER, null);
           gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, answered);
-          gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, others.byteLength, gl.STREAM_READ);
+          gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, others * 4, gl.STREAM_READ);
           for (let i = 0; i + 1 < starts.length; i++) {
             if (i) capOf(patch, of.caps[i - 1]);
             else gl.uniform1i(patch.at('uType'), TYPES.length);
@@ -408,6 +410,20 @@ export function createCard(gl, numbers) {
         }
       }
       gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
+      gl.flush();
+      return (its.asked = { of, others });
+    },
+    /** The second half: waits until it is there. null too when the same mesh was asked for something else since. */
+    take(mesh, ask) {
+      const { web, position, normal, stretch, wall, rim, count } = mesh;
+      const its = meshes.get(web);
+      if (!its || its.asked !== ask) return null;
+      const { to, answered, back } = its;
+      const { of } = ask;
+      const { spots } = web;
+      const start = spots * OF_BALL;
+      const { points } = of.asks;
+      const others = new Float32Array(ask.others);
       gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER, to);
       gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, back);
       if (others.length) {

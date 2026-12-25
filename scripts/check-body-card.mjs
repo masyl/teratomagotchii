@@ -78,6 +78,29 @@ try {
       delete row.turns;
       rows.push(row);
     }
+    // Asked a picture ahead: his mesh is still the one before until then, his parts go elsewhere, and what was asked in between does not count.
+    let early = 0;
+    // (A triangle that a patch covers is only one spot of it three times.)
+    const compare = (a, b, { caps }) => {
+      // Not the very edge of a cap that is too tight, as above.
+      const isEdge = (v) => v >= a.web.spots * 3 && caps.some(({ dir, cos }) => Math.abs(dir.reduce((sum, w, k) => sum + w * a.globe[v + k], 0) - cos) < 1e-6);
+      for (let i = 0; i < a.web.drawn; i++) if (a.index[i - (i % 3)] !== a.index[i - (i % 3) + 1] && !isEdge(a.index[i] * 3)) for (let k = 0, v = a.index[i] * 3; k < 3; k++) early = Math.max(early, Math.abs(a.position[v + k] - b.position[v + k]));
+    };
+    for (const recipe of Object.values(SHAPES)) {
+      const to = (by) => tidy({ ...recipe, flesh: { ...recipe.flesh, sag: 1 + by / 20 }, parts: recipe.parts.map((part) => (part.kind === 'eye' ? { ...part, at: [part.at[0] + by, part.at[1]] } : part)) });
+      const like = createBody(to(0));
+      const [a, b] = [0, 1].map(() => like.mesh({ rows: 36, fine: 2, thickness: false }));
+      const before = b.globe.slice();
+      const [other, next] = [2, 5].map((by) => createBody(to(by), { like }));
+      for (const one of [next, other, next]) one.ask(b, cardOf());
+      if (before.some((v, i) => v !== b.globe[i])) throw new Error('ahead: his mesh is another one already');
+      next.fit(b, cardOf());
+      createBody(to(5), { like }).fit(a);
+      compare(a, b, next);
+      other.fit(b, cardOf());
+      createBody(to(2), { like }).fit(a);
+      compare(a, b, other);
+    }
     // How long: a slider that moves, at High.
     const times = {};
     for (const [name, recipe] of [['round', SHAPES.round], ['round with 30 strokes more', more(SHAPES.round, 30)]]) {
@@ -104,7 +127,7 @@ try {
     next.fit(mesh, card);
     createBody(next.recipe, { like: body }).fit(same);
     const lost = { off: mesh.position.reduce((most, v, i) => Math.max(most, Math.abs(v - same.position[i])), 0), again: cardOf() };
-    return { made, rows, times, lost };
+    return { made, rows, early, times, lost };
   });
   if (process.argv.includes('--all')) for (const row of all.rows) console.log(JSON.stringify(row));
   const worst = (key) => all.rows.reduce((a, b) => (b[key] > a[key] ? b : a));
@@ -114,6 +137,8 @@ try {
   console.log(`ok  and what is asked beside his mesh, on his skin and in him: ${(worst('told').told * 10).toFixed(4)} mm at most (${worst('told').name})`);
   assert(all.rows.every(({ turned }) => turned[1] < 3), JSON.stringify(all.rows.filter(({ turned }) => turned[1] >= 3)));
   console.log(`ok  and its normals, of 99 % of the spots: ${Math.max(...all.rows.map(({ turned }) => turned[1]))}° at most`);
+  assert(all.early < 0.01, `ahead: ${all.early} cm`);
+  console.log(`ok  asked a picture ahead he is the same, his parts moved too: ${(all.early * 10).toFixed(4)} mm at most`);
   assert(all.lost.off < 1e-6 && all.lost.again === null, JSON.stringify(all.lost));
   console.log(`ok  a card that is lost is not missed`);
   console.log(`    made in ${Math.round(all.made)} ms; ms for another shape at High: ${JSON.stringify(all.times)}`);
