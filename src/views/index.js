@@ -11,6 +11,7 @@ export const VIEWS = {
   top: { load: () => import('./top/index.js'), nameKey: 'view.top' },
   lcd: { load: () => import('./lcd/index.js'), nameKey: 'view.lcd' },
   real: { load: () => import('./real/index.js'), nameKey: 'view.real', looks: true, draws: 'asks' },
+  editor: { load: () => import('./editor/index.js'), nameKey: 'view.editor', looks: true, draws: 'asks' },
 };
 
 export const DEFAULT_VIEWS = ['3d'];

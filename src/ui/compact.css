@@ -294,3 +294,9 @@
     left: 0;
   }
 }
+/* The longest menu ends over the row of the action button, as the panel does; the rest of it scrolls. */
+@media (max-width: 720px) and (min-height: 481px) {
+  #hud:has(.action:not([hidden])) .menu[data-ui='render-menu'] {
+    max-height: calc(100dvh - var(--from, 0px) - 108px - env(safe-area-inset-bottom));
+  }
+}

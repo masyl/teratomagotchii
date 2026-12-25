@@ -47,12 +47,13 @@ function seenIn(mode) {
 }
 
 /**
+ * first: which of the shapes he is, or the name of another one with its `recipe`.
  * box: takes the canvas. hair: `state.hair` (hair/his.js). look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS, or specs of graphics/settings.js, that may be used, the best first; isFixed: only the first, unless it fails. isOne: never two graphics contexts at a time: a phone or a tablet. fast: nothing moves by itself.
  * isUsed(): whether this is the view that is played in now.
  * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), room(), first(), still(), level(name), trouble(words), poor(), lost() }; still: the camera has stopped; first: a new one
  * was drawn for the first time; trouble: something failed, and it is tried more simply.
  */
-export function createScene({ box, first, inside, hair = null, place, facts, light, look, levels: given, vision, fast, isFixed, isOne = false, isUsed, on }) {
+export function createScene({ box, first, recipe: given_ = null, inside, hair = null, place, facts, light, look, levels: given, vision, fast, isFixed, isOne = false, isUsed, on }) {
   const at = { turn: 0, rise: 12, away: 1, spot: null };
   let specs = new Map();
   let levels = [];
@@ -64,6 +65,11 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
   let pace = createPace(levels);
   const motion = createMotion();
   const wanted = { first, inside, light, place, hair };
+  /** That of the game (`state.body`), one at a time, beside the shapes. */
+  let mine = given_ && { name: first, recipe: given_ };
+  const recipeOf = (name) => SHAPES[name] ?? mine.recipe;
+  /** His hair as the game has it, on whichever he is. */
+  const haired = (name) => withHair(recipeOf(name), wanted.hair, { isMine: !SHAPES[name] });
   /** A place was too much for this machine, or could not be made: from then on he is on the simple desk. */
   let isBare = false;
   let again = AGAIN;
@@ -156,13 +162,13 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
   function partsOf(name, isInside, levelName, cut = '') {
     const { level } = specs.get(levelName);
     const [web, { segments, hairs }] = [webOf(level), level];
-    const recipe = cut ? withHair(SHAPES[name], wanted.hair).recipe : SHAPES[name];
+    const recipe = cut ? haired(name).recipe : recipeOf(name);
     const message = { recipe, inside: isInside, web, nodes: segments + 1, hairs };
     const about = `${name} ${isInside} ${Object.values(web)} ${segments} ${hairs}`;
     forget(cut);
     // The skin does not know of his hair.
     return {
-      woven: Promise.all([ask('mesh', about, { ...message, recipe: SHAPES[name] }), ask('hair', `${about} ${cut}`, message)]).then(([mesh, hair]) => ({ mesh, hair })),
+      woven: Promise.all([ask('mesh', about, { ...message, recipe: recipeOf(name) }), ask('hair', `${about} ${cut}`, message)]).then(([mesh, hair]) => ({ mesh, hair })),
       body: () => {
         const key = `${name} ${isInside} ${cut}`;
         if (!bodies.has(key)) {
@@ -241,7 +247,7 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
   /** → whether all is as it was asked for */
   async function makeOne() {
     await engineReady();
-    const wants = () => ({ first: wanted.first, inside: wanted.inside, cut: withHair(SHAPES[wanted.first], wanted.hair).key, level: pace.level, place: placeNow(), engine: engineName() });
+    const wants = () => ({ first: wanted.first, inside: wanted.inside, cut: haired(wanted.first).key, level: pace.level, place: placeNow(), engine: engineName() });
     const want = wants();
     if (stage && sameAs(now, want)) {
       // Another place was asked for and then not: the house was at work for that one.
@@ -540,7 +546,13 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
 
   return {
     camera, at,
-    first(name) {
+    /** recipe: of one that is none of the shapes; another name for another one. */
+    first(name, recipe = null) {
+      if (recipe && mine?.name !== name) {
+        // What was made for the one before is not asked for again.
+        for (const made of [woven, bodies]) for (const key of made.keys()) if (mine && key.includes(mine.name)) made.delete(key);
+        mine = { name, recipe };
+      }
       wanted.first = name;
       remake();
     },

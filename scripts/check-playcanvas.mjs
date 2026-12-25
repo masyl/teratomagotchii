@@ -240,6 +240,7 @@ if (first) try {
     const cases = {
       desk: { tattoos },
       ...(isWhole && {
+        medium: { preset: 'medium' }, high: { preset: 'high', place: 'mirror' }, fine: { preset: 'high', place: 'desk', hour: 10, frames: 12 },
         middle: { level: 'middle' }, hair: { body: 'rises', camera: { away: 0.55, turn: 20, rise: 15 } }, mirror: { place: 'mirror', body: 'spreads' },
         window: { place: 'window' }, bed: { place: 'bed' }, floor: { place: 'floor' }, day: { place: 'window', hour: 13, body: 'rises' },
       }),
