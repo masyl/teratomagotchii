@@ -307,7 +307,7 @@ package object has `update(dt)`; `lateUpdate` exists on `controls` only.
 | --- | --- | --- |
 | `pointerdown`, `pointermove`, `pointerup` | `{ x, y, nx, ny, pointerId, pointerType, button }` | pointer |
 | `rightclick` | the same; the right button went down | pointer |
-| `wheel` | `{ deltaY }` | pointer |
+| `wheel` | `{ deltaX, deltaY }` | pointer |
 | `lang` | `{ lang }` | i18n |
 | `pixel` | `{ step, size }` | pipeline |
 | `skin` | `{ tone, hex, shades }` | skin |
@@ -560,7 +560,7 @@ pointer.primary        // { x, y, nx, ny, down, pointerId, pointerType } (CSS px
 pointer.touches        // the pointers that are down now, same shape
 pointer.ray(nx, ny, target)   // world THREE.Ray through the camera
 pointer.takeWheel()    // accumulated wheel deltaY since the last call
-pointer.inject(type, { x, y, button, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
+pointer.inject(type, { x, y, button, deltaX, deltaY, pointerId, pointerType })  // 'move' | 'down' | 'up' | 'wheel': synthetic input
 ```
 
 The **right button** is a command, not a press: when it goes down the hub emits `rightclick`, and nothing
@@ -1743,7 +1743,12 @@ With a tool for fine work in the hand, or to look at him with empty hands, the r
   so that he fills the free part of the picture between the bar and the action button. It leans to the side of the work and goes up or down with it, in three zones each way with some play. **While the tool is pressed the picture stands still**; it moves after the stroke.
   A place may give other heights: `near: { low, level, high }` in its definition, degrees (the mirror does, so that his reflection stays in the picture). `near.wide` is the lens of the view it has left: what goes by how much the player sees of the table (`placement.seen`) uses it.
 - **Turning him** (`turn.js`, the one owner of the angle): any angle, as far round as one likes. He is turned on his mat (`gotchii.turnTo(yaw)`), not the camera around him: no wall, glass or lamp comes between. The buttons `near-left` and `near-right` at his sides (under him where the picture is too narrow) and the keys `←` `→`: held they turn him on,
-  1.9 rad/s, and he swings out; a short press (under 0.25 s) is a step of 45°, as `near.around(±1)`. + and right: his face goes to the right of the picture. `near-face`, there when he is more than 12° awry, and `near.face()` bring his face back the short way. `near.turned`: degrees, −179 … 180. While a tool is on him he is not turned. He turns back at the end; the angle is not saved.
+  1.9 rad/s, and he swings out; a short press (under 0.25 s) is a step of 45°, as `near.around(±1)`. + and right: his face goes to the right of the picture. `near-face`, there when he is more than 12° awry, and `near.face()` bring his face back the short way. `near.turned`: degrees, −179 … 180. While a tool is on him he is not turned.
+  **By dragging**: a press beside him, in either way to be near, takes hold of the turning (`near.isDragged`): he goes with the pointer or the finger, 1.4 times as far as his skin would, and swings on when it lets go; a press on him stops him and does what it does. `near.meets(ray)` says what is on him, to 1.1 of his radius, for the hands (`aim.js`) and for the drag alike. The wheel turns him
+  too (event `wheel`: `{ deltaX, deltaY }`), and leaves the gap of the hands alone there.
+- **He stays as he was turned** at this place: after a stroke, another tool, Step back, a close-up. In the wide view `near-face` is under the loupe. His face comes round by itself, by his own little shuffle (`gotchii.shuffle()`, `felt` `shuffle`, 3 rad/s), when something needs it: a spoon or a candy in a hand on him or within 17 cm, a blanket over him, a game that is played to him from behind (`play`, `marvel`). Two hands
+  that take him have him straight; another place and both resets turn him back at once. The angle is not saved.
+- **From behind**, more than 115° round, he makes himself heard every 6 to 15 s and turns his eyes as far as they go (`gotchii.wonder(degrees)`, `felt` `wonder`); his eyes follow a tool up to 100° from his face. What the room does to him (`velocity`, a stroke, a roll) goes through his own frame (`toHim`), so he leans and his hair swings the right way however he is turned.
 - **The room**: `shade.dim({ at, eye, amount })` darkens what is farther than some cm from him, in the picture only: no light is changed. Nothing but him can be pointed at (`near.reaches(it)`; beside him the pointer is at his distance, `near.beside(ray)`), nothing is outlined, and a press beside him does nothing.
   The other hand waits under the picture. `gotchii.hush(amount)` makes him calmer, `gotchii.watch` has him look at the tool.
 - **The hand** comes from its own side and from below, where his skin leaves room for it, else from further below or from above (`near.facing`). Its tip is right under the pointer while pressed (`GrabSystem.steady`), whatever the hand does around it. For a finger it is 46 CSS px above it (`near.above`), from the first moment to the end of the stroke.
