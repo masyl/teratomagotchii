@@ -23,11 +23,11 @@ const KEYS = {
 };
 
 /**
- * views: what this page shows, by id; show(views): shows others; draw(engine): has the 3D views drawn by another engine; again(): loads the page as it is, with three.js in the place of an engine that failed; restart(): starts the game over; stories: those that can be begun (stories.js); condition: how Gotchii is, and what sets it (game/condition.js); isActive(pane): whether that pane is the one in use;
+ * views: what this page shows, by id; show(views): shows others; draw(engine): has the 3D views drawn by another engine; model(key, value): draws Gotchii of the pixel 3D from another body, or finer; again(): loads the page as it is, with three.js in the place of an engine that failed; restart(): starts the game over; stories: those that can be begun (stories.js); condition: how Gotchii is, and what sets it (game/condition.js); isActive(pane): whether that pane is the one in use;
  * next(): the keys go
  * to the next pane; width(): of the whole page, px; version: of the build.
  */
-export function createShared({ settings, views, show, draw, again, restart, stories, condition, isActive, next, width, version }) {
+export function createShared({ settings, views, show, draw, model, again, restart, stories, condition, isActive, next, width, version }) {
   const listeners = new Set();
   let isFinger = matchMedia('(pointer: coarse)').matches;
   let isKnown = false;
@@ -56,6 +56,7 @@ export function createShared({ settings, views, show, draw, again, restart, stor
     views,
     show,
     draw,
+    model,
     again,
     restart,
     stories,

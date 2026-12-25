@@ -11,7 +11,7 @@ import { overlapping, validate } from './recipe.js';
  * Points are in the body's frame, cm: +X right, +Y up, +Z to the player, the surface he lies on is y = 0, his middle over the origin.
  */
 
-export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
+export { AT_REST, DENTS, POSE_GLSL, REST, applyPose, poseAll, poseFrame, poseNumbers, pressedAt, unpose } from './pose.js';
 export { MATERIAL, createMotion } from './material.js';
 export { DEG, RADIUS, VOLUME, angle, ball, dirOf, frameAt, placeOf, walk } from './globe.js';
 export { KINDS, SHOWS, seenOf, sunkOf } from './parts.js';
@@ -257,11 +257,17 @@ export function createBody(recipe, { inside = false, lying = true } = {}) {
     },
     /** How much flesh is behind a spot, straight in, cm. */
     thickness: (spot) => thicknessAt(spot.position, spot.normal),
-    /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. */
-    where(point, numbers = null) {
-      const p = flesh.back(getUp(numbers ? unpose([...point], numbers) : [...point]));
+    /** The reverse: where in the flesh a point is → { dir, depth }; under 0 it is out of him. Holes count as flesh. isLifted: the point is of him as `lifted` has him. */
+    where(point, numbers = null, isLifted = false) {
+      const at = numbers ? unpose([...point], numbers) : [...point];
+      const p = flesh.back(isLifted ? [at[0] / size + cx, at[1] / size + floor + drop, at[2] / size + cz] : getUp(at));
       const r = length(p);
       return { dir: unit(p), depth: (1 - r / RADIUS) * 100 };
+    },
+    /** A spot of him as he lies → where the same flesh is when he is held, with nothing flat under him; his middle and his top stay where they are. */
+    lifted(point) {
+      const p = getUp([...point]);
+      return [(p[0] - cx) * size, (p[1] - floor - drop) * size, (p[2] - cz) * size];
     },
     /** Every spot of the skin that a ray meets, the nearest first → [{ …at(dir), away, into }]; into: it goes into him there. */
     rays(from, direction, numbers = null) {

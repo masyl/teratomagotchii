@@ -18,6 +18,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 /** `styleOf(lock)`: { style, set } of its patch; `sideOf(lock, target)`: which way a parting sends it. */
 export function createFall(shape, { styleOf, sideOf }) {
+  const eyes = shape.eyes ?? EYES;
   const way = new THREE.Vector3();
   const styled = new THREE.Vector3();
   const out = new THREE.Vector3();
@@ -36,8 +37,8 @@ export function createFall(shape, { styleOf, sideOf }) {
     const least = RADIUS * (1 - 0.05 * at.y) + over + 0.25 * Math.max(0, at.x) * Math.max(0, 0.6 - at.y);
     let moved = false;
     if (far < RADIUS + 3.5) {
-      EYES.forEach(({ dir, radius }, i) => {
-        const [share, more] = KEEPS[i];
+      eyes.forEach(({ dir, radius }, i) => {
+        const [share, more] = KEEPS[Math.min(i, 1)];
         const keeps = (radius * share + more) / RADIUS;
         const cos = at.dot(dir);
         if (cos <= Math.cos(keeps)) return;

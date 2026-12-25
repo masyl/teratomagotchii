@@ -1,3 +1,4 @@
+import { BODIES, DETAILS, bodyOf, detailOf } from '../gotchii/model.js';
 import { STRINGS } from '../i18n/strings.js';
 import { DEFAULT_ENGINE, ENGINE_NAMES, engineFor } from '../render/engine.js';
 import { compact, twoHomes } from './compact.js';
@@ -481,7 +482,26 @@ export class Hud {
       this._text('h2', () => this._t('engine.label')),
       el('div.choices', {}, ...this._engines('render-engine')),
       this._text('p.note', () => this._aboutEngine()),
+      ...this._bodies(),
     );
+  }
+
+  /** Which body Gotchii is drawn from, how fine, and with how many triangles now; another one loads the page anew. */
+  _bodies() {
+    const { game } = this;
+    const { settings, page } = game;
+    const choice = (key, id, now) => this._button(`render-${key}-${id}`, { text: () => this._t(`gotchii.${key}.${id}`), pressed: () => now() === id, onClick: () => now() !== id && page.shared.model(key, id) });
+    const fine = el('div.choices', {}, ...Object.keys(DETAILS).map((id) => choice('detail', id, () => detailOf(settings))));
+    this._bind(() => bodyOf(settings) !== 'shared', (hidden) => (fine.hidden = hidden));
+    let counted = '';
+    // (Counted only while somebody looks.)
+    const many = () => (counted = this.menu === 'render' ? new Intl.NumberFormat(this._t('time.hours') === '12' ? 'en' : 'fr').format(game.gotchii.triangles ?? 0) : counted);
+    return [
+      this._text('h2', () => this._t('gotchii.body.label')),
+      el('div.choices', {}, ...BODIES.map((id) => choice('body', id, () => bodyOf(settings)))),
+      fine,
+      this._text('p.note', () => this._t('gotchii.triangles', { n: many() })),
+    ];
   }
 
   _resets() {

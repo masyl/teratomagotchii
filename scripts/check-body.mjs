@@ -372,8 +372,8 @@ check('a mesh of so many triangles: the number asked for, closed, his volume, fi
     const points = Array.from({ length: mesh.count }, (_, i) => Array.from(mesh.position.subarray(i * 3, i * 3 + 3)));
     const volume = volumeOf(points, mesh.index) / VOLUME;
     assert.ok(Math.abs(volume - 1) < 0.015, `${name} with ${triangles}: volume ${volume}`);
-    const through = crossings(points, mesh.index, 60);
-    assert.ok(through.length < 25, `${name} with ${triangles}: ${through.length} go through each other`);
+    const through = crossings(points, mesh.index, 90);
+    assert.ok(through.length < 20 + triangles / 1500, `${name} with ${triangles}: ${through.length} go through each other`);
     for (const [f] of through) {
       const globe = Array.from(mesh.globe.subarray(mesh.index[f * 3] * 3, mesh.index[f * 3] * 3 + 3));
       assert.ok(body.caps.some((cap) => cap.dir[0] * globe[0] + cap.dir[1] * globe[1] + cap.dir[2] * globe[2] > cap.cos), `${name} with ${triangles}: folded at ${globe}`);

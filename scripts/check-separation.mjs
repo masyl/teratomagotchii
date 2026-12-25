@@ -2,13 +2,14 @@
 /**
  * Hands and what they hold do not go through things (ARCHITECTURE §7.5), every package real, at both sizes. Measured on the
  * vertices of the hands and of the held thing against the meshes of what stands there, not on what the game computes with.
- * `--query renderer=…` adds URL parameters; `--off` shows what the measure finds without the separation (it must fail).
+ * `--at-work` leaves out the long way over the whole desk. `--query renderer=…` adds URL parameters; `--off` shows what the measure finds without the separation (it must fail).
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
 const extra = process.argv.includes('--query') ? `&${process.argv[process.argv.indexOf('--query') + 1]}` : '';
 const OFF = process.argv.includes('--off');
+const atWork = process.argv.includes('--at-work');
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
 const install = (game, off) => {
   const { debug, time, interactables } = game;
@@ -172,7 +173,7 @@ async function suite([width, height]) {
   try {
     await h.game(install, OFF);
     const bad = [];
-    for (const [id, mode, guest] of [[null, 'right'], ['sponge', 'right'], ['towel', 'right'], ['brush', 'right'], ['spoon', 'right'], ['bowl', 'right'], ['jar', 'right'], ['basin', 'right'], ['gotchii', 'both'], ['towel', 'both'], [null, 'left'], ['sponge', 'left'], [null, 'right', true]]) {
+    for (const [id, mode, guest] of atWork ? [['gotchii', 'both']] : [[null, 'right'], ['sponge', 'right'], ['towel', 'right'], ['brush', 'right'], ['spoon', 'right'], ['bowl', 'right'], ['jar', 'right'], ['basin', 'right'], ['gotchii', 'both'], ['towel', 'both'], [null, 'left'], ['sponge', 'left'], [null, 'right', true]]) {
       const r = await h.game((game, { id, mode, guest, reach, LINES }) => {
         const { sep } = window;
         sep.fresh(mode);
