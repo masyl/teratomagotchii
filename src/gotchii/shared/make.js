@@ -1,4 +1,5 @@
 import { createBody } from '../../body/index.js';
+import { websOf } from '../../body/web.js';
 
 /** The skin of the shared body as the pixel 3D needs it (docs/BODY.md part 7.7): made once, in maker.js beside the page. Pure: no three.js. */
 
@@ -42,19 +43,45 @@ export function opened({ half, gape, open, reach }, share) {
 }
 
 /**
- * → { measured, position, normal, globe, wall, rim, index, count, held, heldNormal, mouths }: body.mesh() with so many triangles; the same as nothing is under him; and
- * inside: inside out; for each mouth { id, spots, position, normal }: how far its spots go from `position` and `normal`, at each of STEPS steps, one after the other.
+ * → { measured, mesh, normal, held, heldNormal, mouths }: body.mesh() with about so many triangles, and its normals; the same as nothing is under him; and
+ * inside: inside out; for each mouth { id, spots, position, normal }: how far its spots go from those of the mesh, at each of STEPS steps, one after the other.
  */
 export function makeSkin({ recipe, triangles, inside = false }) {
   const body = inside ? createInside(recipe) : createBody(recipe);
-  const { position, globe, wall, rim, index, count } = body.mesh({ triangles, thickness: false });
-  const normal = normalsOf(position, index);
-  const held = new Float32Array(position.length);
+  const mesh = body.mesh({ ...websOf(triangles, body.caps), thickness: false });
+  const list = () => new Float32Array(mesh.position.length);
+  const made = { measured: body.measured, mesh, normal: list(), held: list(), heldNormal: list(), mouths: null };
+  lie(made, body);
+  made.mouths = mouthsOf(made, body);
+  return made;
+}
+
+/** The same skin for another shape with the same kinds of parts (`fitsWeb`), in place: `body` is that one. Its mouths are null: mouthsOf() makes them when one opens. */
+export function fitSkin(made, body) {
+  body.fit(made.mesh);
+  made.mouths = null;
+  lie(made, body);
+}
+
+const spotIn = (globe) => (i, cap) => globe[i * 3] * cap.dir[0] + globe[i * 3 + 1] * cap.dir[1] + globe[i * 3 + 2] * cap.dir[2] > cap.cos;
+
+/** All that follows from where its spots are. */
+function lie(made, body) {
+  const { mesh, normal, held, heldNormal } = made;
+  const { position, globe, rim, index, count } = mesh;
+  normalsOf(position, index, normal);
   for (let i = 0; i < position.length; i += 3) held.set(body.lifted([position[i], Math.max(position[i + 1], 0), position[i + 2]]), i);
+  normalsOf(held, index, heldNormal);
   // Behind an eye two caps have each a rim of their own: the one of a lid is told from that of a lip by its sign.
-  const at = (i, cap) => globe[i * 3] * cap.dir[0] + globe[i * 3 + 1] * cap.dir[1] + globe[i * 3 + 2] * cap.dir[2] > cap.cos;
+  const at = spotIn(globe);
   for (const cap of body.caps) if (cap.type !== 'hole') for (let i = 0; i < count; i++) if (at(i, cap)) rim[i] *= -1;
-  const mouths = inside ? [] : body.caps.filter((cap) => cap.part.kind === 'mouth').map((cap) => {
+}
+
+/** How far the spots of each of his mouths go when it opens. */
+export function mouthsOf({ mesh, normal }, body) {
+  const { position, globe, index, count } = mesh;
+  const at = spotIn(globe);
+  return body.inside ? [] : body.caps.filter((cap) => cap.part.kind === 'mouth').map((cap) => {
     const spots = Uint32Array.from(Array.from({ length: count }, (_, i) => i).filter((i) => at(i, cap)));
     const dirs = new Float32Array(spots.length * 3);
     spots.forEach((i, n) => dirs.set(globe.subarray(i * 3, i * 3 + 3), n * 3));
@@ -80,8 +107,7 @@ export function makeSkin({ recipe, triangles, inside = false }) {
     Object.assign(cap, asIs);
     return made;
   });
-  return { measured: body.measured, position, normal, globe, wall, rim, index, count, held, heldNormal: normalsOf(held, index), mouths };
 }
 
 /** Its arrays, to hand over. */
-export const buffersOf = (made) => [...new Set([made, ...made.mouths].flatMap((part) => Object.values(part)).filter(ArrayBuffer.isView).map(({ buffer }) => buffer))];
+export const buffersOf = (made) => [...new Set([made, made.mesh, made.mesh.web, ...made.mouths].flatMap((part) => Object.values(part)).filter(ArrayBuffer.isView).map(({ buffer }) => buffer))];

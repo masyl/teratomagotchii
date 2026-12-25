@@ -9,6 +9,12 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: it is seen in the pixel 3D only, and it still does nothing to Gotchii.
 
+## 2026-12-25 · Pixel 3D, shared model: another body is there at once
+
+- With the shared model (menu "Rendering", or `body=shared`), Gotchii becomes another one in the next picture when the game gives him another body: no reload any more. His eyes, mouth and hair go along, and so does his inside.
+- The pixel 3D shows him a little sooner: his skin is made in a third of the time.
+
+Known rough edges: the edge of his lips is a little thinner than before. With the finest shared model a change takes about 75 ms. The other model, "as before", is still always the same round one. Not tried on a real phone.
 ## 2026-12-25 · The weather, in every view
 
 - When it rains or storms in the pixel 3D (the sounds Rain and Storm in the menu Sound), it does so in every view: drops run down the window in 3D realism, the sky is grey and no sun falls in from above, there are streaks on the little device, and the text says it when Toma looks around.

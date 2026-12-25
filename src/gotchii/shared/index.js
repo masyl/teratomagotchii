@@ -2,7 +2,8 @@ import { createBody } from '../../body/index.js';
 import recipe from '../../body/first/round.js';
 import { Color } from 'three';
 import { PALETTE } from '../../palette.js';
-import { createInside, makeSkin } from './make.js';
+import { fitsWeb } from '../../body/web.js';
+import { createInside, fitSkin, makeSkin } from './make.js';
 import { createSharedFace } from './face.js';
 import { createSharedHair } from './hair.js';
 import { createSharedShape } from './shape.js';
@@ -13,7 +14,7 @@ import { createSharedSkin } from './skin.js';
  * dots. Any recipe will do. It takes the place of shape.js, of the skin of body.js and of face.js, with their interfaces: index.js does not know which it has.
  */
 
-function made(order) {
+function weave(order) {
   return new Promise((resolve) => {
     const here = () => resolve(makeSkin(order));
     let worker;
@@ -43,28 +44,62 @@ const untilStill = async (shape) => {
   while (shape.turning) await new Promise((resolve) => setTimeout(resolve, 100));
 };
 
-/** → { shape, eyes, createSkin(…), createLining(), createFace(…), createHair(…) } */
+/**
+ * → { shape, eyes, createSkin(…), createLining(), createFace(…), createHair(…), become(recipe) }
+ * become: he is that one from the next picture on (docs/BODY.md part 7.7): with the triangles that he has when it has the same kinds of parts, else with others, made here. → whether
+ * other meshes are in his group than before.
+ */
 export async function createModel({ triangles, hairs, of = recipe }) {
-  const skin = await made({ recipe: of, triangles });
-  const body = createBody(of, { measured: skin.measured });
+  let made = await weave({ recipe: of, triangles });
+  let body = createBody(of, { measured: made.measured });
   const shape = createSharedShape(body);
+  let [skin, hair, face] = [null, null, null];
+  /** His inside: { skin, made, of: the recipe that it is of }, once it is there. */
+  let lining = null;
+  /** The same skin for another body, or another skin. */
+  const refit = (old, next, order) => {
+    if (!fitsWeb(old.mesh.web, next.caps)) return makeSkin(order);
+    fitSkin(old, next);
+    return old;
+  };
+  /** Only what is seen is made: his inside when he is turned. */
+  function turnInside() {
+    if (lining.of === of) return;
+    lining.of = of;
+    const next = createInside(of, { like: lining.body });
+    lining.made = refit(lining.made, next, { recipe: of, triangles, inside: true });
+    lining.body = shape.inner = next;
+    lining.skin.wear(lining.made, next);
+  }
   return {
-    recipe: of,
+    get recipe() { return of; },
     shape,
     /** For the bags under them, and what is kept off them: { dir, radius }. */
     eyes: shape.eyes,
-    createSkin: (how) => createSharedSkin(shape, skin, how),
+    createSkin: (how) => (skin = createSharedSkin(shape, body, made, how)),
     /** His inside: until this is there it is the plain ball of body.js. */
     async createLining() {
       await whenIdle();
-      const inside = await made({ recipe: of, triangles, inside: true });
-      const lining = createSharedSkin(shape, inside, { plain: 1, lining: new Color(PALETTE.lining) });
-      const inner = createInside(of, { measured: inside.measured });
+      const its = of;
+      const inside = await weave({ recipe: its, triangles, inside: true });
+      const inner = createInside(its, { measured: inside.measured });
+      const own = createSharedSkin(shape, inner, inside, { plain: 1, lining: new Color(PALETTE.lining) });
       await untilStill(shape);
       shape.inner = inner;
-      return lining;
+      lining = { skin: own, made: inside, body: inner, of: its };
+      return { ...own, update: (tones) => (turnInside(), own.update(tones)) };
     },
-    createHair: (what) => createSharedHair(shape, body, hairs, what),
-    createFace: (tones) => createSharedFace(shape, body, tones),
+    createHair: (what) => (hair = createSharedHair(shape, body, hairs, what)),
+    createFace: (tones) => (face = createSharedFace(shape, body, tones)),
+    become(next = recipe) {
+      if (next === of || JSON.stringify(next) === JSON.stringify(of)) return false;
+      of = next;
+      body = createBody(of, { like: body });
+      made = refit(made, body, { recipe: of, triangles });
+      shape.become(body);
+      skin.wear(made, body);
+      hair.become(body);
+      return face.become(body);
+    },
   };
 }

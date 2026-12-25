@@ -10,6 +10,8 @@ import { randomOf } from '../../views/real/hair/ground.js';
 
 /** He at rest as a table over the globe, so many squares along each side of a die. */
 const GRID = 44;
+/** The same while he is being shaped: his hair goes along on that until it is laid anew. */
+const ROUGH = 18;
 /** Steps between two nodes of a line. */
 const STEPS = 2;
 /** The nearest hair comes to the middle of an eye, as a share of its radius plus cm: the larger one may be half covered. */
@@ -23,10 +25,10 @@ export const STATES = ['dry', 'mad', 'wet', 'styled'];
 const SIDES = [(x, y) => [x, y, 1], (x, y) => [-x, y, -1], (x, y) => [1, y, -x], (x, y) => [-1, y, x], (x, y) => [x, 1, -y], (x, y) => [x, -1, y]];
 
 /** His skin with its holes sealed: → at(x, y, z, out): out has the position there and the normal, six numbers. */
-export function createGlobe(body, depth = 1e-6) {
-  const n = GRID + 1;
+export function createGlobe(body, squares = GRID, depth = 1e-6) {
+  const n = squares + 1;
   const dirs = new Float32Array(6 * n * n * 3);
-  const spread = Array.from({ length: n }, (_, i) => Math.tan(((i / GRID) * 2 - 1) * (Math.PI / 4)));
+  const spread = Array.from({ length: n }, (_, i) => Math.tan(((i / squares) * 2 - 1) * (Math.PI / 4)));
   SIDES.forEach((side, f) => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) dirs.set(unit(side(spread[i], spread[j])), ((f * n + j) * n + i) * 3);
   });
@@ -34,7 +36,7 @@ export function createGlobe(body, depth = 1e-6) {
   const sheet = new Float32Array(6 * n * n * 6);
   for (let f = 0; f < 6; f++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const own = (f * n + j) * n + i;
-    const p = (a, b) => ((f * n + clamp(b, 0, GRID)) * n + clamp(a, 0, GRID)) * 3;
+    const p = (a, b) => ((f * n + clamp(b, 0, squares)) * n + clamp(a, 0, squares)) * 3;
     const [l, r, b, t] = [p(i - 1, j), p(i + 1, j), p(i, j - 1), p(i, j + 1)];
     const [ux, uy, uz] = [0, 1, 2].map((k) => at[r + k] - at[l + k]);
     const [vx, vy, vz] = [0, 1, 2].map((k) => at[t + k] - at[b + k]);
@@ -42,7 +44,7 @@ export function createGlobe(body, depth = 1e-6) {
     if (dot(normal, dirs.subarray(own * 3, own * 3 + 3)) < 0) normal = normal.map((v) => -v);
     sheet.set([at[own * 3], at[own * 3 + 1], at[own * 3 + 2], ...normal], own * 6);
   }
-  const flat = (v) => clamp((Math.atan(v) / (Math.PI / 4)) * 0.5 + 0.5) * GRID;
+  const flat = (v) => clamp((Math.atan(v) / (Math.PI / 4)) * 0.5 + 0.5) * squares;
   return (x, y, z, out) => {
     const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
     let f;
@@ -52,7 +54,7 @@ export function createGlobe(body, depth = 1e-6) {
     else if (ax >= ay) [f, s, t] = x > 0 ? [2, -z / ax, y / ax] : [3, z / ax, y / ax];
     else [f, s, t] = y > 0 ? [4, x / ay, -z / ay] : [5, x / ay, z / ay];
     const [u, v] = [flat(s), flat(t)];
-    const [i, j] = [Math.min(GRID - 1, u | 0), Math.min(GRID - 1, v | 0)];
+    const [i, j] = [Math.min(squares - 1, u | 0), Math.min(squares - 1, v | 0)];
     const [fx, fy] = [u - i, v - j];
     const o = ((f * n + j) * n + i) * 6;
     const [a, b, c, d] = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
@@ -60,6 +62,45 @@ export function createGlobe(body, depth = 1e-6) {
     const long = Math.hypot(out[3], out[4], out[5]) || 1;
     for (let k = 3; k < 6; k++) out[k] /= long;
     return out;
+  };
+}
+
+/** How far each spot of a line goes when nothing is under him. */
+function hold({ on, off, held }, body) {
+  for (let n = 0; n < held.length; n += 3) {
+    const at = [0, 1, 2].map((k) => on[n + k] + off[n + k]);
+    at[1] = Math.max(at[1], 0.05);
+    const to = body.lifted(at);
+    for (let k = 0; k < 3; k++) held[n + k] = to[k] - at[k];
+  }
+}
+
+/** For strands that were laid on another shape: → carry(strand), which goes to this one, each spot of it over the same place of the globe, as far off the skin and that way from it. */
+export function createCarrier(body) {
+  const globe = createGlobe(body, ROUGH);
+  const spot = new Float32Array(6);
+  return (one) => {
+    globe(...one.root, spot);
+    const now = spot.subarray(3, 6);
+    const was = one.normal;
+    // The shortest turn from the one normal to the other.
+    const [x, y, z] = [was[1] * now[2] - was[2] * now[1], was[2] * now[0] - was[0] * now[2], was[0] * now[1] - was[1] * now[0]];
+    const c = dot(was, now);
+    const k = 1 / Math.max(1 + c, 0.1);
+    one.normal = Array.from(now);
+    for (const line of Object.values(one.lines)) {
+      const { on, off, at } = line;
+      for (let n = 0; n < on.length; n += 3) {
+        globe(at[n], at[n + 1], at[n + 2], spot);
+        const [a, b, e] = [off[n], off[n + 1], off[n + 2]];
+        const along = (x * a + y * b + z * e) * k;
+        off[n] = a * c + (y * e - z * b) + x * along;
+        off[n + 1] = b * c + (z * a - x * e) + y * along;
+        off[n + 2] = e * c + (x * b - y * a) + z * along;
+        for (let i = 0; i < 3; i++) on[n + i] = spot[i];
+      }
+      hold(line, body);
+    }
   };
 }
 
@@ -91,7 +132,7 @@ export function createStrands(body, { eyes, nodes }) {
    * each cm; weight: how much it follows its own weight; curl: how much it turns aside on each cm. → where it is over the skin (nodes × 3), how far off it (nodes × 3)
    */
   function march(root, length, { way, rise, bow, weight, curl, wave = 0, phase = 0 }) {
-    const [on, off] = [new Float32Array(nodes * 3), new Float32Array(nodes * 3)];
+    const [on, off, at] = [new Float32Array(nodes * 3), new Float32Array(nodes * 3), new Float32Array(nodes * 3)];
     const d = [...root];
     let go = [...way];
     const high = [0, 0, 0];
@@ -102,6 +143,7 @@ export function createStrands(body, { eyes, nodes }) {
       if (i % STEPS === 0) for (let k = 0; k < 3; k++) {
         on[(i / STEPS) * 3 + k] = spot[k];
         off[(i / STEPS) * 3 + k] = high[k];
+        at[(i / STEPS) * 3 + k] = d[k];
       }
       const s = i * step;
       const [nx, ny, nz] = [spot[3], spot[4], spot[5]];
@@ -140,7 +182,7 @@ export function createStrands(body, { eyes, nodes }) {
       if (up < 1.6) clear(d);
       globe(...d, spot);
     }
-    return { on, off };
+    return { on, off, at };
   }
 
   /** Two lines as one, the second more and more toward the tip. */
@@ -148,7 +190,7 @@ export function createStrands(body, { eyes, nodes }) {
     for (let i = 1; i < nodes; i++) {
       const t = i / (nodes - 1);
       const hold = much * (knot ? ramp(0, knot, t) * (1 - 0.6 * ramp(knot, 1, t)) : ramp(-0.1, 0.9, t));
-      for (const part of ['on', 'off']) for (let k = 0; k < 3; k++) line[part][i * 3 + k] = lerp(line[part][i * 3 + k], lead[part][i * 3 + k], hold);
+      for (const part of ['on', 'off', 'at']) for (let k = 0; k < 3; k++) line[part][i * 3 + k] = lerp(line[part][i * 3 + k], lead[part][i * 3 + k], hold);
     }
     return line;
   };
@@ -200,16 +242,11 @@ export function createStrands(body, { eyes, nodes }) {
           middle[state] ??= line;
           if (i && !stub) gather(line, middle[state], { dry: 0.6 + 0.25 * luck[4], mad: 0.55 + 0.3 * luck[4], wet: 0.88, styled: style?.name === 'spike' ? 0.75 : 0.25 }[state], state === 'mad' ? 0.55 : 0);
           line.held = new Float32Array(nodes * 3);
-          for (let n = 0; n < nodes * 3; n += 3) {
-            const at = [0, 1, 2].map((k) => line.on[n + k] + line.off[n + k]);
-            at[1] = Math.max(at[1], 0.05);
-            const to = body.lifted(at);
-            for (let k = 0; k < 3; k++) line.held[n + k] = to[k] - at[k];
-          }
+          hold(line, body);
           lines[state] = line;
         }
         globe(...dir, spot);
-        strands.push({ lines, normal: Array.from(spot.subarray(3, 6)), side, luck: tone, length: size, isFirst: !i });
+        strands.push({ lines, root: Array.from(dir), normal: Array.from(spot.subarray(3, 6)), side, luck: tone, length: size, isFirst: !i });
       }
       return strands;
     },

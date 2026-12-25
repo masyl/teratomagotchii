@@ -7,12 +7,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SHAPES } from '../src/body/first/index.js';
 import { applyPose, createBody, poseAll, poseNumbers } from '../src/body/index.js';
-import { makeSkin, normalsOf } from '../src/gotchii/shared/make.js';
+import { fitSkin, makeSkin, mouthsOf, normalsOf } from '../src/gotchii/shared/make.js';
 import { createHair } from '../src/gotchii/hair.js';
 import { createSharedHair } from '../src/gotchii/shared/hair.js';
 import { HAIRS } from '../src/gotchii/model.js';
 import { createSharedShape } from '../src/gotchii/shared/shape.js';
 import { createSharedSkin } from '../src/gotchii/shared/skin.js';
+import { createCarrier, createStrands } from '../src/gotchii/shared/strands.js';
 import { direction, makeAnchor, naturalRadius } from '../src/gotchii/shape.js';
 import { launch } from './lib/harness.mjs';
 
@@ -114,9 +115,37 @@ await check('a mouth opens and shuts, nothing beside it moves; held he is round 
     assert.ok(Math.max(...mouth.position.subarray(all * 5).map(Math.abs)) > 0.3, `${name}: it does not open`);
   }
   let [low, held] = [Infinity, Infinity];
-  for (let i = 1; i < made.held.length; i += 3) [low, held] = [Math.min(low, made.position[i]), Math.min(held, made.held[i])];
+  for (let i = 1; i < made.held.length; i += 3) [low, held] = [Math.min(low, made.mesh.position[i]), Math.min(held, made.held[i])];
   assert.ok(low > -0.1 && held < -0.2 && held > -4, `${name}: ${low}, held ${held}`);
   return made.mouths.length;
+}));
+
+await check('another shape on the same triangles: as one that is made anew, his mouths and his hair too', () => all((recipe, name) => {
+  const triangles = 12000;
+  const next = { ...recipe, flesh: { ...recipe.flesh, sag: (recipe.flesh?.sag ?? 1) - 0.3 }, parts: recipe.parts.map((part) => (part.kind === 'mouth' ? { ...part, at: [part.at[0] + 6, part.at[1]] } : part)) };
+  const made = makeSkin({ recipe, triangles });
+  const before = createBody(recipe, { measured: made.measured });
+  const start = performance.now();
+  const body = createBody(next, { like: before });
+  fitSkin(made, body);
+  const took = performance.now() - start;
+  const anew = makeSkin({ recipe: next, triangles });
+  let far = 0;
+  for (let i = 0; i < made.mesh.web.spots * 3; i++) far = Math.max(far, Math.abs(made.mesh.position[i] - anew.mesh.position[i]), Math.abs(made.held[i] - anew.held[i]));
+  assert.ok(far < 0.01, `${name}: ${far} cm`);
+  assert.equal(mouthsOf(made, body).length, anew.mouths.length);
+
+  // A lock laid on the one before, carried, beside the same lock laid on this one.
+  const lockOn = (on) => createStrands(on, { eyes: [], nodes: 6 }).lay({ root: direction(-50, 60).toArray(), name: 'x', wide: 0.5, length: 2, long: 1 }, { comb: [0, -1, 0], from: direction(-50, 65).toArray(), style: null, count: 5, isBare: () => false });
+  const [lock, real] = [lockOn(before), lockOn(body)];
+  const carry = createCarrier(body);
+  let off = 0;
+  lock.forEach((one, s) => {
+    carry(one);
+    for (const part of ['on', 'off', 'held']) one.lines.dry[part].forEach((v, i) => (off = Math.max(off, Math.abs(v - real[s].lines.dry[part][i]))));
+  });
+  assert.ok(off < 0.25, `${name}: hair ${off} cm`);
+  return `${(far * 10).toFixed(3)} mm, hair ${(off * 10).toFixed(1)} mm, ${took.toFixed(0)} ms`;
 }));
 
 await check('milliseconds', () => {
@@ -125,14 +154,15 @@ await check('milliseconds', () => {
     const start = performance.now();
     const made = makeSkin({ recipe: SHAPES.round, triangles });
     const making = performance.now() - start;
-    const shape = createSharedShape(createBody(SHAPES.round));
-    const skin = createSharedSkin(shape, made, { plain: 0.62 });
+    const body = createBody(SHAPES.round);
+    const shape = createSharedShape(body);
+    const skin = createSharedSkin(shape, body, made, { plain: 0.62 });
     const tones = { lip: new THREE.Color('#a05060') };
     const frame = time(() => { shape.dent(direction(30, 40), { dent: 2, width: 0.1, hold: 1 }); shape.update(1 / 60, true); skin.update(tones); });
     const locks = Array.from({ length: 180 }, (_, i) => makeAnchor(direction(i * 7, 20 + (i % 50))));
     for (const lock of locks) shape.surface(lock);
     const hairs = time(() => locks.forEach((lock) => shape.surface(lock)));
-    says.push(`${triangles}: made in ${making.toFixed(0)}, ${made.count} spots, a frame ${frame.toFixed(2)}, 180 roots ${hairs.toFixed(2)}`);
+    says.push(`${triangles}: made in ${making.toFixed(0)}, ${made.mesh.count} spots, a frame ${frame.toFixed(2)}, 180 roots ${hairs.toFixed(2)}`);
     assert.ok(frame < 12, `${frame} ms a frame`);
   }
   const shape = createSharedShape(createBody(SHAPES.round));
@@ -293,8 +323,44 @@ try {
       frames(200);
       return out;
     });
-    assert.ok(triangles >= 12000 && triangles < 12200 && rest - pressed > 0.5 && Math.abs(later - rest) < 0.2, [triangles, rest, pressed, later].join());
+    assert.ok(triangles >= 12000 && triangles < 13500 && rest - pressed > 0.5 && Math.abs(later - rest) < 0.2, [triangles, rest, pressed, later].join());
     return [rest, pressed, later].map((x) => x.toFixed(2)).join(' → ');
+  });
+  await check('another body while one looks: in the next picture, with the same triangles; another shape inside out; and the one before again', async () => {
+    const said = await g.game(async (game, { slumps, rises }) => {
+      const { frames } = window.__one;
+      const { shape } = game.model;
+      const out = {};
+      const give = async (recipe, by = 'use') => {
+        await game.link.control('body', by === 'use' ? { recipe, name: null } : by);
+        const start = performance.now();
+        frames(1);
+        return Math.round(performance.now() - start);
+      };
+      const skin = () => { let mesh; window.__one.it.object3D.traverse((o) => { if (o.name === 'skin') mesh = o; }); return mesh; };
+      out.other = await give(slumps);
+      const position = skin().geometry.attributes.position;
+      out.top = shape.size.top;
+      out.ms = [];
+      for (let i = 1; i <= 8; i++) out.ms.push(await give({ ...slumps, flesh: { ...slumps.flesh, sag: 1 + i * 0.1 }, parts: slumps.parts.map((part) => (part.kind === 'eye' ? { ...part, size: part.size * (1 + i * 0.01) } : part)) }));
+      out.isSame = skin().geometry.attributes.position === position;
+      out.lower = shape.size.top;
+      game.gotchii.flip(true);
+      frames(240);
+      out.inside = await give({ ...rises });
+      frames(60);
+      game.gotchii.flip(false);
+      frames(240);
+      out.tall = shape.size.top;
+      await give(null, 'back');
+      frames(60);
+      out.back = shape.size.top;
+      out.errors = game.debug.errors;
+      return out;
+    }, SHAPES);
+    assert.ok(said.isSame && Math.abs(said.lower - said.top) > 0.2 && said.tall > said.top + 1 && Math.abs(said.back - said.lower) < 0.01, JSON.stringify(said));
+    assert.deepEqual(said.errors, []);
+    return JSON.stringify(said);
   });
   await check('the menu: how many triangles; a coarser one, and the other model, each after the page is loaded again', async () => {
     const press = (name) => g.page.click(`[data-ui="${name}"]`);
