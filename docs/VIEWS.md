@@ -751,7 +751,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | --- | --- |
 | The screen | 96 × 64 dots, one colour: dark dots on a grey-green ground. Every dot that is off still shows at 8 %, and a dot that goes off fades over 120 ms (not when `page.fast`). The first toys of the kind had about 32 × 16: this is twelve times the area. |
 | Icons | A row of eight fixed shapes over the dots and one under, lit or ghosted. Light, radio, turn: it is so. Feed, wash, dry, brush, talk: it can be done now. A bar under one: it is what Do does. Under the dots: the seven periods, a story, its act that can end, each hand full. |
-| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand, its fingers down, whose outline breaks off at the wrist; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
+| On the dots | Gotchii, about 40 × 36, in two frames at 2 a second, with what the facts say of him (as in part 11), a mark for each of his four numbers; the line of the place he is at (a desk's edge, a bed's head, a window's cross); every thing of the place at its mark, and what is held in a hand, its fingers down, whose outline breaks off at the wrist; the picture moves over to the next one when they go from place to place; an arrow at the one the dial is on, and its name under it, which scrolls when it is too long; a page of four bars for his numbers. |
 | The shell | A squat slab of cream plastic with rounded corners, wider than high, a thermometer's cousin: two screws, a lanyard loop, a speaker grille, a strip of surgical tape with "TOMA" in pen. Drawn in CSS, with every control a real element. Under each its word, with the picture that the glass has for it (the grips have a hand in their rubber). Amber paint shows where a control has moved away from: it is so. Not an egg, not a key ring. |
 | What a control does | Its word is printed on the shell. Under the mouse, or when Tab is on it, a strip out of a label maker says under the device (without room there, on the lowest part of the glass) what it is, its key, and what it does now; not under a finger. |
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
@@ -772,9 +772,9 @@ springs back, and the bubble says why. What slides or turns can be pushed by the
 | Back | right rubber button | closes what is open (a choice, the line of Talk, the bars); else puts down what was taken last | `Backspace` |
 | Left pad, right pad | two grips on the sides, one per hand | empty: `Toma takes <target>.` with that hand. Full: `Toma puts <it> on the <here>.`, and it stays pressed in as long as it holds. With the dial on Toma, or on what the other hand holds, the device says why nothing is taken | `A`, `D` |
 | Talk | a button beside the grille | goes through `state.lines`: the bubble of the one shown is lit; Do says it. The dial, Select and Back leave it. A small lamp beside its word: there is something to say | `T` |
-| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; the nightstand lamp when at the bed | `K` |
-| Radio | a thumbwheel with a click | click: `Toma pokes the Radio.`; turned: `Tuning` | `R`, `Shift+R` |
-| Place | a slider with five notches at the left, `role="slider"` | `Toma goes to the <Place>.`; refused, it springs back | `1` to `5` |
+| Lamp | a slide switch on the top, `role="switch"` | `Toma pokes the Lamp.` when moved; at the bed it is wired to the nightstand lamp, stands where that one is, and its word says so. The shape of a bulb on the glass is always the desk's lamp | `K` |
+| Radio | a drum in a slot, the stations printed around it, a bulb inside while it is on; `role="switch"` | pressed: `Toma pokes the Radio.`; one notch on, or the wheel of a mouse: `Toma tunes the Radio.`; back, or farther before it is let go: straight to that one, `Toma tunes the Radio "funk".` | `R`, `Shift+R` |
+| Place | a slider with five notches at the left, each with its picture, `role="slider"` | `Toma goes to the <Place>.`, by a press on a notch or by pushing the thumb there; meanwhile the dots have the name of the notch it is over. Refused, it springs back. The notch that a story asks for is lit | `1` to `5` |
 | Crank | a small folding crank, lower right; folded in while time stands still | one press, or once round by hand, is one whole turn (a ratchet: not back, and less than a round is none): `Toma waits.`, or in the epilogue `Toma ends the Act.` | `W` |
 | Latch | a lever on the back, seen at the upper edge, `role="switch"`: to the right while he is inside out | `Toma flips Gotchii.` | `F` |
 | Bars | a small square button | the page of his four numbers: while it is held (from 0.35 s on), or from one press to the next of anything, or to the next deed; it stays down as long | `B` |
@@ -1066,15 +1066,12 @@ Decided:
 - **A deed is shown in 0.45 to 1.5 s**, longer than the 0.4 s of part 11, and nobody waits for it: the next press ends it, and what was still to be said is laid out at once.
 - **The line of what Toma can say** can be pressed itself, by the mouse, a finger or Tab and Enter; Talk and Do are the device's own way.
 - **A refusal of another view** is not shown here.
-- **The drawings of the other places** (bed, window, mirror, floor) are there, and are only seen by the check until W1.
 - **A pane that does not have the keys** is planned with presses on its controls, not with keys.
 - **Whether the folded note is open** is not kept: it is where a paper lies, not a setting.
 
 **L2, 2026-12-24: the shell.** `controls.js` (the grips, the switch, the latch, Talk, the crank, the button of the bars, the grille: what a hand does to them, and where the facts put them), `controls-style.js`
 (how they look), `units.js` (the unit and the light that both sheets share), `bars.js` (the page of the four numbers), `gripOf`, `lampOf`, `latchOf`, `crankOf`, `nextLine` in `model.js` (what each asks for: pure).
 `check-view-lcd.mjs` goes through every control by its key, the mouse and a finger, pushes and turns those that move, and plays `VISITOR` once more with the shell's own controls.
-
-Moulded on the shell and still closed, for L3: the place slider and the radio, with the keys `1` to `5`, `R`, `Shift+R`; the switch is the desk lamp's everywhere, since the nightstand lamp is not in the text yet.
 
 Decided:
 
@@ -1086,6 +1083,16 @@ Decided:
 - **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
+
+**L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.
+
+Decided:
+
+- **A place told on the device** is told with its description alone: what lies there and what the hands hold is on the dots.
+- **The stations are printed as on a real radio** (JAZZ, ROCK, BOSSA, FUNK, LO-FI), the same in both languages; the strip and a screen reader have their names from the text.
+- **When a story asks for a place**, going there is the first deed with the dial on Toma.
+- **Nothing goes before the slider is let go**, and let go where it was it is no deed; a press on the notch where they are is refused in the game's words.
+
 ### live
 
 **V1, 2026-12-24: the terminal, live.** All of part 9, and `check-views-live.mjs`, which types in a real terminal (`Bun.spawn({ terminal })`), presses in the page, stops the terminal
@@ -1153,8 +1160,7 @@ Decided:
 Touched beside the files that part 14.3 gives it: `src/story/play.js`, `teller.js`, `src/game/core.js`, `legacy.js`, `read.js`, `src/host/index.js`, `src/main.js`, `src/core/settings.js` (a comment), `src/views/three/say.js`, `follow.js`, `index.js`;
 `src/views/shared/told.js`, `status.js`, `src/views/told/list.js` (`surfaceOf`); `src/views/top/index.js`; `scripts/lib/drive.mjs`, `playthrough.mjs` (`PLACES`), and the checks `core`, `store`, `story-told`, `view-told`, `view-top`, `integration`.
 
-The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each. For L3: the device knows `Putting Down` alone, and the slider of the places is still shut
-(the dial and Do go everywhere).
+The names of the actions are `Putting Down On The Bed` and so on: the view from above has a sound for each.
 ### walls
 
 **K1, 2026-12-24: the calendar.** `Calendar` is a thing of the shared world, at the Desk, on its mark `Desk Wall`; every view has it through the same facts. `world/walls.story` has its words, `src/story/today.js`
@@ -1253,8 +1259,7 @@ A story that wants him tired at its next act says so there. Checked by `scripts/
 `Tuning` is one Action and one entry of `state.actions`, for every station: its rule makes `Radio has Station "next"`, and `play.js` puts in the place of "next" the one that follows, or the one that was asked for. A station that is none is refused, also in a story. It takes a
 free hand, as the switch does. `can(state, 'Toma tunes the Radio "funk".')` gives the entry back with that sentence.
 
-- *For L3 (the radio wheel).* `R` turns it on and off: `Toma pokes the Radio.` `Shift+R`, or one notch of the wheel: `Toma tunes the Radio.` The name on it: `state.texts` of the thing whose `Station` it is (`Jazz`, `Rock`, `Bossa`, `Funk`, `Lofi`). Until then `Tuning` is on the dial like
-  every deed on the radio. For a picture of its own: `Tuning` in `DEEDS` and `ICON`.
+- *On the device* (`lcd`) it is a wheel of its own, `R` and `Shift+R` (12).
 - *From above* (`top`) a press on the radio is its switch; the stations are in the list of what can be done.
 - *In the 3D* `src/views/three/radio.js`: the knob is a deed once it is let go or rests for a quarter of a second, with nothing for the stations that it went by; the menu is `control('set', …)`; a turn from elsewhere moves the needle, never while a hand is on the knob.
 - *The music* is heard in every view (the open question of 14.3): `src/host/radio.js` in the page that holds the game, one player for all its panes. It follows `Radio is On`, `Radio has Station` and the keys `volume`, `mute`, `radiovolume`, and stops while the

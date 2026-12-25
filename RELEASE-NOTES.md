@@ -11,6 +11,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
 
+## 2026-12-24 · The pocket device: from place to place, and its radio
+
+- The slider at the left of the device is open: five notches, for the desk, the bed, the window, the mirror and the rug. Press one, push the thumb there, or use the keys 1 to 5. The picture moves over to the new place. When a story asks to go somewhere, that notch is lit.
+- The radio is a wheel with the stations printed around it. Press it to switch it on or off, turn it for another station; the keys are R and Shift+R. It glows while it is on.
+- At the bed, the switch on top is the lamp on the nightstand.
+- A place is told more shortly there: what lies in it is on the screen anyway.
+
+Known rough edges: the things of the bed are still small parcels on the screen; that comes next. Checked in a desktop Chrome with a mouse and simulated fingers, not on a real phone; nobody has heard its clicks.
+## 2026-12-24 · 3D realism: himself in the mirror
+
+- In the wardrobe mirror Gotchii was a dull grey lump. Now one sees his back in its own colour, with its hair, down and dirt: the mirror throws the light of the lamps back on him.
+- That light is there too when one goes round him.
+
+Known rough edges: at this size only the larger tufts of his hair can be made out in the glass. What lies on the trunk does not get the light of the mirror. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
 ## 2026-12-24 · The game thinks less about a sentence
 
 - Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.

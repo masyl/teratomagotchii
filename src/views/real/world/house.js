@@ -37,7 +37,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     uHimAt: { value: new THREE.Vector4() }, uHimTone: { value: new THREE.Vector3() },
     ...Object.fromEntries(['uRoom', 'uNear'].flatMap((a) => ['R', 'G', 'B'].map((c) => [a + c, { value: null }]))),
   };
-  const his = { ...light, uMain: { value: 0 }, uHisUnit: { value: 1 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack', 'uCoarse'].map((name) => [name, shadows.uniforms[name]])) };
+  const his = { ...light, uMain: { value: 0 }, uHisUnit: { value: 1 }, uSilver: { value: new THREE.Vector4() }, uSilverAt: { value: 0 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack', 'uCoarse'].map((name) => [name, shadows.uniforms[name]])) };
   // Without a veil the things of the room ask the maps themselves.
   if (defines.STRAIGHT) for (const name of ['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uCoarse']) light[name] = shadows.uniforms[name];
   Object.assign(shadows.uniforms, { uKeyAt: light.uKeyAt, uKeyColour: light.uKeyColour });
