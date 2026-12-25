@@ -10,6 +10,8 @@ import { FRAGMENT, INNER, VERTEX } from './shader.js';
 
 /** The one skin of the view `real` (docs/BODY.md parts 7.4 and 8; as built: part 10, body-skin). */
 
+/** What of him is known only a moment after his flesh became another one goes over in so long, s; so many pieces of his maps are made with one picture. */
+const [SOFTLY, PIECES] = [0.35, 3];
 /** How long a pressed spot stays flushed, s. */
 const FLUSHED = 5;
 /** Half the size along across, up and out, of its size; and how much of the light it takes. */
@@ -18,20 +20,22 @@ const SHAPES = {
 };
 
 export function createSkin(at) {
-  const { body, mesh, shared, level } = at;
+  let { body, mesh } = at;
+  const { shared, level } = at;
   const geometry = new THREE.BufferGeometry();
   for (const [key, size] of [['position', 3], ['normal', 3], ['globe', 3], ['stretch', 2], ['thickness', 1], ['wall', 1], ['rim', 1]]) geometry.setAttribute(key, new THREE.BufferAttribute(mesh[key], size));
   geometry.setIndex(new THREE.BufferAttribute(mesh.index, 1));
   const wanted = { geometry, body, size: level.bake ?? (level.edge <= 0.12 ? 2048 : level.edge <= 0.5 ? 1024 : 512) };
   const bake = at.seeds?.bake?.(wanted) ?? createBake(wanted);
 
-  const calm = body.inside ? 0 : body.recipe.surface?.calm ?? 0;
+  const calmOf = () => (body.inside ? 0 : body.recipe.surface?.calm ?? 0);
+  const calm = calmOf();
   const ink = createInk({ body, level });
   const own = {
     ...ink.uniforms,
     uCalm: { value: calm },
     uSeed: { value: body.recipe.seed % 50000 },
-    uSky: { value: bake.sky }, uRelief: { value: bake.relief }, uFlesh: { value: bake.flesh }, uMarks: { value: bake.marks },
+    uSky: { value: bake.sky }, uSkyNext: { value: bake.sky }, uSkyMix: { value: 0 }, uRelief: { value: bake.relief }, uFlesh: { value: bake.flesh }, uMarks: { value: bake.marks },
     uTone: { value: new THREE.Color() },
     uDirt: { value: 0 }, uWet: { value: 0 }, uDry: { value: 0 }, uFlush: { value: 0 },
     uFlushed: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uFlushedWide: { value: new THREE.Vector4(1, 1, 1, 1) },
@@ -47,7 +51,23 @@ export function createSkin(at) {
   skin.renderOrder = ORDER.skin;
   skin.userData.shade = shadeOf(shared);
   // The first time that it is drawn there is a card to make the rest of it on.
-  skin.onBeforeRender = (renderer) => bake.run(renderer);
+  skin.onBeforeRender = (renderer) => {
+    if (isOther && bake.isDone) {
+      isOther = false;
+      bake.again(body, 'flesh');
+    }
+    if (bake.isDone) return;
+    bake.run(renderer, isHurried ? Infinity : PIECES);
+    if (!bake.isDone || own.uSky.value === bake.sky) return;
+    own.uSkyNext.value = bake.sky;
+    if (isHurried) own.uSkyMix.value = 1;
+    material.uniformsNeedUpdate = true;
+  };
+  let isHurried = false;
+  /** What colours his skin is another one than what is drawn of it. */
+  let isOther = false;
+  /** Its thickness goes from the one to the other. */
+  let thick = null;
   const object = new THREE.Group().add(skin);
   // With few hairs the hair's own down is all there is.
   const down = body.inside || level.hairs < FEW ? null : createDown({ body, mesh, shared, level, count: Math.round(level.hairs * 0.75), own });
@@ -67,10 +87,11 @@ export function createSkin(at) {
       });
     },
   };
-  inner.set(body.parts.filter(({ kind, seen }) => SHAPES[kind] && ['half', 'under', 'deep'].includes(seen)).map((part) => {
+  const hide = () => inner.set(body.parts.filter(({ kind, seen }) => SHAPES[kind] && ['half', 'under', 'deep'].includes(seen)).map((part) => {
     const [x, y, z, dark] = SHAPES[part.kind];
     return { ...part, half: [x, y, z].map((v) => v * part.size), dark };
   }));
+  hide();
   const pose = { scale: null, lean: null, dents: null };
 
   // ─── Where he was pressed ───
@@ -92,8 +113,25 @@ export function createSkin(at) {
     }
   }
 
+  /** What was not known at once comes in softly. */
+  function soften(seconds) {
+    const step = isHurried ? 1 : seconds / SOFTLY;
+    if (own.uSkyNext.value !== own.uSky.value) {
+      own.uSkyMix.value = Math.min(1, own.uSkyMix.value + step);
+      if (own.uSkyMix.value === 1) [own.uSky.value, own.uSkyMix.value] = [own.uSkyNext.value, 0];
+    }
+    if (!thick) return;
+    const k = Math.min(1, step / (1 - thick.done));
+    thick.done = Math.min(1, thick.done + step);
+    const { array } = geometry.attributes.thickness;
+    for (let i = 0; i < array.length; i++) array[i] += (thick.to[i] - array[i]) * k;
+    geometry.attributes.thickness.needsUpdate = true;
+    if (thick.done === 1) thick = null;
+  }
+
   let tone = null;
   function update(seconds, look) {
+    if (seconds > 0 || isHurried) soften(seconds);
     ink.set(look.tattoos);
     if (look.tone !== tone) own.uTone.value.set(tone = look.tone);
     own.uDirt.value = look.dirt ?? 0;
@@ -116,6 +154,27 @@ export function createSkin(at) {
   update(0, at.look);
   return {
     object, update, inner,
+    /** The same triangles on another shape of him: `mesh` as body.fit() left it. */
+    follow({ body: next }, isStill) {
+      if (JSON.stringify(body.recipe.surface) !== JSON.stringify(next.recipe.surface)) isOther = true;
+      body = next;
+      ink.follow(next);
+      hide();
+      if (isStill) return;
+      for (const key of ['position', 'normal', 'stretch', 'wall', 'rim']) geometry.attributes[key].needsUpdate = true;
+      bake.again(null);
+      own.uCalm.value = calmOf();
+      down?.follow();
+      thick = null;
+      isHurried = false;
+    },
+    /** He stays like that: what is worked out from all of him, a little at a time; at once where nothing moves by itself. thickness: of each spot, made elsewhere. */
+    rest({ thickness, isHurried: now = false }) {
+      isHurried = now;
+      thick = { to: thickness, done: 0 };
+      isOther = false;
+      bake.again(body);
+    },
     /** How far light goes under the skin before it comes out, cm. */
     // What is healthy has no red edge where the light ends on it.
     spread: calm > 0.5 ? [0.20, 0.13, 0.09] : [0.30, 0.12, 0.06],

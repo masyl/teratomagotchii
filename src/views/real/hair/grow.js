@@ -10,6 +10,8 @@ import { baldAt, longAt } from './his.js';
  *
  * step: cm between two spots of the sheets that they are laid on: a wide one is quicker, for what is being changed.
  * growHair({ body, nodes, most, step }) → { count, single (so many are coarse ones and lashes, and come first), nodes, lines (3 states × count × nodes × [x, y, z, how high over the skin]), about (count × 16 numbers), locks }
+ * sheets, sheet, seats: what each of them lies on, for seat.js: the sheets { dir, across, up, reach }; of each hair the number of its sheet, or −1 − that of `eyes` (ids) for a lash; and
+ * of each of its points the place on that sheet (3 states × count × nodes × [x, y]).
  * about: [normal at the root, thickness cm], [normal at the tip, length cm], [lock, a random number, how dark 0…1, how much it gives way], [hair round it 0…1, how high the patch is there, what it is, 0]
  */
 export const KIND = { fine: 0, coarse: 1, lash: 2 };
@@ -64,6 +66,11 @@ export function growHair({ body, nodes, most, step }) {
   const bare = (d) => bald(d) || holed(d);
   const hairs = [];
   const locks = [];
+  const [sheets, eyes] = [[], []];
+  const groundOf = (frame, reach, fine) => {
+    sheets.push({ ...frame, reach });
+    return createGround(body, frame, reach, fine);
+  };
   const spot = spotOf();
 
   /** The line of a lock over the skin, in the sheet's own places: [x, y, heading x, heading y, steepness] × (GUIDE + 1). */
@@ -113,6 +120,7 @@ export function growHair({ body, nodes, most, step }) {
   function lay(ground, hair, ways) {
     const { x, y, length } = hair;
     const lines = new Float32Array(STATES * nodes * 4);
+    const seats = new Float32Array(STATES * nodes * 2);
     ways.forEach((way, state) => {
       const { lead, tight, knot = 0, off, out, soon, layer, droop, fly = 0, waves } = way;
       // A short one has no room to wave, or to rise far.
@@ -130,6 +138,8 @@ export function growHair({ body, nodes, most, step }) {
         const side = out * s + wide * ramp(0, 0.35, t) * (Math.sin(waves[0] + t * waves[1]) + 0.6 * Math.sin(waves[2] + t * waves[3]));
         const [px, py] = [at[0] + ox - (at[3] / l) * side, at[1] + oy + (at[2] / l) * side];
         ground.at(px, py, spot);
+        seats[(state * nodes + k) * 2] = px;
+        seats[(state * nodes + k) * 2 + 1] = py;
         // By a lid the sheet is over the skin: the hair starts on the skin and goes up to it.
         const down = ground.over(px, py) * (1 - ramp(0, Math.max(0.35, 0.7 * length), s));
         const hang = Math.max(0, -at[4] - 0.1) * s * 0.7;
@@ -142,7 +152,7 @@ export function growHair({ body, nodes, most, step }) {
         if (state === 0 && k === nodes - 1) hair.tip = Array.from(spot.subarray(3, 6));
       }
     });
-    hairs.push({ ...hair, lines });
+    hairs.push({ ...hair, lines, seats, sheet: sheets.length - 1 });
   }
 
   const patches = body.parts.filter(({ kind, seen }) => kind === 'hair' && !['under', 'deep'].includes(seen));
@@ -158,7 +168,7 @@ export function growHair({ body, nodes, most, step }) {
     const { neat = 0, up = 0, flat = 0 } = part.his ?? {};
     const longOf = longAt(part);
     const { east, north } = frameAt(part.dir, part.turn);
-    const ground = createGround(body, { dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4, step);
+    const ground = groundOf({ dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4, step);
     const comb = Math.PI / 2 + (part.comb * Math.PI) / 180;
     /** 1 in the middle of the patch, ragged toward its edge, thin here and there. */
     const thickness = (x, y) => {
@@ -257,7 +267,7 @@ export function growHair({ body, nodes, most, step }) {
       if (bare(dir)) continue;
       const { east, north } = frameAt(dir, 0);
       const length = 0.4 + 0.9 * random() ** 1.6;
-      const ground = createGround(body, { dir, across: east, up: north }, length * 1.2 + 0.3, 0.12);
+      const ground = groundOf({ dir, across: east, up: north }, length * 1.2 + 0.3, 0.12);
       const base = { x: 0, y: 0, length: length * 1.1, heading: random() * 6.283, phase: random() * 6.283, curl: ((random() < 0.5 ? -1 : 1) * (0.5 + 1.1 * random())) / Math.sqrt(length), wave: 0.4 * random(), weight: 0.35 };
       const stand = 0.25 + 0.55 * random();
       const way = { tight: 0, off: [0, 0], out: 0, soon: 0.35 + 0.3 * length, layer: 0, droop: 0.35, wide: 0.02, waves: [random() * 6.283, 4, random() * 6.283, 7] };
@@ -275,6 +285,7 @@ export function growHair({ body, nodes, most, step }) {
     const random = randomOf(seed, `${cap.id} lashes`);
     const { grown } = cap.part;
     const middle = body.part(cap.id);
+    eyes.push(cap.id);
     for (const upper of [true, false]) {
       const count = Math.round((upper ? 26 : 11) * (0.5 + 0.6 * grown));
       for (let i = 0; i < count; i++) {
@@ -302,7 +313,7 @@ export function growHair({ body, nodes, most, step }) {
             p = along(p, way, length / (nodes - 1));
           }
         }
-        hairs.push({ lines, root: root.normal, tip: root.normal, length, lock: locks.length, luck: random(), full: 0, high: 0.3, thick: 0.0024 + 0.0012 * random(), dark: 0.36 + 0.24 * random(), give: 0.1, kind: KIND.lash });
+        hairs.push({ lines, root: root.normal, tip: root.normal, length, lock: locks.length, luck: random(), full: 0, high: 0.3, thick: 0.0024 + 0.0012 * random(), dark: 0.36 + 0.24 * random(), give: 0.1, kind: KIND.lash, seats: null, sheet: -eyes.length });
       }
     }
     locks.push({ length: 0.3 });
@@ -316,7 +327,7 @@ export function growHair({ body, nodes, most, step }) {
     const arc = cap.reach * 0.93;
     const over = unit(along(cap.dir, cap.north, (arc + 0.4) / RADIUS));
     if (patches.some((part) => dot(over, part.dir) > Math.cos((part.size * 0.7) / RADIUS))) continue;
-    const ground = createGround(body, { dir: cap.dir, across: cap.east, up: cap.north }, arc + 1.2, 0.12);
+    const ground = groundOf({ dir: cap.dir, across: cap.east, up: cap.north }, arc + 1.2, 0.12);
     // From the side of his middle outward, whichever that is.
     const away = random() < 0.5 ? 1 : -1;
     for (let i = 0; i < 130; i++) {
@@ -342,8 +353,14 @@ export function growHair({ body, nodes, most, step }) {
   const count = hairs.length;
   const lines = new Float32Array(STATES * count * nodes * 4);
   const about = new Float32Array(count * 16);
+  const seats = new Float32Array(STATES * count * nodes * 2);
+  const sheet = new Int16Array(count);
   hairs.forEach((hair, i) => {
-    for (let state = 0; state < STATES; state++) lines.set(hair.lines.subarray(state * nodes * 4, (state + 1) * nodes * 4), (state * count + i) * nodes * 4);
+    for (let state = 0; state < STATES; state++) {
+      lines.set(hair.lines.subarray(state * nodes * 4, (state + 1) * nodes * 4), (state * count + i) * nodes * 4);
+      if (hair.seats) seats.set(hair.seats.subarray(state * nodes * 2, (state + 1) * nodes * 2), (state * count + i) * nodes * 2);
+    }
+    sheet[i] = hair.sheet;
     about.set([...hair.root, hair.thick, ...hair.tip, hair.length, hair.lock, hair.luck, hair.dark, hair.give, hair.full, hair.high, hair.kind, 0], i * 16);
   });
   // How a lock is moved, and from where: the middle of its hairs, at the root and at the tip.
@@ -361,5 +378,5 @@ export function growHair({ body, nodes, most, step }) {
     for (const key of ['root', 'tip']) sum[key] = sum[key].map((v) => v / (sum.count || 1));
     sum.normal = unit(sum.normal);
   }
-  return { count, single, nodes, lines, about, locks: sums };
+  return { count, single, nodes, lines, about, locks: sums, sheets, sheet, seats, eyes };
 }

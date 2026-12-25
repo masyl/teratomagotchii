@@ -1,0 +1,107 @@
+import { along, dot } from '../../../body/globe.js';
+import { createGround } from './ground.js';
+import { STATES } from './grow.js';
+
+/**
+ * His hair on another shape of his flesh, without growing it again (docs/BODY.md part 3.7): each point of a hair keeps its place on the sheet that it was laid on and how high it is over
+ * that; a lash goes with its eye. Pure: no three.js.
+ *
+ * createSeats(grown, body) → { move(body) }: `lines`, `about` and `locks` of growHair() as they lie on that body, in place; body: the one that it grew on. The sheets are
+ * asked for coarsely, STEP cm, and only by how much one is another counts: on the body that it grew on every hair is where it was.
+ */
+const [STEP, LEAST] = [0.5, 4];
+
+/** A frame in space, twice: a vector that goes with the first → with the second. */
+const turner = (from, to) => (v) => along(along(along([0, 0, 0], to.across, dot(v, from.across)), to.up, dot(v, from.up)), to.out, dot(v, from.out));
+
+export function createSeats(grown, body) {
+  const { count, nodes, lines, about, locks, sheets, sheet, seats, eyes } = grown;
+  const all = STATES * count * nodes;
+  const groundsOn = (on) => sheets.map(({ reach, ...frame }) => createGround(on, frame, reach, STEP, LEAST));
+  const framesOn = (on) => eyes.map((id) => on.part(id));
+  /** As it grew. cell: the corner of its sheet that a point is beside, and how far it is on to the next ones; under: the sheet there, and how high over it. */
+  let first = null;
+  const now = new Float64Array(6);
+  function read({ sheet: from, n }, cell, fx, fy) {
+    const [w0, w1, w2, w3] = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
+    const [a, b, c, d] = [cell, cell + 12, cell + n * 12, cell + n * 12 + 12];
+    for (let k = 0; k < 6; k++) now[k] = from[a + k] * w0 + from[b + k] * w1 + from[c + k] * w2 + from[d + k] * w3;
+    const l = 1 / (Math.sqrt(now[3] * now[3] + now[4] * now[4] + now[5] * now[5]) || 1);
+    now[3] *= l;
+    now[4] *= l;
+    now[5] *= l;
+  }
+  const hairOf = (n) => ((n / nodes) | 0) % count;
+  function begin() {
+    const grounds = groundsOn(body);
+    first = { lines: lines.slice(), about: about.slice(), eyes: framesOn(body), cell: new Uint32Array(all), on: new Float32Array(all * 2), under: new Float32Array(all * 7) };
+    for (let n = 0; n < all; n++) {
+      const its = sheet[hairOf(n)];
+      if (its < 0) continue;
+      const ground = grounds[its];
+      const step = (2 * ground.reach) / (ground.n - 1);
+      const [u, v] = [seats[n * 2], seats[n * 2 + 1]].map((x) => Math.min(ground.n - 1.001, Math.max(0, (x + ground.reach) / step)));
+      first.cell[n] = ((v | 0) * ground.n + (u | 0)) * 12;
+      first.on.set([u % 1, v % 1], n * 2);
+      read(ground, first.cell[n], first.on[n * 2], first.on[n * 2 + 1]);
+      first.under.set(now, n * 7);
+      first.under[n * 7 + 6] = (lines[n * 4] - now[0]) * now[3] + (lines[n * 4 + 1] - now[1]) * now[4] + (lines[n * 4 + 2] - now[2]) * now[5];
+    }
+  }
+  function lash(i, turn, from, to) {
+    for (let state = 0; state < STATES; state++) for (let k = 0; k < nodes; k++) {
+      const o = ((state * count + i) * nodes + k) * 4;
+      lines.set(along(to.position, turn([0, 1, 2].map((a) => first.lines[o + a] - from.position[a])), 1), o);
+    }
+    for (const o of [i * 16, i * 16 + 4]) about.set(turn([first.about[o], first.about[o + 1], first.about[o + 2]]), o);
+  }
+  return {
+    move(to) {
+      if (!first) begin();
+      const grounds = groundsOn(to);
+      const there = framesOn(to);
+      const turns = there.map((frame, i) => turner(first.eyes[i], frame));
+      const { cell, on, under, lines: was, about: said } = first;
+      for (let state = 0, n = 0; state < STATES; state++) for (let i = 0; i < count; i++) {
+        const its = sheet[i];
+        if (its < 0) {
+          if (!state) lash(i, turns[-1 - its], first.eyes[-1 - its], there[-1 - its]);
+          n += nodes;
+          continue;
+        }
+        const ground = grounds[its];
+        for (let k = 0; k < nodes; k++, n++) {
+          const [o, u] = [n * 4, n * 7];
+          read(ground, cell[n], on[n * 2], on[n * 2 + 1]);
+          const high = under[u + 6];
+          for (let a = 0; a < 3; a++) lines[o + a] = was[o + a] + now[a] - under[u + a] + (now[3 + a] - under[u + 3 + a]) * high;
+          if (lines[o + 1] < 0.02) lines[o + 1] = 0.02;
+          // Which way is out at its root and at its tip.
+          if (state || (k && k < nodes - 1)) continue;
+          const at = i * 16 + (k ? 4 : 0);
+          for (let a = 0; a < 3; a++) about[at + a] = said[at + a] + now[3 + a] - under[u + 3 + a];
+        }
+      }
+      const sums = new Float64Array(locks.length * 10);
+      for (let i = 0; i < count; i++) {
+        const o = about[i * 16 + 8] * 10;
+        sums[o + 9]++;
+        for (let a = 0; a < 3; a++) {
+          sums[o + a] += lines[i * nodes * 4 + a];
+          sums[o + 3 + a] += lines[(i * nodes + nodes - 1) * 4 + a];
+          sums[o + 6 + a] += about[i * 16 + a];
+        }
+      }
+      locks.forEach(({ root, tip, normal }, i) => {
+        const o = i * 10;
+        if (!sums[o + 9]) return;
+        const l = Math.hypot(sums[o + 6], sums[o + 7], sums[o + 8]) || 1;
+        for (let a = 0; a < 3; a++) {
+          root[a] = sums[o + a] / sums[o + 9];
+          tip[a] = sums[o + 3 + a] / sums[o + 9];
+          normal[a] = sums[o + 6 + a] / l;
+        }
+      });
+    },
+  };
+}

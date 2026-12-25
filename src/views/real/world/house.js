@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { REST, poseNumbers } from '../../../body/index.js';
 import { LIGHT_GLSL, createShared, setPose, webOf } from '../common.js';
+import { followKinds } from '../follow.js';
 import { VERTEX_LIGHT } from '../hair/shaders.js';
 import { createFinish } from './finish.js';
 import { createGpu, makeRenderer, picture } from './gpu.js';
@@ -75,53 +76,75 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
   /** His shapes with the material that throws a shadow, and with one that tells the veil where he is. */
   const [himself, shapes, shades] = [[], new THREE.Scene(), new THREE.Scene()];
   const LOOKS = shadows.looks.fragmentShader;
-  function fill() {
-    web ??= body.mesh(webOf(level));
-    kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
-    for (const kind of kinds) {
-      people.add(kind.object);
-      kind.object.traverse((one) => {
-        for (const material of [one.material].flat()) {
-          const isLit = [material?.fragmentShader?.includes(LIGHT_GLSL), material?.vertexShader?.includes(VERTEX_LIGHT)];
-          if (!isLit.some(Boolean)) continue;
-          if (isLit[0]) {
-            const lit = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
-            // What only multiplies the light that is there has none of its own.
-            material.fragmentShader = inHisUnit(lit, material.blendDst !== THREE.SrcColorFactor);
-          }
-          if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
-          Object.assign(material.uniforms, his);
-          material.defines = { ...material.defines, ...defines };
-          material.needsUpdate = true;
+  /** One of his kinds into the picture, lit as the house is. */
+  function dress(kind) {
+    people.add(kind.object);
+    kind.object.traverse((one) => {
+      for (const material of [one.material].flat()) {
+        const isLit = [material?.fragmentShader?.includes(LIGHT_GLSL), material?.vertexShader?.includes(VERTEX_LIGHT)];
+        if (!isLit.some(Boolean)) continue;
+        if (isLit[0]) {
+          const lit = material.fragmentShader.replace(LIGHT_GLSL, HIS_LIGHT_GLSL);
+          // What only multiplies the light that is there has none of its own.
+          material.fragmentShader = inHisUnit(lit, material.blendDst !== THREE.SrcColorFactor);
         }
-        const { shade } = one.userData;
-        if (!shade || !one.isMesh) return;
-        const like = (material) => {
-          const copy = one.isInstancedMesh ? null : new THREE.Mesh(one.geometry, material);
-          if (!copy) return;
-          copy.frustumCulled = false;
-          copy.onBeforeRender = one.onBeforeRender;
-          copy.matrixAutoUpdate = false;
-          himself.push(copy);
-          return copy;
-        };
-        const cast = like(shade);
-        if (cast) shades.add(cast);
-        if (one.renderOrder > 1) return; // hair is too thin for a picture half the size
-        const flat = shade.clone();
-        flat.uniforms = shade.uniforms;
-        flat.fragmentShader = LOOKS;
-        const seen = like(flat);
-        if (seen) {
-          seen.userData.own = flat;
-          shapes.add(seen);
-        }
-      });
-    }
+        if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
+        Object.assign(material.uniforms, his);
+        material.defines = { ...material.defines, ...defines };
+        material.needsUpdate = true;
+      }
+      const { shade } = one.userData;
+      if (!shade || !one.isMesh) return;
+      const like = (material) => {
+        const copy = one.isInstancedMesh ? null : new THREE.Mesh(one.geometry, material);
+        if (!copy) return;
+        copy.frustumCulled = false;
+        copy.userData.of = one;
+        copy.onBeforeRender = one.onBeforeRender;
+        copy.matrixAutoUpdate = false;
+        himself.push(copy);
+        return copy;
+      };
+      const cast = like(shade);
+      if (cast) shades.add(cast);
+      if (one.renderOrder > 1) return; // hair is too thin for a picture half the size
+      const flat = shade.clone();
+      flat.uniforms = shade.uniforms;
+      flat.fragmentShader = LOOKS;
+      const seen = like(flat);
+      if (seen) {
+        seen.userData.own = flat;
+        shapes.add(seen);
+      }
+    });
+  }
+  /** How large he lies there, for the light. */
+  function lie() {
     shadows.uniforms.uHim.value = 1;
     const { least, most } = body.box;
     light.uHimAt.value.set(0, most[1] * 0.47, 0, 0.9 * (most[1] * 0.5 * (most[0] - least[0]) * 0.5 * (most[2] - least[2]) * 0.5) ** (1 / 3));
     light.uHimTone.value.setFromColor(new THREE.Color(now.tone ?? '#d8b89a'));
+  }
+  function fill() {
+    web ??= body.mesh(webOf(level));
+    kinds = makers.map((make) => make({ body, mesh: web, shared, level, look: { ...now }, seeds }));
+    kinds.forEach(dress);
+    lie();
+  }
+  /** One of them out of it → what gives back what he had on the card. */
+  function undress(kind) {
+    people.remove(kind.object);
+    const its = new Set();
+    kind.object.traverse((one) => its.add(one));
+    const mine = himself.filter(({ userData }) => its.has(userData.of));
+    for (const one of mine) {
+      one.removeFromParent();
+      himself.splice(himself.indexOf(one), 1);
+    }
+    return () => {
+      kind.dispose();
+      for (const one of mine) one.userData.own?.dispose();
+    };
   }
   /** Takes him out → a function that gives back what he had on the card. */
   function empty() {
@@ -186,6 +209,24 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
       free();
       house.pose(REST);
       if (house.here) house.here.stale.his = true;
+    },
+    /** As `follow` and `rest` of ../stage.js. */
+    follow(next, ready = {}, isStill = false) {
+      const free = [];
+      const swap = (old, made) => {
+        free.push(undress(old));
+        dress(made);
+      };
+      const all = followKinds({ kinds, makers, from: body, isStill, at: { body: next, mesh: web, shared, level, look: { ...now }, seeds: ready }, swap });
+      if (!all) return false;
+      [kinds, body, seeds] = [all, next, ready];
+      lie();
+      for (const one of free) one();
+      if (house.here) house.here.stale.his = true;
+      return true;
+    },
+    rest(found) {
+      for (const kind of kinds) kind.rest?.(found);
     },
     /** His shaders, ahead of the first picture. */
     async dress(camera, scene) {

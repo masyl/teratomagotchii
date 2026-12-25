@@ -245,6 +245,9 @@ for (const size of [[1280, 800], [390, 844]]) {
           await p.shot(`museum-${light}`);
         }
         assert(all.day > all.lamp && all.lamp > all.dark, JSON.stringify(all));
+        // `light` is a word of the view `real`: left in the address, it would open that one on its bare table.
+        const { searchParams } = new URL(p.page.url());
+        assert.deepEqual([searchParams.get('lit'), searchParams.has('light')], ['dark', false]);
         await press('museum-light-day');
         return JSON.stringify(all);
       });

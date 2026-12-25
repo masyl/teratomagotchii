@@ -11,6 +11,23 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - What Toma draws on the paper from the text screen, the little device or from above looks like Gotchii now: flat, with one large eye and a small one.
 
 Known rough edges: a photo taken in the pixel 3D shows what the camera saw; one taken in another view is always the same plain picture of his face. The little device shows every photo alike. A photo stuck on the mirror is simply on the trunk in the other views. 3D realism shows no photos yet. After a reload a photo that was half grey starts from the step where it was. The new sounds from above have not been heard by anybody. Not tried on a real phone.
+## 2026-12-25 · Editor: his flesh follows the slider
+
+- In the editor, every slider of his flesh (taller, wider, sag, strokes) and of how a part or his skin looks is in the next picture, and he keeps all his triangles and hairs while it moves. Before, a coarse Gotchii stood in until the slider was let go.
+- His hair goes along with the skin instead of growing again, and his eyes go on looking about while he changes.
+- The shade under him and in his folds, and how light goes through him, come in softly a moment after the slider is let go.
+
+Known rough edges: a hole, a lid or a nail that is moved or gets another size, and the length or place of his hair, still show the coarse one first. With the models on High he follows slower, two or three pictures a second.
+## 2026-12-25 · From the museum to 3D realism
+
+- Whoever went from the museum to the view "3D realism" found him on a bare table in daylight. Now it opens in the room again, as it was left.
+
+Known rough edges: an address of the museum that was kept from the last hour with `light=` in it opens in daylight; the word is `lit=` now.
+
+## 2026-12-25 · Small repairs: the peel, the controllers
+
+- One hears the backing of a tattoo come off: it was some four times too quiet.
+- The two game controllers are a little lighter, so that they are seen on the rug at night. They keep their own colours.
 
 ## 2026-12-25 · Comb, scissors, markers, mister and fan do their work in every view
 
