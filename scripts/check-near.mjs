@@ -870,22 +870,22 @@ if (!only || only === 'turn') {
         const dabs = [];
         for (const id of ['cream', 'remover']) {
           const dab = await h.game(async (game, [degrees, id]) => {
-          play.up();
-          game.controls.drop('all', { force: true });
-          game.objects.hairTools.take(id);
-          play.in();
-          play.turnTo(degrees);
-          play.to(play.on(2.5, 0.5, 6), 0.8);
-          const under = play.under().toArray();
-          play.down();
-          game.time.advance(0.7);
-          play.up();
-          const lies = game.gotchii.groom.save()[id];
-          game.objects.hairTools.putAway();
-          game.gotchii.groom.own();
-          return { under, lies, turned: game.near.turned };
-        }, [degrees, id]);
-        assert(dab.lies?.length === 1 && away(dab.lies[0], dab.under) < 12, JSON.stringify(dab));
+            play.up();
+            game.controls.drop('all', { force: true });
+            game.objects.hairTools.take(id);
+            play.in();
+            play.turnTo(degrees);
+            play.to(play.on(2.5, 0.5, 6), 0.8);
+            const under = play.under().toArray();
+            play.down();
+            game.time.advance(0.7);
+            play.up();
+            const lies = game.gotchii.groom.save()[id];
+            game.objects.hairTools.putAway();
+            game.gotchii.groom.own();
+            return { under, lies, turned: game.near.turned };
+          }, [degrees, id]);
+          assert(dab.lies?.length === 1 && away(dab.lies[0], dab.under) < 12, JSON.stringify(dab));
           dabs.push(+away(dab.lies[0], dab.under).toFixed(1));
         }
         const washed = await h.game(async (game, degrees) => {

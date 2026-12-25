@@ -110,7 +110,7 @@ At 48 strokes `settle()` puts all but the newest 16 into the **cast**: a lattice
 | `tooth` | 0.12–1.1 | 0–100 | `shape` peg molar shard |
 | `bone` | 0.2–3 | 0–100 | `shape` knob splinter rib |
 | `nail` | 0.12–0.9 | 0–100 | `shape` flat curl |
-| `hair` | 0.3–5 | 0–100 | `length` cm, `thick` 0–1, `comb` degrees from the part's own up; if wanted `dark` 0–1: how much darker than the skin makes them |
+| `hair` | 0.3–5 | 0–100 | `length` cm, `thick` 0–1, `comb` degrees from the part's own up; if wanted `dark` 0–1: how much darker than the skin makes them, `stand` 0–1: how much they stand off him in tufts that go each its own way (wet, they lie down like all hair) |
 | `scar` | 0.2–6 | 0 | `stitches`, `age` 0 fresh … 1 pale, `bend` |
 | `thing` | 0.1–2.2 | 0–100 | `what` button bead coin pea marble screw ear hat nose, `how` plugged swallowed |
 
@@ -132,7 +132,7 @@ An eye that is `half` and has `open: 0` is the sealed bulge: skin over a ball, w
 
 ### 2.4 Surface
 
-`mottle`, `veins` 0–1: how much of each. `calm` 0–1 (0 when it is not there): how healthy he looks; at 1 no red edges on lids and white, no vessels, no sore spots, no single stray hairs, no threads of spit. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink: '#rrggbb', left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
+`mottle`, `veins` 0–1: how much of each. `calm` 0–1 (0 when it is not there): how healthy he looks; at 1 no red edges on lids and white, no vessels, no sore spots, no single stray hairs, no threads of spit, black pupils with a large clear glint, less red where the light ends on him, a skin a little lighter. `moles`: `[az, el, radius cm]`, at most 60. `marks`: what was drawn or stuck on him, at most 200 with 4 000 points in all: `{ line: [[az, el], …], wide, ink: '#rrggbb', left }` or `{ what, at, size, turn, left }`; `left` 0–1 is what washing has not taken yet.
 All of it is in places of the globe, so it stretches with the skin and goes into a hole with it.
 **Not in the recipe**: the skin colour (the player's setting `skin`), dirt, wetness, tangle, being flushed: these are facts of the game, and a view gets them as `look` (8.2).
 

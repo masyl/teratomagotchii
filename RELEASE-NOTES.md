@@ -9,6 +9,19 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
 
 Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · Turning him: the hand and the loupe out of the way
+
+- On a phone or a tablet the hand no longer hangs before him when the loupe is the first thing a finger presses.
+- The loupe, and the small button with his face under it, stand beside him at every place, never over him.
+
+Tried turned by 90, 180, 130 and to the other side: brush, comb, razor and towel. Not verified: a real phone or tablet.
+
+## 2026-12-24 · Round looks glad to see you
+
+- In 3D realism the round Gotchii (key 4) has the tousled hair of the pixel room: three tufts that stand off him, each its own way. Wet, they lie down.
+- His mouth smiles a little, crooked, over its one tooth. His pupils are black with a large clear glint, the red under his eyes and lips is gone or faint, and his skin is lighter.
+
+Known rough edges: close up, the edge round his large eye is still a plain ring of skin, without lashes, and by lamplight a red glow remains where his shadow begins. The drop at his mouth is hardly seen. Not verified: a real phone, Safari, Firefox, what a child thinks of him.
 
 ## 2026-12-24 · Gotchii on your home screen
 

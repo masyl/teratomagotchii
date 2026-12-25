@@ -5,8 +5,8 @@ import './near.css';
 
 /** The size of the arrows that turn him, and their distance to him and to the edge, CSS px. */
 const ARROW = { size: 66, gap: 15, edge: 15 };
-/** The button to look at him, in the wide view: its size, CSS px, and its place from his middle, across the picture, cm. */
-const LOOK = { size: 48, at: [9.5, 6.5] };
+/** The button to look at him, in the wide view: its size, CSS px, its place from his middle, across the picture, and how far his side is from there, cm. */
+const LOOK = { size: 48, at: [9.5, 6.5], him: 7.6 };
 
 /**
  * The buttons of the near view: Step back, with the look and the place of the one that closes a close-up, and Closer in its place after that; beside
@@ -45,17 +45,20 @@ export function createNearButtons({ i18n, pipeline, camera }, { back, closer, lo
   });
 
   const put = (button, x, y) => Object.assign(button.style, { left: `${Math.round(x)}px`, top: `${Math.round(y)}px` });
-  const v = new Vector3();
   const w = new Vector3();
   /** In the wide view, up and to the right of him, clear of the bar and in the window. */
   function besideHim(at) {
     const [width, height] = pipeline.sizes.css;
-    v.copy(at).project(camera);
     w.set(...LOOK.at, 0).applyQuaternion(camera.quaternion).add(at).project(camera);
     const half = LOOK.size / 2 + 12;
+    // Never over him, however small he is in the picture.
+    const x = ((w.x + 1) / 2) * width;
+    const y = ((1 - w.y) / 2) * height;
+    w.set(LOOK.him, 0, 0).applyQuaternion(camera.quaternion).add(at).project(camera);
+    const clear = ((w.x + 1) / 2) * width + LOOK.size / 2 + 3;
     const { top } = openingOf([width, height]);
     const within = (n, least, most) => Math.min(most, Math.max(least, n));
-    return [within(((w.x + 1) / 2) * width, half, width - half), within(((1 - w.y) / 2) * height, top + half, height - half)].map((n) => Math.round(n / 3) * 3);
+    return [within(Math.max(x, clear), half, width - half), within(y, top + half, height - half)].map((n) => Math.round(n / 3) * 3);
   }
 
   let last = '';

@@ -141,7 +141,7 @@ export function growHair({ body, nodes, most }) {
     const random = randomOf(seed, part.id);
     const about = (v, k) => v * (1 + (random() * 2 - 1) * k);
     const noise = noiseOf(random);
-    const { size, thick, grown } = part;
+    const { size, thick, grown, stand = 0 } = part;
     const long = part.length;
     const { east, north } = frameAt(part.dir, part.turn);
     const ground = createGround(body, { dir: part.dir, across: east, up: north }, size + long * 1.25 + 0.4);
@@ -159,12 +159,14 @@ export function growHair({ body, nodes, most }) {
       const [x, y] = [(random() * 2 - 1) * size, (random() * 2 - 1) * size];
       const full = thickness(x, y);
       if (full < 0.03 || own.some((lock) => Math.hypot(lock.x - x, lock.y - y) < LOCK * 0.55)) continue;
-      const heading = comb + 0.55 * noise(x, y, 2.6) + 0.22 * (random() * 2 - 1);
+      // Tufts that stand: each goes its own way, and up.
+      const wild = stand ? random() * 2 - 1 : 0;
+      const heading = comb + 0.55 * noise(x, y, 2.6) + 0.22 * (random() * 2 - 1) + 1.5 * stand * wild;
       const length = long * lerp(0.45, 1, Math.sqrt(full)) * about(0.95, 0.25);
-      const base = { x, y, length: length * 1.15, phase: random() * 6.28, weight: 0.55 };
+      const base = { x, y, length: length * 1.15, phase: random() * 6.28, weight: 0.55 * (1 - 0.8 * stand) };
       const mad = heading + 1.7 * (random() * 2 - 1);
       own.push({
-        x, y, full, length, id: locks.length + own.length, lift: about(0.13, 0.5) * (0.6 + 0.4 * full), knot: 0.45 + 0.3 * random(), knotted: random() < 0.55,
+        x, y, full, length, id: locks.length + own.length, lift: about(0.13, 0.5) * (0.6 + 0.4 * full), knot: 0.45 + 0.3 * random(), knotted: random() < 0.55, rise: stand * length * (0.38 + 0.2 * Math.abs(wild)),
         dry: guide(ground, { ...base, heading, curl: about(0, 0) + 0.28 * (random() * 2 - 1), wave: 0.16 * random() }),
         mad: guide(ground, { ...base, heading: mad, curl: 1.5 * (random() * 2 - 1), wave: 0.5 + 0.5 * random(), weight: 0.3 }),
         wet: guide(ground, { ...base, heading: heading + 0.16 * (random() * 2 - 1), curl: 0.5 * (random() * 2 - 1), wave: 0.22 * random(), weight: 1.1 }),
@@ -204,8 +206,8 @@ export function growHair({ body, nodes, most }) {
         thick: (rough ? 0.0062 : lerp(0.0021, 0.0034, random()) * lerp(0.8, 1.05, grown) * lerp(0.75, 1, full)) * (share < 1 ? share ** -0.55 : 1),
         dark: (rough ? 1 : clamp(0.42 + 0.3 * (random() - 0.5) + 0.1 * noise(x, y, 0.8))) + 1.8 * (part.dark ?? 0), give: 0.7 + 0.6 * random(), kind: rough ? KIND.coarse : KIND.fine,
       }, [
-        { lead: lock.dry, tight: loose ? 0.05 : wisp.tight, off, out: wisp.out + (loose ? 0.5 : 0.09) * (random() * 2 - 1), lift: lock.lift * (loose ? 1.6 : 0.55 + 0.7 * random()), soon: 0.22, layer: wisp.layer, droop: 0.55, fly: loose ? 0.45 * random() : 0, wide: loose ? 0.045 : 0.013, waves },
-        { lead: lock.mad, tight: 0.35 + 0.55 * wisp.tight, knot: lock.knotted ? lock.knot : 0, off, out: wisp.out * 2 + 0.55 * (random() * 2 - 1), lift: lock.lift * (1.1 + 1.3 * random()), soon: 0.3, layer: wisp.layer * 2, droop: 0.35, fly: loose ? 0.8 * random() : 0.12 * random(), wide: 0.07 + 0.08 * random(), waves },
+        { lead: lock.dry, tight: loose ? 0.05 : wisp.tight, off, out: wisp.out + (loose ? 0.5 : 0.09) * (random() * 2 - 1), lift: lock.lift * (loose ? 1.6 : 0.55 + 0.7 * random()) + lock.rise * wisp.length, soon: 0.22 + 0.9 * stand, layer: wisp.layer, droop: 0.55 * (1 - stand), fly: (loose ? 0.45 * random() : 0) + 0.3 * lock.rise, wide: loose ? 0.045 : 0.013, waves },
+        { lead: lock.mad, tight: 0.35 + 0.55 * wisp.tight, knot: lock.knotted ? lock.knot : 0, off, out: wisp.out * 2 + 0.55 * (random() * 2 - 1), lift: lock.lift * (1.1 + 1.3 * random()) + 0.8 * lock.rise * wisp.length, soon: 0.3 + 0.7 * stand, layer: wisp.layer * 2, droop: 0.35, fly: loose ? 0.8 * random() : 0.12 * random(), wide: 0.07 + 0.08 * random(), waves },
         { lead: lock.wet, tight: 0.94, off: [wisp.off[0] * 0.22 + tiny[0] * 0.5, wisp.off[1] * 0.22 + tiny[1] * 0.5], out: 0.012 * (random() * 2 - 1) + (loose ? 0.12 * (random() * 2 - 1) : 0), lift: 0.018 + 0.03 * random(), soon: 0.1, layer: 0.02 * random(), droop: 0.4, wide: 0.006, waves },
       ]);
     }
