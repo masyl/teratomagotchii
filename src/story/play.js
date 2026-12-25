@@ -21,6 +21,7 @@ MOMENTS.push('Toma puts Something', 'Toma dips Something', 'Toma looks around', 
 MOMENTS.push('Toma looks Left', 'Toma looks Right', 'Toma looks Front', 'Gotchii goes Home');
 MOMENTS.push('Toma tunes Radio');
 MOMENTS.push('Toma tucks Something', 'Toma winds Something', 'Toma lifts Something', 'Toma pulls Something');
+MOMENTS.push(...['mists', 'fans', 'studies', 'combs', 'trims', 'draws on'].map((verb) => `Toma ${verb} Gotchii`), ...['shakes', 'changes', 'rolls', 'opens', 'cuts', 'draws on'].map((verb) => `Toma ${verb} Something`));
 /** Whatever Toma did, after what came of it: for what goes on meanwhile. Not told to the views. */
 const ACTS = 'Toma acts.';
 MOMENTS.push('Toma acts');

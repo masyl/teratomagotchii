@@ -71,6 +71,8 @@ function buildMarkers() {
 
 function behave(game, it) {
   let colour = 0;
+  /** Laid down just now: the game says which one is open (src/views/three/tools.js). */
+  let isNew = true;
   /** Where it drew a moment ago, and on what. */
   let last = null;
   let on = null;
@@ -101,11 +103,18 @@ function behave(game, it) {
       game.events.emit('act', { id: it.id, what: 'cap' });
     },
     held: (dt) => draw(game.controls.working?.(it.heldBy[0]) ?? null, dt),
-    lay(own) {
-      colour = Number.isInteger(own?.colour) && own.colour in INKS ? own.colour : 0;
+    lay() {
+      isNew = true;
+      colour = 0;
       last = on = null;
     },
-    save: () => ({ colour }),
+    thing: {
+      setting: () => (isNew ? null : colour),
+      set(to) {
+        isNew = false;
+        colour = to;
+      },
+    },
     view: () => ({ colour }),
   };
 }

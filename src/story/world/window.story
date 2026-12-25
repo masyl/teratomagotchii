@@ -33,6 +33,42 @@ Window World {
         has Words "snow globe, snowball",
         has Description "A snow globe on a brass foot. In it stands a tiny house like this one, with its light on.",
         has Refusal "It stays where it is."
+
+    // ─── What they do. The pixel 3D does it by the second and with its own hands: it says none of the deeds on him, only the switch and the shaking ───
+    Misting is an Action, has Text "Mist Gotchii", has Words "mist, spray",
+        has Telling "Pshht. He blinks in a fine cool cloud, and every hair of his has a drop on it.",
+        has Refusal "You need the plant mister in your hand."
+        when { Toma mists Gotchii. Toma holds the Mister. Gotchii is not Wrapped. }
+        then { Gotchii gains Wetness 0.25, loses Warmth 0.3. }
+
+    Starting The Fan is an Action, has Text "Turn the hand fan on", has Words "turn on, turn … on, switch on, switch … on, press",
+        has Telling "It starts to hum. His hair leans away from it.",
+        has Refusal "Take it in your hand first."
+        when { Toma pokes the Handfan. Toma holds the Handfan. Handfan is Off. }
+        then { Handfan is On. }
+    Stopping The Fan is an Action, has Text "Turn the hand fan off", has Words "turn off, turn … off, switch off, switch … off, press",
+        has Telling "The blades come to rest, one by one.",
+        has Refusal "Take it in your hand first."
+        when { Toma pokes the Handfan. Toma holds the Handfan. Handfan is On. }
+        then { Handfan is Off. }
+    Handfan is Off.
+    Fan Seen Running has Telling "It is running."
+        when { Toma looks at the Handfan. Handfan is On. }
+    Fanning is an Action, has Text "Fan Gotchii dry", has Words "fan, blow, blow on, dry",
+        has Telling "You hold the wind on him. He shuts his eyes, and his hair stands back.",
+        has Refusal "You need the hand fan in your hand, and running."
+        when { Toma fans Gotchii. Toma holds the Handfan. Handfan is On. Gotchii is not Wrapped. }
+        then { Gotchii loses Wetness 0.35, loses Warmth 0.3. }
+
+    Studying is an Action, has Text "Look at Gotchii through the magnifying glass", has Words "study, magnify, examine",
+        has Telling "Through the glass his skin is a country with hills, and one eye as large as the moon looks back.",
+        has Refusal "You need the magnifying glass in your hand."
+        when { Toma studies Gotchii. Toma holds the Magnifier. }
+
+    Shaking The Globe is an Action, has Text "Shake the snow globe", has Words "shake",
+        has Telling "It snows on the tiny house. Gotchii watches every flake down to the ground.",
+        has Refusal "Take it in your hand first."
+        when { Toma shakes the Globe. Toma holds the Globe. }
 }
 
 Window World In French {
@@ -52,5 +88,25 @@ Window World In French {
         has Words "boule à neige, boule de verre",
         has Description "Une boule à neige sur un pied de laiton. Il y a dedans une toute petite maison comme celle-ci, la lumière allumée.",
         has Refusal "Elle reste où elle est."
+
+    Misting has Text "Vaporiser Gotchii", has Words "vaporiser, vaporise, asperger, asperge",
+        has Telling "Pchht. Il cligne des yeux dans un nuage frais, une goutte au bout de chaque cheveu.",
+        has Refusal "Il te faut le vaporisateur à plantes en main."
+    Starting The Fan has Text "Allumer le ventilateur à main", has Words "allumer, allume",
+        has Telling "Il se met à ronronner. Les cheveux de Gotchii se couchent de l'autre côté.",
+        has Refusal "Prends-le d'abord en main."
+    Stopping The Fan has Text "Éteindre le ventilateur à main", has Words "éteindre, éteins",
+        has Telling "Les pales s'arrêtent, l'une après l'autre.",
+        has Refusal "Prends-le d'abord en main."
+    Fan Seen Running has Telling "Il tourne."
+    Fanning has Text "Sécher Gotchii au ventilateur", has Words "souffler, souffle, ventiler, ventile, éventer, évente",
+        has Telling "Tu tiens le vent sur lui. Il ferme les yeux, les cheveux en arrière.",
+        has Refusal "Il te faut le ventilateur à main, allumé."
+    Studying has Text "Regarder Gotchii à la loupe", has Words "étudier, étudie, examiner, examine à la loupe",
+        has Telling "Dans la loupe, sa peau est un pays de collines, et un œil grand comme la lune te regarde.",
+        has Refusal "Il te faut la loupe en main."
+    Shaking The Globe has Text "Secouer la boule à neige", has Words "secouer, secoue",
+        has Telling "Il neige sur la toute petite maison. Gotchii suit chaque flocon jusqu'au sol.",
+        has Refusal "Prends-la d'abord en main."
 }
 Window World In French speaks "fr".

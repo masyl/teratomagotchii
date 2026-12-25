@@ -27,7 +27,7 @@ export const tattooEffects = ({ ping, puff, bubble }) => {
     /** Wet all over: it lets go. */
     'tattoo.soaked': { gain: 0.8, build: (v, t, { pitch }) => ping(v, t, 880 * pitch, 0.22, 0.1, { from: 0.7 }) },
     /** A little further off him. */
-    'tattoo.peel': { gain: 1.2, build: (v, t, { pitch }) => puff(v, t, 'white', 0.35 * v.random(0.6, 1), 0.004, 0.045, { from: v.random(2000, 3200) * pitch, to: 3600 * pitch, Q: 1.4 }) },
+    'tattoo.peel': { gain: 4.5, build: (v, t, { pitch }) => puff(v, t, 'white', 0.5 * v.random(0.75, 1), 0.004, 0.045, { from: v.random(2000, 3200) * pitch, to: 3600 * pitch, Q: 1.4 }) },
     'tattoo.tear': { gain: 1.6, build: (v, t, { pitch }) => rustle(v, t, 9, 0.8, pitch * 0.9) },
     /** There it is. */
     'tattoo.there': {

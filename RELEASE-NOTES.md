@@ -8,6 +8,18 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
 Known rough edges: an address of the museum that was kept from the last hour with `light=` in it opens in daylight; the word is `lit=` now.
 
+## 2026-12-25 · Small repairs: the peel, the controllers
+
+- One hears the backing of a tattoo come off: it was some four times too quiet.
+- The two game controllers are a little lighter, so that they are seen on the rug at night. They keep their own colours.
+
+## 2026-12-25 · Comb, scissors, markers, mister and fan do their work in every view
+
+- What the things at the window, on the trunk and on the rug do, they now do in every view. On the text screen: "Mist Gotchii", "Turn the hand fan on", "Fan Gotchii dry", "Comb Gotchii", "Cut Gotchii's hair shorter", "Cut two holes in the wool hat", "Draw on the paper", "Draw a star on Gotchii", "Shake the snow globe", "Roll the rubber ball to Gotchii". The little device has them in its lists.
+- From above, rub the comb or a marker over him, or press on him with one of the others. The button switches the fan, changes the comb's style or the marker's colour, shakes the globe, and takes a fresh sheet of paper.
+- It is one game: comb his hair in spikes in one view, and it stands in spikes in all of them. What is drawn on the paper is seen from above and in the pixel 3D, and the fan that you left running still runs.
+
+Known rough edges: outside the pixel 3D a drawing is always the same, a face on the paper and a star on him. The pictures of the little device do not show that the fan runs or that the paper is drawn on, and 3D realism shows neither. The camera and the game controllers still only work in the pixel 3D. The sounds from above are new, and nobody has heard them. Not tried on a real phone.
 ## 2026-12-25 · 3D realism: his light in the mirror at Low
 
 - At Low he was too dark in the wardrobe mirror since "The first visit at Medium": his light there was worked out for the wrong spot. He is as bright in the glass again as beside it.

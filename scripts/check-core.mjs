@@ -13,6 +13,7 @@ import { CARE } from '../src/gotchii/careConfig.js';
 import { LEGACY, legacyOf } from '../src/game/legacy.js';
 import { conditionAsked, createCondition, LEVELS, STATES, STEPS } from '../src/game/condition.js';
 import { cellsOf } from '../src/game/ink.js';
+import { INKS } from '../src/util/inks.js';
 import * as read from '../src/game/read.js';
 import { STRINGS } from '../src/i18n/strings.js';
 import { SHAPES } from '../src/body/first/index.js';
@@ -1005,12 +1006,55 @@ check('what lies at the window, on the trunk and on the rug: taken, carried alon
   }
 });
 
+check('what they do: each deed is told, and what comes of it is in the game', () => {
+  for (const lang of ['en', 'fr']) {
+    const core = game({ lang });
+    const go = (...all) => all.map((said) => {
+      const turn = core.do(said);
+      assert(turn.ok && turn.telling.length, `${said}: ${turn.why ?? 'nothing told'}`);
+      return turn;
+    });
+    const word = (thing, what) => read.value(core.state(), thing, what);
+    core.control('set', 'Gotchii has Tangle 0.2, has Wetness 0, has Dirt 0.');
+    go('Toma goes to Window.', 'Toma takes Mister.', 'Toma mists Gotchii.', 'Toma puts Mister on Window.', 'Toma takes Globe.', 'Toma shakes Globe.', 'Toma puts Globe on Window.', 'Toma takes Magnifier.', 'Toma studies Gotchii.', 'Toma puts Magnifier on Window.');
+    assert.equal(word('Gotchii', 'Wetness'), 0.25);
+    go('Toma takes Handfan.');
+    assert.equal(core.do('Toma fans Gotchii.').ok, false, 'it is off');
+    go('Toma pokes Handfan.', 'Toma fans Gotchii.', 'Toma looks at Handfan.', 'Toma pokes Handfan.', 'Toma puts Handfan on Window.', 'Toma goes to Mirror.', 'Toma takes Comb.');
+    assert.equal(word('Gotchii', 'Wetness') ?? 0, 0);
+    for (const style of ['part', 'spike', 'flat']) {
+      go('Toma combs Gotchii.');
+      assert.deepEqual([word('Comb', 'Style'), word('Gotchii', 'Hairstyle'), core.state().hair.patches.every((patch) => patch.style === style)], [style, style, true]);
+      go('Toma changes Comb.');
+    }
+    go('Toma puts Comb on Mirror.', 'Toma takes Hat.', 'Toma pulls Hat on Gotchii.', 'Toma takes Scissors.', 'Toma cuts Hat.', 'Toma takes Hat.');
+    assert(read.is(core.state(), 'Hat is Cut'));
+    go('Toma puts Hat on Mirror.', 'Toma trims Gotchii.');
+    assert(core.state().hair.patches.every(({ locks }) => locks.every(([, , long]) => long < 0.6)) && read.is(core.state(), 'Gotchii is Cropped'));
+    go('Toma puts Scissors on Mirror.', 'Toma goes to Floor.', 'Toma takes Ball.', 'Toma rolls Ball.', 'Toma puts Ball on Floor.', 'Toma takes Markers.', 'Toma draws on Paper.', 'Toma changes Markers.'.replace('changes', 'opens'), 'Toma draws on Paper.', 'Toma draws on Gotchii.');
+    const { paper, ink } = core.state();
+    assert(paper.includes('0') && paper.includes('1') && read.is(core.state(), 'Paper is Drawn On') && read.is(core.state(), 'Gotchii is Drawn On') && ink.length > 6 && ink.length < 60, `${ink.length} marks`);
+    assert(cellsOf(ink).every(({ colour }) => colour === INKS[1]));
+    go('Toma looks at Paper.');
+    const again = game({ saved: asJson(core.save()) }).state();
+    assert.deepEqual([again.paper, again.ink, again.facts.filter((fact) => /^(Comb|Markers|Handfan|Paper) /.test(fact))], [paper, ink, core.state().facts.filter((fact) => /^(Comb|Markers|Handfan|Paper) /.test(fact))]);
+    go('Toma changes Paper.');
+    assert.deepEqual([core.state().paper.includes('0'), read.is(core.state(), 'Paper is Drawn On'), core.do('Toma changes Paper.').ok], [false, false, false]);
+  }
+  // Of a save from when only the 3D knew: once.
+  const { paper: _, owns: __, ...old } = asJson(game().save());
+  const marks = `12${'.'.repeat(460)}`;
+  const before = { gotchii: null, objects: { at: 'floor', paper: { spot: null, own: { marks } }, markers: { spot: null, own: { colour: 2 } }, elsewhere: { window: { handfan: { spot: null, own: { on: true } } }, mirror: { comb: { spot: null, own: { style: 'flat' } } } } } };
+  const found = game({ saved: old, before }).state();
+  assert.deepEqual([found.paper, ...['Paper is Drawn On', 'Markers has Colour "green"', 'Handfan is On', 'Comb has Style "flat"'].map((fact) => read.is(found, fact))], [marks, true, true, true, true]);
+});
+
 check('the save: found again as it was, without the world', () => {
   const core = game();
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;
@@ -1079,7 +1123,7 @@ check('the text world: its files, and nothing said in one language alone', () =>
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
   const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/(?:careConfig|hairConfig|model)\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
   // The views that draw with it, and what draws them: each is loaded when it is asked for.
-  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/views/editor/index.js', 'src/render/engine.js', 'src/gotchii/shared/index.js'];
+  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/views/editor/index.js', 'src/views/museum/index.js', 'src/render/engine.js', 'src/gotchii/shared/index.js'];
   assert.doesNotMatch(readFileSync(join(root, 'src/render/engine.js'), 'utf8'), /^\s*import\s*[^(\s]|^\s*export\s.*\sfrom\s/m, 'src/render/engine.js loads an engine only when it is asked for');
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));
   const starts = ['src/game', 'src/host', 'src/body', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !DOORS.some((door) => relative(root, path).startsWith(dirname(door))));
