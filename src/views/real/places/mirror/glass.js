@@ -102,11 +102,11 @@ mist *= 0.96 + 0.08 * at.fine.g;
 vec3 beads = bead > 0.0 ? min(mirrorAt(spot - lens * vec2(5.0, 5.0), 3.0).rgb, 2.0 * fogged) * (0.75 + 0.5 * length(lens)) : vec3(0.0);
 // Where the silver has gone one sees the brown paint behind it.
 float eaten = tint.r - 0.30 - 0.23 * rim + 0.30 * smoothstep(9.0, 0.0, g.y + 2.0) * smoothstep(5.0, 0.0, rim);
-float bare = smoothstep(0.02, 0.10, eaten), halo = smoothstep(-0.12, 0.03, eaten);
+float blind_ = smoothstep(0.02, 0.10, eaten), halo = smoothstep(-0.12, 0.03, eaten);
 float specks = tint.g * smoothstep(0.35, 0.75, tint.r + 0.35 * smoothstep(8.0, 0.0, rim));
-bare = max(bare, specks);
+blind_ = max(blind_, specks);
 vec3 clear_ = seen_ * mix(vec3(0.97, 0.93, 0.86), vec3(0.62, 0.50, 0.33), 0.65 * halo);
-clear_ = mix(clear_, clear_ * 0.06, bare);
+clear_ = mix(clear_, clear_ * 0.06, blind_);
 float line_ = smoothstep(0.05, 0.0, abs(rim - 1.66));
 clear_ *= 1.0 + 0.35 * line_;
 // Where the bank is whole nothing comes through but scattered light: no edge, no glint, no shape.
@@ -115,7 +115,7 @@ clear_ = mix(clear_, 0.6 * fogged, whole);
 beads = mix(beads, fogged * (0.55 + 0.6 * length(lens)), whole);
 vec3 all_ = mix(clear_, 0.42 * fogged, mist);
 all_ = mix(all_, beads * 0.85, bead);
-s.tint = mix(vec3(0.66, 0.64, 0.60), vec3(0.60, 0.64, 0.68), mist) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * bare * (1.0 - mist);
+s.tint = mix(vec3(0.66, 0.64, 0.60), vec3(0.60, 0.64, 0.68), mist) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * blind_ * (1.0 - mist);
 s.tint = mix(s.tint, vec3(0.30), uProbing);
 s.rough = 1.0; s.shine = 0.02; s.deep = 1.0; s.coat = 0.0; s.metal = 0.0; tilt = vec2(0.0);
 s.glow = all_;`;
@@ -128,7 +128,7 @@ export function mirror(kit, world, parent, trigger, eyes) {
     uMirror: { value: null }, uFogged: { value: null }, uSeen: { value: new THREE.Vector4(0, 0, 1, 1) }, uViewer: { value: new THREE.Vector3(0, 34, 78) }, uToma: { value: eyes },
     uGlassSize: { value: [GLASS.width / 2, (HIGH - LOW) / 2] }, uSpot: { value: 0.05 },
   };
-  const material = kit.make('enamel', { tile: TILE, tint: [0.35, 0.35, 0.36], own: OWN, surface: SURFACE, uniforms, shine: 0.02, age: [0, 0, 0, 0] });
+  const material = kit.make('enamel', { tile: TILE, tint: [0.35, 0.35, 0.36], own: OWN, surface: SURFACE, uniforms, shine: 0.02, age: [0, 0, 0, 0], unseen: true });
   const glass = kit.put(flat([GLASS.width, HIGH - LOW]), material, { parent, at: [0, (LOW + HIGH) / 2, 0], casts: false, seen: false, name: 'glass' });
 
   const eye = new THREE.PerspectiveCamera();

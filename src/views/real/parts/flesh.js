@@ -28,32 +28,55 @@ void main() {
  */
 export function fleshMaterial(at, live, { colour: pale, blood, grain = 14, bumps = 0.35, tone, own = 0.8, like = [0.95, 0.5, 0.44], fades = false, wet = 1, rough = 0.05, stays = 0, onto = null }) {
   const { uniforms, defines } = living(at, live);
+  // What one is not like the other in are numbers: all of them are one shader, or two with those that fade, and a first visit waits for two (docs/REALROOM.md 2.4).
+  const numbers = (glsl) => glsl.match(/[-\d.]+/g).slice(1).map(Number);
+  const look = {
+    uTone: tone, uPale: { value: numbers(pale) }, uBlood: { value: numbers(blood) }, uLike: { value: like }, uFlesh: { value: [grain, bumps * 3, own, stays] }, uFilm: { value: [wet, rough] },
+    uOntoAt: { value: onto?.at ?? [0, 0, 0] }, uOnto: { value: onto?.out ?? [0, 0, 0] },
+  };
   return new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, uTone: tone, ...(onto && { uOntoAt: { value: onto.at }, uOnto: { value: onto.out } }) }, defines, vertexShader: VERTEX.replace('void main() {', onto ? 'uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;\nvoid main() {\n  vOnto = poseTurn(uOntoAt, uOnto);' : 'void main() {'), ...(fades && { ...blendsInto(THREE), side: THREE.DoubleSide }),
+    glslVersion: THREE.GLSL3, uniforms: { ...uniforms, ...look }, defines: { ...defines, ...(fades && { FADES: 1 }), ...(at.level.samples && { BUMPS: 1 }) }, ...(fades && { ...blendsInto(THREE), side: THREE.DoubleSide }),
+    vertexShader: VERTEX.replace('void main() {', 'uniform vec3 uOntoAt; uniform vec3 uOnto; flat out vec3 vOnto;\nvoid main() {\n  vOnto = uOnto == vec3(0.0) ? uOnto : poseTurn(uOntoAt, uOnto);'),
     fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
-uniform vec3 uTone; ${onto ? 'flat in vec3 vOnto;' : ''}
+uniform vec3 uTone, uPale, uBlood, uLike;
+uniform vec4 uFlesh; // how fine and how high its bumps are, how much of its colour is its own, how much of its light stays where it is
+uniform vec2 uFilm;  // how wet, how rough
+flat in vec3 vOnto;
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in float vAway; in float vHollow;
 void main() {
-  ${fades ? '// Most of a sheet that ends in nothing is next to nothing.\n  if (vHollow < 0.05) discard;' : ''}
+#ifdef FADES
+  // Most of a sheet that ends in nothing is next to nothing.
+  if (vHollow < 0.05) discard;
+  float open_ = 1.0 - 0.8 * max(vHollow - 1.0, 0.0), cover = smoothstep(0.0, 1.0, vHollow);
+#else
+  float open_ = vHollow, cover = 1.0;
+#endif
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vPoint);
-  ${at.level.samples ? `float g = ${grain.toFixed(1)};
+  vec3 m = n;
+#ifdef BUMPS
+  float g = uFlesh.x;
   float here = noise3s(vRest * g);
   vec3 up = vec3(noise3s((vRest + vec3(0.02, 0.0, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.02, 0.0)) * g), noise3s((vRest + vec3(0.0, 0.0, 0.02)) * g)) - here;
-  vec3 m = normalize(n - up * ${(bumps * 3).toFixed(2)});` : 'vec3 m = n;'}
-  vec3 base = mix(${pale}, ${blood}, smoothstep(0.3, 0.75, noise3s(vRest * 4.0 + 5.0)));
-  base = mix(uTone * vec3(${like.map((v) => v.toFixed(3)).join(', ')}), base, ${own.toFixed(2)});
-  float open_ = ${fades ? '1.0 - 0.8 * max(vHollow - 1.0, 0.0)' : 'vHollow'};
-  float cover = ${fades ? 'smoothstep(0.0, 1.0, vHollow)' : '1.0'};
+  m = normalize(n - up * uFlesh.y);
+#endif
+  vec3 base = mix(uPale, uBlood, smoothstep(0.3, 0.75, noise3s(vRest * 4.0 + 5.0)));
+  base = mix(uTone * uLike, base, uFlesh.z);
   vec3 to = lampFrom(vPoint);
   float reach = lampReaches(vPoint, n) * open_;
-  ${onto ? '// Where the lamp only grazes the skin it does not reach what lies on it either.\n  reach *= smoothstep(-0.02, 0.3, dot(normalize(vOnto), to));' : ''}
-  vec3 light = lampLight(vPoint) * clamp((dot(m, to) + 0.15) / 1.15, 0.0, 1.0) * reach + roomLight(n) * open_;
+  // Where the lamp only grazes the skin it does not reach what lies on it either.
+  if (vOnto != vec3(0.0)) reach *= smoothstep(-0.02, 0.3, dot(normalize(vOnto), to));
+  vec3 room = roomLight(n);
+  vec3 light = lampLight(vPoint) * clamp((dot(m, to) + 0.15) / 1.15, 0.0, 1.0) * reach + room * open_;
   // In a hole light goes from wall to wall, and comes out red.
-  light += 0.8 * (1.0 - open_) * roomLight(n) * vec3(1.0, 0.5, 0.42);
-  oLight = vec4(${(1 - stays).toFixed(2)} * base * light * cover, ${fades ? 'cover' : 'vAway'});
+  light += 0.8 * (1.0 - open_) * room * vec3(1.0, 0.5, 0.42);
+#ifdef FADES
+  oLight = vec4((1.0 - uFlesh.w) * base * light * cover, cover);
+#else
+  oLight = vec4((1.0 - uFlesh.w) * base * light, vAway);
+#endif
   float k = film(dot(m, v));
-  oShine = vec4((${stays.toFixed(2)} * base * light + k * roomShine(vPoint, reflect(-v, m), ${rough.toFixed(3)}) * open_ * ${wet.toFixed(2)}) * cover, cover);
+  oShine = vec4((uFlesh.w * base * light + k * roomShine(vPoint, reflect(-v, m), uFilm.y) * open_ * uFilm.x) * cover, cover);
 }`,
   });
 }
@@ -62,6 +85,7 @@ void main() {
 export function waterMaterial(at, live, { cloudy = 0 } = {}) {
   const { uniforms, defines } = living(at, live);
   return new THREE.ShaderMaterial({
+    userData: { first: null }, // on a device that does not know its shader he comes first, and then this (../world/first.js)
     glslVersion: THREE.GLSL3, uniforms, defines, vertexShader: VERTEX, side: THREE.DoubleSide, ...blendsOver(THREE),
     fragmentShader: `${LIGHT_GLSL}${OUT_GLSL}${NOISE_GLSL}
 in vec3 vPoint; in vec3 vNormal; in vec3 vRest; in float vAway; in float vHollow;
