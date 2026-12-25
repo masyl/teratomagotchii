@@ -293,6 +293,50 @@ check('he is put to bed, from the line to the end of the act; and what undoes it
   assert.deepEqual([read.is(core.state(), 'Nightstand Lamp is On'), read.where(core.state(), 'Blanket')], [true, { spot: 'Bed' }]);
 });
 
+check('the pillow, the bottle, the rabbit, the music box and the flashlight', () => {
+  const core = game();
+  const is = (...facts) => facts.map((fact) => read.is(core.state(), fact));
+  const go = (...steps) => steps.forEach((step) => ((done) => assert(done.ok, `${step} ${done.refusal}`))(core.do(step)));
+  assert.match(core.do('Toma winds the Musicbox.').refusal, /cannot get to/);
+  go('Toma goes to the Bed.');
+  assert.match(core.do('Toma puts the Bottle at Gotchii.').refusal, /in your hand/);
+  go('Toma takes the Bottle.', 'Toma puts the Bottle at Gotchii.', 'Toma takes the Rabbit.', 'Toma puts the Rabbit at Gotchii.');
+  assert.deepEqual([is('Bottle is at Gotchii', 'Rabbit is at Gotchii', 'Gotchii is Warm'), read.where(core.state(), 'Bottle')], [[true, true, true], { spot: 'Bed' }]);
+  go('Toma takes the Bottle.');
+  assert.deepEqual(is('Bottle is at Gotchii', 'Gotchii is Warm', 'Rabbit is at Gotchii'), [false, false, true]);
+  go('Toma puts the Bottle at Gotchii.', 'Toma puts Gotchii on the Pillow.');
+  assert.deepEqual([is('Gotchii is on Pillow'), read.where(core.state(), 'Gotchii')], [[true], { spot: 'Bed' }]);
+  assert.equal(core.do('Toma puts Gotchii on the Pillow.').ok, false, 'he is on it');
+  // Taken along, he leaves all of it.
+  go('Toma goes to the Desk.');
+  assert.deepEqual([is('Bottle is at Gotchii', 'Rabbit is at Gotchii', 'Gotchii is Warm', 'Gotchii is on Pillow'), read.where(core.state(), 'Gotchii'), read.where(core.state(), 'Rabbit')], [[false, false, false, false], { spot: 'Desk' }, { spot: 'Bed' }]);
+  go('Toma goes to the Bed.', 'Toma puts Gotchii on the Pillow.', 'Toma lifts Gotchii.');
+  assert.deepEqual(is('Gotchii is on Pillow', 'Gotchii is on Bed'), [false, true]);
+  go('Toma puts Gotchii on the Pillow.');
+  core.control('reset', 'gotchii');
+  assert.deepEqual(is('Gotchii is on Pillow'), [false]);
+  // Wound, it plays while Toma does three more things, and rests him with each.
+  assert.match(core.do('Toma pokes the Musicbox.').refusal, /Wind it first/);
+  core.control('set', 'Gotchii has Fatigue 0.5.');
+  go('Toma winds the Musicbox.', 'Toma strokes Gotchii.', 'Toma pokes the Musicbox.');
+  assert.deepEqual(is('Musicbox is On', 'Musicbox is Wound'), [false, true]);
+  const stopped = read.value(core.state(), 'Gotchii', 'Fatigue');
+  assert(stopped < 0.5);
+  go('Toma strokes Gotchii.');
+  assert.equal(read.value(core.state(), 'Gotchii', 'Fatigue'), stopped, 'stopped, it does nothing');
+  go('Toma pokes the Musicbox.');
+  assert.deepEqual(is('Musicbox is On'), [true]);
+  assert.match(core.do('Toma strokes Gotchii.').telling.at(-1).text, /stops before its last note/);
+  assert.deepEqual(is('Musicbox is On', 'Musicbox is Wound'), [false, false]);
+  // The flashlight has its switch in the hand.
+  assert.match(core.do('Toma pokes the Flashlight.').refusal, /in your hand first/);
+  go('Toma takes the Flashlight.', 'Toma pokes the Flashlight.');
+  assert.deepEqual(is('Flashlight is On'), [true]);
+  go('Toma pokes the Flashlight.');
+  assert.deepEqual(is('Flashlight is On'), [false]);
+  for (const wrong of ['Bottle is at Gotchii.', 'Musicbox is On.', 'Flashlight is On.', 'Toma pokes Flashlight.', 'Toma winds Musicbox.']) assert.equal(core.report([wrong]).ok, false, wrong);
+});
+
 check('every choice of its lines', () => {
   let ends = 0;
   const from = (saved) => {

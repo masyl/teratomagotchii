@@ -4,6 +4,16 @@ Bed World {
     // Where each thing is at home on the bed.
     Blanket belongs at Bed Front Right.
     Nightstand Lamp belongs at Bed Far Right.
+    Pillow belongs at Bed Back Right.
+    Bottle belongs at Bed Front Left.
+    Rabbit belongs at Bed Left.
+    Musicbox belongs at Bed Back Left.
+    Flashlight belongs at Bed Right.
+    Bed Back Right is a Mark of the Bed.
+    Bed Front Left is a Mark of the Bed.
+    Bed Left is a Mark of the Bed.
+    Bed Back Left is a Mark of the Bed.
+    Bed Right is a Mark of the Bed.
     Bed Front Right is a Mark of the Bed.
     Bed Far Right is a Mark of the Bed.
 
@@ -95,6 +105,123 @@ Bed World {
         has Refusal "Your hand is full. Put down what you hold first."
         when { Toma pokes the Nightstand Lamp. Toma has Free Hands at least 1. Nightstand Lamp is Off. }
         then { Nightstand Lamp is On. }
+
+    // ─── What keeps him company: laid beside him, until it is taken or he is somewhere else ───
+    Bottle is a Prop, is on the Bed,
+        has Text "the hot-water bottle",
+        has Words "hot water bottle, water bottle, rubber bottle",
+        has Description "Your own hot-water bottle, dark red rubber with ribs, for the bad nights. It is still hot, and it gurgles.",
+        has Refusal "It stays with him."
+    Rabbit is a Prop, is on the Bed,
+        has Text "the plush rabbit",
+        has Words "plush, toy rabbit, bunny",
+        has Description "An old plush rabbit with one ear left and a blue patch on its side. One eye is a button, the other a different button.",
+        has Refusal "It stays with him."
+    Laying The Bottle Beside Him is an Action, has Text "Put the hot-water bottle beside Gotchii", has Words "put, lay, warm",
+        has Telling "You push the bottle up against him. He goes a little flat on that side, and pink.",
+        has Refusal "You need the hot-water bottle in your hand."
+        when { Toma puts the Bottle at Gotchii. Toma holds the Bottle. }
+        then { Toma does not hold the Bottle. Bottle is at Gotchii. Toma releases the Bottle. Bottle lands. }
+    Sitting The Rabbit Beside Him is an Action, has Text "Put the plush rabbit beside Gotchii", has Words "put, sit",
+        has Telling "You sit the rabbit down beside him. He looks at it, then leans on it.",
+        has Refusal "You need the plush rabbit in your hand."
+        when { Toma puts the Rabbit at Gotchii. Toma holds the Rabbit. }
+        then { Toma does not hold the Rabbit. Rabbit is at Gotchii. Toma releases the Rabbit. Rabbit lands. }
+    Bottle Seen Beside Him has Telling "It lies against Gotchii."
+        when { Toma looks at the Bottle. Bottle is at Gotchii. }
+    Rabbit Seen Beside Him has Telling "It sits beside Gotchii."
+        when { Toma looks at the Rabbit. Rabbit is at Gotchii. }
+    Seen Warm has Telling "He is warm and pink."
+        when { Toma looks at Gotchii. Gotchii is Warm. }
+    Warming Up
+        when { Bottle is at Gotchii. }
+        then { Gotchii is Warm. }
+    Cooling Down
+        when { Gotchii is Warm. Bottle is not at Gotchii. }
+        then { Gotchii is not Warm. }
+    Bottle Left Behind
+        when { Toma goes to Something. Bottle is at Gotchii. }
+        then { Bottle is not at Gotchii. }
+    Rabbit Left Behind
+        when { Toma goes to Something. Rabbit is at Gotchii. }
+        then { Rabbit is not at Gotchii. }
+
+    // ─── The pillow: too large to carry about in text, but he can sit on it ───
+    Pillow is on the Bed,
+        has Text "the pillow",
+        has Words "cushion",
+        has Description "A small striped pillow with a hollow in the middle, just his size.",
+        has Refusal "The pillow stays where it is. It takes both hands, and he likes it there."
+    Putting Him On The Pillow is an Action, has Text "Put Gotchii on the pillow", has Words "put, sit, lay",
+        has Telling "You lift him onto the pillow. He sinks in and lets out a long breath.",
+        has Refusal "You need a free hand to lift him, and he is not on it yet."
+        when { Toma puts Gotchii on the Pillow. Gotchii is not on the Pillow. Toma has Free Hands at least 1. }
+        then { Gotchii is on the Pillow. }
+    Taking Him Off The Pillow is an Action, has Text "Take Gotchii off the pillow", has Words "take … off the pillow, lift … off the pillow, take … off, lift … off, lift",
+        has Telling "You lift him off the pillow, back into the hollow of the duvet.",
+        has Refusal "He has to be on the pillow for that, and one of your hands free."
+        when { Toma lifts Gotchii. Gotchii is on the Pillow. Toma has Free Hands at least 1. }
+        then { Gotchii is not on the Pillow. }
+    Seen On The Pillow has Telling "He sits on the pillow, sunk in up to the middle."
+        when { Toma looks at Gotchii. Gotchii is on the Pillow. }
+    Off The Pillow
+        when { Toma goes to Something. Gotchii is on the Pillow. }
+        then { Gotchii is not on the Pillow. }
+
+    // ─── The music box: wound, it plays while Toma does three more things. Running: the 3D has its spring go down by the second, and says when it is down. ───
+    Musicbox is a Prop, is on the Bed,
+        has Text "the music box",
+        has Words "musicbox, box, lullaby",
+        has Description "A small wooden box without its lid: a brass drum, a comb of steel, a crank. It knows one lullaby.",
+        has Refusal "It stays where it is."
+    Winding is an Action, has Text "Wind the music box", has Words "wind, wind up, turn, crank, play",
+        has Telling "The ratchet clicks. The lullaby begins, thin and clear, and he listens.",
+        has Refusal "Winding takes a free hand."
+        when { Toma winds the Musicbox. Toma has Free Hands at least 1. }
+        // What Toma does counts from here on, this winding too.
+        then { Musicbox is Wound. Musicbox is On. Musicbox is not Running. Musicbox has Tunes 4. }
+    Wound has Refusal "It is silent. Wind it first."
+    Letting It Play is an Action, has Text "Let the music box play on", has Words "start, let go, turn on, turn … on, switch on, touch",
+        has Telling "You let go of the crank. The tune goes on where it was.",
+        has Refusal "It is silent. Wind it first."
+        when { Toma pokes the Musicbox. Musicbox is Wound. Musicbox is Off. }
+        then { Musicbox is On. }
+    Stopping The Tune is an Action, has Text "Stop the music box", has Words "stop, hold, turn off, turn … off, switch off, touch",
+        has Telling "A finger on the crank. The tune stops in the middle of a bar.",
+        has Refusal "It is silent. Wind it first."
+        when { Toma pokes the Musicbox. Musicbox is On. }
+        then { Musicbox is Off. Musicbox is not Running. }
+    Lulled
+        when { Toma acts. Musicbox is On. Musicbox is not Running. }
+        then { Musicbox has Tunes 1 less. Gotchii loses Fatigue 0.03. }
+    Run Down has Telling "The lullaby gets slower, and slower, and stops before its last note."
+        when { Musicbox has Tunes less than 1. Musicbox is Wound. Musicbox is not Running. }
+        then { Musicbox is Off. Musicbox is not Wound. }
+    Lullaby Heard has Telling "The music box is playing."
+        when { Toma looks around. Musicbox is On. }
+    Musicbox Seen Playing has Telling "Its drum turns, and it plays."
+        when { Toma looks at the Musicbox. Musicbox is On. }
+    Musicbox Seen Stopped has Telling "It is wound, and waits."
+        when { Toma looks at the Musicbox. Musicbox is Off. Musicbox is Wound. }
+
+    // ─── The flashlight ───
+    Flashlight is a Prop, is on the Bed,
+        has Text "the flashlight",
+        has Words "torch, light",
+        has Description "A red tin flashlight with a cream-coloured head. The switch is stiff.",
+        has Refusal "It stays where it is."
+    Lighting The Flashlight is an Action, has Text "Turn the flashlight on", has Words "turn on, turn … on, switch on, switch … on, light, press",
+        has Telling "Click. A round of yellow light jumps onto the wall. He squints at it.",
+        has Refusal "Take it in your hand first."
+        when { Toma pokes the Flashlight. Toma holds the Flashlight. Flashlight is Off. }
+        then { Flashlight is On. }
+    Dousing The Flashlight is an Action, has Text "Turn the flashlight off", has Words "turn off, turn … off, switch off, switch … off, put out, press",
+        has Telling "Click. The flashlight is out.",
+        has Refusal "Take it in your hand first."
+        when { Toma pokes the Flashlight. Toma holds the Flashlight. Flashlight is On. }
+        then { Flashlight is Off. }
+    Flashlight Seen Lit has Telling "It is on."
+        when { Toma looks at the Flashlight. Flashlight is On. }
 }
 
 Bed World In French {
@@ -136,5 +263,66 @@ Bed World In French {
     Putting The Nightlight On has Text "Allumer la lampe de chevet", has Words "allumer, allume, toucher, touche",
         has Telling "Clic. La lampe de chevet est allumée.",
         has Refusal "Ta main est pleine. Pose d'abord ce que tu tiens."
+
+    Bottle has Text "la bouillotte",
+        has Words "bouillotte rouge",
+        has Description "Ta propre bouillotte, en caoutchouc rouge foncé à côtes, pour les mauvaises nuits. Elle est encore chaude, et elle glougloute.",
+        has Refusal "Elle reste avec lui."
+    Rabbit has Text "le lapin en peluche",
+        has Words "peluche, lapin",
+        has Description "Un vieux lapin en peluche à qui il reste une oreille, avec une pièce bleue sur le flanc. Un œil est un bouton, l'autre un autre bouton.",
+        has Refusal "Il reste avec lui."
+    Laying The Bottle Beside Him has Text "Mettre la bouillotte contre Gotchii", has Words "mettre, mets, poser, pose, réchauffer, réchauffe",
+        has Telling "Tu pousses la bouillotte contre lui. Il s'aplatit un peu de ce côté, et rosit.",
+        has Refusal "Il te faut la bouillotte en main."
+    Sitting The Rabbit Beside Him has Text "Mettre le lapin en peluche à côté de Gotchii", has Words "mettre, mets, asseoir, assieds, poser, pose",
+        has Telling "Tu assieds le lapin à côté de lui. Il le regarde, puis s'appuie dessus.",
+        has Refusal "Il te faut le lapin en peluche en main."
+    Bottle Seen Beside Him has Telling "Elle est contre Gotchii."
+    Rabbit Seen Beside Him has Telling "Il est assis à côté de Gotchii."
+    Seen Warm has Telling "Il est tout chaud, tout rose."
+
+    Pillow has Text "l'oreiller",
+        has Words "oreiller, coussin",
+        has Description "Un petit oreiller rayé avec un creux au milieu, juste à sa taille.",
+        has Refusal "L'oreiller reste où il est. Il faut deux mains pour le prendre, et Gotchii l'aime bien là."
+    Putting Him On The Pillow has Text "Mettre Gotchii sur l'oreiller", has Words "mettre, mets, asseoir, assieds, poser, pose",
+        has Telling "Tu le soulèves et tu le poses sur l'oreiller. Il s'y enfonce avec un long soupir.",
+        has Refusal "Il te faut une main libre pour le soulever, et qu'il n'y soit pas déjà."
+    Taking Him Off The Pillow has Text "Enlever Gotchii de l'oreiller", has Words "enlever … de l'oreiller, enlève … de l'oreiller, descendre … de l'oreiller, descends … de l'oreiller, enlever, enlève, soulever, soulève, descendre, descends",
+        has Telling "Tu l'enlèves de l'oreiller et tu le remets dans le creux de la couette.",
+        has Refusal "Il faut qu'il soit sur l'oreiller, et qu'une de tes mains soit libre."
+    Seen On The Pillow has Telling "Il est assis sur l'oreiller, enfoncé jusqu'à la taille."
+
+    Musicbox has Text "la boîte à musique",
+        has Words "boîte, berceuse",
+        has Description "Une petite boîte en bois sans couvercle : un cylindre de laiton, un peigne d'acier, une manivelle. Elle connaît une seule berceuse.",
+        has Refusal "Elle reste où elle est."
+    Winding has Text "Remonter la boîte à musique", has Words "remonter, remonte, tourner, tourne, jouer, joue",
+        has Telling "Le cliquet claque. La berceuse commence, grêle et claire, et il écoute.",
+        has Refusal "Il faut une main libre pour la remonter."
+    Stopping The Tune has Text "Arrêter la boîte à musique", has Words "arrêter, arrête, éteindre, éteins, toucher, touche",
+        has Telling "Un doigt sur la manivelle. L'air s'arrête au milieu d'une mesure.",
+        has Refusal "Elle se tait. Remonte-la d'abord."
+    Wound has Refusal "Elle se tait. Remonte-la d'abord."
+    Letting It Play has Text "Laisser jouer la boîte à musique", has Words "laisser jouer, laisse jouer, relancer, relance, toucher, touche",
+        has Telling "Tu lâches la manivelle. L'air reprend où il en était.",
+        has Refusal "Elle se tait. Remonte-la d'abord."
+    Run Down has Telling "La berceuse ralentit, ralentit encore, et s'arrête avant sa dernière note."
+    Lullaby Heard has Telling "La boîte à musique joue."
+    Musicbox Seen Playing has Telling "Son cylindre tourne, et elle joue."
+    Musicbox Seen Stopped has Telling "Elle est remontée, et attend."
+
+    Flashlight has Text "la lampe de poche",
+        has Words "torche",
+        has Description "Une lampe de poche en fer-blanc rouge, à la tête crème. Son bouton est dur.",
+        has Refusal "Elle reste où elle est."
+    Lighting The Flashlight has Text "Allumer la lampe de poche", has Words "allumer, allume",
+        has Telling "Clic. Un rond de lumière jaune saute sur le mur. Il plisse les yeux.",
+        has Refusal "Prends-la d'abord en main."
+    Dousing The Flashlight has Text "Éteindre la lampe de poche", has Words "éteindre, éteins",
+        has Telling "Clic. La lampe de poche est éteinte.",
+        has Refusal "Prends-la d'abord en main."
+    Flashlight Seen Lit has Telling "Elle est allumée."
 }
 Bed World In French speaks "fr".

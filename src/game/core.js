@@ -197,7 +197,7 @@ export function createCore({ world, stories = {}, lang = 'en', hands = 2, saved 
       const states = ['Inside Out', 'Asleep'].map((word) => (all.includes(`Gotchii is ${word}.`) ? `Gotchii is ${word}.` : `Gotchii is not ${word}.`));
       return RESETS.scene([...all.filter((fact) => /^Gotchii has (Hunger|Dirt|Tangle|Fatigue|Wetness) /.test(fact)), ...states]);
     },
-    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not Bald.'),
+    gotchii: () => engine.enact('Gotchii has Hunger 0, has Dirt 0, has Tangle 0, has Fatigue 0, has Wetness 0, is not Inside Out, is not Asleep, is not on Pillow, is not Bald.'),
   };
   const CONTROLS = {
     lang(to) {

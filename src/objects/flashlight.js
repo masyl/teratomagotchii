@@ -71,9 +71,6 @@ function behave(game, it) {
   world.add(light, light.target);
 
   let on = false;
-  // For the checks and to show someone: ?flashlight=1, until the player switches it, or a reset.
-  let started = false;
-  let asked = new URLSearchParams(location.search).get('flashlight');
   let reach = BEAM.reach;
   const lens = new THREE.Vector3();
   const axis = new THREE.Vector3();
@@ -84,7 +81,6 @@ function behave(game, it) {
   const aim = new THREE.Quaternion();
 
   const him = () => game.interactables.get('gotchii');
-  const lit = () => (asked !== null ? asked === '1' : on);
   const inTent = () => it.slot === 'gotchii.tent';
 
   /** In the hand it turns to him when he is near, else ahead. */
@@ -102,14 +98,13 @@ function behave(game, it) {
 
   /** Where it shines now, and what that does to him. */
   function shine(dt) {
-    started = true;
     it.object3D.updateMatrixWorld(true);
     it.body.localToWorld(lens.set(LENS, 0, 0));
     axis.copy(X).transformDirection(it.body.matrixWorld);
     const { gotchii } = game;
     let far = BEAM.reach;
     let near = 1;
-    if (lit() && him() && gotchii && !inTent()) {
+    if (on && him() && gotchii && !inTent()) {
       gotchii.center(middle).sub(lens);
       const distance = middle.length();
       const covers = Math.asin(Math.min(1, gotchii.radius / Math.max(distance, 0.1)));
@@ -126,8 +121,8 @@ function behave(game, it) {
     light.target.position.copy(lens).add(axis);
     light.distance = reach;
     light.angle = BEAM.angle;
-    light.intensity = lit() ? BEAM.light * near : 0;
-    if (!lit() || !inTent()) return;
+    light.intensity = on ? BEAM.light * near : 0;
+    if (!on || !inTent()) return;
     gotchii.center(lens);
     light.position.copy(lens);
     light.target.position.copy(lens).add(SPILL.way);
@@ -144,25 +139,26 @@ function behave(game, it) {
     idle: shine,
     actionKey: 'action.light',
     action() {
-      on = !lit();
-      asked = null;
+      on = !on;
       game.events.emit('act', { id: it.id, what: on ? 'on' : 'off' });
     },
     /** Put away, or left at another place: its light goes with it. */
     gone: () => void (light.intensity = 0),
     lay(own) {
-      if (started && !own) asked = null;
       on = !!own?.on;
       aim.identity();
       light.intensity = 0;
     },
-    save: () => ({ on: lit() }),
-    view: () => ({ on: lit() }),
+    save: () => ({ on: on }),
+    view: () => ({ on: on }),
     thing: {
+      isLit: () => on,
+      /** As the game has it (src/views/three/bed.js). */
+      light: (isOn) => void (on = isOn),
       /** It is lit, under his blanket. */
-      tents: () => lit() && inTent(),
+      tents: () => on && inTent(),
       /** Its beam from outside, for the shadow of a hand: { from, axis } (world), or null. */
-      beam: () => (lit() && !inTent() && !it.falling ? { from: lens, axis, angle: BEAM.angle } : null),
+      beam: () => (on && !inTent() && !it.falling ? { from: lens, axis, angle: BEAM.angle } : null),
     },
   };
 }

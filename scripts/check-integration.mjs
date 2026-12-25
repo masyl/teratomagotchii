@@ -3297,6 +3297,13 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
       assert.deepEqual(await p.game((game) => [game.story.act().phase, game.clock.period(), game.story.ask('Tuck Him In has Plays')]), ['open', 'dawn', 'Tuck Him In has Plays 1.']);
+      // A thing of the bed that is used by its button is a deed of the game too.
+      await tap('flashlight');
+      for (const isLit of [true, false]) {
+        await p.page.click(ui('action'));
+        await advance(0.2);
+        assert.equal(await p.game((game) => game.link.state.facts.includes('Flashlight is On.')), isLit, 'the flashlight');
+      }
     });
     await check(`112 the story's buttons and the action button: never over each other, whatever they say, EN and FR${tag}`, async () => {
       const over = await p.game(async (game) => {
