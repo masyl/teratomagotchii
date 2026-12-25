@@ -10,6 +10,13 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The left arrow turns his face to the left. Before, with a tool in the hand, the key ← went round him the other way.
 
 Known rough edges: when you go back from near he turns his face to you again; dragging him round with a finger or the mouse comes next. His back was hardly ever seen, and may show faults. On a phone the loupe lies over a small part of what stands behind him. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · A new version waits for your hand
+
+- When a new version comes while you wash, brush, draw, drag or hold a key, the game now waits until you let go and your hand has been still for a moment. Then it says "Updating…", saves, and comes back once, as you left it. Before, it could reload in the middle of a stroke.
+- If you begin another stroke while it says "Updating…", it waits for that one too.
+- Open games always did get the new versions. The check that said otherwise read it wrongly; it now proves it, also with a browser that keeps the old file.
+
+Known rough edges: this holds from the next release on; a game that is open now takes this one in the old way. The razor and the hair cream are not in your hand after the reload, take them again from the menu; what they did to his hair stays. Something looked at from close by is closed by the reload. Who never lets go stays on the old version. Not verified: a real phone, Safari and Firefox.
 
 ## 2026-12-24 · The check of the realistic places, behind the scenes
 

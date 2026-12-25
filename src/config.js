@@ -29,6 +29,6 @@ export const CONFIG = {
     /** Rest spot of the right hand on the table (world); x is mirrored for the left. */
     rest: [21, 3, 9],
   },
-  /** Auto-update: how often the released version is asked for, and how long the notice shows before the reload, ms. */
-  update: { every: 30000, notice: 1200 },
+  /** Auto-update: how often the released version is asked for, and how long the notice shows before the reload, and how long nothing is pressed before the hand is at rest, ms. */
+  update: { every: 30000, notice: 1200, rest: 1500 },
 };
