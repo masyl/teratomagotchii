@@ -10,7 +10,7 @@ import { agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
 import { VISITOR } from './lib/playthrough.mjs';
 
-const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub);
+const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub && !VIEWS[id].looks);
 /** Where the page is loaded anew: with the wet sponge, the towel, the full spoon, the brush in the hand. */
 const CUTS = ['Toma dips the Sponge in the Basin.', 'Toma dries Gotchii.', 'Toma dips the Spoon in the Bowl.', 'Toma takes the Brush.'].map((sentence) => VISITOR.steps.indexOf(sentence) + 1);
 const parts = [0, ...CUTS.slice(0, built.length - 1), VISITOR.steps.length];

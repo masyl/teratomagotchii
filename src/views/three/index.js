@@ -182,7 +182,8 @@ export async function mount({ root, link, page, settings, ...own }) {
       const beats = phase === 'open' ? [] : [...act.querySelectorAll('[data-beat][aria-checked="true"]')].map((node) => `${node.dataset.beat} is Done.`);
       const bands = [['Hunger', 'hunger'], ['Dirt', 'dirt'], ['Tangle', 'tangle'], ['Fatigue', 'fatigue']].map(([what, key]) => `Gotchii has ${what} "${bandOf(Math.round(gotchii.care[key] * 100) / 100)}".`);
       const here = nameOf(scenes.current.id);
-      const [left, right] = ['left', 'right'].map((side) => game.controls.holding(side));
+      // (The razor and the hair cream come from nowhere and go there: the text does not have them.)
+      const [left, right] = ['left', 'right'].map((side) => game.controls.holding(side)).map((it) => (it?.passing ? null : it));
       const lying = [...objects.list.filter(({ heldBy }) => !heldBy.length), ...['lamp', 'radio'].map((id) => game.interactables.get(id)).filter(Boolean)];
       return [
         `Toma is at ${here}.`,

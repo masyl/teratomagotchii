@@ -3811,7 +3811,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await p.shot(`calendar-top-refused-integration${narrow ? '-390x844' : ''}`);
       await p.ttg((ttg) => (ttg.link.control('close'), null));
     });
-    await check(`124 one sponge, one spoon, one brush, whoever holds them: wetted in the room it is wet in the hand from above; filled in the text it is full in the hand of the room; taken along to the bed and left there it is there for all${tag}`, async () => {
+    await check(`128 one sponge, one spoon, one brush, whoever holds them: wetted in the room it is wet in the hand from above; filled in the text it is full in the hand of the room; taken along to the bed and left there it is there for all${tag}`, async () => {
       const does = async (id, ...sentences) => {
         for (const sentence of sentences) await actIn(p, id, sentence, { touch: narrow });
         await agrees(p, id);
