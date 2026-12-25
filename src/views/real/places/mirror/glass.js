@@ -86,7 +86,7 @@ vec3 seen_ = mirrorAt(spot, 0.0).rgb;
 float smear = tint.b;
 float grease = smoothstep(0.52, 0.80, smear) * (0.35 + 0.65 * smoothstep(30.0, 4.0, g.y));
 seen_ = mix(seen_, mirrorAt(spot, 3.5).rgb, 0.45 * grease);
-float veil_ = 0.016 + 0.035 * grease + 0.10 * smoothstep(3.0, 0.0, g.y + 1.0) * at.fine.b;
+float veil_ = 0.009 + 0.022 * grease + 0.10 * smoothstep(3.0, 0.0, g.y + 1.0) * at.fine.b;
 // The bank: by height alone, at the distance of Toma's own eyes, wherever one looks from.
 float high = uViewer.y + (g.y - uViewer.y) * (uViewer.z + uToma.y) / uViewer.z - uToma.x;
 high += hangs(g.x);
@@ -105,7 +105,7 @@ float eaten = tint.r - 0.30 - 0.23 * rim + 0.30 * smoothstep(9.0, 0.0, g.y + 2.0
 float bare = smoothstep(0.02, 0.10, eaten), halo = smoothstep(-0.12, 0.03, eaten);
 float specks = tint.g * smoothstep(0.35, 0.75, tint.r + 0.35 * smoothstep(8.0, 0.0, rim));
 bare = max(bare, specks);
-vec3 clear_ = seen_ * mix(vec3(0.90, 0.92, 0.89), vec3(0.62, 0.50, 0.33), 0.65 * halo);
+vec3 clear_ = seen_ * mix(vec3(0.97, 0.93, 0.86), vec3(0.62, 0.50, 0.33), 0.65 * halo);
 clear_ = mix(clear_, clear_ * 0.06, bare);
 float line_ = smoothstep(0.05, 0.0, abs(rim - 1.66));
 clear_ *= 1.0 + 0.35 * line_;
@@ -115,7 +115,7 @@ clear_ = mix(clear_, 0.6 * fogged, whole);
 beads = mix(beads, fogged * (0.55 + 0.6 * length(lens)), whole);
 vec3 all_ = mix(clear_, 0.42 * fogged, mist);
 all_ = mix(all_, beads * 0.85, bead);
-s.tint = vec3(0.60, 0.64, 0.68) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * bare * (1.0 - mist);
+s.tint = mix(vec3(0.66, 0.64, 0.60), vec3(0.60, 0.64, 0.68), mist) * mix(veil_, 0.40 * (0.88 + 0.24 * at.cloud.r), mist * (1.0 - 0.5 * bead)) + vec3(0.030, 0.022, 0.016) * bare * (1.0 - mist);
 s.tint = mix(s.tint, vec3(0.30), uProbing);
 s.rough = 1.0; s.shine = 0.02; s.deep = 1.0; s.coat = 0.0; s.metal = 0.0; tilt = vec2(0.0);
 s.glow = all_;`;
@@ -132,6 +132,7 @@ export function mirror(kit, world, parent, trigger, eyes) {
   const glass = kit.put(flat([GLASS.width, HIGH - LOW]), material, { parent, at: [0, (LOW + HIGH) / 2, 0], casts: false, seen: false, name: 'glass' });
 
   const eye = new THREE.PerspectiveCamera();
+  eye.userData.aside = true; // it looks at him from the other side in the midst of a picture: his hair does not take it for the camera
   eye.matrixAutoUpdate = eye.matrixWorldAutoUpdate = false;
   let made = null; // the pictures, of one size
   let count = 0;
@@ -139,7 +140,8 @@ export function mirror(kit, world, parent, trigger, eyes) {
   const him = { shapes: new THREE.Scene(), materials: [] };
   const join = pass({ uA: { value: null }, uB: { value: null }, uDepth: { value: null }, uClip: { value: [1, 2] } }, `uniform sampler2D uA, uB; uniform highp sampler2D uDepth; uniform vec2 uClip; out vec4 o;
     void main() { float d = texture(uDepth, vUv).r; float far = 2.0 * uClip.x * uClip.y / (uClip.y + uClip.x - (d * 2.0 - 1.0) * (uClip.y - uClip.x));
-      o = vec4(min(texture(uA, vUv).rgb + texture(uB, vUv).rgb, vec3(300.0)), far - uClip.x); }`);
+      vec4 over = texture(uB, vUv); // a: how much of the flesh is left under what lies over it, as in finish.js
+      o = vec4(clamp(texture(uA, vUv).rgb * over.a + over.rgb, 0.0, 300.0), far - uClip.x); }`);
   // What the fog lets through: the same picture, small and blurred, STEP * 3.3 cm each way: so wide that not even something before the lamp has a shape.
   const blur = pass({ uFrom: { value: null }, uStep: { value: [0, 0] }, uLod: { value: 0 }, uMost: { value: 1 } }, `uniform sampler2D uFrom; uniform vec2 uStep; uniform float uLod, uMost; out vec4 o;
     void main() { vec4 sum = vec4(0.0); float all_ = 0.0; for (int i = -8; i <= 8; i++) { float w = exp(-0.045 * float(i * i)); vec4 c = textureLod(uFrom, vUv + uStep * float(i), uLod); c.rgb *= min(1.0, uMost / max(max(c.r, max(c.g, c.b)), 1e-5)); sum += w * c; all_ += w; } o = sum / all_; }`);

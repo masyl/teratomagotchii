@@ -273,5 +273,3 @@ export function hintOf(ctx, does, tool) {
   return { thing: ctx.state.hands[does.side], isHeld: true, at: tool };
 }
 export { NEAR, other, WALL };
-/** Where the forearm of a hand goes to: over the near edge, toward whom it belongs to, who is not seen. */
-export const elbowOf = ({ width, height }, side, [x]) => [width / 2 + (side === 'left' ? -1 : 1) * (width * 0.2 + 18) + (x - width / 2) * 0.62, height + 46];

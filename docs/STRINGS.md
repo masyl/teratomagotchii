@@ -52,9 +52,6 @@ the code holds; change both together. `{name}` is a placeholder.
 | `skin.ebony` | Ebony | Ébène |
 | `skin.pink` | Pink | Rose |
 | `skin.custom` | Your own colour | Ta propre couleur |
-| `forearms.label` | Forearms | Avant-bras |
-| `forearms.on` | shown | visibles |
-| `forearms.off` | hidden | cachés |
 | `sound.label` | Sound | Son |
 | `sound.none` | none | aucun |
 | `sound.rain` | Rain | Pluie |
@@ -445,6 +442,17 @@ The device: `src/views/lcd/strings.js`. The names of things and deeds are those 
 | `bar.Dirt` | dirt | saleté |
 | `bar.Tangle` | tangles | nœuds |
 | `bar.Fatigue` | fatigue | fatigue |
+| `place` | Place | Lieu |
+| `radio` | Radio | Radio |
+| `lamp.bed` | Night light | Chevet |
+| `place.what` | where Toma goes, Gotchii with him | où Toma va, avec Gotchii |
+| `radio.what` | press: on or off; turn: another station | appuyer : marche ou arrêt ; tourner : autre poste |
+| `shift` | Shift | Maj |
+| `station.jazz` | JAZZ | JAZZ |
+| `station.rock` | ROCK | ROCK |
+| `station.bossa` | BOSSA | BOSSA |
+| `station.funk` | FUNK | FUNK |
+| `station.lofi` | LO-FI | LO-FI |
 
 The view from above: `src/views/top/strings.js`. All else in its panel is what the game and the teller say. `own.…` are the names and lines of what the game knows nothing of.
 

@@ -10,6 +10,45 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - Distance blur can be seen now: what stands behind him goes soft.
 
 Known rough edges: most changes take a second or two, bounced light a little longer; until then the old picture stays. Model detail changes less than it will: three real sets of models come next. Not tried on a real phone or tablet.
+## 2026-12-24 · Only the hands
+
+- Toma's forearms are gone, in every view: his hands end in nothing at the wrist, as they did in the 3D with the forearms switched off.
+- The button for the forearms is gone from the bar and from the rendering menu, and key B does nothing in the 3D.
+- From above, a hand hides less of the table: it dissolves just behind the wrist, and its shadow too.
+- On the device's screen a hand no longer hangs on an arm from the top edge.
+
+Known rough edges: with "Texel shading" on, the last bit of the wrist has no dots between its light and dark tones. Looked at in pictures of a desktop Chrome, also at the size of a phone; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · Pixel tattoos: looked at once more
+
+- Nothing new to play. Looked at in the pixel 3D and found right: a tattoo turned by a quarter, one with its upper half washed off, the moon and the ghost with every light out, the beetle's foil from another side, the comet's glitter.
+
+Known rough edges: as in the two releases before.
+
+## 2026-12-24 · The pocket device: from place to place, and its radio
+
+- The slider at the left of the device is open: five notches, for the desk, the bed, the window, the mirror and the rug. Press one, push the thumb there, or use the keys 1 to 5. The picture moves over to the new place. When a story asks to go somewhere, that notch is lit.
+- The radio is a wheel with the stations printed around it. Press it to switch it on or off, turn it for another station; the keys are R and Shift+R. It glows while it is on.
+- At the bed, the switch on top is the lamp on the nightstand.
+- A place is told more shortly there: what lies in it is on the screen anyway.
+
+Known rough edges: the things of the bed are still small parcels on the screen; that comes next. Checked in a desktop Chrome with a mouse and simulated fingers, not on a real phone; nobody has heard its clicks.
+## 2026-12-24 · 3D realism: himself in the mirror
+
+- In the wardrobe mirror Gotchii was a dull grey lump. Now one sees his back in its own colour, with its hair, down and dirt: the mirror throws the light of the lamps back on him.
+- That light is there too when one goes round him.
+
+Known rough edges: at this size only the larger tufts of his hair can be made out in the glass. What lies on the trunk does not get the light of the mirror. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The game thinks less about a sentence
+
+- Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.
+
+Known rough edges: none known; measured on one computer, not on a phone.
+## 2026-12-24 · Pixel tattoos: brighter, and six drawn better
+
+- The pixel tattoos are brighter than the skin they lie on, so that one still knows them in the lamplight and in Toma's eyes.
+- Drawn better: the tooth has a halo that floats and two roots, the beetle has legs, horns and a wide smile, the duckling under the cat is one, the cow has a face, the mushroom greets with its hat, and the moon sleeps under a cap with a tail.
+
+Known rough edges: on the lower side of him, in his own shade, a tattoo stays dark (but the moon and the ghost). On a phone from afar one sees only a coloured spot. Looked at in a desktop Chrome, not on a real phone.
 
 ## 2026-12-24 · 3D realism begins low
 

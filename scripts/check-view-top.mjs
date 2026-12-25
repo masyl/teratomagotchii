@@ -24,7 +24,7 @@ import { isDark, isSunny, lightOf } from '../src/views/top/light.js';
 import { glassOf } from '../src/views/top/mirror.js';
 import { CLEAR, palettes } from '../src/views/top/palette.js';
 import { paintPanel } from '../src/views/top/panel.js';
-import { cornerOf, doing, elbowOf, handFor, hintOf, landing, nextTarget, pointOn, targetsOf } from '../src/views/top/reach.js';
+import { cornerOf, doing, handFor, hintOf, landing, nextTarget, pointOn, targetsOf } from '../src/views/top/reach.js';
 import { createScene, wallOf } from '../src/views/top/scene.js';
 import { createScreen } from '../src/views/top/screen.js';
 import { dayAfter, monthAfter, monthsBetween, paintSheet, sheetOf } from '../src/views/top/sheet.js';
@@ -331,7 +331,7 @@ async function pure() {
           const hand = handFor(ctx, side, [x, y], does, gesture);
           s.clear(CLEAR);
           if (hand.tool) lay(s, pictureOf(thing, { isHeld: true, flip: side === 'left' }), ...hand.tool);
-          drawHand(s, side, hand.at.map(Math.round), POSES[hand.pose], { elbow: elbowOf(ctx.scene, side, hand.at), ground: 0 });
+          drawHand(s, side, hand.at.map(Math.round), POSES[hand.pose], { ground: 0 });
           let covered = 0;
           for (let j = Math.round(fy); j < fy + fh; j++) for (let i = Math.round(fx); i < fx + fw; i++) covered += Number(s.get(i, j) !== CLEAR);
           if (covered) over.push(`${size} ${side} ${thing ?? 'bare'} ${gesture?.kind ?? 'near'} ${gesture?.by ?? ''} at ${x - hx},${y - hy}: ${covered} px`);
@@ -429,8 +429,8 @@ async function pure() {
         const at = [gx + chance() * w, scene.wall + 4 + chance() * 90];
         const pose = POSES[Object.keys(POSES)[i % Object.keys(POSES).length]];
         const alone_ = createScreen(scene.width, scene.height);
-        drawHand(alone_, side, at, pose, { elbow: elbowOf(scene, side, at), ground: 4 });
-        const s = drawn([{ side, at, pose, tool: null, elbow: elbowOf(scene, side, at) }]);
+        drawHand(alone_, side, at, pose, { ground: 4 });
+        const s = drawn([{ side, at, pose, tool: null }]);
         const tip = Math.floor(alone_.data.findIndex((colour) => colour !== CLEAR) / scene.width);
         let [count, low, high] = [0, Infinity, -1];
         for (let y = 0; y < h; y++) for (let x = gx; x < gx + w; x++) {
@@ -453,7 +453,7 @@ async function pure() {
   await check('the hands: every pose is another one, the left is the mirror of the right, the skin is the player’s', () => {
     const drawn = (side, pose) => {
       const s = createScreen(121, 140);
-      drawHand(s, side, [60, 60], pose, { elbow: [60, 170], ground: 0 });
+      drawHand(s, side, [60, 60], pose, { ground: 0 });
       return s;
     };
     assert.equal(new Set(Object.values(POSES).map((pose) => drawn('right', pose).data.join())).size, Object.keys(POSES).length);
@@ -462,7 +462,7 @@ async function pure() {
     for (let y = 0; y < 140; y++) for (let x = 0; x < 121; x++) if (right.get(x, y) !== CLEAR) (all += 1), (same += left.get(120 - x, y) !== CLEAR || left.get(119 - x, y) !== CLEAR ? 1 : 0);
     assert(same / all > 0.97, `${same} of ${all}`);
     // Drawn back out of the picture, on every side of it, is nothing to draw.
-    for (const at of [[60, 400], [60, -400], [-400, 60], [500, 60]]) assert.doesNotThrow(() => drawHand(createScreen(121, 140), 'right', at, POSES.rest, { elbow: [at[0], at[1] + 90] }));
+    for (const at of [[60, 400], [60, -400], [-400, 60], [500, 60]]) assert.doesNotThrow(() => drawHand(createScreen(121, 140), 'right', at, POSES.rest));
     const skins = ['beige', 'ebony', '#336699'].map((skin) => palettes({ skin, vision: 'toma' }).day.slice(8, 12).join());
     assert.equal(new Set(skins).size, 3);
     for (const skin of ['beige', 'ebony', '#336699', 'none']) for (const vision of ['toma', 'full', 'mono']) for (const { id: period } of PERIODS) for (const set of Object.values(palettes({ skin, vision, period }))) {

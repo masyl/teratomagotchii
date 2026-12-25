@@ -40,7 +40,7 @@ for (const size of [[1280, 800], [390, 844]]) {
         const box = async (name) => page.locator(ui(name)).boundingBox();
         const mine = await box('place');
         assert(mine.x >= 9 && mine.x + mine.width <= size[0] - 9, JSON.stringify(mine));
-        for (const other of ['mode-left', 'mode-right', 'mode-both', 'time', 'vision', 'lang', 'density', 'forearms', 'sound', 'skin', 'render', 'reset']) {
+        for (const other of ['mode-left', 'mode-right', 'mode-both', 'time', 'vision', 'lang', 'density', 'sound', 'skin', 'render', 'reset']) {
           const b = await box(other);
           if (tag && !b && ['mode-left', 'mode-both'].includes(other)) continue;
           assert(mine.x >= b.x + b.width || b.x >= mine.x + mine.width || mine.y >= b.y + b.height || b.y >= mine.y + mine.height, `${lang} place over ${other}`);

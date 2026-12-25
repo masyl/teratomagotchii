@@ -105,18 +105,6 @@ await run({}, async (h, ui) => {
   }
   assert.deepEqual(seen, [4, 6, 9, 1, 2, 3].map((n) => [n, n]));
 
-  // Forearms: on at the start, by the button and by B.
-  const arms = () => h.game((game) => [game.handLook.forearms, game.state().forearms, JSON.parse(localStorage.getItem('ttg:settings')).forearms, document.activeElement === document.body]);
-  assert.equal(await h.game((game) => game.handLook.forearms), true);
-  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: shown (B)');
-  await ui('forearms').click();
-  assert.deepEqual(await arms(), [false, false, false, true]);
-  assert.equal(await ui('forearms').getAttribute('title'), 'Forearms: hidden (B)');
-  await h.page.keyboard.press('b');
-  assert.deepEqual(await arms(), [true, true, true, true]);
-  await h.page.keyboard.press('Control+b');
-  assert.equal(await h.game((game) => game.handLook.forearms), true);
-
   // Sound: five toggles that mix, and a volume.
   await h.game((game) => {
     window.said = [];
@@ -200,7 +188,7 @@ await run({}, async (h, ui) => {
 
   // Rendering: the renderers, the six sizes, and the switches that only the stable renderer has.
   await ui('render').click();
-  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Forearms', 'Dither on things and hands', 'Fine light tones', 'Texel shading', 'Closer for close work']);
+  assert.deepEqual(await ui('render-menu').locator('button').allTextContents(), ['', 'Classic', 'Stable', '1 px', '2 px', '3 px', '4 px', '6 px', '9 px', 'Dither on things and hands', 'Fine light tones', 'Texel shading', 'Closer for close work']);
   assert.equal(await ui('render').getAttribute('title'), 'Rendering: Stable, 3 px');
   await h.shot('hud-render');
   const kept = () => h.game(() => JSON.parse(localStorage.getItem('ttg:settings')));
@@ -401,7 +389,7 @@ await run({ size: [390, 844], query: 'lang=fr' }, async (h, ui) => {
   await ui('tools').click();
   await h.shot('hud-mobile-drawer');
   assert.deepEqual(await overflows(h), []);
-  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'forearms', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
+  for (const name of ['mode-right', 'tools', 'vision', 'lang', 'time', 'density', 'sound', 'skin', 'render', 'reset', 'action', 'hair']) {
     const { width, height } = await ui(name).boundingBox();
     assert(width >= 40 && height >= 40, `${name} is a finger wide: ${width}×${height}`);
   }

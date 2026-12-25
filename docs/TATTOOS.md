@@ -42,7 +42,7 @@ Our own drawings, made in code, no brand and no known character. Bold dark outli
 
 - A tattoo is kept like his other parts: `{ id, kind: 'tattoo', design, at: [az, el], turn, size, wear }` on the globe of his body, so that every view can show the same ones. Missing and washed spots are a small mask of its own.
 - Each design is one vector drawing in code. The realistic version is made from it (film, print dots, foil, glitter, glow). The pixel version is drawn by hand on a small grid from the same motif, not scaled down.
-- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; then the pixel versions and the other views.
+- Order: the 24 realistic designs on one sheet for the owner to see; the tattoo on the real skin; folder, water and peeling; the pixel versions (part 7); then the other views.
 - Hands are not part of the realistic view yet: the pointer is the hand, and in the second step the sponge.
 
 ## 6. As built
@@ -115,6 +115,6 @@ So a pixel of a tattoo is never smaller than one of the game but on a phone from
 - **Smaller than the game's pixels** (from 0.7 of a tattoo's pixel to one of the game on) a pixel is the mean of nine places, so that no line comes and goes while he moves; nearer it is one place, hard.
 - **What is gone**: a pixel stays while `left` of its spot, less with `wear`, is over a number of its own; so a spot that is half washed loses half of its pixels. `wear` lets the skin through too.
 - **On hair** 15 to 60 % of the pixels are missing, by how much of the skin there is hair now: shaved to stubble he takes more, bald all of it.
-- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always.
+- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always. All inks are 1.35 times as bright as in `COLOURS` (`GAIN`).
 
 **To look at them**: `bun scripts/tattoo-sheet.mjs pixel` → `shots/tattoos-24-pixel.png`, each beside its realistic one. **Check**: `bun scripts/check-tattoos.mjs --part game,3d`.

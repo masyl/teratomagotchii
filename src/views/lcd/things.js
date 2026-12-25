@@ -166,8 +166,10 @@ export function drawThing(p, state, thing, x, y, beat) {
   if (thing === 'Radio' && is(state, 'Radio is On')) p.part('Radio is On.', () => p.rows(NOTES[beat], left + 2 + beat, top - 1 - beat));
 }
 
-/** A hand that comes in from the top edge, its fingers down: the right one; mirrored, the left. */
+/** A hand, its fingers down, gone past the wrist: the right one; mirrored, the left. */
 const HAND = [
+  '...#.....#....',
+  '....ooooo.....',
   '...#ooooo#....',
   '...#ooooo#....',
   '..#ooooooo##..',
@@ -178,6 +180,8 @@ const HAND = [
   '.##.##.##..##.',
 ];
 const POINTING = [
+  '...#.....#....',
+  '....ooooo.....',
   '...#ooooo#....',
   '...#ooooo#....',
   '..#ooooooo##..',
@@ -189,12 +193,11 @@ const POINTING = [
   '#oo#..........',
   '.##...........',
 ];
-/** The hand with its wrist at x and its fingers' ends at y; the wrist goes up out of the screen. */
+/** The hand with its wrist at x and its fingers' ends at y. */
 export function drawHand(p, x, y, { flip = false, pointing = false } = {}) {
   const rows = pointing ? POINTING : HAND;
   const top = y - rows.length + 1;
-  const sleeve = Array.from({ length: Math.max(0, top) }, () => '...#ooooo#....');
-  p.rows([...sleeve, ...rows], x - 7, top - sleeve.length, { flip, halo: 1 });
+  p.rows(rows, x - 7, top, { flip, halo: 1 });
 }
 
 /** A thing in a hand: x its middle, y the fingers' ends. */

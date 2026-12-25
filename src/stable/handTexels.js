@@ -164,12 +164,8 @@ float texelBayer(vec2 p) {
 
 const LIGHT_LINE = 'outHand = vec4(light, solid, depth, uSide + 0.4 * glow);';
 
-/** The forearm, whose tones the composite no longer dithers either: `source` with its own dither, per pixel. */
-export const armDither = (source) =>
-  replaced(replaced(source, 'void main() {', `uniform float uTexelDither;\n${DITHER}\nvoid main() {`), LIGHT_LINE, `light += texelBayer(gl_FragCoord.xy + vec2(2.0, 1.0)) * uTexelDither;\n  ${LIGHT_LINE}`);
-
 /**
- * The texel dress of a hand: `fit(texel)` lays its texels for a size in cm, `wear()` and `off()` go around
+ * The texel dress of a hand (its wrist, where it dissolves, has none): `fit(texel)` lays its texels for a size in cm, `wear()` and `off()` go around
  * the drawing of its tile. `uTexelDither`: a uniform, the width of the dither per texel (0: hard bands).
  */
 export function dressHand(hand, uTexelDither) {
@@ -191,7 +187,6 @@ export function dressHand(hand, uTexelDither) {
     glslVersion: original.glslVersion,
     vertexShader: vertex,
     fragmentShader: fragment,
-    defines: { ...original.defines },
     blending: original.blending,
   });
   material.uniforms = uniforms;

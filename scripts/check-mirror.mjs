@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 import { installOverlap } from './lib/overlap.mjs';
+import { endsWell, wristEnds } from './lib/wrist.mjs';
 
 const passed = (what, note) => console.log(`ok  ${what}${note ? `  ${JSON.stringify(note)}` : ''}`);
 const install = (game) => {
@@ -166,10 +167,8 @@ async function suite(size) {
         const a = game.debug.pixels();
         const there = m.image(palm);
         mirror.visible = false;
-        const arm = hand.forearm.object;
-        arm.visible = false;
         const b = game.debug.pixels();
-        mirror.visible = arm.visible = true;
+        mirror.visible = true;
         const own = (innerHeight - game.debug.screenOf(palm.toArray()).y) / px;
         const change = m.apart(a, b, own + 70 / px);
         out.hand = { n: change.n, off: Math.hypot(change.at[0] - there[0], change.at[1] - there[1]) * px };
@@ -181,6 +180,9 @@ async function suite(size) {
       assert(s.hand.n > 500 / px ** 2 && s.hand.off < 70, `${note}: ${JSON.stringify(s)}`);
       await h.shot(`mirror-${renderer}-px${step + 1}${tag}`);
       passed(`he and the hand are in the glass: ${note}`, s);
+      await g((game) => (game.debug.moveTo([0, 6, -16]), game.time.advance(1), null));
+      const ends = await h.game(wristEnds, 'right');
+      assert(endsWell(ends), `${note}: the hand ends ${ends}`);
     }
     await g((game) => (game.pipeline.setRenderer('stable'), game.pipeline.setDensity(1)));
 
