@@ -1,0 +1,66 @@
+#!/usr/bin/env bun
+/**
+ * What once looked wrong at the realistic places (docs/REALROOM.md part 2.3), each with the one number that shows it, at the simplest level, one place and hour each:
+ *   sun      on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow
+ *   bun scripts/check-real-seen.mjs [sun …]
+ */
+import assert from 'node:assert/strict';
+import { launch } from './lib/harness.mjs';
+
+const asked = process.argv.slice(2);
+const game = await launch({ view: 'told', size: [640, 400] });
+/** A place with him, all of him, at the level `light`. `run(world, tools, more)` runs in the page; tools.him(): the colours of him in the picture, 0..1, with where they are. */
+const at = (id, state, run, more = null) => game.page.evaluate(async ([id, state, run, more]) => {
+  const { createWorld, placeOf } = await import('/src/views/real/world/index.js');
+  const { LEVELS } = await import('/src/views/real/common.js');
+  const { MAKERS } = await import('/src/views/real/him.js');
+  const { createBody } = await import('/src/body/index.js');
+  const { FIRST } = await import('/src/body/first/index.js');
+  const body = createBody(FIRST.slumps);
+  const world = createWorld({ place: await placeOf(id), size: 'light', level: LEVELS.light, body, makers: MAKERS, look: { tone: '#e2c4a0', dirt: 0, wet: 0, tangle: 0, flush: 0, gaze: [0, 0], asleep: false }, state: { weather: 'fair', lamp: false, bulb: false, ...state } });
+  world.size(640, 400, 1);
+  await world.load();
+  world.pose({ breath: 0 });
+  const pen = new OffscreenCanvas(640, 400).getContext('2d', { willReadFrequently: true });
+  const look = () => {
+    world.frame(0);
+    pen.drawImage(world.renderer.domElement, 0, 0);
+    const { data } = pen.getImageData(0, 0, 640, 400);
+    return (x, y) => [0, 1, 2].map((c) => data[(Math.floor(y * 400) * 640 + Math.floor(x * 640)) * 4 + c] / 255);
+  };
+  const him = () => {
+    const colour = look();
+    const out = [];
+    for (let y = 0.02; y < 1; y += 0.02) for (let x = 0.01; x < 1; x += 0.0125) {
+      const { from, way } = world.aim(x, y);
+      if (body.hit(from, way)) out.push({ x, y, c: colour(x, y) });
+    }
+    return out;
+  };
+  try {
+    return await (0, eval)(`(${run})`)(world, { look, him, body }, more);
+  } finally {
+    world.dispose();
+  }
+}, [id, state, String(run), more]);
+
+const PARTS = {
+  async sun() {
+    for (const id of ['floor', 'desk']) {
+      const told = await at(id, { hour: 8.5 }, (world, { him }) => {
+        const all = him().map(({ c }) => c), lit = all.filter(([r]) => r > 0.62);
+        const share = (test) => lit.filter(test).length / lit.length;
+        return { all: all.length, lit: lit.length, burnt: share((c) => Math.min(...c) > 0.965), green: share(([r, g]) => g > r + 0.005), warm: lit.reduce((sum, [r, , b]) => sum + r - b, 0) / lit.length };
+      });
+      assert(told.lit > 40, `${id}: the sun does not lie on him ${JSON.stringify(told)}`);
+      assert(told.burnt < 0.03 && told.green < 0.01 && told.warm > 0.1, `${id}: he is burnt out ${JSON.stringify(told)}`);
+      console.log(`ok   sun on him, ${id}: ${JSON.stringify(told)}`);
+    }
+  },
+};
+try {
+  for (const [name, run] of Object.entries(PARTS)) if (!asked.length || asked.includes(name)) await run();
+} finally {
+  await game.close();
+}
+console.log('check-real-seen: ok');
