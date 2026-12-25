@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · A check repaired
+
+- Nothing changes in the game: the cut hair no longer asks for the things on the table where a check starts the room without them.
+
 ## 2026-12-25 · Repairs: things and where they lie
 
 - From above, what is put beside Gotchii counts as beside him again.

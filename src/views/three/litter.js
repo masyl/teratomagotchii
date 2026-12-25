@@ -25,6 +25,7 @@ export function createLitter(game) {
   }
   /** We are there now: what was cut there in another view lies there. */
   function come() {
+    if (!isReady) return;
     known[scenes.current.id] = inPicture(scenes.current.id);
     hear();
   }
