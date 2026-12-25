@@ -6,7 +6,7 @@ import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
 import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
-import { engineReady } from '../../render/engine.js';
+import { DEFAULT_ENGINE, engineFailed, engineName, engineReady } from '../../render/engine.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { createFolder } from './folder.js';
 import { FOLDER_STYLE } from './folder-style.js';
@@ -109,6 +109,9 @@ export async function mount({ root, link, page }) {
     choice = LOWEST;
     keep({ graphics: choice });
   }
+  /** It did not come at the lowest either: with the other engine it may (ARCHITECTURE §5.1). */
+  const isOther = startNote.before > 1 && engineName() !== DEFAULT_ENGINE;
+  if (isOther) engineFailed('the page ended before the picture was there');
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
   const shapes = createShapes({ page, names: LISTED, choose });
   const graphics = createGraphics({
@@ -263,8 +266,8 @@ export async function mount({ root, link, page }) {
     const [{ createScene }, { createTouch }] = await fetched();
     if (isGone) return undefined;
     // The start before this one did not even come up on the lowest level: he is on the simple desk now.
-    isBare = startNote.before > 1;
-    if (startNote.before > 2 && !isAgain) {
+    isBare = startNote.before > 1 && !isOther;
+    if (startNote.before > 2 && !isAgain && !isOther) {
       startNote.forget();
       return tell('real.lost');
     }

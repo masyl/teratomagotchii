@@ -10,7 +10,7 @@ import { createUpdater, VERSION } from '../core/updater.js';
 import { createCore } from '../game/core.js';
 import { is, timeSaid } from '../game/read.js';
 import { stories, world } from '../game/texts.js';
-import { useEngine } from '../render/engine.js';
+import { DEFAULT_ENGINE, engineFor, engineTrouble, forgetTrouble, isTroubleKept, onEngineTrouble, useEngine } from '../render/engine.js';
 import { stationAt, STATIONS } from '../sound/radio/stations.js';
 import { VIEWS, viewsOf } from '../views/index.js';
 import { paper } from '../views/shared/paper.js';
@@ -28,6 +28,8 @@ import { createStories } from './stories.js';
 const RECORD = { key: 'game', version: 1 };
 /** Every so many seconds time goes on by itself, while no story is loaded (docs/VIEWS.md part 5.1). */
 const PULSE = 15;
+/** ms for which it is said that another engine draws than the one that was chosen. */
+const FELL = 10000;
 
 const root = document.querySelector('#root');
 const settings = createSettings();
@@ -39,7 +41,12 @@ else openPage();
 /** Mounts one view; says so when it cannot be loaded. → the view, or null */
 async function mount(id, { link, page, ...own }) {
   try {
-    if (VIEWS[id].draws) useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+    if (VIEWS[id].draws) {
+      useEngine(own.settings.get('engine')).catch(() => {}); // whoever waits for it says so
+      const fell = () => page.get('engine') !== DEFAULT_ENGINE && showNotice(page, 'engine.fell', FELL);
+      onEngineTrouble(fell);
+      if (engineTrouble()) fell();
+    }
     const { mount: open } = await VIEWS[id].load();
     return await open({ root, link, page, ...(VIEWS[id].owns && own) });
   } catch (err) {
@@ -83,11 +90,12 @@ async function openPage() {
     link = createLocalLink(core, { by: isAlone ? ids[0] : null });
   }
 
-  /** The page is loaded anew, without that word in its address. */
-  async function renew(word) {
+  /** The page is loaded anew, without that word in its address, or with another one after it. */
+  async function renew(word, to = null) {
     await store.save();
     const url = new URL(location.href);
-    url.searchParams.delete(word);
+    if (to) url.searchParams.set(word, to);
+    else url.searchParams.delete(word);
     // The same address again is not loaded by itself.
     history.replaceState(history.state, '', url);
     location.reload();
@@ -104,10 +112,13 @@ async function openPage() {
     },
     /** Another engine for the 3D views: only a page that begins with it has nothing of the other one. */
     async draw(engine) {
-      if (engine === page.get('engine')) return;
+      const before = engineFor(page.get('engine'));
       settings.set('engine', engine);
-      await renew('engine');
+      forgetTrouble();
+      if (engine !== before) await renew('engine');
     },
+    /** By its address where the tab keeps nothing: else it would fail for ever. */
+    again: () => renew('engine', isTroubleKept() ? settings.asked('engine') : DEFAULT_ENGINE),
     restart: () => link.control('reset', 'scene'),
     stories: createStories({ stories, link }),
     isActive: (pane) => pane === null || panes?.active === pane,
@@ -281,13 +292,17 @@ function followLang(link, page) {
   link.on(({ state }) => page.set('lang', state.lang));
 }
 
-function showNotice(page) {
+/** ms: it goes away after so long. */
+function showNotice(page, key = 'update.notice', ms = 0) {
+  document.querySelector(`[data-key="${key}"]`)?.remove();
   const notice = document.createElement('div');
+  notice.dataset.key = key;
   notice.setAttribute('role', 'status');
-  notice.dataset.ui = 'update';
-  notice.style.cssText = 'position: fixed; z-index: 10; left: 50%; top: 12px; translate: -50% 0; padding: 8px 14px; color: #120f16; background: #f3ece6;';
-  notice.textContent = page.t(SHARED)('update.notice');
+  notice.dataset.ui = key === 'update.notice' ? 'update' : 'notice';
+  notice.style.cssText = `position: fixed; z-index: 10; left: 50%; top: ${ms ? 72 : 12}px; translate: -50% 0; box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; font: 13px/1.4 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; padding: 8px 14px; color: #120f16; background: #f3ece6;`;
+  notice.textContent = page.t(SHARED)(key);
   document.body.append(notice);
+  if (ms) setTimeout(() => notice.remove(), ms);
 }
 
 // ─── A pane ───

@@ -342,6 +342,7 @@ export const STRINGS = {
     'engine.playcanvas': 'PlayCanvas',
     'engine.what': 'What draws the picture, which looks the same with both. A change loads the page again.',
     'engine.draws': 'Drawn by {name}',
+    'engine.fell': 'PlayCanvas cannot draw here, so three.js does.',
   },
   fr: {
     'title': 'Tera Tōma Gotchii',
@@ -682,5 +683,6 @@ export const STRINGS = {
     'engine.playcanvas': 'PlayCanvas',
     'engine.what': 'Ce qui dessine l’image, pareille avec les deux. En changer recharge la page.',
     'engine.draws': 'Dessiné par {name}',
+    'engine.fell': 'PlayCanvas ne peut pas dessiner ici : c’est three.js qui le fait.',
   },
 };

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * PlayCanvas beside three.js (ARCHITECTURE §5.1): both draw the very same frame, and only the one that is asked for is loaded.
- *   bun scripts/check-playcanvas.mjs [--whole] [--part pixel,real,choice,files]
+ *   bun scripts/check-playcanvas.mjs [--whole] [--part pixel,real,choice,sturdy,files]
  * The pixel 3D pixel for pixel, 3D realism to 1 of 255. Run it when a material, a light, a texture or a pass changes. --whole: every place, light, look and way of moving (the sweep).
  * What differs is in shots/playcanvas-<name>.png: three.js, PlayCanvas, and where (black: the same). --shots: all of them.
  */
@@ -13,7 +13,7 @@ import { DESIGNS, SPOTS } from '../src/game/tattoos.js';
 
 const isWhole = process.argv.includes('--whole');
 const isShown = process.argv.includes('--shots');
-const parts = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['pixel', 'real', 'choice', 'files'];
+const parts = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['pixel', 'real', 'choice', 'sturdy', 'files'];
 const failed = [];
 function check(ok, text) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
@@ -315,6 +315,127 @@ if (parts.includes('choice')) {
     await page.keyboard.press('KeyH');
     const said = await page.locator('[data-ui="debug"] .note', { hasText: 'Drawn by' }).textContent();
     check(/^Drawn by three\.js/.test(said), `the debug panel says: ${said}`);
+  } finally {
+    await h.close().catch((error) => failed.push(error.message));
+  }
+}
+
+if (parts.includes('sturdy')) {
+  // Where PlayCanvas cannot draw, three.js does, at once, and it is said; and the card that is taken away and comes back, in the running game.
+  const h = await launch({ view: 'told', query: 'fresh=1&lang=en', size: [390, 844], phone: true });
+  const { page } = h;
+  const ui = (name) => page.locator(`[data-ui="${name}"]`);
+  const settled = async () => {
+    await page.waitForFunction(() => window.__game?.ready || window.__ttg?.views?.[0]?.picture, null, { timeout: 90000 });
+    if (await page.evaluate(() => Boolean(window.__game))) return h.ready();
+    return h.ttg((ttg) => ttg.views[0].settled());
+  };
+  const visit = async (query, wrong = '') => {
+    await page.evaluate((wrong) => (sessionStorage.clear(), sessionStorage.setItem('wrong', wrong)), wrong);
+    await page.goto(`${new URL(page.url()).origin}/?lang=en&footsteps=0&${query}`);
+  };
+  /** By three.js, and it is said → what came to the console meanwhile. */
+  const fallen = async (name) => {
+    await page.waitForFunction(() => [...document.querySelectorAll('canvas[data-engine]')].some((canvas) => canvas.dataset.engine.startsWith('three')), null, { timeout: 90000 });
+    await settled();
+    const [by, notice, why] = await page.evaluate(() => [[...document.querySelectorAll('canvas[data-engine]:not(.ghost)')].map((canvas) => canvas.dataset.engine).join(), document.querySelector('[data-ui="notice"]')?.textContent, sessionStorage.getItem('ttg:engine-trouble')]);
+    const said = h.errors.splice(0).filter((one) => !/Failed to compile|Failed to load|was not compiled|ERR_FAILED|link shader/.test(one));
+    check(by.startsWith('three.js') && notice === 'PlayCanvas cannot draw here, so three.js does.' && !said.length, `${name}: drawn by ${by}; "${notice}" (${why?.slice(0, 90)})${said.length ? `; ${said}` : ''}`);
+  };
+  /** How bright the picture is, and how much it differs from spot to spot: over the hands, which move by themselves. */
+  const looks = async () => (await page.evaluate(() => Promise.all([...document.querySelectorAll('canvas[data-engine]')].flatMap((one) => one.getAnimations().map(({ finished }) => finished))).then(() => null)), page.evaluate(async (one) => {
+    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${one}`)).blob());
+    const sheet = new OffscreenCanvas(40, 40);
+    const pen = sheet.getContext('2d');
+    pen.drawImage(picture, 0, 0, 40, 40);
+    return [...pen.getImageData(0, 4, 40, 17).data].filter((_, i) => i % 4 < 3);
+  }, (await page.screenshot()).toString('base64')));
+  const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  const isDark = (all) => Math.max(...all) < 40;
+  try {
+    await page.addInitScript(() => {
+      const wrong = sessionStorage.getItem('wrong');
+      if (wrong === 'start') {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, how) { return kind === 'webgl2' && how?.xrCompatible === false ? null : real.call(this, kind, how); };
+      }
+      if (wrong !== 'shader') return;
+      let count = 0;
+      const { shaderSource } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.shaderSource = function (shader, text) { return shaderSource.call(this, shader, this.canvas.dataset.engine?.startsWith('PlayCanvas') && ++count === 6 ? `${text}\nbroken;` : text); };
+    });
+    for (const [view, query] of [['the room', 'mode=right&paused=1'], ['3D realism', 'view=real&graphics=lowest&fast=1']]) {
+      for (const wrong of ['start', 'shader']) {
+        await visit(`${query}&fresh=1&engine=playcanvas`, wrong);
+        await fallen(`${view}, ${wrong === 'start' ? 'it does not start' : 'a shader is not taken'}`);
+      }
+      await page.route(/\/src\/pc\/index\.js/, (route) => route.abort());
+      await visit(`${query}&fresh=1&engine=playcanvas`);
+      await fallen(`${view}, its file does not come`);
+      await page.unrouteAll({ behavior: 'wait' });
+    }
+    await h.shot('playcanvas-fell');
+    await ui('real-graphics-open').tap();
+    check((await ui('graphics-engine-three').getAttribute('aria-pressed')) === 'true' && (await ui('real-graphics').textContent()).includes('PlayCanvas cannot draw here'), 'the Graphics screen says it too');
+    await Promise.all([page.waitForEvent('load'), ui('graphics-engine-playcanvas').tap()]);
+    await settled();
+    check(await page.evaluate(() => document.querySelector('canvas[data-engine]').dataset.engine.startsWith('PlayCanvas') && !document.querySelector('[data-ui="notice"]')), 'asked for again, it is tried again');
+
+    // A start that did not come to its picture: as low as it goes, and after a second one by three.js.
+    for (const [start, by] of [[1, 'PlayCanvas'], [2, 'three.js']]) {
+      await page.evaluate((start) => (localStorage.setItem('ttg:settings', '{"engine":"playcanvas"}'), localStorage.setItem('ttg:real', JSON.stringify({ start }))), start);
+      await visit('view=real&fast=1');
+      await settled();
+      const now = await h.ttg((ttg) => ttg.views[0].picture);
+      check(now.level === 'lowest' && now.engine.startsWith(by) && now.place === 'desk', `3D realism after ${start} starts without a picture: ${now.level}, at the ${now.place}, by ${now.engine}`);
+    }
+
+    // The game runs; the page goes out of sight, the card is taken, the page is looked at again.
+    const see = (isHidden) => page.evaluate((isHidden) => (Object.defineProperty(document, 'hidden', { configurable: true, get: () => isHidden }), document.dispatchEvent(new Event('visibilitychange')), null), isHidden);
+    const lose = (isBack) => page.evaluate((isBack) => {
+      const canvas = document.querySelector('canvas[data-engine]');
+      const way = (window.way ??= canvas.getContext('webgl2').getExtension('WEBGL_lose_context'));
+      return new Promise((done) => (canvas.addEventListener(isBack ? 'webglcontextrestored' : 'webglcontextlost', () => setTimeout(done), { once: true }), isBack ? way.restoreContext() : way.loseContext()));
+    }, isBack);
+    for (const engine of ['three', 'playcanvas']) {
+      const last = [];
+      await visit(`mode=right&fresh=1&engine=${engine}`);
+      await settled();
+      const before = await looks();
+      await see(true);
+      await lose(false);
+      await see(false);
+      await lose(true);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))));
+      const after = await looks();
+      check(!isDark(after) && apart(before, after) < 6 && !(await h.game((game) => game.debug.errors.length)), `the room by ${engine}: the card was taken while the page was away and is back: ${apart(before, after).toFixed(1)} of 255 apart`);
+      // It is turned, as a phone is, and back.
+      for (const size of [[844, 390], [390, 844]]) {
+        await page.setViewportSize({ width: size[0], height: size[1] });
+        await page.waitForFunction(([w, h]) => { const { width, height } = document.querySelector('canvas[data-engine]'); return Math.abs(width / height - w / h) < 0.03; }, size);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        last.push(await looks());
+      }
+      check(!last.some(isDark) && apart(before, last[1]) < 6, `turned on its side and back: ${apart(before, last[1]).toFixed(1)} apart`);
+
+      await visit(`view=real&fresh=1&graphics=low&off=all&adjusts=0&engine=${engine}`);
+      await settled();
+      const level = await h.ttg((ttg) => ttg.views[0].picture.key);
+      const first = await looks();
+      await see(true);
+      await page.evaluate(() => { document.querySelector('canvas[data-engine]').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+      await page.waitForFunction(() => !window.__ttg.views[0].picture);
+      await see(false);
+      await settled();
+      const now = await h.ttg((ttg) => ttg.views[0].picture);
+      const again = await looks();
+      check(now.key === level && now.place === 'desk' && now.engine.toLowerCase().startsWith(engine) && apart(first, again) < 12, `3D realism by ${engine}: made again as fine as it was, by ${now.engine}: ${apart(first, again).toFixed(1)} apart`);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await settled();
+      const wide = await h.ttg((ttg) => ttg.views[0].picture.size);
+      check(wide[0] > wide[1] && !isDark(await looks()), `turned on its side: ${wide.join(' x ')}`);
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
   } finally {
     await h.close().catch((error) => failed.push(error.message));
   }

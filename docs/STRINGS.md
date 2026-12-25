@@ -47,6 +47,7 @@ the code holds; change both together. `{name}` is a placeholder.
 | `engine.playcanvas` | PlayCanvas | PlayCanvas |
 | `engine.what` | What draws the picture, which looks the same with both. A change loads the page again. | Ce qui dessine l’image, pareille avec les deux. En changer recharge la page. |
 | `engine.draws` | Drawn by {name} | Dessiné par {name} |
+| `engine.fell` | PlayCanvas cannot draw here, so three.js does. | PlayCanvas ne peut pas dessiner ici : c’est three.js qui le fait. |
 | `skin.label` | Skin colour | Couleur de peau |
 | `skin.beige` | Beige | Beige |
 | `skin.porcelain` | Porcelain | Porcelaine |

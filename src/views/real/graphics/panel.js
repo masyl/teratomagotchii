@@ -2,7 +2,7 @@
  * The Graphics screen of the view `real` (docs/BODY.md part 7.5): how fine the picture is, and what of it costs. Made like the menu "Other shapes" (../shapes.js), but it stands
  * aside, so that what is changed can be seen beside it.
  */
-import { ENGINE_NAMES } from '../../../render/engine.js';
+import { DEFAULT_ENGINE, ENGINE_NAMES, engineFor } from '../../../render/engine.js';
 import { SHARED } from '../../shared/strings.js';
 import { STRINGS } from '../strings.js';
 import { PPI, PRESETS, SWITCHES, THREE_STEPS, nameOf } from './settings.js';
@@ -84,7 +84,7 @@ export function createGraphics({ page, now, choose, adjust }) {
   const self = lever('adjusts', () => adjust(!now().adjusts));
   const told = make('p', { 'data-ui': 'graphics-now' });
   const why = make('p', { class: 'why', 'data-ui': 'graphics-why' });
-  const engines = choices('engine.label', ENGINE_NAMES, 'graphics-engine', (name) => page.shared.draw(name));
+  const engines = choices('engine.label', ENGINE_NAMES, 'graphics-engine', (name) => (page.shared.draw(name), draw()));
   engines.nodes[1].classList.add('two');
   const what = make('p', { class: 'what' });
   const drawer = make('p', { class: 'why', 'data-ui': 'graphics-drawer' });
@@ -135,7 +135,7 @@ export function createGraphics({ page, now, choose, adjust }) {
       [ppi, choice.ppi, (one) => (one === 'screen' ? say('real.graphics.screen') : `${one.toLocaleString(document.documentElement.lang || undefined)}×`), `${px[0]} × ${px[1]}`],
       [models, choice.models, (one) => say(`real.graphics.${one}`), ''],
       [textures, choice.textures, (one) => say(`real.graphics.${one}`), ''],
-      [engines, page.get('engine'), (one) => shared(`engine.${one}`), ''],
+      [engines, engineFor(page.get('engine')), (one) => shared(`engine.${one}`), ''],
     ]) {
       part.head.replaceChildren((part === engines ? shared : say)(part.heading), part.told);
       part.told.textContent = value;
@@ -144,7 +144,8 @@ export function createGraphics({ page, now, choose, adjust }) {
         part.each[i].setAttribute('aria-pressed', one === chosen);
       });
     }
-    what.textContent = shared('engine.what');
+    const chosen = page.get('engine');
+    what.textContent = shared(chosen !== DEFAULT_ENGINE && engineFor(chosen) !== chosen ? 'engine.fell' : 'engine.what');
     costs.textContent = say('real.graphics.costs');
     for (const { name: one, what, how, node } of levers) {
       what.textContent = say(`real.graphics.${one}`);

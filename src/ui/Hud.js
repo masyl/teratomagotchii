@@ -1,5 +1,5 @@
 import { STRINGS } from '../i18n/strings.js';
-import { ENGINE_NAMES } from '../render/engine.js';
+import { DEFAULT_ENGINE, ENGINE_NAMES, engineFor } from '../render/engine.js';
 import { compact, twoHomes } from './compact.js';
 import { icon } from './icons.js';
 import { sideButtons } from './sides.js';
@@ -438,7 +438,13 @@ export class Hud {
   /** What draws the 3D views, here and in the view `real`: another one loads the page anew. */
   _engines(ui) {
     const { page } = this.game;
-    return ENGINE_NAMES.map((id) => this._button(`${ui}-${id}`, { text: () => this._t(`engine.${id}`), pressed: () => page.get('engine') === id, onClick: () => page.shared.draw(id) }));
+    return ENGINE_NAMES.map((id) => this._button(`${ui}-${id}`, { text: () => this._t(`engine.${id}`), pressed: () => engineFor(page.get('engine')) === id, onClick: () => page.shared.draw(id) }));
+  }
+
+  /** What a choice does, or why it is not the one that draws. */
+  _aboutEngine() {
+    const chosen = this.game.page.get('engine');
+    return this._t(chosen !== DEFAULT_ENGINE && engineFor(chosen) !== chosen ? 'engine.fell' : 'engine.what');
   }
 
   /** By the canvas itself, not by the setting. */
@@ -473,7 +479,7 @@ export class Hud {
       this._button('render-near', { text: () => this._t('near.label'), pressed: () => this.game.settings.get('near'), onClick: () => this.game.near.set(!this.game.near.enabled) }),
       this._text('h2', () => this._t('engine.label')),
       el('div.choices', {}, ...this._engines('render-engine')),
-      this._text('p.note', () => this._t('engine.what')),
+      this._text('p.note', () => this._aboutEngine()),
     );
   }
 

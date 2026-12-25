@@ -23,11 +23,11 @@ const KEYS = {
 };
 
 /**
- * views: what this page shows, by id; show(views): shows others; draw(engine): has the 3D views drawn by another engine; restart(): starts the game over; stories: those that can be begun (stories.js); isActive(pane): whether that pane is the one in use;
+ * views: what this page shows, by id; show(views): shows others; draw(engine): has the 3D views drawn by another engine; again(): loads the page as it is, with three.js in the place of an engine that failed; restart(): starts the game over; stories: those that can be begun (stories.js); isActive(pane): whether that pane is the one in use;
  * next(): the keys go
  * to the next pane; width(): of the whole page, px; version: of the build.
  */
-export function createShared({ settings, views, show, draw, restart, stories, isActive, next, width, version }) {
+export function createShared({ settings, views, show, draw, again, restart, stories, isActive, next, width, version }) {
   const listeners = new Set();
   let isFinger = matchMedia('(pointer: coarse)').matches;
   let isKnown = false;
@@ -56,6 +56,7 @@ export function createShared({ settings, views, show, draw, restart, stories, is
     views,
     show,
     draw,
+    again,
     restart,
     stories,
     isActive,

@@ -5,7 +5,7 @@
  * its browsers one after another, not side by side. ARCHITECTURE §2.
  *
  * TTG_RENDERER=classic (or stable) in the environment makes that the game's default renderer for the whole run, reloads included;
- * a renderer in the address still wins. On the dev server only.
+ * a renderer in the address still wins. TTG_ENGINE=playcanvas does the same for the engine of both 3D views (ARCHITECTURE §5.1). On the dev server only.
  *
  * The device's clock in the page starts at DEVICE_TIME, at every load: at night no daylight comes into the room (ARCHITECTURE §10.1), so
  * a check sees the same light at any hour of the day.
@@ -125,9 +125,9 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
     // In the place of the game's own list, at every load.
     if (places) await page.route('**/src/scene/defs/index.js*', (route) => route.fulfill({ contentType: 'text/javascript', body: `import { DEFS as all } from '/scripts/lib/places.js'; export const DEFS = all.filter(({ id }) => ${JSON.stringify(places === true ? null : places)}?.includes(id) ?? true);` }));
 
-    const renderer = process.env.TTG_RENDERER;
+    const { TTG_RENDERER: renderer, TTG_ENGINE: engine } = process.env;
     // Only what the dev server serves: a build has no such file, and a page that is listened in on hides some headers.
-    if (server && (renderer || (!near && !process.env.TTG_NEAR))) {
+    if (server && (renderer || engine || (!near && !process.env.TTG_NEAR))) {
       await page.route('**/src/core/settings.js*', async (route) => {
         // Whole: a pane, or a reload, asks whether what the browser has is still good, and the answer to that has no text.
         const { 'if-none-match': known, ...headers } = route.request().headers();
@@ -135,7 +135,7 @@ export async function launch({ only = [], stub = [], query = '', size = [1280, 8
         const body = await response.text();
         const line = /renderer: ["']\w+["']/;
         if (!line.test(body)) throw new Error('TTG_RENDERER: core/settings.js has no default renderer');
-        const own = renderer ? body.replace(line, `renderer: '${renderer}'`) : body;
+        const own = (renderer ? body.replace(line, `renderer: '${renderer}'`) : body).replace(...(engine ? [/engine: ["']\w+["']/, `engine: '${engine}'`] : ['', '']));
         await route.fulfill({ response, body: near || process.env.TTG_NEAR ? own : own.replace(/\bnear: true/, 'near: false') });
       });
     }

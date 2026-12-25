@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · PlayCanvas gives way to three.js where it cannot draw
+
+- If you chose PlayCanvas and it cannot start, does not load, or the device refuses one of its shaders, three.js draws at once and a line says so. Your choice is kept; PlayCanvas is tried again when you choose it again, or in a new tab.
+- 3D realism, with either engine: when a phone takes the graphics card away while the page is in the background, the picture comes back as fine as it was. Before, it came back a step lower.
+
+Known rough edges: in the room in 3D the page loads once more when PlayCanvas fails, so what a hand holds is put down. The card was taken away by a test here, not by a real phone.
+
 ## 2026-12-25 · Choose the engine: three.js or PlayCanvas
 
 - The room in 3D has the choice at the end of its menu **Rendering** (the checkered button), and 3D realism near the end of its **Graphics** screen. It is one choice for both views, it is kept, and the page loads again when you change it.
