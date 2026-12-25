@@ -8,7 +8,8 @@ import { createIdle } from './idle.js';
 import { createPace } from './pace.js';
 import { createPlaced } from './placed.js';
 import { createStage } from './stage.js';
-import { openHouse, placeOf } from './world/index.js';
+import { weave as weaveHere } from './weave.js';
+import { WORLD_LEVELS, openHouse, placeOf } from './world/index.js';
 
 /**
  * The picture of the view `real` and what lives in it: which of the three he is, his light, his breath, the camera, and how much of it the machine can draw
@@ -21,6 +22,10 @@ const ASIDE = 125;
 const DIM = 0.28;
 /** Places that stay as they are beside the one that is shown, so that he is back there at once: the ones that he was at last. */
 const KEPT = { full: 2, middle: 3, light: 1 };
+/** A level by its name, as those of graphics/settings.js `specOf` are given whole. */
+const specOf = (one) => (typeof one === 'string' ? { key: one, name: one, level: LEVELS[one], own: WORLD_LEVELS[one], kept: KEPT[one] } : one);
+/** What WebGL says when a picture could not be drawn into, or there was no room for it. */
+const WRONG = { 0x0505: 'no memory left on the graphics card', 0x0506: 'this graphics card cannot draw into such a picture' };
 /** Where the room was too much: so many times thirty pictures in time on the simple desk, half a minute, before it is tried again with the simplest level; four times as many after each time. */
 const AGAIN = 60;
 /** Pictures that are drawn at a place with nothing else to do, so that it is known how the machine fares; then the light is made finer. */
@@ -38,12 +43,20 @@ function seenIn(mode) {
 }
 
 /**
- * box: takes the canvas. look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS that may be used, the best first. fast: nothing moves by itself.
+ * box: takes the canvas. look: { tone, dirt, wet, tangle, tired, asleep }. levels: names of LEVELS, or specs of graphics/settings.js, that may be used, the best first; isFixed: only the first, unless it fails. isOne: never two graphics contexts at a time: a phone or a tablet. fast: nothing moves by itself.
  * isUsed(): whether this is the view that is played in now.
- * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), room(), first(), still(), level(name), poor(), lost() }; still: the camera has stopped.
+ * place: the realistic place that he is at, or null: alone on the simple desk, in the light of that name. facts: of the room (facts.js). on: { going(), bare(), room(), first(), still(), level(name), trouble(words), poor(), lost() }; still: the camera has stopped; first: a new one
+ * was drawn for the first time; trouble: something failed, and it is tried more simply.
  */
-export function createScene({ box, first, inside, place, facts, light, look, levels, vision, fast, isFixed, isUsed, on }) {
+export function createScene({ box, first, inside, place, facts, light, look, levels: given, vision, fast, isFixed, isOne = false, isUsed, on }) {
   const at = { turn: 0, rise: 12, away: 1, spot: null };
+  let specs = new Map();
+  let levels = [];
+  const setLevels = (list) => {
+    specs = new Map([...specs, ...list.map(specOf).map((one) => [one.key, one])]);
+    levels = list.map((one) => one.key ?? one);
+  };
+  setLevels(given);
   let pace = createPace(levels);
   const motion = createMotion();
   const wanted = { first, inside, light, place };
@@ -70,6 +83,12 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   let isDirty = true;
   let isStill = true;
   let making = null;
+  /** It was made anew and not drawn yet. */
+  let isNew = false;
+  /** Where it was, doing what: for the words when it fails. */
+  let doing = 'start';
+  /** How often it failed, and was tried more simply. */
+  let falls = 0;
   const camera = createCamera({ at, ground: (from, way) => body?.hit(from, way) ?? null });
   // Nothing goes on by itself for who does not want that.
   if (fast) camera.let = () => {};
@@ -79,7 +98,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   const weavers = new Map();
   const woven = new Map();
   /** what: 'mesh' or 'hair': each has a worker of its own. */
-  function weave(what, message) {
+  async function weave(what, message) {
     if (!weavers.has(what)) {
       const waits = new Map();
       const worker = new Worker(new URL('./weaver.js', import.meta.url), { type: 'module' });
@@ -102,19 +121,24 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
       worker.postMessage({ id, what, ...message });
     });
   }
+  /** Without a worker the page does it itself, and stands still for a moment. */
+  const either = (what, message) => weave(what, message).catch((error) => {
+    console.warn(`view real: ${error.message}; it is made in the page`);
+    return weaveHere({ what, ...message });
+  });
   function ask(key, message) {
     if (woven.has(key)) return woven.get(key);
-    const answer = Promise.all([weave('mesh', message), weave('hair', message)]).then(([mesh, hair]) => ({ mesh, hair }));
+    const answer = Promise.all([either('mesh', message), either('hair', message)]).then(([mesh, hair]) => ({ mesh, hair }));
     woven.set(key, answer);
     answer.catch(() => woven.delete(key));
     return answer;
   }
   const bodies = new Map();
   function partsOf(name, isInside, levelName) {
-    const { edge, segments, hairs } = LEVELS[levelName];
+    const { edge, segments, hairs } = specs.get(levelName).level;
     const recipe = SHAPES[name];
     return {
-      woven: ask(`${name} ${isInside} ${levelName}`, { recipe, inside: isInside, edge, nodes: segments + 1, hairs }),
+      woven: ask(`${name} ${isInside} ${edge} ${segments} ${hairs}`, { recipe, inside: isInside, edge, nodes: segments + 1, hairs }),
       body: () => {
         const key = `${name} ${isInside}`;
         if (!bodies.has(key)) {
@@ -139,7 +163,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   let isHeld = false;
   function openFor(level) {
     const sheet = document.createElement('canvas');
-    return { it: openHouse({ canvas: sheet, level: LEVELS[level], size: level, makers: MAKERS, look: { ...look, flush: 0, gaze: [0, 0] } }), canvas: sheet, level, stood: new Map(), him: null };
+    return { it: openHouse({ canvas: sheet, level: specs.get(level).level, own: specs.get(level).own, makers: MAKERS, look: { ...look, flush: 0, gaze: [0, 0] } }), canvas: sheet, level, stood: new Map(), him: null };
   }
   function close(one) {
     for (const placed of one.stood.values()) placed.dispose();
@@ -150,7 +174,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
   function clearOut(home, id) {
     const others = [...home.stood.keys()].filter((key) => key !== id && home.stood.get(key) !== stage);
     const shown = home.stood.get(id) !== stage && [...home.stood.values()].includes(stage);
-    for (const key of others.slice(0, Math.max(0, others.length + (shown ? 1 : 0) - KEPT[home.level]))) {
+    for (const key of others.slice(0, Math.max(0, others.length + (shown ? 1 : 0) - specs.get(home.level).kept))) {
       home.stood.get(key).dispose();
       home.stood.delete(key);
     }
@@ -167,7 +191,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     let placed = home.stood.get(id);
     if (!placed) {
       clearOut(home, id);
-      placed = await createPlaced({ house: home.it, place: id, size: home.level, level: LEVELS[home.level], facts, him: coming });
+      placed = await createPlaced({ house: home.it, place: id, level: specs.get(home.level).level, facts, him: coming });
       try {
         placed.vision(seenIn(vision));
         placed.size(...size);
@@ -188,108 +212,146 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     home.stood.set(id, placed);
     return placed;
   }
+  /** → whether all is as it was asked for */
+  async function makeOne() {
+    const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow() });
+    const want = wants();
+    if (stage && sameAs(now, want)) {
+      // Another place was asked for and then not: the house was at work for that one.
+      stage.enter?.();
+      return true;
+    }
+    doing = `${want.place ?? 'simple desk'}, ${specs.get(want.level).name}`;
+    const web = partsOf(want.first, want.inside, want.level);
+    const isSame = stage && now && now.level === want.level && now.place === want.place;
+    const next = web.body();
+    if (isSame) {
+      const { mesh, hair } = await web.woven;
+      if (isGone || !sameAs(wants(), want)) return false;
+      body = next;
+      stage.enter?.();
+      stage.swap(next, mesh, { hair });
+      if (house) house.him = `${want.first} ${want.inside}`;
+      settle();
+    } else {
+      let made = null;
+      let home = null;
+      // One context at a time: the old picture stays as a still, and what drew it goes first.
+      const isLast = isOne && stage && (!want.place || house?.level !== want.level);
+      if (stage && now.place !== want.place && !house?.stood.has(want.place)) on.going();
+      if (isLast) {
+        ghost(true);
+        drop();
+        now = null;
+      }
+      if (want.place) {
+        home = house?.level === want.level ? house : null;
+        try {
+          // The words are seen before the work begins.
+          if (!home) await new Promise((r) => setTimeout(r));
+          if (!home && house) clearAll();
+          home ??= openFor(want.level);
+          isHeld = home === house;
+          made = await stand(home, want, web);
+        } catch (error) {
+          if (home && home !== house) close(home);
+          throw error;
+        }
+      } else {
+        const { mesh, hair } = await web.woven;
+        if (isGone || !sameAs(wants(), want)) return false;
+        const sheet = document.createElement('canvas');
+        try {
+          made = createStage({ canvas: sheet, body: next, level: specs.get(want.level).level, look: { ...look, flush: 0, gaze: [0, 0] }, makers: MAKERS, mesh, seeds: { hair }, light: shining.name });
+          made.vision(seenIn(vision));
+          made.camera.spot = null;
+          made.size(...size);
+          if (!fast) await made.ready();
+        } catch (error) {
+          made?.dispose();
+          made?.renderer.forceContextLoss();
+          throw error;
+        }
+        home = { canvas: sheet };
+      }
+      // Another one may have been asked for while this one was made ready.
+      if (isGone || !sameAs(wants(), want)) {
+        if (want.place && home !== house) close(home);
+        else if (!want.place) made.dispose(), made.renderer.forceContextLoss();
+        return false;
+      }
+      if (made.renderer.getContext().isContextLost()) {
+        if (want.place && home !== house) close(home);
+        throw new Error('the graphics card was lost while he was made ready');
+      }
+      if (home.canvas !== canvas) {
+        ghost();
+        drop();
+        canvas = home.canvas;
+        canvas.addEventListener('webglcontextlost', lost);
+        box.append(canvas);
+        house = want.place ? home : null;
+      }
+      [stage, body] = [made, next];
+      // Where no other place is kept, the one that he came from goes now.
+      if (house && !specs.get(house.level).kept) clearOut(house, want.place);
+      made.size(...size);
+      stage.look(look);
+      made.light(shining.name, shining.dim);
+      // What changed in the game meanwhile.
+      if (made.set?.(facts, { fast: true }) || fast) settle();
+    }
+    const isOther = seenAs?.first !== want.first || seenAs.inside !== want.inside || seenAs.place !== want.place;
+    now = seenAs = want;
+    calm = 0;
+    if (isOther) {
+      idle = createIdle(next.recipe.seed);
+      camera.home(homeOf(), true);
+      for (let i = 0; i < 4; i++) motion.release(i);
+    }
+    Object.assign(stage.camera, at);
+    stage.fine(isFixed ? 1 : pace.fine);
+    isDirty = isNew = true;
+    isHeld = false;
+    return false;
+  }
+  /** What was shown last, also while there is nothing. */
+  let seenAs = null;
   async function make() {
     while (!isGone) {
-      const wants = () => ({ first: wanted.first, inside: wanted.inside, level: pace.level, place: placeNow() });
-      const want = wants();
-      if (sameAs(now, want)) {
-        // Another place was asked for and then not: the house was at work for that one.
-        stage.enter?.();
-        return;
+      try {
+        if (await makeOne()) return;
+      } catch (error) {
+        if (isGone) return;
+        isHeld = false;
+        if (!fall(error)) throw error;
       }
-      const web = partsOf(want.first, want.inside, want.level);
-      const isSame = now && now.level === want.level && now.place === want.place;
-      const next = web.body();
-      if (isSame) {
-        const { mesh, hair } = await web.woven;
-        if (isGone || !sameAs(wants(), want)) continue;
-        body = next;
-        stage.enter?.();
-        stage.swap(next, mesh, { hair });
-        if (house) house.him = `${want.first} ${want.inside}`;
-        settle();
-      } else {
-        let made = null;
-        let home = null;
-        if (want.place) {
-          home = house?.level === want.level ? house : null;
-          if (stage && !home?.stood.has(want.place) && now.place !== want.place) on.going();
-          try {
-            // The words are seen before the work begins.
-            if (!home) await new Promise((r) => setTimeout(r));
-            if (!home && house) clearAll();
-            home ??= openFor(want.level);
-            isHeld = home === house;
-            made = await stand(home, want, web);
-          } catch (error) {
-            if (home && home !== house) close(home);
-            console.warn(`view real: ${want.place}: ${error.stack ?? error}`);
-            isBare = true;
-            again = Infinity; // it is not the machine
-            on.bare();
-            continue;
-          }
-        } else {
-          if (stage) on.going();
-          const { mesh, hair } = await web.woven;
-          if (isGone || !sameAs(wants(), want)) continue;
-          const sheet = document.createElement('canvas');
-          try {
-            made = createStage({ canvas: sheet, body: next, level: LEVELS[want.level], look: { ...look, flush: 0, gaze: [0, 0] }, makers: MAKERS, mesh, seeds: { hair }, light: shining.name });
-            made.vision(seenIn(vision));
-            made.camera.spot = null;
-            made.size(...size);
-            if (!fast) await made.ready();
-          } catch (error) {
-            made?.dispose();
-            made?.renderer.forceContextLoss();
-            throw error;
-          }
-          home = { canvas: sheet };
-        }
-        // Another one may have been asked for while this one was made ready.
-        if (isGone || !sameAs(wants(), want)) {
-          if (want.place && home !== house) close(home);
-          else if (!want.place) made.dispose(), made.renderer.forceContextLoss();
-          if (isGone) return;
-          continue;
-        }
-        if (made.renderer.getContext().isContextLost()) throw new Error('the card was lost while he was made ready');
-        if (home.canvas !== canvas) {
-          ghost();
-          drop();
-          canvas = home.canvas;
-          canvas.addEventListener('webglcontextlost', lost);
-          box.append(canvas);
-          house = want.place ? home : null;
-        }
-        [stage, body] = [made, next];
-        made.size(...size);
-        stage.look(look);
-        made.light(shining.name, shining.dim);
-        // What changed in the game meanwhile.
-        if (made.set?.(facts, { fast: true }) || fast) settle();
-      }
-      const isOther = now?.first !== want.first || now.inside !== want.inside || now.place !== want.place;
-      now = want;
-      calm = 0;
-      if (isOther) {
-        idle = createIdle(next.recipe.seed);
-        camera.home(homeOf(), true);
-        for (let i = 0; i < 4; i++) motion.release(i);
-      }
-      Object.assign(stage.camera, at);
-      stage.fine(isFixed ? 1 : pace.fine);
-      isDirty = true;
-      isHeld = false;
-      on.first({ ...now });
     }
+  }
+  /** Something failed. One level lower it is tried once more, then on the simple desk → false: there is nothing simpler left. */
+  function fall(error) {
+    console.warn(`view real: ${doing}: ${error.stack ?? error}`);
+    on.trouble?.(`${doing}: ${String(error.message ?? error).slice(0, 200)}`);
+    const next = levels.indexOf(pace.level) + 1;
+    if (!falls && next < levels.length) {
+      levels = levels.slice(next);
+      pace = createPace(levels);
+    } else if (placeNow()) {
+      isBare = true;
+      again = Infinity; // it is not the machine
+      on.bare();
+    } else return false;
+    falls++;
+    return true;
   }
   /** Where the camera begins: at a place where its own front view is. */
   const homeOf = () => (stage?.rise ? [0, stage.rise] : wanted.first);
   /** The old picture, until the new one has come up over it. */
-  function ghost() {
-    if (!stage || fast) return;
+  let frozen = null;
+  /** isLong: until the new one is drawn, however long that takes. */
+  function ghost(isLong = false) {
+    if (!stage || (fast && !isLong) || canvas.width < 2) return;
+    frozen?.remove();
     const still = document.createElement('canvas');
     [still.width, still.height] = [canvas.width, canvas.height];
     stage.frame(0);
@@ -297,7 +359,8 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     still.style.cssText = canvas.style.cssText;
     still.className = 'ghost';
     box.append(still);
-    setTimeout(() => still.remove(), FADES);
+    if (isLong) frozen = still;
+    else setTimeout(() => still.remove(), FADES);
   }
   function drop() {
     if (!stage) return;
@@ -314,7 +377,11 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     if (isGone) return;
     canvas.remove();
     [stage, house, canvas, now] = [null, null, null, null];
-    on.lost();
+    trouble(new Error('the graphics card was lost'));
+  }
+  function trouble(error) {
+    if (fall(error)) remake();
+    else on.lost(error);
   }
   const remake = () => (making ??= make().catch((error) => on.lost(error)).finally(() => (making = null, isHeld = false)));
 
@@ -368,6 +435,20 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     if (fast) stage.frame(0);
     isDirty = false;
     drawn++;
+    if (!isNew) return;
+    isNew = false;
+    // Now it is known whether the card could do what was asked.
+    const { renderer } = stage;
+    const wrong = renderer.broken ?? WRONG[renderer.getContext().getError()];
+    if (wrong) {
+      if (canvas) drop();
+      now = null;
+      return void trouble(new Error(wrong));
+    }
+    const still = frozen;
+    frozen = null;
+    if (still) setTimeout(() => still.remove(), fast ? 0 : FADES);
+    on.first({ ...now, level: specs.get(now.level).name });
   }
   function onFrame(time) {
     frame = requestAnimationFrame(onFrame);
@@ -378,6 +459,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     if (!isMine && ms < ASIDE) return;
     last = time;
     draw(Math.min(0.1, ms / 1000));
+    if (!stage) return;
     // While light is worked out beside the pictures, or he is made anew, they say nothing about this machine.
     calm++;
     if (isFixed || fast || !isMine || making) return;
@@ -407,7 +489,7 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     if (pace.isPoor) return on.poor();
     if (pace.level === now.level) return stage.fine(pace.fine);
     // The old picture stays as it is until the other one is there.
-    if (levels.indexOf(pace.level) > levels.indexOf(now.level)) on.level(pace.level);
+    if (levels.indexOf(pace.level) > levels.indexOf(now.level)) on.level(specs.get(pace.level).name);
     remake();
   }
   // The code of the place comes with that of the view.
@@ -429,6 +511,17 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
     place(id) {
       if (id === wanted.place) return;
       wanted.place = id;
+      remake();
+    },
+    /** Other levels, the best first, as at the beginning: the old picture stays until the new one is there. */
+    levels(list, { isFixed: isSo = isFixed } = {}) {
+      const before = pace.level;
+      setLevels(list);
+      isFixed = isSo;
+      [isBare, falls, again] = [false, 0, AGAIN];
+      pace = createPace(levels);
+      if (pace.level === before && stage) stage.fine(1);
+      isDirty = true;
       remake();
     },
     /** What the game says of the room: all of it, each time. */
@@ -506,11 +599,14 @@ export function createScene({ box, first, inside, place, facts, light, look, lev
         await new Promise(requestAnimationFrame);
       }
     },
-    get now() { return now && { ...now, light: wanted.light, fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
+    /** How heavy it is: bytes on the card by what they are for, triangles of the place. */
+    get weight() { return { bytes: stage?.bytes?.() ?? null, triangles: stage?.triangles?.() ?? null }; },
+    get now() { return now && { ...now, level: specs.get(now.level).name, light: wanted.light, size: canvas && [canvas.width, canvas.height], fine: isFixed ? 1 : pace.fine, ms: pace.ms, drawn, took: stage?.took, card: stage && { ...stage.renderer.info.memory }, isFine: !stage?.busy?.(true) }; },
     dispose() {
       isGone = true;
       cancelAnimationFrame(frame);
       for (const { worker } of weavers.values()) worker.terminate();
+      frozen?.remove();
       drop();
     },
   };

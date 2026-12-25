@@ -277,7 +277,7 @@ Goodbye.
 | `src/story/play.js` | the engine over a world, which hand holds what, the clock, waiting, going where a story asks: what Toma does as sentences, and what came of it (a list of what to tell) |
 | `src/story/teller.js` | what is typed, and the lines that answer; it finds an Action by its texts and its sentence, so those of a story work at once |
 | `scripts/tell.mjs`, `scripts/lib/texts.mjs` | the prompt; the texts read from disk (`alone`: the world with one hand) |
-| `scripts/check-story-told.mjs` | the checks: every choice of lines of `visitor.story`, played to its end, in under a second |
+| `scripts/check-story-told.mjs` | the checks: every choice of lines of `visitor.story`, played to its end; what one sentence costs is held against reading the text of the story (at most 25 times, about 10 now) and counted in readings of the World (at most 32), not in seconds, which tell how busy the machine is |
 
 What the language got for it, an Action and what is told of it, is in STORY.md (rules 17 and 18, part 3).
 

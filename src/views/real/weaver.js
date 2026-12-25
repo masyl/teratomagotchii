@@ -3,14 +3,11 @@
  * for each, at work beside each other.
  * Asked { id, what: 'mesh' | 'hair', recipe, inside, edge, nodes, hairs } → { id, made } or { id, error }; the arrays are handed over, not copied.
  */
-import { createBody } from '../../body/index.js';
-import { growHair } from './hair/grow.js';
-import { mostOf } from './hair/most.js';
+import { weave } from './weave.js';
 
-onmessage = ({ data: { id, what, recipe, inside, edge, nodes, hairs } }) => {
+onmessage = ({ data: { id, ...message } }) => {
   try {
-    const body = createBody(recipe, { inside });
-    const made = what === 'mesh' ? body.mesh({ edge }) : growHair({ body, nodes, most: mostOf(hairs) });
+    const made = weave(message);
     postMessage({ id, made }, [...new Set(Object.values(made).filter(ArrayBuffer.isView).map(({ buffer }) => buffer))]);
   } catch (error) {
     postMessage({ id, error: String(error?.stack ?? error) });

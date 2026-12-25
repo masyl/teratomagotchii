@@ -1,4 +1,4 @@
-import { KEYS, LIGHT_READ, LIGHT_UNIFORMS } from './light.glsl.js';
+import { KEYS, LIGHT_READ, LIGHT_UNIFORMS, STRAIGHT_GLSL } from './light.glsl.js';
 
 /**
  * Gotchii in the light of the room (docs/REALROOM.md part 4.6): the same names as `LIGHT_GLSL` of ../common.js, for the same shaders, but the light is that of the
@@ -23,6 +23,13 @@ ${LIGHT_READ}
 /** Where this fragment is in the room, and how far away. */
 vec3 hereAt() { vec4 q = uBack * vec4(vec3(gl_FragCoord.xy * uVeilSize.zw, gl_FragCoord.z) * 2.0 - 1.0, 1.0); return q.xyz / q.w; }
 float hereFar() { return farOf(gl_FragCoord.z); }
+#ifdef STRAIGHT
+${STRAIGHT_GLSL}
+vec4 veil(float away) {
+  vec3 p = hereAt(), n = normalize(cross(dFdx(p), dFdy(p)));
+  return vec4(1.0, keyOpen(0, p, n), keyOpen(1, p, n), keyOpen(2, p, n));
+}
+#endif
 bool isSun(int k) { return uKeyColour[k].w > 3.5; }
 vec3 lampFrom(vec3 p) { return isSun(uMain) ? uKeyAt[uMain].xyz : normalize(uKeyAt[uMain].xyz - p); }
 vec3 lampLight(vec3 p) { if (uKeyColour[uMain].w < 0.5) return vec3(0.0); vec3 to; float wide; return keyLight(uMain, p, to, wide) / uHisUnit; }

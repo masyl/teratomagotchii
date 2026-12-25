@@ -26,6 +26,8 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
 
   const shadows = createShadows(gpu, own);
   const four = () => Array.from({ length: KEYS }, () => new THREE.Vector4());
+  /** How the shaders are made where something is left out (graphics/settings.js). */
+  const defines = { ...(own.soft === false && { STRAIGHT: 1 }), ...(own.mirror === false && { DULL: 1 }) };
   const light = {
     uKeyAt: { value: four() }, uKeyColour: { value: four() }, uKeyAxis: { value: four() },
     uRoomFrom: { value: new THREE.Vector3() }, uRoomSize: { value: [1, 1, 1] }, uNearFrom: { value: new THREE.Vector3() }, uNearSize: { value: [1, 1, 1] },
@@ -35,17 +37,19 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     uHimAt: { value: new THREE.Vector4() }, uHimTone: { value: new THREE.Vector3() },
     ...Object.fromEntries(['uRoom', 'uNear'].flatMap((a) => ['R', 'G', 'B'].map((c) => [a + c, { value: null }]))),
   };
-  const his = { ...light, uMain: { value: 0 }, uHisUnit: { value: 1 }, uSilver: { value: new THREE.Vector4() }, uSilverAt: { value: 0 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack'].map((name) => [name, shadows.uniforms[name]])) };
+  const his = { ...light, uMain: { value: 0 }, uHisUnit: { value: 1 }, uSilver: { value: new THREE.Vector4() }, uSilverAt: { value: 0 }, ...Object.fromEntries(['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uBack', 'uCoarse'].map((name) => [name, shadows.uniforms[name]])) };
+  // Without a veil the things of the room ask the maps themselves.
+  if (defines.STRAIGHT) for (const name of ['uStill', 'uHis', 'uStillView', 'uHisView', 'uSpan', 'uSunFrom', 'uSunHis', 'uHim', 'uCoarse']) light[name] = shadows.uniforms[name];
   Object.assign(shadows.uniforms, { uKeyAt: light.uKeyAt, uKeyColour: light.uKeyColour });
 
   const tiles = createTiles(gpu, { shrink: own.tiles, sharp: own.sharp, stay: [...room, 'clouds'] });
-  const materials = createMaterials(gpu, tiles, light);
+  const materials = createMaterials(gpu, tiles, light, defines);
   const small = shadows.view(128, 128);
   const probed = picture(128, 128, { count: 2, depthBuffer: true });
   const joined = materials.join();
   const finish = createFinish(gpu);
   const meter = {
-    target: picture(2, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
+    target: picture(8, 1, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }),
     pass: materials.meter(Object.fromEntries(['uStill', 'uStillView', 'uSunFrom'].map((name) => [name, shadows.uniforms[name]]))),
   };
 
@@ -84,6 +88,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
           }
           if (isLit[1]) material.vertexShader = material.vertexShader.replace(VERTEX_LIGHT, HAIR_LIGHT_GLSL);
           Object.assign(material.uniforms, his);
+          material.defines = { ...material.defines, ...defines };
           material.needsUpdate = true;
         }
         const { shade } = one.userData;
@@ -143,13 +148,14 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
     target?.dispose();
     view?.dispose();
     target = picture(x, y, { count: 2, samples: level?.samples ?? 4, depthBuffer: true });
-    view = shadows.view(x, y);
-    finish.size(x, y, Boolean(level?.spread && makers.length));
+    // Without a veil, and with nothing out of focus, nobody looks at it.
+    view = own.soft === false && !own.blur ? shadows.view(8, 8) : shadows.view(x, y);
+    finish.size(x, y, Boolean(level?.spread && makers.length), { glare: own.glare !== false, blur: Boolean(own.blur) });
   }
 
   let warmed = null;
   const house = {
-    renderer, gpu, shared, now, light, his, shadows, tiles, small, probed, joined, finish, meter, people, shapes, shades, himself, isCast, give,
+    renderer, gpu, shared, now, light, his, own, defines, shadows, tiles, small, probed, joined, finish, meter, people, shapes, shades, himself, isCast, give,
     /** The place that is shown, or that is at work with the light. */
     here: null,
     get kinds() { return kinds; },

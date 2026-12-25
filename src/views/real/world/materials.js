@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pass } from './gpu.js';
-import { KEYS, LIGHT_READ, LIGHT_UNIFORMS, SURFACE_GLSL } from './light.glsl.js';
+import { KEYS, LIGHT_READ, LIGHT_UNIFORMS, MAP_UNIFORMS, STRAIGHT_GLSL, SURFACE_GLSL } from './light.glsl.js';
 import { NOISE_GLSL } from './noise.glsl.js';
 
 /**
@@ -93,6 +93,18 @@ uniform vec2 uShift;
 
 const READ = /* glsl */ `
 ${LIGHT_READ}
+#ifdef STRAIGHT
+${MAP_UNIFORMS}
+${STRAIGHT_GLSL}
+vec4 veil(float away) {
+#ifdef FIBRES
+  vec3 n = normalize(vNormal);
+#else
+  vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+#endif
+  return vec4(1.0, keyOpen(0, vPoint, n), keyOpen(1, vPoint, n), keyOpen(2, vPoint, n));
+}
+#endif
 ${SURFACE_GLSL}
 /** Slow light and dark over a whole thing, so that no two spots of a tile look the same. */
 vec4 clouds(vec2 cm, float size) { return texture(uClouds, cm / size); }
@@ -175,7 +187,7 @@ void main() {
   s.deep = mix(1.0 - 0.7 * uFibre.w, 1.0, vAlong);
   cover = vCover;
 #endif
-#ifdef FIBRES
+#if defined(FIBRES) && !defined(STRAIGHT)
   vec4 seen = veilOf(vRoot.xy / uVeilSize.zw, vRoot.z);
 #else
   vec4 seen = veil(vAway);
@@ -316,7 +328,8 @@ const linear = (colour) => new THREE.Color(colour ?? '#ffffff');
  *   side, blend: as three.js has them.
  * The material has `set({ wet, wetTo, glow, colour, age })`.
  */
-export function createMaterials(gpu, tiles, room) {
+/** defines: of a room that is drawn more simply: STRAIGHT, DULL (light.glsl.js). */
+export function createMaterials(gpu, tiles, room, defines = {}) {
   /** How wide a spot of the picture is at 1 cm: the stage tells it. */
   const pixel = { value: 0.001 };
   // Four slow clouds in one picture, and it repeats.
@@ -350,7 +363,7 @@ export function createMaterials(gpu, tiles, room) {
     };
     const material = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms, side: m.side ?? (m.fibre ? THREE.DoubleSide : THREE.FrontSide),
-      defines: { ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }), ...(['planks', 'wood'].includes(m.tile) && { GRAIN: 1 }) },
+      defines: { ...defines, ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }), ...(['planks', 'wood'].includes(m.tile) && { GRAIN: 1 }) },
       vertexShader: VERTEX.replace('//BEFORE', () => m.before ?? '').replace('//SHAPE', () => m.shape ?? ''),
       fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => m.own ?? '').replace('//SURFACE', () => m.surface ?? '').replace('//LAST', () => m.last ?? ''),
       ...(m.fibre && { alphaToCoverage: true }), ...((m.kind === 'pane' || m.blended) && BLENDS), ...m.blend,
@@ -374,11 +387,12 @@ export function createMaterials(gpu, tiles, room) {
   }
   const passes = {
     /** The light at a spot (o: on what looks up, on what looks to the front, aside; w: how much of key 0 comes there), for the eye. */
-    meter: (maps) => pass({ ...room, ...maps, uSpot: { value: [0, 0, 0] } }, `${LIGHT_UNIFORMS} uniform vec3 uSpot; uniform highp sampler2DArray uStill; uniform mat4 uStillView[${KEYS}]; uniform vec3 uSunFrom; out vec4 o; ${LIGHT_READ}
+    meter: (maps) => pass({ ...room, ...maps, uSpot: { value: [0, 0, 0] } }, `${LIGHT_UNIFORMS} uniform vec3 uSpot; uniform highp sampler2DArray uStill; uniform mat4 uStillView[${KEYS}]; uniform vec3 uSunFrom; out vec4 told; ${LIGHT_READ}
       float lum(vec3 c) { return dot(c, vec3(0.25, 0.6, 0.15)); }
-      void main() {
-        // The second spot: its colour, for the eye gets used to that too.
-        if (gl_FragCoord.x > 1.0) {
+      vec4 o = vec4(0.0);
+      void measure(bool isColour) {
+        // Its colour too, for the eye gets used to that.
+        if (isColour) {
           vec3 c = roomDiffuse(uSpot, vec3(0.0, 1.0, 0.0)) + roomDiffuse(uSpot, vec3(0.0, 0.0, 1.0)); vec3 to; float wide;
           for (int k = 0; k < ${KEYS}; k++) if (uKeyColour[k].w > 0.5) c += keyLight(k, uSpot, to, wide) * max(0.0, to.y) * (uKeyColour[k].w > 3.5 ? 0.35 : 1.0);
           o = vec4(c, 1.0); return;
@@ -397,10 +411,19 @@ export function createMaterials(gpu, tiles, room) {
           if (k == 0) o.w = in_;
           o.xyz += l * in_ * max(vec3(dot(to, up), dot(to, on), dot(to, side)), 0.0);
         }
+      }
+      /** One number a spot, over the bytes of it: every device can read those (READ_METER). */
+      void main() {
+        int i = int(gl_FragCoord.x);
+        measure(i > 3);
+        float v = clamp((log2(max(o[i & 3], 1e-6)) + 20.0) / 40.0, 0.0, 1.0) * 65535.0;
+        told = vec4(floor(v / 256.0) / 255.0, mod(floor(v), 256.0) / 255.0, 0.0, 1.0);
       }`),
     join: () => pass({ uA: { value: null }, uB: { value: null } }, 'uniform sampler2D uA, uB; out vec4 o; void main() { o = vec4(texture(uA, vUv).rgb + texture(uB, vUv).rgb, 1.0); }'),
   };
   return { make, clouds, pixel, ...passes, dispose: (give = (material) => material.dispose()) => [...made].forEach((one) => (made.delete(one), give(one))) };
 }
+/** The bytes of the meter's picture → its eight numbers. */
+export const READ_METER = (bytes) => Array.from({ length: 8 }, (_, i) => { const v = bytes[i * 4] * 256 + bytes[i * 4 + 1]; return v ? 2 ** ((v / 65535) * 40 - 20) : 0; });
 /** How light a tile is on the whole, for the rays. */
 const TONE = { planks: 0.24, boards: 0.12, wood: 0.72, terry: 0.75, wool: 0.7, soil: 0.05, cotton: 0.85 };

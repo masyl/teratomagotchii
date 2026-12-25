@@ -3542,6 +3542,8 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       const [front, back] = await on();
       assert(back && /^f+$/.test(back.left), JSON.stringify(back));
       assert(!front || !/^f+$/.test(front.left), 'nothing came off in front');
+      const worn = await p.game((game) => (game.time.advance(0.1), [game.gotchii.state().tattoos, game.link.state.tattoos.on.length]));
+      assert.equal(...worn, 'he shows those that he has');
     });
     await check(`118 "Let time pass" in the bar: the hour, the light at the window and Gotchii go on once, and the text shows the same${tag}`, async () => {
       await visit('mode=right&fresh=1&lang=en', '__game');
@@ -3930,6 +3932,10 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.equal(await p.page.locator('[data-ui="real-picture"] canvas').count(), 1);
       await p.page.locator('[data-ui="real-place-window"]').click();
       await there('window');
+      // Without a level in the address and without a choice: the lowest preset, on this desktop too.
+      await visit('view=real&fast=1&lang=en', '__ttg');
+      await there('window');
+      assert.deepEqual(await p.page.evaluate(() => { const { level, size: [w, h] } = window.__ttg.views[0].picture; return [level, w <= innerWidth && w * h <= 1.3e6]; }), ['low', true]);
       await visit('mode=right&lang=en', '__game');
       await p.game((game) => (game.time.advance(1), null));
       assert.deepEqual(await p.game((game) => [game.scenes.current.id, game.debug.errors]), ['window', []]);
