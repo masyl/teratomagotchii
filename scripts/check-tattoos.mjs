@@ -80,7 +80,7 @@ await check('put on him: out of the folder and in the save; soaked it only gets 
   assert(core.do('Toma dips Sponge in Basin.').ok);
   const [other] = Object.keys(core.state().tattoos.have);
   assert(core.control('tattoos', { put: { design: other, at: [0, 0], turn: 0 } }).ok);
-  assert(core.control('tattoos', { rubbed: [[-15, 0], [-22, 8], [-22, -8]] }).ok);
+  assert(core.control('tattoos', { rubbed: [[-19, 0], [-24, 8], [-24, -8]] }).ok);
   assert(core.do('Toma washes Gotchii.').ok);
   const rows = core.state().tattoos.on[0].left.match(/.{16}/g);
   const sum = (from, to) => rows.reduce((all, row) => all + [...row.slice(from, to)].reduce((part, spot) => part + parseInt(spot, 16), 0), 0);
