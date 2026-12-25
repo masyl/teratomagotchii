@@ -4,7 +4,8 @@
  *   sun      on the rug and the desk in the morning sun he keeps the colour of skin: not burnt out, nowhere green or yellow
  *   pane     the window at night by the lamp: the room in the glass is one soft glow, no streaks, no rings
  *   glass    before the mirror he has the colour of skin in the glass too, not much darker than from the front
- *   bun scripts/check-real-seen.mjs [sun pane glass …]
+ *   round    from every side, far and near, nothing stands before him
+ *   bun scripts/check-real-seen.mjs [sun pane glass round …]
  */
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
@@ -86,6 +87,33 @@ const PARTS = {
       });
       assert(told.warm > 1.35 && told.bright > 0.65 && told.bright < 1.2, `he is grey in the glass at ${hour} ${JSON.stringify(told)}`);
       console.log(`ok   he in the glass, ${hour} h: ${JSON.stringify(told)}`);
+    }
+  },
+  async round() {
+    for (const id of ['desk', 'bed', 'window', 'floor', 'mirror']) {
+      const told = await at(id, { hour: 13, lamp: true, bulb: true }, (world, { look, body }) => {
+        const out = {};
+        for (const away of [1, 0.5]) for (let turn = 0; turn < 360; turn += 45) {
+          Object.assign(world.camera, { turn, rise: 6, away });
+          const there = look();
+          for (const { object } of world.kinds) object.visible = false;
+          const gone = look();
+          for (const { object } of world.kinds) object.visible = true;
+          let [all, seen] = [0, 0];
+          for (let y = 0.02; y < 1; y += 0.02) for (let x = 0.01; x < 1; x += 0.0125) {
+            const { from, way } = world.aim(x, y);
+            if (!body.hit(from, way)) continue;
+            all += 1;
+            const [a, b] = [there(x, y), gone(x, y)];
+            if (a.some((v, c) => Math.abs(v - b[c]) > 0.008)) seen += 1;
+          }
+          out[`${turn}/${away}`] = [all, Math.round((100 * seen) / all)];
+        }
+        return out;
+      });
+      const worst = Object.entries(told).filter(([, [all, seen]]) => all < 60 || !(seen >= 80)); // what stands beside him, as near as he is, may cover an edge of him
+      console.log(`     ${id}: ${JSON.stringify(told)}`);
+      assert.deepEqual(worst.filter(([key]) => !key.startsWith('0/1')), [], `${id}: he is not to be seen from there`);
     }
   },
 };

@@ -2,7 +2,7 @@
 /**
  * Gotchii at his places in the view `real` (docs/REALROOM.md part 2.1): each place opens where the game has him, he is in the picture, nothing goes wrong; what the
  * game says of the lamp and of a thing that a hand took is seen.
- *   bun scripts/check-real-places.mjs [desk bed …]      --shots: a picture of each at 1280 × 800 and 390 × 844, as the player has it
+ *   bun scripts/check-real-places.mjs [desk bed …]      --shots: a picture of each at 1280 × 800 and 390 × 844, as the player has it; --turn=180: from another side; MORE='&…' in the environment: more of the address
  *   --pace: the time between two pictures at 1280 × 800 in double density, ms, on this machine as it is now
  */
 import assert from 'node:assert/strict';
@@ -11,6 +11,7 @@ import { PLACES } from '../src/views/real/facts.js';
 import { launch } from './lib/harness.mjs';
 
 const [shots, pace] = ['--shots', '--pace'].map((one) => process.argv.includes(one));
+const turn = Number(process.argv.find((one) => one.startsWith('--turn='))?.slice(7) ?? 0);
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
 const ids = chosen.length ? chosen : Object.values(PLACES);
 mkdirSync('shots', { recursive: true });
@@ -36,7 +37,11 @@ if (shots || pace) {
     const h = await launch({ view: 'real', query: `scene=${id}${pace ? '&fresh=1' : '&fresh=1&fast=1'}${process.env.MORE ?? ''}`, size: phone ? [390, 844] : [1280, 800], phone, density: 2 });
     try {
       await ready(h, id);
-      if (shots) await h.shot(`real-place-${id}${phone ? '-390' : ''}`);
+      if (turn) await h.page.evaluate(async (turn) => {
+        window.__ttg.views[0].scene.camera.turn(turn, 0);
+        await window.__ttg.views[0].settled();
+      }, turn);
+      if (shots) await h.shot(`real-place-${id}${turn ? `-turned-${turn}` : ''}${phone ? '-390' : ''}`);
       if (pace) {
         const told = await h.page.evaluate(async () => {
           const many = async (n) => {

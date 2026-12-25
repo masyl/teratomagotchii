@@ -4,6 +4,7 @@ import { BED_DEFS } from './bed.js';
 import { MOTION, OBJECT_DEFS } from './defs.js';
 import { createTufts } from './tufts.js';
 import { createHairTools } from './hairTools.js';
+import { TATTOO_TOOLS } from './tattooTools.js';
 import { createDrips } from './Drips.js';
 import { FLOOR_DEFS } from './floor.js';
 import { CANDIES, JAR } from './jar.js';
@@ -26,6 +27,7 @@ export function createObjects(game) {
   const drips = createDrips(game);
   const tufts = createTufts(game);
   const hairTools = createHairTools(game);
+  const tattooTools = createHairTools(game, TATTOO_TOOLS);
   let time = 0;
 
   const _v = new THREE.Vector3();
@@ -747,6 +749,7 @@ export function createObjects(game) {
     get,
     reset() {
       hairTools.putAway();
+      tattooTools.putAway();
       reset();
       tufts.reset();
       events.emit('objects:reset');
@@ -755,6 +758,8 @@ export function createObjects(game) {
     tufts,
     /** The razor and the hair cream, in a hand or nowhere (hairTools.js). */
     hairTools,
+    /** What puts a water tattoo on him, the same way (tattooTools.js; src/views/three/tattoos/). */
+    tattooTools,
     /** How full a thing that is dipped is, 0..1, as the game has it: the sponge, the spoon. */
     fill: (id, share) => void (get(id)?.def.takes && fill(get(id), share)),
     /** The place where a thing is, and the game's word for where it lies (src/views/three/props.js). */

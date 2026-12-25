@@ -9,6 +9,32 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - It keeps away from the camera and the bar of the phone.
 
 Known rough edges: on the smallest phones held sideways little room is left for what is said. Measured and pressed with simulated fingers in a desktop Chrome, not on a real phone.
+## 2026-12-24 · Tattoos in the pixel 3D: the folder, and one pressed on him
+
+- The menu of his hair is now "Hair and tattoos", and its last entry opens the folder of water tattoos: the same four pages and the same tattoos as in 3D realism, drawn in pixels.
+- Choose one: Toma has its paper between his fingers and the camera goes near Gotchii. Over him the paper lies on his skin, with the picture faintly through it. Turn him, turn the paper, press where you want it, and it is on him.
+- With the mouse, a finger or the keys (C, 6; R turns the paper, Enter presses it on, Esc puts it back).
+
+Known rough edges: no water and no peeling in this view yet, that comes next. The hand is large beside a tattoo. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; the sounds are those of a small paper, and nobody has heard them here.
+## 2026-12-24 · 3D realism: a rug with a pile
+
+- The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
+
+Known rough edges: the pile is a relief in the picture of the rug, with loose wool on it; it does not give way under him. On the lowest graphics it is a little blurred.
+
+## 2026-12-24 · The game controllers have their own colours
+
+- The player's controller is terracotta, with one petrol and one cream button; Gotchii's is olive, with a pink and a pale blue one. The console is petrol. In the 3D and in 3D realism alike. The colours before were close to those of a console that was sold.
+
+Known rough edges: only the colours changed; a cross and two round buttons are still what a controller of that time looks like.
+
+## 2026-12-24 · 3D realism: all the way round him
+
+- At every place one can go round Gotchii and see him from all sides. Before, the camera went through the lamp and the books, and at the window and the mirror it ended up in him or behind the furniture.
+- What stands between him and the camera fades away: the lamp, the TV, a wall, the mirror. From behind the window one looks over him into the room.
+
+Known rough edges: a thing that has faded still throws its shadow; the edge of what fades is a little grainy on the lowest graphics; from outside the house what lies beside the room is black. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · The pocket device: your own hands, and the bed
 
 - The hands on the small screen are yours now: they reach up from below, the right one at the right, and end at the wrist. Before, they hung in from the top like those of somebody sitting opposite.

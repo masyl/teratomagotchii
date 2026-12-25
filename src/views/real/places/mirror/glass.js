@@ -241,8 +241,9 @@ export function mirror(kit, world, parent, trigger, eyes) {
     const people = world.kinds[0]?.object.parent;
     const kept = {
       target: renderer.getRenderTarget(), override: scene.overrideMaterial, people: people?.visible, himIn: shadows.uniforms.uHim.value, pixel: world.materials.pixel.value,
-      ...Object.fromEntries(['uVeil', 'uVeilDepth', 'uVeilSize', 'uClip', 'uVeiled'].map((name) => [name, light[name].value])),
+      ...Object.fromEntries(['uVeil', 'uVeilDepth', 'uVeilSize', 'uClip', 'uVeiled', 'uSightHow'].map((name) => [name, light[name].value])),
     };
+    light.uSightHow.value = 0;
     glass.visible = false;
     if (people) people.visible = false;
     eye.layers.set(SEEN);
@@ -285,7 +286,7 @@ export function mirror(kit, world, parent, trigger, eyes) {
     scene.overrideMaterial = kept.override;
     shadows.uniforms.uHim.value = kept.himIn;
     world.materials.pixel.value = kept.pixel;
-    for (const name of ['uVeil', 'uVeilDepth', 'uVeilSize', 'uClip', 'uVeiled']) light[name].value = kept[name];
+    for (const name of ['uVeil', 'uVeilDepth', 'uVeilSize', 'uClip', 'uVeiled', 'uSightHow']) light[name].value = kept[name];
     renderer.setRenderTarget(kept.target);
 
     uniforms.uMirror.value = made.out.texture;

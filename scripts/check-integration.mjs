@@ -24,7 +24,7 @@ const PARTS = {
   update: 'a real build, with a new release while it is played',
   views: 'one game, told and in the room',
   near: 'the near view',
-  hair: 'the menu "Hair"',
+  hair: 'the menu "Hair and tattoos"',
 };
 const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : Object.keys(PARTS);
 for (const part of asked) {
@@ -3907,7 +3907,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await agrees(p, '3d');
     });
     // What check-real-seen asks of the places by themselves, once in the view as the player opens it.
-    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, the pane at night shows no streaks, and in the mirror he has his colour too', async () => {
+    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, the pane at night shows no streaks, in the mirror he has his colour too, and he can be seen from behind', async () => {
       const look = async (query, run) => {
         await visit(`view=real&fast=1&quality=light&light=room&lang=en&${query}`, '__ttg');
         await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture, null, { timeout: 90000 });
@@ -3938,7 +3938,26 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         return [0, 1, 2].map((c) => all.reduce((sum, one) => sum + one[c], 0) / all.length);
       });
       assert(glass[0] > 110 && glass[0] > 1.3 * glass[2], `in the mirror: ${glass}`);
-      return `on the rug ${[r, g, b].map(Math.round)}, the pane ${most}, in the mirror ${glass.map(Math.round)}`;
+      // Turned by hand to his back at the window, where he sits before the glass: the wall gives way, and he is there.
+      await visit('view=real&fast=1&quality=light&light=room&lang=en&scene=window&clock=2026-12-24T13:00', '__ttg');
+      await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture?.place === 'window', null, { timeout: 90000 });
+      const turned = () => p.page.evaluate(() => window.__ttg.views[0].settled().then(() => window.__ttg.views[0].scene.at.turn));
+      const box = await p.page.locator('[data-ui="real-picture"] canvas').boundingBox();
+      const from = await turned();
+      for (let i = 0; i < 12 && Math.abs((await turned()) - from) < 165; i++) {
+        await p.page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.15);
+        await p.page.mouse.down();
+        await p.page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.15, { steps: 3 });
+        await p.page.mouse.up();
+      }
+      const behind = await p.page.evaluate(() => {
+        const { scene } = window.__ttg.views[0];
+        let n = 0;
+        for (let y = 0.05; y < 1; y += 0.05) for (let x = 0.05; x < 1; x += 0.05) n += Boolean(scene.hit(x, y));
+        return [n, scene.at.turn];
+      });
+      assert(Math.abs(behind[1] - from) > 150 && behind[0] > 8 && behind[0] < 80, `from behind at the window: ${behind}`);
+      return `on the rug ${[r, g, b].map(Math.round)}, the pane ${most}, in the mirror ${glass.map(Math.round)}, from behind ${behind[0]} spots`;
     });
   } finally {
     await p.close();
@@ -4115,6 +4134,14 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await press('hair-own');
       await wait(0.5);
       assert.equal(await isBald(), false);
+      // A water tattoo out of the folder that is in the same menu (TATTOOS.md part 8), by the keys.
+      const design = await p.game((game) => Object.keys(game.link.state.tattoos.have)[0]);
+      await p.game((game, id) => (game.tattooing.folder.open(['beasts', 'space', 'tough', 'sweet'].indexOf(id) + 1), null), await p.page.evaluate(async (id) => Object.entries((await import('/src/game/tattoos.js')).PAGES).find(([, ids]) => ids.includes(id))[0], design));
+      await wait(0.2);
+      await press(`folder-take-${design}`);
+      for (let i = 0; i < 9 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(1));
+      assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
+      await press('tattoo-done');
     });
   } finally {
     await p.close();
