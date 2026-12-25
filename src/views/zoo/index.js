@@ -1,11 +1,13 @@
 /**
  * The zoo (docs/VIEWS.md part 16, zoo): a series of small stages, each with Gotchii and only the objects that belong together, to play with and to try their combinations. It is the pixel 3D
  * itself (src/main.js) on a bare stage, with a game of its own in memory: nothing done here touches the saved one.
- *   view=zoo&stage=wash&stagelight=dark
+ *   view=zoo&stage=wash&stagelight=dark&zoobody=slumps&zooreal=1
  */
 import { start } from '../../main.js';
+import { SHAPES } from '../../body/first/index.js';
+import { createSkin } from '../../core/skin.js';
 import { is, value } from '../../game/read.js';
-import { onEngineTrouble } from '../../render/engine.js';
+import { engineReady, onEngineTrouble } from '../../render/engine.js';
 import { STRINGS as GAME } from '../../i18n/strings.js';
 import { TATTOOS } from '../../tattoos/strings.js';
 import { NUMBERS } from '../three/desk.js';
@@ -28,10 +30,13 @@ const HOURS = { day: [12, 0], lamp: [23, 0], dark: [23, 0] };
 /** On the table the desk lamp, at a place of the room the bulb. */
 const lampSaid = (light, place) => `Lamp is ${light === 'lamp' && !place ? 'On' : 'Off'}. Bulb is ${light === 'lamp' && place ? 'On' : 'Off'}. Nightstand Lamp is Off. Radio is Off.`;
 const WEATHERS = { fair: ['birds'], rain: ['rain'], storm: ['storm'] };
+/** Whom he can be: the model that the pixel 3D has always had, then the shared one in each of its shapes, and that of the saved game when somebody made him one. */
+const OLD = 'own';
+const MINE = 'mine';
 /** The folder of tattoos is no thing of its own: its papers are. */
 const FOLDER = 'tattoo';
 
-export async function mount({ root, page, settings, updater, updates }) {
+export async function mount({ root, link: saved, page, settings, updater, updates }) {
   const words = { en: { ...GAME.en, ...TATTOOS.en, ...STRINGS.en }, fr: { ...GAME.fr, ...TATTOOS.fr, ...STRINGS.fr } };
   const say = page.t(words);
   const address = new URLSearchParams(location.search);
@@ -48,7 +53,12 @@ export async function mount({ root, page, settings, updater, updates }) {
 
   let isLeft = false;
   const offTrouble = onEngineTrouble(() => ((isLeft = true), page.shared.again()));
-  const own = createOwnGame({ settings, page, by: 'zoo', said: `${HERE} ${lampSaid('day')}`, ways: { near: settings.get('near') } });
+  // His shape and his model are chosen once for a page: another one begins it anew.
+  const bodies = [OLD, ...Object.keys(SHAPES), ...(saved?.state.body ? [MINE] : [])];
+  const body = bodies.includes(address.get('zoobody')) ? address.get('zoobody') : OLD;
+  const recipe = body === MINE ? saved.state.body.recipe : SHAPES[body] ?? null;
+  const own = createOwnGame({ settings, page, by: 'zoo', said: `${HERE} ${lampSaid('day')}`, ways: { near: settings.get('near'), body: recipe ? 'shared' : 'own', first: null } });
+  if (recipe) own.link.control('body', { recipe, name: null });
   let stage = STAGES.find(({ id }) => id === address.get('stage')) ?? STAGES[0];
   if (address.has('stage') && stage.id !== address.get('stage')) console.warn(`[ttg] zoo: no stage "${address.get('stage')}"`);
   ground.set(stage);
@@ -143,6 +153,7 @@ export async function mount({ root, page, settings, updater, updates }) {
     done.clear();
     was.clear();
     listTries();
+    if (isReal && real?.place !== (stage.place ?? null)) realism(true, { isAnew: true });
     keep();
     isLaying = false;
     redraw();
@@ -159,7 +170,68 @@ export async function mount({ root, page, settings, updater, updates }) {
     url.searchParams.set('stage', stage.id);
     if (light === stage.light) url.searchParams.delete('stagelight');
     else url.searchParams.set('stagelight', light);
+    for (const [word, to] of [['zooreal', isReal ? '1' : null], ['zoobody', body === OLD ? null : body]]) {
+      if (to) url.searchParams.set(word, to);
+      else url.searchParams.delete(word);
+    }
     history.replaceState(history.state, '', url);
+  }
+  function become(to) {
+    if (to === body) return;
+    const url = new URL(location.href);
+    url.searchParams.set('zoobody', to);
+    history.replaceState(history.state, '', url);
+    location.reload();
+  }
+
+  // ─── 3D realism ───
+  const drawPixels = game.pipeline.render.bind(game.pipeline);
+  /** real: what shows it (real/index.js), once it is there; trouble: the key of what went wrong. */
+  let [isReal, real, trouble, coming, asked] = [false, null, null, null, 0];
+  const hexOf = (skin) => createSkin({ settings: { get: () => skin, set() {} }, events: { emit() {} } }).hex;
+  /** That of the pixel 3D has the round one's shape. */
+  const facts = () => ({ place: stage.place ?? null, light, weather, tone: hexOf(page.get('skin')), shape: body === MINE ? null : body === OLD ? 'round' : body, recipe });
+  function close() {
+    asked++;
+    game.pipeline.render = drawPixels;
+    real?.dispose();
+    real = null;
+  }
+  function fail(error) {
+    console.warn(`view zoo: ${error.stack ?? error}`);
+    close();
+    trouble = 'zoo.real.lost';
+    redraw();
+  }
+  function drawReal() {
+    try {
+      real.frame();
+    } catch (error) {
+      fail(error);
+    }
+  }
+  /** The other rendering of the same stage. It takes a moment the first time, and at another place; the pixels stay until it is there. */
+  function realism(to, { isAnew = false } = {}) {
+    if (to === isReal && !isAnew) return coming;
+    isReal = to;
+    trouble = null;
+    keep();
+    redraw();
+    if (isAnew || (real && real.place !== (stage.place ?? null))) close();
+    real?.show(to);
+    game.pipeline.render = to && real ? drawReal : drawPixels;
+    if (!to || real) return coming;
+    const mine = ++asked;
+    return (coming = Promise.all([import('./real/index.js'), engineReady()])
+      .then(([{ createRealStage }]) => (mine === asked ? createRealStage({ game, after: canvas, page, query: address, now: facts, say }) : null))
+      .then((made) => {
+        if (isLeft || mine !== asked) return void made?.dispose();
+        real = made;
+        real.show(isReal);
+        if (isReal) game.pipeline.render = drawReal;
+        redraw();
+      })
+      .catch((error) => isLeft || mine !== asked || fail(error)));
   }
 
   // ─── More, or less, on it ───
@@ -190,9 +262,9 @@ export async function mount({ root, page, settings, updater, updates }) {
   }
 
   const panel = createPanel({
-    say, lang: () => page.get('lang'), menu: page.menu(), stages: STAGES, isRoomy: innerWidth > 720 && innerHeight > 480,
+    say, lang: () => page.get('lang'), menu: page.menu(), stages: STAGES, bodies, isRoomy: innerWidth > 720 && innerHeight > 480,
     now: () => ({
-      stage, light, weather, tries, done, isFull,
+      stage, light, weather, tries, done, isFull, body, real: isReal, wait: !isReal || real ? null : say(trouble ?? 'zoo.real.wait'),
       wet: (value(link.state, 'Gotchii', 'Wetness') ?? 0) > 0.04, inside: is(link.state, 'Gotchii is Inside Out'),
       things: objects.list.filter(({ def }) => !def.of).map((it) => ({ id: it.id, name: nameIt(it) })),
       others: canCome.filter((it) => !objects.list.includes(it)).map((it) => ({ id: it.id, name: nameIt(it) })).sort((a, b) => a.name.localeCompare(b.name)),
@@ -202,11 +274,13 @@ export async function mount({ root, page, settings, updater, updates }) {
     light: (to) => (shine(to), keep()), blow, weathers: Object.keys(WEATHERS),
     wet: (to) => (game.say.flush(), set(`Gotchii has Wetness ${to ? 1 : 0}.`), redraw()),
     inside: (to) => (game.say.flush(), set(`Gotchii is ${to ? '' : 'not '}Inside Out.`), redraw()),
+    real: realism, become,
     moved: (y) => [root, hud].forEach((node) => node.style.setProperty('--under', `${y}px`)),
   });
   const offPaper = paper(panel.element, page);
   root.append(panel.element);
   begin();
+  if (address.get('zooreal') === '1') realism(true);
 
   // ─── Keys ───
   const KEYS = { PageUp: () => step(-1), PageDown: () => step(1), KeyR: begin };
@@ -224,8 +298,10 @@ export async function mount({ root, page, settings, updater, updates }) {
   addEventListener('keydown', onKey, true);
 
   // ─── The page ───
-  const put = { lang: (to) => (game.i18n.setLang(to), redraw()), vision: (to) => game.vision.set(to), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
+  const put = { lang: (to) => (game.i18n.setLang(to), redraw()), vision: (to) => (game.vision.set(to), real?.vision(to)), volume: (to) => game.sound.setVolume(to), radiovolume: (to) => game.sound.radio.setVolume(to), skin: (to) => game.skin.set(to) };
   const off = page.on(({ key, value: to }) => put[key]?.(to));
+  const onSize = () => real?.size();
+  addEventListener('resize', onSize);
   let drawing = 0;
   (function frame() {
     drawing = requestAnimationFrame(frame);
@@ -238,7 +314,10 @@ export async function mount({ root, page, settings, updater, updates }) {
   return {
     notices: true,
     /** For the checks (scripts/check-zoo.mjs). */
-    game, own, stages: STAGES, go, begin, add, away, done,
+    game, own, stages: STAGES, go, begin, add, away, done, body, realism,
+    get real() {
+      return real;
+    },
     get stage() {
       return stage;
     },
@@ -254,6 +333,8 @@ export async function mount({ root, page, settings, updater, updates }) {
     plan: () => null,
     unmount() {
       isLeft = true;
+      removeEventListener('resize', onSize);
+      close();
       cancelAnimationFrame(drawing);
       game.time.pause();
       game.follow.off();
