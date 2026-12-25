@@ -540,7 +540,7 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.end-left` | the left end of the blanket | le bout gauche de la couverture |
 | `own.end-right` | the right end of the blanket | le bout droit de la couverture |
 | `own.crank` | the crank of the music box | la manivelle de la boîte à musique |
-| `hair.label` | Hair | Cheveux |
+| `hair.label` | Hair and tattoos | Cheveux et tatouages |
 | `hair.grow` | Grow hair | Faire pousser |
 | `hair.longest` | As long as it gets | Longueur maximale |
 | `hair.shave` | Shave | Raser |
@@ -565,6 +565,8 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `hair.no.bald` | Nothing grows here any more: smooth as an egg | Plus rien ne pousse ici : lisse comme un œuf |
 | `object.remover` | Hair removal cream | Crème dépilatoire |
 | `held.remover` | the hair removal cream | la crème dépilatoire |
+| `object.tattoopaper` | Water tattoo | Tatouage à l’eau |
+| `held.tattoopaper` | the water tattoo | le tatouage à l’eau |
 | `action.putAway` | Put away | Ranger |
 
 ## Near him
@@ -718,6 +720,7 @@ For every view: `src/tattoos/strings.js` (`TATTOOS`). `tattoos.<design>` is the 
 | `tattoos.do.done` | Done | Fini |
 | `tattoos.inside` | He is inside out now. A tattoo needs his skin. | Il est à l’envers en ce moment. Un tatouage a besoin de sa peau. |
 | `tattoos.full` | No room left on him! Wash some off first. | Il n’y a plus de place sur lui ! Il faut d’abord en laver quelques-uns. |
+| `tattoos.covered` | Something is over him. A tattoo needs his skin. | Il est couvert. Un tatouage a besoin de sa peau. |
 | `tattoos.fresh` | new | nouveau |
 | `tattoos.foil` | foil | métallisé |
 | `tattoos.glitter` | glitter | à paillettes |

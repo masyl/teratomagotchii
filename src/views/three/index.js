@@ -157,6 +157,10 @@ export async function mount({ root, link, page, settings, ...own }) {
   return {
     /** The word "Updating…" is in its bar's layer. */
     notices: true,
+    /** A tattoo is on its way onto him: a reload would throw that away. */
+    get midway() {
+      return Boolean(game.tattooing?.now);
+    },
     unmount() {
       game.time.pause();
       game.follow.off();

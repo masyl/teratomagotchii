@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The water tattoos (docs/TATTOOS.md): which ones one has, in the game alone; their words; then the 24 drawings and the folder in the view `real`, with the mouse
- * and keys at 1280 × 800 and with a finger at 390 × 844, and one put on him with each; then those on him in the pixel 3D.
- *   --part game,real,3d   these parts only
+ * and keys at 1280 × 800 and with a finger at 390 × 844, and one put on him with each; then those on him in the pixel 3D, and the folder and one put on him there.
+ *   --part game,real,3d,on   these parts only
  */
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
@@ -13,7 +13,7 @@ import { launch } from './lib/harness.mjs';
 import { TODAY } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
-const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['game', 'real', '3d'];
+const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : ['game', 'real', '3d', 'on'];
 let count = 0;
 async function check(name, fn) {
   const more = await fn();
@@ -517,6 +517,101 @@ if (asked.includes('3d')) {
       });
       assert.deepEqual(left, [[170], 1]);
       return JSON.stringify(seen);
+    });
+  } finally {
+    await h.close();
+  }
+}
+// ─── Put on him in the pixel 3D ───
+for (const phone of asked.includes('on') ? [false, true] : []) {
+  const size = phone ? [390, 844] : [1280, 800];
+  const h = await launch({ query: `fresh=1${phone ? '&lang=fr' : ''}`, near: true, phone, size });
+  const { page } = h;
+  const press = async (name, seconds = 0.2) => {
+    await (phone ? ui(h, name).tap() : ui(h, name).click());
+    await go(seconds);
+  };
+  /** Time stands still in a check: a moment for what the page does by itself, then so much of the game's. */
+  const go = (seconds) => h.game(async (game, t) => {
+    await new Promise((done) => setTimeout(done));
+    game.time.advance(t);
+    await new Promise((done) => setTimeout(done));
+    game.time.advance(0.05);
+    return null;
+  }, seconds);
+  const own = () => h.game((game) => game.tattooing.now);
+  const on = () => h.game((game) => game.link.state.tattoos.on);
+  const middle = () => h.game((game) => {
+    const { x, y } = game.debug.screenOf('gotchii');
+    return [x, y];
+  });
+  const isIn = async (name) => {
+    const { x, y, width, height } = await ui(h, name).boundingBox();
+    assert(x >= 0 && y >= 0 && x + width <= size[0] && y + height <= size[1] && height >= (phone ? 42 : 24), `${name}: ${[x, y, width, height]}`);
+  };
+  try {
+    await check(`in the pixel 3D, ${phone ? 'with a finger, in French' : 'with the mouse'}: the menu opens the folder, one is laid on him where one points, turned as he is, and it is on him`, async () => {
+      if (phone) await press('tools');
+      await press('hair');
+      await press('hair-tattoos');
+      const have = await h.game((game) => game.link.state.tattoos.have);
+      const id = DESIGNS.find((one) => have[one]);
+      for (const name of ['folder-next', 'folder-back', 'folder-close', 'folder-page-4']) await isIn(name);
+      await press(`folder-page-${Object.values(PAGES).findIndex((ids) => ids.includes(id)) + 1}`);
+      await isIn(`folder-take-${id}`);
+      await h.shot(`tattoos-3d-folder${phone ? '-390x844' : ''}`);
+      await press(`folder-take-${id}`, 1.5);
+      assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the keys are the hands\u2019');
+      assert.equal(await h.game((game) => game.near.on && game.views?.[0]?.midway !== false), true);
+      for (const name of ['tattoo-card', 'tattoo-back', 'tattoo-on', 'tattoo-stop']) await isIn(name);
+      // A quarter round: what is before one now is his side.
+      await h.game((game) => {
+        for (let i = 0; i < 9 && Math.abs(game.near.turned) < 60; i++) (game.near.around(1), game.time.advance(1));
+        return null;
+      });
+      const turned = await h.game((game) => game.near.turned);
+      const [x, y] = await middle();
+      if (phone) {
+        // The paper is a little above the finger.
+        await page.touchscreen.tap(x, y + 60);
+      } else {
+        await page.mouse.move(x, y);
+        await go(0.6);
+        const { turn } = await own();
+        await press('tattoo-on');
+        await page.mouse.move(x, y);
+        await go(0.4);
+        assert.equal((((await own()).turn - turn + 540) % 360) - 180, -15);
+        await h.shot('tattoos-3d-lay');
+        await page.mouse.down();
+        await go(0.1);
+        await page.mouse.up();
+      }
+      await go(0.8);
+      const [one, ...more] = await on();
+      assert.deepEqual([one?.design, more.length, (await own()).step], [id, 0, 'there']);
+      const off = Math.abs(((one.at[0] + turned + 540) % 360) - 180);
+      assert(off < 25 && Math.abs(one.at[1]) < 60, `${one.at} with him turned ${turned}`);
+      assert.equal((await h.game((game) => game.link.state.tattoos.have))[id] ?? 0, have[id] - 1);
+      await go(0.8);
+      await h.shot(`tattoos-3d-there${phone ? '-390x844' : ''}`);
+      await press('tattoo-done', 1);
+      assert.deepEqual([await own(), await h.game((game) => game.near.on), await h.game((game) => game.controls.holding('right') ?? null)], [null, false, null]);
+    });
+    if (phone) continue;
+    await check('with the keys: 6 in the menu, a page by its number, R turns, Enter lays, Esc puts it back', async () => {
+      const have = await h.game((game) => game.link.state.tattoos.have);
+      for (const key of ['c', '6']) (await page.keyboard.press(key), await go(0.1));
+      await page.keyboard.press('ArrowRight');
+      await go(0.1);
+      const id = DESIGNS.find((one) => have[one]);
+      await page.keyboard.press(String(Object.values(PAGES).findIndex((ids) => ids.includes(id)) + 1));
+      await go(0.1);
+      await press(`folder-take-${id}`, 1.5);
+      await page.keyboard.press('Escape');
+      await go(1);
+      assert.deepEqual([await own(), (await on()).length, await h.game((game) => game.near.on)], [null, 1, false]);
+      assert.deepEqual(await h.game((game) => game.link.state.tattoos.have), have);
     });
   } finally {
     await h.close();

@@ -17,6 +17,7 @@ export const STYLE = `
 [data-columns='3'] .said { grid-area: 1 / 3; }
 [data-columns='2'] .stand { grid-area: 1 / 1 / 3 / 2; }
 [data-columns='1'] .stand { grid-area: 3 / 1; place-items: end center; }
+.insets { position: absolute; width: 0; height: 0; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
 /* ─── The body ─── */
@@ -69,7 +70,8 @@ export const STYLE = `
 .well button:active .cap, .well.down .cap { translate: 0 ${u(0.3)}; box-shadow: inset ${u(0.2)} ${u(0.7)} ${u(0.9)} rgb(0 0 0 / 0.45), 0 ${u(0.15)} 0 rgb(0 0 0 / 0.5); }
 .label { position: absolute; left: 50%; top: calc(100% + ${u(0.7)}); translate: -50% 0; font-size: max(9px, ${u(2.7)}); line-height: 1; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--dark); text-shadow: 0 1px 0 rgb(255 255 255 / 0.65); white-space: nowrap; pointer-events: none; }
 .select .label, .back .label { top: calc(100% + ${u(2.7)}); }
-.device[data-layout='tall'] .select .label, .device[data-layout='tall'] .back .label { top: calc(100% + ${u(3.7)}); }
+.device:not([data-layout='wide']) .select .label, .device:not([data-layout='wide']) .back .label { top: calc(100% + ${u(3.7)}); }
+.device[data-layout='low'] .select .label, .device[data-layout='low'] .back .label { top: calc(100% + ${u(1.6)}); }
 .device button:focus-visible, .wheel:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: ${u(4)}; }
 
 /* ─── The dial: a wheel that lies in the edge ─── */
@@ -168,7 +170,7 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 /* Where room is short the note is folded to its title and its boxes; a press opens it, over what is said. */
 [data-fold] .note { z-index: 1; clip-path: none; }
 [data-fold] .note h2 { font-size: 14px; margin: 0; }
-[data-fold] .note h2 button { display: flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-fold] .note h2 button { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 [data-fold] .note h2 button::before { content: ''; flex: none; width: 9px; height: 9px; background: var(--red); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 [data-fold] .note h2 button:focus-visible { outline: 3px solid var(--red); outline-offset: -2px; }
 [data-fold] .note:not([data-open]) ul { display: flex; gap: 8px; pointer-events: none; }
@@ -177,10 +179,14 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 [data-fold] .note[data-open] h2 button::before { rotate: 90deg; }
 [data-fold] .note ul { gap: 5px; }
 [data-fold] .note .over { margin-top: 6px; }
-[data-columns='1'] .note:not([data-open]) ul { position: absolute; right: 12px; top: 9px; }
+[data-columns='1'] .note:not([data-open]) ul { position: absolute; right: 12px; top: 12px; }
 [data-columns='1'] .note h2 button { padding-right: 76px; }
 [data-columns='2'][data-fold] .note { margin: 8px 6px 0 6px; padding: 2px 10px 8px; font-size: 12px; }
 [data-columns='2'][data-fold] .note h2 { font-size: 13px; }
+/* A phone held sideways: the note is one line as long as it is folded. */
+.lcd-view[data-layout='low'] .note:not([data-open]) { display: flex; align-items: center; gap: 14px; padding: 0 12px; } .lcd-view[data-layout='low'] .note[hidden] { display: none; }
+/* Beside what a phone keeps for its camera and its bar. */
+.lcd-view { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); } .lcd-view[data-columns='1'] { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 [data-columns='1'] .bubble { padding: 5px 12px; }
 [data-columns='1'] .bubble.offer { padding: 7px 12px 7px 32px; min-height: 40px; }
 /* Under the bubbles, the tail comes down to the grille. */

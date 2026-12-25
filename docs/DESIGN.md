@@ -1132,7 +1132,7 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 
 Decisions taken for the device (all provisional):
 
-1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
+1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen; on a phone held sideways they are at both sides of it, under the thumbs.
 2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands as he sees them himself, up to the wrist, the fingers away from him. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
@@ -1592,3 +1592,13 @@ From the owner's words on the view from above (part 52). Provisional, until he s
 6. **One press on the pillow puts him on it**, one on its edge takes him off.
 7. **The music box has its crank**: a press winds it, stops the tune, lets it go on. It plays the same lullaby as in the room.
 8. **The flashlight shines ahead of the hand.** It never throws a shadow of anybody.
+
+## 77. Tattoos put on in the pixel 3D, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 8:
+
+1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
+2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
+3. **A press lays it.** One can turn him and the paper until then.

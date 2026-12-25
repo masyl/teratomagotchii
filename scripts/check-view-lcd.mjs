@@ -25,6 +25,7 @@ const PARTS = {
   desk: 'the desk and the shell at 1280x800, by keys and by the mouse, and a story',
   places: 'the slider of the places and the wheel of the radio, both sizes, and the switch at the bed',
   bedtime: 'the story of the bed: by the keys, by fingers in French on both phones, then the rest of the bed',
+  phones: 'phones both ways and with the bars of a browser: what is pressed is large enough, nothing is cut off or covered',
   calendar: 'the calendar on the wall, both sizes',
   phone: 'a story with a finger at 390x844, in French',
   shell: 'the same with the controls of the shell, in English',
@@ -230,7 +231,7 @@ await pure('the dots show each state: every place, both hands full, every band, 
 });
 
 await pure('the device goes into every page and pane, whole dots of the screen, with room beside or over it', () => {
-  const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [360, 740, 3], [844, 390, 3], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
+  const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [390, 664, 3], [360, 740, 3], [844, 390, 3], [667, 375, 2], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
   return sizes.map(([width, height, dense = 1]) => {
     const { layout, unit, columns } = fit(width, height, dense);
     const { size, out } = LAYOUTS[layout];
@@ -238,7 +239,7 @@ await pure('the device goes into every page and pane, whole dots of the screen, 
     const at = `${width}x${height}`;
     assert(w <= width && h <= height, `${at}: ${w} x ${h}`);
     assert(Math.abs(unit * dense - Math.round(unit * dense)) < 1e-9 && unit >= 1.6, `${at}: ${unit} px for a dot`);
-    assert(columns === 1 ? height - h >= 180 : width - w >= 120, `${at}: no room for what is said`);
+    assert(columns === 1 ? height - h >= 150 : width - w >= 120, `${at}: no room for what is said`);
     return `${at} ${layout} ${Math.round(unit * 100) / 100}`;
   }).join(', ');
 });
@@ -907,6 +908,41 @@ for (const [size, phone, lang] of !has('bedtime') ? [] : [[[1280, 800], false, '
         await agrees(h, 'lcd');
       }
       await h.shot(`lcd-bed-${size[0]}`);
+    });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── Phones, held both ways, with the bars of a browser and what a camera takes ───
+for (const { size, density, kept, least } of !has('phones') ? [] : [
+  { size: [844, 390], density: 3, least: 38 }, { size: [750, 342], density: 3, least: 33 }, { size: [667, 375], density: 2, least: 32 },
+  { size: [390, 844], density: 3, least: 36 }, { size: [390, 664], density: 3, least: 32 }, { size: [844, 390], density: 3, least: 33, kept: { left: 47, right: 47, bottom: 21 } },
+]) {
+  const h = await launch({ view: 'lcd', query: 'fast=1&fresh=1&lang=fr&story=bedtime', size, phone: true, density });
+  try {
+    await check(`a phone of ${size.join('x')}${kept ? ' with a camera at its side' : ''}: everything large enough for a finger, nothing cut off, the bubbles beside or over it`, async () => {
+      if (kept) {
+        const session = await h.page.context().newCDPSession(h.page);
+        await session.send('Emulation.setSafeAreaInsetsOverride', { insets: kept });
+        await h.page.waitForFunction(() => document.querySelector('.device').getBoundingClientRect().left >= 47);
+        assert((await h.page.locator('.said').boundingBox().then(({ x, width }) => x + width)) <= size[0] - 47);
+      }
+      assert.deepEqual(await layout(h, least), []);
+      await act(h, 'lcd', 'Toma says Good Night.', { touch: true });
+      await act(h, 'lcd', 'Toma pokes the Lamp.', { touch: true });
+      assert.deepEqual(await layout(h, least), []);
+      // All of the last turn can be read, over what Do does now.
+      const said = await h.page.evaluate(() => {
+        const [last, talk] = [[...document.querySelectorAll('.log .bubble')].at(-1), document.querySelector('.said')].map((node) => node.getBoundingClientRect());
+        return [last.top - talk.top, talk.bottom - last.bottom];
+      });
+      assert(said.every((room) => room >= -1), `the last bubble is cut: ${said}`);
+      await h.shot(`lcd-phone-${size.join('x')}${kept ? '-kept' : ''}`);
+      const note = h.page.locator('.note h2 button');
+      await note.tap();
+      assert.equal(await h.page.locator('.note').getAttribute('data-open') !== null, true);
+      await note.tap();
     });
   } finally {
     await h.close();

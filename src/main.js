@@ -25,6 +25,7 @@ import { createDesk } from './views/three/desk.js';
 import { createFollow } from './views/three/follow.js';
 import { createNear } from './near/index.js';
 import { createSay } from './views/three/say.js';
+import { createTattooing } from './views/three/tattoos/index.js';
 import { createPlaces } from './views/three/places.js';
 import { createProps } from './views/three/props.js';
 import { createDial } from './views/three/radio.js';
@@ -104,6 +105,7 @@ async function boot(game, canvas) {
   game.dial = createDial(game, game.say);
   game.story = createStory(game);
   game.follow = createFollow(game, game.say);
+  game.tattooing = createTattooing(game);
   game.desk.begin();
   await game.store.restore();
   // One of them that cannot take the saved game as it is leaves the picture as it was built: the game starts all the same.
@@ -118,6 +120,7 @@ async function boot(game, canvas) {
   game.room.refresh(); // for what was saved: the sounds bring their weather, the plant its last day
   if (game.settings.get('look')) game.scenes.look(game.settings.get('look'), { duration: 0 }).catch((err) => console.warn(`[ttg] ${err.message}`));
   if (game.settings.get('closeup')) game.closeups.open(game.settings.get('closeup'));
+  game.tattooing.begin();
   new ResizeObserver(() => game.pipeline.resize()).observe(canvas);
 }
 
@@ -145,6 +148,7 @@ function step(dt) {
   game.bed.update();
   game.desk.update(dt);
   game.dial.update(dt);
+  game.tattooing.update(dt);
   game.say.update(dt);
   game.story.update(dt);
   game.hud.update(dt);

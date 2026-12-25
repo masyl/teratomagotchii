@@ -11,6 +11,20 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The bottle, the rabbit, the music box, the flashlight and the pillow are drawn anew, as the words have them: a red flashlight with a cream head, two different buttons for the rabbit's eyes, a blue patch, stripes.
 
 Known rough edges: on an upright phone there is room for one thing only right beside him on the pillow; the second one lies a little farther off. Checked in a desktop Chrome with simulated fingers, not on a real phone. Nobody has listened to the lullaby or the new sounds of this view.
+## 2026-12-24 · The pocket device: a phone held sideways
+
+- On a phone held sideways the device has a shape of its own: the screen in the middle, the buttons at both sides of it, under your thumbs. Before, it was so small that the buttons were hard to hit.
+- Held upright it uses the height better when the bars of the browser are shown, and the smaller buttons are easier to hit.
+- It keeps away from the camera and the bar of the phone.
+
+Known rough edges: on the smallest phones held sideways little room is left for what is said. Measured and pressed with simulated fingers in a desktop Chrome, not on a real phone.
+## 2026-12-24 · Tattoos in the pixel 3D: the folder, and one pressed on him
+
+- The menu of his hair is now "Hair and tattoos", and its last entry opens the folder of water tattoos: the same four pages and the same tattoos as in 3D realism, drawn in pixels.
+- Choose one: Toma has its paper between his fingers and the camera goes near Gotchii. Over him the paper lies on his skin, with the picture faintly through it. Turn him, turn the paper, press where you want it, and it is on him.
+- With the mouse, a finger or the keys (C, 6; R turns the paper, Enter presses it on, Esc puts it back).
+
+Known rough edges: no water and no peeling in this view yet, that comes next. The hand is large beside a tattoo. Tried in desktop Chrome with a mouse and simulated fingers, not on a real phone; the sounds are those of a small paper, and nobody has heard them here.
 ## 2026-12-24 · 3D realism: a rug with a pile
 
 - The rug by the door looks like knotted wool: tufts of uneven height that lie over each other, and lozenges with ragged edges. Before, it looked like cross-stitch on a grid.
