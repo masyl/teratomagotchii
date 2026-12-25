@@ -3802,5 +3802,71 @@ for (const size of [[1280, 800], [390, 844]]) {
     await p.close();
   }
 }
+// The menu "Hair" (ARCHITECTURE §9.12), with a real mouse and a finger.
+for (const size of [[1280, 800], [390, 844]]) {
+  const narrow = size[0] < 720;
+  const tag = narrow ? ' (390x844)' : '';
+  const p = await launch({ size, phone: narrow, query: 'mode=right&fresh=1&lang=en&footsteps=0' });
+  try {
+    await check(`126 his hair is grown, shaved on one side and sprouts where the cream was; it is there after a reload, and his own comes back${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
+      const press = async (name) => {
+        await (narrow ? p.page.locator(ui(name)).tap() : p.page.locator(ui(name)).click());
+        await wait(0.6);
+      };
+      const at = (dx, dy, dz) => p.game((game, by) => game.debug.screenOf(game.gotchii.center().toArray().map((v, i) => v + by[i])), [dx, dy, dz]);
+      const cdp = narrow ? await p.page.context().newCDPSession(p.page) : null;
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+      /** Down at the first place on him, along the others, up at the last. */
+      const along = async (places) => {
+        const points = [];
+        for (const place of places) points.push(await at(...place));
+        if (!narrow) (await p.page.mouse.move(points[0].x, points[0].y), await wait(0.6), await p.page.mouse.down());
+        else await touch('touchStart', [points[0]]);
+        await wait(narrow ? 0.9 : 0.4);
+        for (const { x, y } of points.slice(1)) (await (narrow ? touch('touchMove', [{ x, y }]) : p.page.mouse.move(x, y)), await wait(0.3));
+        await (narrow ? touch('touchEnd', []) : p.page.mouse.up());
+        await wait(0.3);
+      };
+      const read = () => p.game((game) => {
+        const locks = game.gotchii.groom.locks();
+        return { held: game.controls.state().holding.right, menu: game.hud.menu, patches: game.gotchii.groom.told().length, long: locks.filter(({ long }) => long > 1.4).length, shorn: locks.filter(({ long }) => long < 0.05).length };
+      });
+      await wait(0.5);
+      await press('hair');
+      await press('hair-grow');
+      await wait(1);
+      assert.deepEqual(await read(), { held: null, menu: 'hair', patches: 3, long: 30, shorn: 0 });
+      await p.shot(`hair-integration-grown${narrow ? '-390x844' : ''}`);
+      await press('hair-shave');
+      assert.deepEqual([(await read()).held, (await read()).menu], ['razor', null]);
+      await agrees(p, '3d');
+      await along([[-3.5, 5, 3.5], [-4, 4, 4], [-3, 6, 3], [-4, 5, 3]]);
+      const shaved = await read();
+      assert(shaved.shorn > 2 && shaved.long > 8, JSON.stringify(shaved));
+      await p.shot(`hair-integration-shaved${narrow ? '-390x844' : ''}`);
+      await press('action');
+      assert.equal((await read()).held, null);
+      await agrees(p, '3d');
+      await press('hair');
+      await press('hair-cream');
+      await along([[4.4, -1.4, 5.2], [3.9, -1.4, 5.4]]);
+      await wait(6);
+      const creamed = await read();
+      assert.deepEqual([creamed.held, creamed.patches, creamed.shorn], ['cream', 4, shaved.shorn], JSON.stringify(creamed));
+      await p.shot(`hair-integration-sprouted${narrow ? '-390x844' : ''}`);
+      await p.game((game) => game.store.save());
+      await p.page.goto(p.page.url().replace('fresh=1', ''));
+      await p.page.waitForFunction(() => window.__game?.ready);
+      await p.game((game) => game.ready.then(() => null));
+      assert.deepEqual(await read(), { ...creamed, held: null });
+      await press('hair');
+      await press('hair-own');
+      assert.deepEqual([await read(), await p.game((game) => [game.gotchii.groom.isOwn, game.debug.errors])], [{ held: null, menu: 'hair', patches: 3, long: 0, shorn: 0 }, [true, []]]);
+    });
+  } finally {
+    await p.close();
+  }
+}
 console.log(failed.length ? `${failed.length} of ${count} failed` : `integration ok, ${count} checks`);
 process.exitCode = failed.length ? 1 : 0;
