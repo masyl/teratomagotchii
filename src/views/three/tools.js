@@ -132,7 +132,7 @@ export function createTools(game) {
   });
 
   // A photo came out of the camera: from now on there is one more in the game. And one is gone for good, torn, or by a check.
-  // (The notes from under the door are made too: they are the 3D's own.)
+  // (The notes from under the door are made too: letters.js.)
   events.on('made', ({ id }) => {
     if (!isReady || say.isQuiet || !TOOLS[id]) return;
     known.set(id, objects.get(id).setting());
