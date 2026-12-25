@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Tattoos: hair is in the way, and the sponge takes off what it rubs
+
+- On his hair a tattoo **holds only between the hairs**. On bare skin it is whole.
+- In the pixel 3D the wet sponge takes a tattoo off **where you rub**: you can wash away half of it, or leave the one on his back. In the text, from above and on the device it still goes evenly, all over him.
+- A tattoo laid on his mouth stands the right way up on all his shapes.
+
+Known rough edges: you do not see the tattoo in the pixel 3D, so you rub blind and look in 3D realism; there he always has his usual hair, shaved or not. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Tattoos that shine, glitter, glow and grow old
 
 - **Glow in the dark**: put the moon or the ghost on him, wait for the night and turn the lamps off.

@@ -1440,7 +1440,8 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md):
 7. **The tattoo leaves its pocket when the paper is off.** Until then ✕ puts it back.
 8. **Who does it well gets a whole one**: at nine tenths wet the paper drinks the rest. Dry holes come only to who pulls it off early, rags only to who tears it off with a jerk. A spoiled one counts too, and washes off.
 9. **What glows needs no charging**: at night, with the lamps off, the moon and the ghost shine. Foil and glitter move their light when one goes round him.
-10. **Washing takes it off in any view**, three or four times over him; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
+10. **Hair keeps the paper off him**: on his hair a tattoo holds only between the hairs. In this view he always has his usual hair, so shaving does not help there yet.
+11. **Washing takes it off in any view**, three or four times over him, in the pixel 3D only where the sponge rubs; water alone and the days only make it dull. Starting over leaves those on him where they are. At most 24 at once.
 
 ## 65. Turning Gotchii round, 2026-12-24
 

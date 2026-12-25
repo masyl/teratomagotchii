@@ -70,8 +70,17 @@ export function createDesk(game) {
       return ok;
     });
   }
+  /** Where the sponge was since the last washing: places of the globe, some way from each other. */
+  let washed = [];
+  events.on('washed', ({ at }) => {
+    if (!washed.some((one) => Math.hypot(one[0] - at[0], one[1] - at[1]) < 8)) washed.push(at);
+  });
   function rub(kind) {
     const it = rubs[kind];
+    if (kind === 'wash' && washed.length) {
+      if (link.state.tattoos.on.length) link.control('tattoos', { rubbed: washed });
+      washed = [];
+    }
     it.asked.push(it.paid);
     it.paid = 0;
     act(kind, it.hand).then((ok) => {
