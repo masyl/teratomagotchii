@@ -79,6 +79,28 @@ export function sunOn(s, scene, period, place = 'Desk') {
     else if (place === 'Window' && dithers(x, y, 0.4)) s.remap(x, y, 1, 1, { 7: 6 });
 }
 
+/** Where the flashlight shines: [x, y] of its glass, [x, y] the way it points → the round of light that it throws. */
+export const roundOf = ([x, y], [dx, dy]) => [x + dx * 62, y + dy * 62, 46, 38];
+/** The mask with that round in it, and a faint way to it from the glass. */
+export function shineOn(mask, { width, height }, from, way) {
+  const lit = Uint8Array.from(mask);
+  const [cx, cy, rx, ry] = roundOf(from, way);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const far = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    const [along, aside] = [(x - from[0]) * way[0] + (y - from[1]) * way[1], Math.abs((x - from[0]) * way[1] - (y - from[1]) * way[0])];
+    if (far < 0.9 || (far < 1 && dithers(x, y, (1 - far) * 10)) || (along > 0 && along < 40 && aside < 6 + along * 0.5 && dithers(x, y, 0.5))) lit[y * width + x] = 1;
+  }
+  return lit;
+}
+/** By itself it makes the ground a tone lighter where it falls, so that it is seen under a lamp as well. */
+export function roundOn(s, { width, height }, from, way) {
+  const [cx, cy, rx, ry] = roundOf(from, way);
+  for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(height, cy + ry); y++) for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(width, cx + rx); x++) {
+    const far = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    if (far < 1 && dithers(x, y, far > 0.86 ? 0.5 : far < 0.5 ? 0.8 : 0.6)) s.remap(x, y, 1, 1, SUNLIT);
+  }
+}
+
 /** on: { period, lamp, bulb, night }: which lamps are lit → the mask of a scene (grid.js). */
 export function lightOf(scene, place, on) {
   const { width, height } = scene;

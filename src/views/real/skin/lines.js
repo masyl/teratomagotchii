@@ -100,13 +100,13 @@ export function vessels(body) {
     })),
     ...Array.from({ length: Math.round((24 + 60 * (surface.mottle ?? 0)) * share) }, () => anywhere(random)),
   ];
-  for (const dir of spots) for (let k = 2 + Math.floor(random() * 4); k > 0; k--) all.push(...grow(random, { dir, heading: random() * 6.3, long: 0.15 + 0.55 * random() ** 2, wide: 0.004 + 0.005 * random(), deep: 0, red: 0.3 + 0.7 * random(), wander: 1.1, forks: 2, step: 0.022, thinner: 0.5 }));
+  for (const dir of spots) for (let k = 2 + Math.floor(random() * 4); k > 0; k--) all.push(...grow(random, { dir, heading: random() * 6.3, long: 0.12 + 0.35 * random() ** 2, wide: 0.004 + 0.004 * random(), deep: 0, red: 0.2 + 0.45 * random(), wander: 0.22, forks: 2, step: 0.022, thinner: 0.5 }));
   if (body.inside) {
     for (let i = 0; i < 46; i++) {
       const deep = 0.7 * random();
-      all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 3 + 5 * random(), wide: 0.05 + 0.09 * random(), deep, red: 0, wander: 0.4, forks: 3, thinner: 0.5 }));
+      all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 3 + 5 * random(), wide: 0.05 + 0.09 * random(), deep, red: 0, wander: 0.13, forks: 4, thinner: 0.25 }));
     }
-    for (let i = 0; i < 170; i++) all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 0.6 + 2 * random(), wide: 0.008 + 0.024 * random() ** 2, deep: 0, red: 0.4 + 0.6 * random(), wander: 0.75, forks: 3, step: 0.035 }));
+    for (let i = 0; i < 170; i++) all.push(...grow(random, { dir: anywhere(random), heading: random() * 6.3, long: 0.6 + 2 * random(), wide: 0.006 + 0.022 * random() ** 2, deep: 0, red: 0.3 + 0.6 * random(), wander: 0.13, forks: 4, thinner: 0.25, step: 0.035 }));
   }
   return all;
 }

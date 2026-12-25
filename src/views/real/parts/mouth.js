@@ -36,8 +36,8 @@ export function createSlit(at, part, live, keep) {
       const front = Math.sqrt(1 - r * r);
       const groove = 0.07 * Math.exp(-(((x - t1 * half) / 0.09) ** 2)) * front;
       return spot(x, y + bow(x), 0.3 + Math.max(0.4, (part.deep ?? 2) * 0.32) * (1 - front) + groove);
-    }, (i) => 0.8 - 0.45 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
-    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#ad5049'), blood: colour('#8c3536'), grain: 13, bumps: 0.2, tone: keep.tone, own: 0.85, wet: 0.4, rough: 0.2 }), { name: `${part.id} tongue` });
+    }, (i) => 0.5 - 0.32 * (i / 19) ** 2, { round: true, flip: true, points: [0] });
+    keep.put(tongue, fleshMaterial(at, live, { colour: colour('#94403d'), blood: colour('#70282b'), grain: 11, bumps: 0.42, tone: keep.tone, own: 0.9, wet: 0.5, rough: 0.12 }), { name: `${part.id} tongue` });
 
     // The gum behind the upper edge, uneven, with a paler crest where something might come through one day.
     const [g1, g2] = [between(0, 6), between(0, 6)];
@@ -74,7 +74,7 @@ export function createSlit(at, part, live, keep) {
   const lowest = edge.reduce((low, p, i) => (p[1] < edge[low][1] ? i : low), 0);
   const waves = [between(0, 6), between(0, 6)];
   const line = Array.from({ length: COUNT / 2 - 7 }, (_, i) => COUNT / 2 + 4 + i);
-  const much = (i) => (0.6 + 0.28 * Math.sin(i * 0.31 + waves[0]) + 0.18 * Math.sin(i * 0.83 + waves[1])) * Math.sin((Math.PI * (i + 0.5)) / line.length) ** 0.4;
+  const much = (i) => (0.6 + 0.28 * Math.sin(i * 0.31 + waves[0]) + 0.18 * Math.sin(i * 0.83 + waves[1])) * Math.sin((Math.PI * (i + 0.5)) / line.length) ** 0.4 * (0.3 + 0.7 * Math.abs((2 * i) / line.length - 1) ** 1.6);
   const path = line.map((j) => {
     const across = [0, 1, 2].map((a) => outer[j][a] - inner[j][a]);
     const along = [0, 1, 2].map((a) => edge[(j + 1) % COUNT][a] - edge[j - 1][a]);
@@ -83,7 +83,7 @@ export function createSlit(at, part, live, keep) {
     const long = Math.hypot(...n) * sign || 1;
     return { at: edge[j], normal: n.map((v) => v / long) };
   });
-  keep.put(trickle(path, (i) => 0.075 * much(i) + 0.004, (i) => 0.026 * much(i)), water, { order: ORDER.wet, name: `${part.id} wet edge` });
+  keep.put(trickle(path, (i) => 0.05 * much(i) + 0.003, (i) => 0.024 * much(i)), water, { order: ORDER.wet, name: `${part.id} wet edge` });
 
   if (part.kind === 'mouth') {
     // A thread from edge to edge, thick where it clings.

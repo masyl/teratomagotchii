@@ -1,6 +1,8 @@
 /** The sounds of the device, over the shared synth: a click of its own for each control, a voice for whoever speaks, and what Gotchii makes of it. */
 import { createSynth } from '../shared/synth.js';
 
+/** Five notes that go with one another and with the voices, Hz. */
+const SCALE = [349, 392, 440, 523, 587, 698];
 /** Of a long line only so many letters are voiced: the rest is read. */
 const SPOKEN = 44;
 
@@ -32,7 +34,12 @@ export function createSounds(page) {
   const VOICES = {
     toma: (text) => synth.speak(text.slice(0, SPOKEN), { pitch: 208, type: 'square', gain: 0.07 }),
     other: (text) => synth.speak(text.slice(0, SPOKEN), { pitch: 311, type: 'triangle', gain: 0.12 }),
-    told: () => run([[523, 110], [440, 150]], { type: 'triangle', gain: 0.13 }),
+    // Three soft notes that fall, not the same for every sentence; of one sentence always the same.
+    told: (text) => {
+      const sum = [...text].reduce((all, letter) => (all * 31 + letter.charCodeAt(0)) >>> 0, 7);
+      const from = 2 + (sum % 4);
+      return run([[SCALE[from], 95], [SCALE[from - 1 + ((sum >> 3) % 3)], 95], [SCALE[(sum >> 5) % 2], 170]], { type: 'triangle', gain: 0.12 });
+    },
     refused: () => run([[98, 110], [0, 40], [87, 170]], { type: 'sawtooth', gain: 0.1 }),
     beat: () => run([[523, 90], [659, 90], [784, 180]], { type: 'square', gain: 0.07 }),
     resolved: () => run([[523, 110], [659, 110], [784, 110], [1047, 320]], { type: 'square', gain: 0.08 }),
@@ -90,6 +97,8 @@ export function createSounds(page) {
     Pressing: () => later(250, () => { squeak(700, 380, 420); later(480, () => squeak(500, 1300, 110)); }),
     'Turning In': () => [0, 260, 520].forEach((at, i) => later(at, () => squeak(300 + i * 160, 420 + i * 200, 200))),
     'Giving A Candy': () => { later(180, () => synth.tone({ freq: 1870, ms: 60, type: 'sine', gain: 0.08 })); [650, 800, 950].forEach((at) => later(at, () => chirp(2300, 40, 0.18))); },
+    // His own steps, soft on the boards; down on the rug at the end.
+    Going: () => [60, 330, 600].forEach((at, i) => later(at, () => synth.noise({ ms: 70, band: 190 + i * 25, gain: 0.26 }) + synth.noise({ ms: 24, band: 900, gain: 0.04 }))),
     Taking: () => { cloth(170, 1100, 60); later(230, () => synth.tone({ freq: 330, slide: 440, ms: 70, type: 'triangle', gain: 0.07 })); },
     'Putting Down': () => set(290),
     // The bed: cloth that is spread, tucked and patted, a coo; what a spring, a switch and a comb of steel make.
@@ -145,7 +154,7 @@ export function createSounds(page) {
     /** isPlaying: the music box goes on, two bars for each deed. */
     deed(name, isRefused, isPlaying = false) {
       if (isRefused || !name) return;
-      const sound = HIS[name] ?? (name.startsWith('Putting Down') ? HIS['Putting Down'] : null);
+      const sound = HIS[name] ?? (name.startsWith('Putting Down') ? HIS['Putting Down'] : name.startsWith('Going To') ? HIS.Going : null);
       sound?.();
       if (isPlaying && !/^(Winding|Letting It Play)$/.test(name)) comb(700);
     },

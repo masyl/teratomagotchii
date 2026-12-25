@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7). Not built yet: the views told, from above and LCD, and putting them on in the pixel 3D.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7), and put on him there out of the same folder with the same water and peeling (part 8). Not built yet: the views told, from above and LCD.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -118,3 +118,18 @@ So a pixel of a tattoo is never smaller than one of the game but on a phone from
 - **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always. All inks are 1.35 times as bright as in `COLOURS` (`GAIN`).
 
 **To look at them**: `bun scripts/tattoo-sheet.mjs pixel` → `shots/tattoos-24-pixel.png`, each beside its realistic one. **Check**: `bun scripts/check-tattoos.mjs --part game,3d`.
+
+## 8. Putting them on in the pixel 3D
+
+**The folder**, `src/views/three/tattoos/folder.js`: the same pages, words and rules as in part 6, in the HUD's look, its pictures the pixel ones at a whole number of px (9, 6 or 3; three, two or six pockets across, whichever are largest). It is a menu of the HUD (`hud.menu === 'tattoos'`), the last entry of the menu "Hair and tattoos" (`hair-tattoos`, `C` then `6`), which says how many are new. Its page is kept as the setting `folder`. In the address: `folder=1…4` opens it, `tattoo=<design>` takes one out of it at once.
+
+**The steps**, `src/views/three/tattoos/index.js` (`game.tattooing`): the paper, the sponge and the pulling fingers are things of the hand as the razor is (`src/objects/tattooTools.js`, made by `createHairTools`): from nowhere, not saved, never a deed of the text. The camera comes near with them (ARCHITECTURE §10.7). What water and pulling do is `src/tattoos/water.js`, shared with the view `real`: the same strokes leave the same `left`.
+
+- **lay**: over him the paper is part of his skin (`gotchii.paper(…)`: two more pictures over his tattoos, `src/tattoos/sheet.js`), so one sees it lie where it will be, bent as he is; beside him it hangs from Toma's fingers. It stands upright in the picture, and two buttons or `R` and `Shift+R` turn it by 15°. A press on him lays it (the game knows nothing of it before it is peeled), or `Enter`; `Esc` or ✕ puts it back into its pocket. He is turned as always in the near view.
+- **wet**: the game's own sponge, wet as it is needed at every place (the one of the desk is out of sight meanwhile), wets the paper with its end; it goes grey and the picture comes through. It wets no other tattoo and does not wash him. At 90 % the rest drinks it; from 35 % a button pulls it off early, and what is dry stays on the paper. `Backspace` or ‹ puts the paper somewhere else, `Enter` wets a third.
+- **peel**: the corner farthest from the hand curls up. One takes it, or the nearest other corner, and pulls across: the line where it holds follows at 0.62 of the way of the pointer, the part that is off (`createFlap`) hangs between that line and the fingers, and the tattoo shows where it was. Faster than 26 cm a second it tears. `Enter` peels a third.
+- **there**: the game has it (`control('tattoos', { put })`), the paper hangs from the fingers for a moment and is gone, the hands rest beside him until the pointer moves, and one takes another or is done.
+
+A card at the lower edge shows the step as a small moving picture (`hints.js`), with few words. Whoever takes something else, changes place or steps back has the paper back in its pocket.
+
+**Check**: `bun scripts/check-tattoos.mjs --part on`.

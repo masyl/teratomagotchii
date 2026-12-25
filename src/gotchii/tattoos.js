@@ -3,6 +3,7 @@ import { DEG, RADIUS, along, dirOf, dot, frameAt } from '../body/globe.js';
 import { MOST, SPOTS } from '../game/tattoos.js';
 import { mulberry32 } from '../util/rng.js';
 import { COLOURS, DOES, FOIL, GRID, pixelsOf } from '../tattoos/pixels.js';
+import { SHEET, sheetAt } from '../tattoos/sheet.js';
 
 /**
  * The water tattoos in his skin (docs/TATTOOS.md part 7): a part of the skin's own material, which asks for each pixel where on him at rest it is. So they are
@@ -10,6 +11,8 @@ import { COLOURS, DOES, FOIL, GRID, pixelsOf } from '../tattoos/pixels.js';
  */
 
 const COLUMNS = 6;
+/** Beside those on him: one more, its paper, and the picture on that. */
+const ROOM = MOST + 3;
 /** In the texture's alpha: what a pixel does besides. */
 const KINDS = { plain: 255, foil: 192, glitter: 128, glow: 64 };
 /** One goes through its foil in steps of so many degrees; a step back needs a little more. */
@@ -29,9 +32,9 @@ const FIRST = Array.from({ length: GRID * GRID }, () => random());
 const GLSL = /* glsl */ `
 uniform sampler2D uTatInks;
 uniform int uTatMany;
-uniform vec4 uTatOut[${MOST}];   // where on the ball, and the step of its foil and glitter
-uniform vec4 uTatRight[${MOST}]; // its right, so long that its edge is at 1; and how dull it is
-uniform vec3 uTatUp[${MOST}];
+uniform vec4 uTatOut[${ROOM}];   // where on the ball, and the step of its foil and glitter
+uniform vec4 uTatRight[${ROOM}]; // its right, so long that its edge is at 1; and how dull it is
+uniform vec3 uTatUp[${ROOM}];
 uniform vec3 uTatFoil[${FOIL.length}];
 uniform vec2 uTatLight;          // the lightness of clean skin, and how much lighter than that it may be
 varying vec3 vTatAt;             // where on the ball
@@ -84,12 +87,12 @@ vec3 tattooed(vec3 skin, inout vec3 light) {
 
 /** skin: { mesh, geometry's directions } of body.js; hair: hair.js */
 export function createTattoos({ material, geometry, dirs, hair }) {
-  const [width, height] = [COLUMNS * GRID, Math.ceil(MOST / COLUMNS) * GRID];
+  const [width, height] = [COLUMNS * GRID, Math.ceil(ROOM / COLUMNS) * GRID];
   const data = new Uint8Array(width * height * 4);
   const texture = Object.assign(new THREE.DataTexture(data, width, height), { colorSpace: THREE.SRGBColorSpace, needsUpdate: true });
-  const four = () => Array.from({ length: MOST }, () => new THREE.Vector4());
+  const four = () => Array.from({ length: ROOM }, () => new THREE.Vector4());
   const uniforms = {
-    uTatInks: { value: texture }, uTatMany: { value: 0 }, uTatOut: { value: four() }, uTatRight: { value: four() }, uTatUp: { value: Array.from({ length: MOST }, () => new THREE.Vector3()) },
+    uTatInks: { value: texture }, uTatMany: { value: 0 }, uTatOut: { value: four() }, uTatRight: { value: four() }, uTatUp: { value: Array.from({ length: ROOM }, () => new THREE.Vector3()) },
     uTatFoil: { value: FOIL.map((hex) => new THREE.Color(hex)) }, uTatLight: { value: new THREE.Vector2(1, 1) },
   };
   const rgb = Object.fromEntries(Object.entries(COLOURS).map(([letter, hex]) => [letter, [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16))]));
@@ -118,6 +121,9 @@ export function createTattoos({ material, geometry, dirs, hair }) {
   material.dress = dress;
 
   let list = [];
+  /** The paper that lies on him, or null: `lay`. */
+  let paper = null;
+  let wasPaper = '';
   let key = '';
   let version = 0;
   /** Of each: where it looks to, in his frame, and the step its foil is at. */
@@ -125,9 +131,17 @@ export function createTattoos({ material, geometry, dirs, hair }) {
   const v = new THREE.Vector3();
   const spot = new THREE.Vector3();
 
+  /** Over all the others: what the paper leaves on him, once it is pressed on; the sheet, a little larger; and what is printed on it. */
+  function layers() {
+    if (!paper) return [];
+    const { design, at: place, turn, size, wet, corner, front, left } = paper;
+    const sheets = ['sheet', 'print'].map((layer) => ({ id: layer, layer, design, at: place, turn, size: size * (layer === 'sheet' ? SHEET : 1), wet, corner, front }));
+    return left ? [{ id: 'new', design, at: place, turn, size, left: left.join('') }, ...sheets] : sheets;
+  }
+
   function paint() {
     data.fill(0);
-    own = list.map((one, i) => {
+    own = [...list, ...layers()].map((one, i) => {
       const out = dirOf(one.at);
       const { east, north } = frameAt(out, one.turn);
       const long = RADIUS / one.size;
@@ -136,6 +150,14 @@ export function createTattoos({ material, geometry, dirs, hair }) {
       uniforms.uTatRight.value[i].set(...east.map((x) => x * long), wear);
       uniforms.uTatUp.value[i].set(...north.map((x) => x * long));
       const [left, top] = [(i % COLUMNS) * GRID, Math.floor(i / COLUMNS) * GRID];
+      if (one.layer) {
+        for (let n = 0; n < GRID * GRID; n++) {
+          const colour = sheetAt(one, n, FIRST[n]);
+          // It shines a little, as white paper does under a lamp: his hand's own shadow lies on it.
+          if (colour) data.set([...colour, KINDS.glow], ((top + Math.floor(n / GRID)) * width + left + (n % GRID)) * 4);
+        }
+        return { id: one.id, out, glitters: false, step: 0 };
+      }
       pixelsOf(one.design).forEach((row, y) => [...row].forEach((letter, x) => {
         if (letter === '.') return;
         const n = y * GRID + x;
@@ -147,7 +169,7 @@ export function createTattoos({ material, geometry, dirs, hair }) {
       }));
       return { id: one.id, out, glitters: pixelsOf(one.design).some((row) => /[SPV]/.test(row)), step: own[i]?.id === one.id ? own[i].step : 0 };
     });
-    uniforms.uTatMany.value = list.length;
+    uniforms.uTatMany.value = own.length;
     texture.needsUpdate = true;
   }
 
@@ -155,6 +177,13 @@ export function createTattoos({ material, geometry, dirs, hair }) {
     /** `state.tattoos.on`: { design, at, turn, size, wear, left } of each, the last one on top. */
     set(on) {
       list = on.slice(-MOST);
+    },
+    /**
+     * The paper of one that is being put on him, or null: { design, at, turn, size, version } and, once it is pressed on, what src/tattoos/water.js has of it: { wet, corner,
+     * front, left }. src/tattoos/sheet.js says how each spot of it looks. A new `version` draws it anew.
+     */
+    lay(to) {
+      paper = to;
     },
     get count() {
       return list.length;
@@ -167,11 +196,12 @@ export function createTattoos({ material, geometry, dirs, hair }) {
     covers: (dir) => list.some((one, i) => own[i] && dot(dir.toArray(), own[i].out) > Math.cos((one.size * 1.5) / RADIUS + 0.1)),
     /** light: how light clean skin is painted; through: 0 …, how much light goes through him; object, camera: the angle one sees each at. */
     update({ light, through, object, camera, time }) {
-      if (!list.length && !uniforms.uTatMany.value) return;
+      if (!list.length && !paper && !uniforms.uTatMany.value) return;
       const now = `${hair.version} ${list.map(({ id, left, wear, at: place, turn, size, design }) => [id, design, left, wear, place, turn, size]).join(' ')}`;
-      if (now !== key) {
-        key = now;
-        version++;
+      const nowPaper = paper ? [paper.design, paper.at, paper.turn, paper.version].join(' ') : '';
+      if (now !== key || nowPaper !== wasPaper) {
+        if (now !== key) version++;
+        [key, wasPaper] = [now, nowPaper];
         paint();
       }
       uniforms.uTatLight.value.set(light, 1.15 + 3 * through);

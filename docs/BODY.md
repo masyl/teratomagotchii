@@ -142,11 +142,11 @@ All of it is in places of the globe, so it stretches with the skin and goes into
 
 | Id | EN / FR | Shape, cm (wide × high × deep) | Where things ended up |
 | --- | --- | --- | --- |
-| `slumps` | Slumped / Affalé | 16.4 × 11.7 × 13.2 | his weight went over to one side and stayed; the open eye low on the left, the bulge round the right side, the slit slanting on the right |
-| `rises` | Upright / Dressé | 12.6 × 15.7 × 12.9 | stands and leans; the open eye high at the right, the bulge in front, the slit low |
-| `spreads` | Spread out / Étalé | 17.6 × 9.3 × 15.7 | ran out like a bag put down; the bulge on top, the slit steep, the open eye at the side |
+| `slumps` | Slumped / Affalé | 16.8 × 11.6 × 13.7 | his weight went over to one side and stayed; the open eye low on the left, the bulge round the right side, the slit slanting on the right |
+| `rises` | Upright / Dressé | 12.7 × 15.6 × 12.9 | stands and leans; the open eye high at the right, the bulge in front, the slit low |
+| `spreads` | Spread out / Étalé | 17.9 × 9.3 × 15.9 | ran out like a bag put down; the bulge on top, the slit steep, the open eye at the side |
 
-**He lies, he does not balance** (`LIE` in `src/body/index.js`): what is within 0.05 cm of the desk is 56 to 68 % of his width each way, over it he goes round in a soft roll and is widest again 1 to 3 cm up; `check-body` holds more than 52 %.
+**He lies, he does not balance** (`LIE` in `src/body/index.js`): what is within 0.05 cm of the desk is 52 to 64 % of his width each way, over it he goes round in a soft roll. Where he undercuts, his filling runs down and stands there nearly as wide as he is over it (`sinks`); where he is hollow over the desk no foot grows out under him, so the hollow at Upright's side is no deeper than in the approved shape (0.7 cm). Over the base the outline stays within 4 mm of the approved one. `check-body` holds more than 52 %.
 
 The names are strings of the view: `real.first.<id>`. In each: one eye half open, the other sealed and of another colour, one tooth where it should not be, a second under the skin, a bit of nail, a healed scar, a bone deep inside, three uneven patches of hair.
 
@@ -256,7 +256,7 @@ A short poke leaves almost nothing, a long press leaves a dent: that difference 
 
 - **Opened** (`open` 0 → 1): up to 0.12 the skin draws together into a slit and then sinks; from there on the slit widens. **Sealed**: the same way back, to a fine seam 0.08 cm wide. Number and order of points never change, so what is drawn or grows at a place is there again afterwards, and opening one moves nothing outside its cap and no part (measured: 0.7 mm at most).
 - **The edge of a slit** is nowhere ruled: its corners are round, its line wanders by 2 % of its half (both edges together, for they lie on each other when it shuts), and its lip is fuller below than above, with small folds running into it.
-- **An eye** has the same patch as lids: laid on the ball of the eye wherever the flesh has dragged it, with a round pocket behind.
+- **An eye** has the same patch as lids: laid on the ball of the eye wherever the flesh has dragged it, with a round pocket behind. The lower lid is thinner than the upper one, both thin out to the corners, and the corners are unlike (not on the round one). A sealed one is pressed into him (`PRESSED`): a broad swell, no trench round it.
 - **A tooth, a bone, a plugged thing** has a collar: the skin stands up round it.
 - **Added**: a part of kind `orifice` with `open: 0` is a seam and nothing more; then it is opened. **Gone for good**: sealed, and the part taken out of the recipe; only a 0.5 mm seam goes with it. A scar may take its place.
 - **Two caps never share skin.** Where parts come close, each gives up some of its smooth outer ring; closer than that is refused (`overlapping`). Pushing parts together stops there.
@@ -362,7 +362,7 @@ Only the desk and what is behind it go out of focus, worked out in their own sha
 
 | Surface | Technique |
 | --- | --- |
-| **Skin** | colour from the setting, varied by blood (red, in patches: `mottle`), by pigment, by thinness, and by `stretch`; pores, fine lines and down from noise on `globe`, so that they stick and stretch; two shines, a broad dull and a narrow oily one; light through thin flesh by `exp(-cm × (0.8, 2.2, 3.0))` with `lampDepth` and `thickness`, which begins before the skin has turned its side to the lamp, so that the light goes over into the shade through red and has no end; in the shade the skin stays warm; veins as lines grown on the globe, seen through the last 2 mm |
+| **Skin** | colour from the setting, varied by blood (red, in patches: `mottle`), by pigment, by thinness, and by `stretch`; pores, fine lines and down from noise on `globe`, so that they stick and stretch; two shines, a broad dull and a narrow oily one; light through thin flesh by `exp(-cm × (0.8, 2.2, 3.0))` with `lampDepth` and `thickness`; the red edge of the light is wide where he is thin (a lid, a lip) and narrow where he is thick; in the shade the skin has the warm light of the desk low down and the cool one of the window above; veins as lines grown on the globe, seen through the last 2 mm |
 | **Lining** | the same shader at `wall` 1: wet pink, veined, a wet film with a sharp shine over a soft one, folds like the inside of a cheek |
 | **Wet things** | a clear film with its own sharp shine from `roomShine` (the lamp, a window of four panes, nobody), over what lies under it; a line of wet where a lid meets the eye |
 | **Eye** | a white that is not white, veined at the corners; an iris behind a clear bulge, bent as through water; `cloud` over it; shadow of the lid on the ball |
@@ -502,6 +502,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 | **B2** (done 2026-12-24) | `body` | `?view=real` on the site: 7.1, 7.2, the worker, the levels, strings, phone, screen reader, `check-view-real.mjs`, with the real skin, hair and parts | B1, BS1, BH1, BP1 |
 | **BS1**, **BH1**, **BP1** (done 2026-12-24) | `body-skin`, `body-hair`, `body-parts` | the real skin, hair and parts, each by itself | B1; seen on the site with B2 |
 | **B2b** (done 2026-12-24) | `body` | ten faults that a fresh pair of eyes found in the picture: how he lies, the end of the light, flesh in the shade, hair, eye, lashes, nail and tooth, mouth, scar and veins, skin from close by | B2 |
+| **B2c** (done 2026-12-24) | `body` | ten more, found the same way: weight, the bulge, the edge of the light, lids, his shadow in the room from close by, the window in the eye, wetness and mouth, the lining, nail and tooth, veins and threads, hair | B2b |
 | **B3** | `body` | what the owner says of the three as he sees them on the site; a real phone, Safari, Firefox; the budget close up | B2, his word |
 | **B4** | `body` | the recipe in the shared game, its facts and its save (part 6) | B3, his choice |
 | **B5**, **B6**, **B7** | owners of those views | the 3D, the view from above, the device from the recipe | B4 |
@@ -531,7 +532,7 @@ bun scripts/real-bench.mjs slumps --with parts --inside --level light --size 390
 `src/views/real/skin/`: `index.js` (`createSkin`), `shader.js` (how it is lit), `bake.js` (its maps), `lines.js` (veins, pen lines), `down.js`, `noise.js`. `spread`: 0.30, 0.12, 0.06 cm.
 
 - **Maps** over the globe, as cubes of 2048, 1024 or 512 by the level, so there is no seam and they stretch with him: the slope of pores, lines, goose-flesh, scar, lids and lips; blood, pigment, veins, and where dirt settles. Lines run along the way in which the skin is drawn, come together where it is slack and are next to nothing where it is taut; pores differ in width and leave patches bare; blood comes in blotches with pale skin between; a vein is a tree that thins, goes deeper to its ends and passes under another one; a scar is a thread with a slight pucker, of its stitches a few faint dots are left; ink, only when the recipe has `marks`. And for every point of the mesh how much of the room it sees. Made on the card the first time that he is drawn.
-- **Close up**, skin lines and grain come from the shader, at the place where he is at rest.
+- **Close up**, skin lines and grain come from the shader, at the place where he is at rest: shallow ones. A crease lies over the upper lid of an open eye alone. A vein is drawn from the soft map for the most part, so that it has no edge. Small red vessels are short twigs.
 - **Both outputs**: `oLight` is the soft light alone; `oShine` is the shine **and** the difference between the fine picture and the soft one, below zero too. So pores and moles stay sharp when the light is spread.
 - **Colour** is the player's tone, out of which blood, pigment and veins take light: it holds for any tone. A dent (part 3.4) presses the blood out, and the spot flushes for some 5 s after.
 - **Pulled** he is paler, shinier and smoother: a little by the area that the spot has at rest, much by the way in which the pose draws it most (from 5 % on), and as much where the recipe itself draws the skin to more than twice.
@@ -573,7 +574,7 @@ It keeps to rule 3 of 8.3: hair over skin is not blurred by the spread. It takes
 
 `src/views/real/parts/`: `index.js` (`createParts`, `withLiving`), `eye.js`, `mouth.js` (what lies in a mouth or an orifice), `hard.js` (teeth, nails, bones, things), `flesh.js` (wet flesh, clear water, the hem of a gum or a nail), `stain.js` (what a hard part does to the skin round it), `living.js` (movement), `life.js` (when: pure), `paint.js` (vessels and iris, drawn on canvases from the seed), `glsl.js`, `proof.js` (a plain skin for the check, never on the site).
 
-- **An eye** is one closed shell, the ball with the bulge of its cornea. The line of sight is bent there, and the iris, its threads and the pupil are found in the depth behind it. The pupil follows the light that comes to the eye. `cloud` and a low `grown` make it milky, its iris flat, its pupil no clean round. The red edge of the lids and the line of water lie on the skin and go over into it without an end; the pink of the inner corner (the one toward the mouth) is drawn on the ball. The lamp in the cornea is made smaller and stronger than the ball of the eye alone would show it.
+- **An eye** is one closed shell, the ball with the bulge of its cornea. The line of sight is bent there, and the iris, its threads and the pupil are found in the depth behind it. The pupil follows the light that comes to the eye. `cloud` and a low `grown` make it milky, its iris flat, its pupil no clean round. The red edge of the lids and the line of water lie on the skin and go over into it without an end; the pink of the inner corner (the one toward the mouth) is drawn on the ball. The lamp in the cornea is made smaller and stronger than the ball of the eye alone would show it; not so a wide one, as by day: then only the window is mirrored.
 - **Sealed eyes, blinks, slits: `withLiving(create)`.** Lids are the skin's, so they can only move in the skin's shaders. `withLiving(createSkin)` and `withLiving(createHair)` give the same makers, whose vertex shaders ask `livingPoint()` before the pose: the lids shut and open, the cornea lifts the lid that lies over it, the sealed ball rolls under its skin, a slit opens and closes softly. It changes no file of theirs. On a skin that is not wrapped nothing blinks, rolls or opens, and the eye still looks about. At most 6 parts move; none when he is inside out.
 - **Movement** (`life.js`) is small, late and uneven, never an expression, and the same for the same seed. Asleep, the lids close within some seconds.
 - **Hard parts** are closed sheets in the frame of the part, a gum round a tooth and a fold round a nail. `grown` changes how they look and how high a crown stands, never their place. A tooth whose crown ends under the skin has no gum: there is only the dimple.

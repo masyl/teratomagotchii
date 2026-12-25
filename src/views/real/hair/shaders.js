@@ -299,7 +299,7 @@ void main() {
   vec3 n = a.xyz;
   vec3 back = normalize(-(way - n * dot(way, n)) + 1e-4);
   vec3 side = cross(n, back);
-  float size = 0.004 + 0.9 * a.w;
+  float size = 0.006 + 1.2 * a.w;
   float px = uPixel * -(viewMatrix * vec4(poseBody(foot), 1.0)).z;
   float wide = max(size, 0.8 * px);
   float tail = 0.05 + 0.04 * c.y;
@@ -312,7 +312,7 @@ export const ROOT_FRAGMENT = `${OUT_GLSL} in vec4 vSpot;
 void main() {
   float mouth = exp(-4.0 * dot(vSpot.xy, vSpot.xy));
   float under = exp(-7.0 * vSpot.x * vSpot.x) * smoothstep(0.0, 0.4, vSpot.y) * (1.0 - smoothstep(0.2, 1.0, vSpot.y / vSpot.z)) * 0.42;
-  float cover = 0.62 * max(mouth, under) * vSpot.w;
+  float cover = 0.78 * max(mouth, under) * vSpot.w;
   if (!(cover > 0.001 && cover < 1.0)) discard;
   oLight = vec4(0.0, 0.0, 0.0, cover);
   oShine = vec4(0.0, 0.0, 0.0, cover * 0.6);

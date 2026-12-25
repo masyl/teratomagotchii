@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COLOURS } from '../../../../objects/controller.js';
 import { FLOOR_DEFS } from '../../../../objects/floor.js';
 import { INKS } from '../../../../util/inks.js';
 import { ball as sphere, block, merge, pipe, sheet, turned } from '../../world/shapes.js';
@@ -149,7 +150,7 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
   }
   const profile = [[1.0, -0.9], [0.22, -0.72, 0.4], [0, -0.1, 0.2], [0.02, -0.05, 0.02], [0.09, -0.02, 0.02], [0.09, 0.02, 0.02], [0.02, 0.05, 0.02], [0, 0.2, 0.2], [0.24, 0.76, 0.42], [1.0, 0.9]];
   const skin = kit.make('plastic', {
-    colour: shell, edges: true, under: bitten ? '#93aca4' : '#cbc5b6', bump: 1.5, age: [0.2, 0.22, 0.85, bitten ? 0.05 : 0.5], own: 'uniform float uBitten;', uniforms: { uBitten: { value: bitten ? 1 : 0 } },
+    colour: shell, edges: true, under: bitten ? '#a3ab7c' : '#d3a886', bump: 1.5, age: [0.2, 0.22, 0.85, bitten ? 0.05 : 0.5], own: 'uniform float uBitten;', uniforms: { uBitten: { value: bitten ? 1 : 0 } },
     surface: `
       vec2 l = at.local.xz; float top_ = smoothstep(0.80, 0.88, at.local.y);
       // Round the buttons a dish, darker for the dirt in it.
@@ -184,7 +185,7 @@ function controller(kit, id, { shell, dark, buttons, bitten }) {
     [pipe(lead, 0.17, { sides: 7, steps: 8 }), {}], ...strands,
   ]);
   kit.put(top, kit.make('newPlastic', { colour: dark, rough: [1, 0.12], age: [0, 0.3, 0.7, 0], uniforms: { uOnes: { value: [buttons[0], buttons[3], buttons[4]].map((c) => new THREE.Color(c)) } }, own: 'uniform vec3 uOnes[3];',
-    surface: `if (at.local.z > -1.05 || abs(at.local.x) > 2.3) { s.tint *= uOnes[at.local.x < 1.5 ? 0 : at.local.x < 3.15 ? 1 : 2] / uColour; s.rough = mix(s.rough, 0.42, 0.5); }
+    surface: `if (abs(at.local.x) > (at.local.z > -1.05 ? 1.5 : 2.3)) { s.tint *= uOnes[at.local.x < 1.5 ? 0 : at.local.x < 3.15 ? 1 : 2] / uColour; s.rough = mix(s.rough, 0.42, 0.5); }
     float print = step(0.975, at.local.y) * step(abs(at.local.z + 1.6), 0.17) * step(abs(at.local.x), 1.5) * step(0.3, fract(at.local.x * 1.9 + 0.3)) * step(0.2, abs(fract(at.local.x * 3.8) - 0.5) + 0.3 * step(0.07, abs(at.local.z + 1.6))); s.tint = mix(s.tint, vec3(0.55, 0.52, 0.45), 0.6 * print);
     // The lead's copper.
     float copper = step(at.local.z, -4.01); s.tint = mix(s.tint, vec3(0.72, 0.32, 0.15), copper); s.metal = copper; s.rough = mix(s.rough, 0.35, copper);` }), { parent: object, name: `${id}-top` });
@@ -238,9 +239,9 @@ export function* toys(kit) {
   yield;
   paper(kit);
   yield;
-  controller(kit, 'controller', { shell: '#b9b3a6', dark: '#4a4650', buttons: ['#35323b', '', '', '#b9433b', '#b9433b'] });
+  controller(kit, 'controller', COLOURS.controller);
   yield;
-  controller(kit, 'controller-2', { shell: '#6f8f86', dark: '#3f554f', buttons: ['#3b3540', '', '', '#cda636', '#825490'], bitten: true });
+  controller(kit, 'controller-2', { ...COLOURS['controller-2'], bitten: true });
   yield;
   for (let n = 1; n <= 6; n++) note(kit, n);
   yield;

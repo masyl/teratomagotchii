@@ -70,8 +70,8 @@ function smallTv() {
       ...[-14.8, 14.8].map((x) => box([1.4, 7.6, 18], plank, { at: [x, 5, 0], cm: 1.5 })),
       box([28.4, 7.6, 1], '#4a3527', { at: [0, 5, -8.4] }),
       // The console, its two sockets and its light.
-      box([17, 3.4, 11], '#b9b3a6', { at: [-2, 3, 1.5] }),
-      box([15, 0.9, 10], '#8d877c', { at: [-2, 5, 1] }),
+      box([17, 3.4, 11], '#5f7f86', { at: [-2, 3, 1.5] }),
+      box([15, 0.9, 10], '#405a62', { at: [-2, 5, 1] }),
       ...[-7.5, -4.6].map((x) => box([2, 1, 0.3], '#35323b', { at: [x, 2.7, 7.1] })),
       place(group('console-light', box([1, 0.8, 0.3], consoleLight)), [4.4, 2.7, 7.1]),
       // The set: a front with its screen, a tail behind, two knobs, a coat hanger for an aerial.

@@ -17,6 +17,7 @@ export const STYLE = `
 [data-columns='3'] .said { grid-area: 1 / 3; }
 [data-columns='2'] .stand { grid-area: 1 / 1 / 3 / 2; }
 [data-columns='1'] .stand { grid-area: 3 / 1; place-items: end center; }
+.insets { position: absolute; width: 0; height: 0; visibility: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
 
 /* ─── The body ─── */
@@ -44,6 +45,10 @@ export const STYLE = `
   box-shadow: 0 0 0 ${u(0.5)} rgb(60 44 18 / 0.55), ${u(0.35)} ${u(0.75)} 0 ${u(0.5)} rgb(255 255 255 / 0.65), ${u(-0.3)} ${u(-0.5)} 0 ${u(0.6)} rgb(90 68 34 / 0.35), inset ${u(0.4)} ${u(0.9)} ${u(1.2)} rgb(0 0 0 / 0.75), inset ${u(-0.3)} ${u(-0.4)} ${u(0.3)} rgb(255 255 255 / 0.2); }
 .lcd { position: relative; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: ${u(1)} 0; border-radius: ${u(1.2)}; color: var(--ink);
   background: radial-gradient(ellipse 90% 90% at 40% 30%, var(--lcd-high), var(--lcd) 55%, var(--lcd-low)); box-shadow: inset ${u(0.9)} ${u(1.4)} ${u(1.6)} rgb(20 28 10 / 0.6), inset ${u(-0.3)} ${u(-0.4)} ${u(0.8)} rgb(20 28 10 / 0.3); }
+/* The light of the lamp that is within reach falls on the glass; without it the glass is a little darker. */
+.lcd { isolation: isolate; } .lcd::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgb(24 32 26 / 0.2); transition: background-color 160ms; }
+.lcd::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; background: radial-gradient(ellipse 85% 95% at 12% 8%, color-mix(in srgb, var(--high) 90%, var(--amber)), color-mix(in srgb, var(--amber) 34%, transparent) 48%, transparent 90%); transition: opacity 160ms; }
+[data-lit] .lcd::before { background: transparent; } [data-lit] .lcd::after { opacity: 0.6; }
 .dots { display: block; width: ${u(96)}; height: ${u(64)}; filter: drop-shadow(${u(0.22)} ${u(0.5)} ${u(0.16)} rgb(30 40 14 / 0.42)); }
 .segments { display: flex; justify-content: space-between; width: ${u(94)}; height: ${u(6.6)}; }
 .segment { position: relative; height: 100%; aspect-ratio: 1; opacity: 0.09; }
@@ -69,7 +74,8 @@ export const STYLE = `
 .well button:active .cap, .well.down .cap { translate: 0 ${u(0.3)}; box-shadow: inset ${u(0.2)} ${u(0.7)} ${u(0.9)} rgb(0 0 0 / 0.45), 0 ${u(0.15)} 0 rgb(0 0 0 / 0.5); }
 .label { position: absolute; left: 50%; top: calc(100% + ${u(0.7)}); translate: -50% 0; font-size: max(9px, ${u(2.7)}); line-height: 1; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--dark); text-shadow: 0 1px 0 rgb(255 255 255 / 0.65); white-space: nowrap; pointer-events: none; }
 .select .label, .back .label { top: calc(100% + ${u(2.7)}); }
-.device[data-layout='tall'] .select .label, .device[data-layout='tall'] .back .label { top: calc(100% + ${u(3.7)}); }
+.device:not([data-layout='wide']) .select .label, .device:not([data-layout='wide']) .back .label { top: calc(100% + ${u(3.7)}); }
+.device[data-layout='low'] .select .label, .device[data-layout='low'] .back .label { top: calc(100% + ${u(1.6)}); }
 .device button:focus-visible, .wheel:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; border-radius: ${u(4)}; }
 
 /* ─── The dial: a wheel that lies in the edge ─── */
@@ -168,7 +174,7 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 /* Where room is short the note is folded to its title and its boxes; a press opens it, over what is said. */
 [data-fold] .note { z-index: 1; clip-path: none; }
 [data-fold] .note h2 { font-size: 14px; margin: 0; }
-[data-fold] .note h2 button { display: flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[data-fold] .note h2 button { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 [data-fold] .note h2 button::before { content: ''; flex: none; width: 9px; height: 9px; background: var(--red); clip-path: polygon(0 0, 100% 50%, 0 100%); }
 [data-fold] .note h2 button:focus-visible { outline: 3px solid var(--red); outline-offset: -2px; }
 [data-fold] .note:not([data-open]) ul { display: flex; gap: 8px; pointer-events: none; }
@@ -177,10 +183,14 @@ html[lang='fr'] .bubble.offer span::before { content: '«\\00a0'; } html[lang='f
 [data-fold] .note[data-open] h2 button::before { rotate: 90deg; }
 [data-fold] .note ul { gap: 5px; }
 [data-fold] .note .over { margin-top: 6px; }
-[data-columns='1'] .note:not([data-open]) ul { position: absolute; right: 12px; top: 9px; }
+[data-columns='1'] .note:not([data-open]) ul { position: absolute; right: 12px; top: 12px; }
 [data-columns='1'] .note h2 button { padding-right: 76px; }
 [data-columns='2'][data-fold] .note { margin: 8px 6px 0 6px; padding: 2px 10px 8px; font-size: 12px; }
 [data-columns='2'][data-fold] .note h2 { font-size: 13px; }
+/* A phone held sideways: the note is one line as long as it is folded. */
+.lcd-view[data-layout='low'] .note:not([data-open]) { display: flex; align-items: center; gap: 14px; padding: 0 12px; } .lcd-view[data-layout='low'] .note[hidden] { display: none; }
+/* Beside what a phone keeps for its camera and its bar. */
+.lcd-view { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); } .lcd-view[data-columns='1'] { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 [data-columns='1'] .bubble { padding: 5px 12px; }
 [data-columns='1'] .bubble.offer { padding: 7px 12px 7px 32px; min-height: 40px; }
 /* Under the bubbles, the tail comes down to the grille. */

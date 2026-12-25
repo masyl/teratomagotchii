@@ -46,6 +46,8 @@ const DEFAULTS = {
   lamp: undefined,
   bulb: undefined,
   nightstand: undefined,
+  /** The page at which the folder of tattoos opens, 1 … 4 (views/three/tattoos/). */
+  folder: 1,
 };
 
 function readStored() {
@@ -57,7 +59,7 @@ function readStored() {
   }
 }
 
-/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair). */
+/** URL parameters → overrides of the settings above plus session-only values (hud, paused, fresh, radio, station, dial, radiovolume, closeup, scene, look, clock, spawn, stub, only, story, view, pane, link, fast, hair, tattoo). */
 function readUrl(search) {
   const q = new URLSearchParams(search);
   const list = (name) => (q.get(name) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -97,6 +99,9 @@ function readUrl(search) {
   if (q.get('mute')) out.mute = q.get('mute') !== '0';
   // Gotchii's hair at the start, over the saved one (gotchii/groom.js, `ask`).
   if (q.has('hair')) out.hair = list('hair');
+  // The folder of tattoos, open at this page, and the one that is taken out of it (views/three/tattoos/).
+  if (/^[1-4]$/.test(q.get('folder') ?? '')) out.folder = Number(q.get('folder'));
+  if (q.get('tattoo')) out.tattoo = q.get('tattoo');
   return out;
 }
 

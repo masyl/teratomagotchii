@@ -51,7 +51,7 @@ float off(vec2 q) {
 float swell(vec2 q) {
   float d = off(q);
   ${kind === 'nail'
-    ? '// A wall along its sides and over its root, none before its free edge; and fine folds over the root.\n  float free = smoothstep(0.25, 0.75, q.y / uSize.y);\n  float wall = 0.07 * exp(-pow((d - 0.06) / 0.065, 2.0)) * (1.0 - free);\n  float folds = 0.0035 * sin((d + 0.09 * noise3(vec3(q * 4.0, 1.0))) * 70.0) * smoothstep(0.1, 0.16, d) * (1.0 - smoothstep(0.2, 0.42, d)) * smoothstep(-0.3, -0.8, q.y / uSize.y);\n  return wall + folds;'
+    ? '// A wall along its sides and over its root, none before its free edge.\n  float free = smoothstep(0.25, 0.75, q.y / uSize.y);\n  float wall = 0.022 * exp(-pow((d - 0.10) / 0.09, 2.0)) * (1.0 - free);\n  return wall;'
     : kind === 'gum' ? '// A gum: a soft hem, drawn in fine folds toward the part.\n  float a = atan(q.y, q.x);\n  return 0.03 * exp(-pow((d - 0.09) / 0.08, 2.0)) * (1.0 + 0.5 * noise3(vec3(cos(a) * 6.0, sin(a) * 6.0, 2.0))) + 0.008 * noise3(vec3(cos(a) * 14.0, sin(a) * 14.0, d * 3.0)) * exp(-d * d / 0.03);'
       : 'return 0.02 * exp(-pow((d - 0.05) / 0.06, 2.0));'}
 }

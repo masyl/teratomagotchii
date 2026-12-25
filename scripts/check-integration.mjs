@@ -24,7 +24,7 @@ const PARTS = {
   update: 'a real build, with a new release while it is played',
   views: 'one game, told and in the room',
   near: 'the near view',
-  hair: 'the menu "Hair"',
+  hair: 'the menu "Hair and tattoos"',
 };
 const asked = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1].split(',') : Object.keys(PARTS);
 for (const part of asked) {
@@ -4134,6 +4134,14 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       await press('hair-own');
       await wait(0.5);
       assert.equal(await isBald(), false);
+      // A water tattoo out of the folder that is in the same menu (TATTOOS.md part 8), by the keys.
+      const design = await p.game((game) => Object.keys(game.link.state.tattoos.have)[0]);
+      await p.game((game, id) => (game.tattooing.folder.open(['beasts', 'space', 'tough', 'sweet'].indexOf(id) + 1), null), await p.page.evaluate(async (id) => Object.entries((await import('/src/game/tattoos.js')).PAGES).find(([, ids]) => ids.includes(id))[0], design));
+      await wait(0.2);
+      await press(`folder-take-${design}`);
+      for (let i = 0; i < 14 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(0.5));
+      assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
+      await press('tattoo-done');
     });
   } finally {
     await p.close();

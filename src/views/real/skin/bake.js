@@ -114,6 +114,7 @@ vec2 moleAt(vec3 g, float wander) {
 
 /** How high the skin stands, cm, over the smooth shape of the mesh. `q`: cm. */
 const HEIGHT = `${NOISE_GLSL}${PLACES}
+uniform float uCalm;
 out vec4 oHeight;
 /** Which way the skin is drawn most there, on the globe, and how much more than the other way: from how the globe lies on him. */
 vec4 drawnAt() {
@@ -154,8 +155,8 @@ float outer(vec3 q) {
   share /= share.x + share.y + share.z;
   float slack = smoothstep(1.12, 0.78, vStretch.y);
   float some_ = smoothstep(-0.25, 0.45, wave(q * 0.55 + 5.0));
-  h -= 0.0022 * (0.12 + 0.35 * some_ + 0.7 * slack) * furrows(bent, 6.5, share);
-  h -= 0.0012 * (0.10 + 0.45 * some_ + 0.6 * slack) * furrows(bent + 3.0, 15.0, share.yzx * 0.35 + share * 0.65);
+  h -= 0.0016 * (0.05 + 0.13 * some_ + 0.8 * slack) * furrows(bent, 6.5, share);
+  h -= 0.0009 * (0.08 + 0.22 * some_ + 0.6 * slack) * furrows(bent + 3.0, 15.0, share.yzx * 0.35 + share * 0.65);
   h += 0.0012 * wave(q * 17.0) + 0.0007 * wave(q * 41.0);
   // Pores: some patches have many and others next to none, each is of another width, and most are nearly closed.
   vec3 p = points(bent * 6.0 + 0.6 * wave(q * 1.3) + 50.0);
@@ -174,7 +175,7 @@ float lining(vec3 q) {
   vec3 bent = q + 0.5 * vec3(wave(q * 0.6), wave(q * 0.6 + 31.0), wave(q * 0.6 + 67.0));
   // Soft swells, and between them a few long folds.
   float fold = exp(-square(wave(bent * vec3(0.35, 0.7, 0.35)) / 0.10)) * smoothstep(-0.05, 0.3, wave(q * 0.5 + 77.0));
-  float h = -0.04 * fold + 0.05 * wave(bent * 0.8) + 0.010 * wave(bent * 2.2);
+  float h = -0.075 * fold + 0.085 * wave(bent * 0.8) + 0.024 * wave(bent * 2.2) + 0.007 * wave(bent * 5.0);
   vec3 a = points(q * 4.2);
   h += 0.006 * exp(-square(a.x / 0.34)) * smoothstep(-0.2, 0.4, wave(q * 0.7 + 8.0));
   h += 0.0016 * wave(q * 13.0) + 0.0009 * wave(q * 31.0);
@@ -198,8 +199,11 @@ void main() {
     float way = cap.kind == 0 ? 1.0 : 0.35 + 0.65 * pow(abs(cap.round.x), 6.0);
     h += edge * way * 0.010 * folds;
     if (cap.kind == 1) {
-      float turn = cap.t * 34.0 + 2.2 * wave(vec3(cap.round * 2.2, 3.0));
-      h -= 0.0065 * edge * pow(0.5 + 0.5 * sin(turn), 5.0) * (0.5 + 0.8 * wave(vec3(cap.round * 3.0, cap.t * 4.0)) + 0.4);
+      // One crease over the upper lid of an open eye, deepest over its middle and not of one depth; under the lower one hardly any.
+      float opens = smoothstep(0.1, 0.3, cap.open), over_ = opens * smoothstep(0.05, 0.6, cap.round.y), below = opens * smoothstep(0.1, 0.7, -cap.round.y);
+      float at_ = cap.t - 0.735 - 0.022 * wave(vec3(cap.round * 1.6, 3.0)) + 0.03 * abs(cap.round.x);
+      h -= (0.030 * over_ * (0.8 + 0.5 * wave(vec3(cap.round * 2.6, 9.0))) + 0.006 * below) * exp(-square(at_ / 0.022)) * (1.0 - vWall) * (1.0 - 0.9 * uCalm);
+      h += 0.010 * over_ * exp(-square((at_ - 0.055) / 0.040)) * (1.0 - uCalm);
     }
   }
   h -= 0.012 * vRim * (1.0 - smoothstep(0.3, 0.71, vRim)) * (cap.kind == 2 ? 0.0 : 1.0);

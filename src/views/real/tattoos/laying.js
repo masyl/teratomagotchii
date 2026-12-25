@@ -2,9 +2,10 @@
  * A tattoo is put on him (docs/TATTOOS.md parts 4 and 6): the paper lies on him under the pointer and is laid down, rubbed wet with the sponge, and pulled off by a
  * corner. One thing to do at a time, each with a picture that moves. It has the pointer and most keys meanwhile; the game hears of it when the paper is off.
  */
-import { SIZE, SPOTS } from '../../../game/tattoos.js';
+import { SIZE } from '../../../game/tattoos.js';
 import { placeOf } from '../../../body/globe.js';
 import { TATTOOS } from '../../../tattoos/strings.js';
+import { ACROSS, EARLY, HELD, OFF, PAPER, RUBBED, SOAKED, dry, leave, unpeeled, wetten as soak } from '../../../tattoos/water.js';
 import { createSynth } from '../../shared/synth.js';
 import { HINTS, SIGNS } from './hints.js';
 import { frameOf, heightsOf, onto, turnFor, under } from './frame.js';
@@ -15,23 +16,9 @@ const FILLS = [0.37, 0.3];
 /** Degrees of one press of a turning button; and of the buttons that turn him. */
 const TURN = 15;
 const ROUND = 40;
-/** How wide the sponge wets, cm; how much with each cm that it is rubbed, and with each second that it lies there. */
-const WIDE = 1.15;
-const RUBBED = 0.55;
-const HELD = 1.3;
-/** So much of the paper wet, and the rest drinks it. */
-const SOAKED = 0.9;
-/** From so much of it wet it can be pulled off: what is dry then stays on the paper. From here to there it lets go of the print, of 1. */
-const EARLY = 0.35;
-const LETS_GO = [0.2, 0.5];
-/** Pulled faster than this, cm a second, the print tears. With `fast=1` every move takes a tenth of a second. */
-const FAST = 26;
-/** Off when so much of the way across is peeled. */
-const OFF = 0.86;
 /** s until it shows by itself how it is done; how long the paper flies. */
 const SHOWS = 1.1;
 const FLIES = 0.45;
-const ACROSS = 2 * Math.SQRT2;
 
 const make = (tag, given = {}, children = []) => {
   const node = document.createElement(tag);
@@ -133,7 +120,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     const { body } = scene();
     on.turn = Math.round(on.upright + on.own);
     on.frame = frameOf(under(body, on.at), on.turn);
-    on.high = heightsOf(body, on.frame, SIZE * 1.08, isQuick);
+    on.high = heightsOf(body, on.frame, PAPER, isQuick);
     on.isRough = isQuick;
     show();
   }
@@ -143,7 +130,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     scene()?.look(looks());
   }
   const looks = () => ({
-    paper: on?.frame && on.gone < 1 ? { design: on.design, frame: on.frame, high: on.high, size: SIZE * 1.08, wet: on.wet, kept: on.kept, corner: on.corner, front: on.front, gone: on.gone, count } : null,
+    paper: on?.frame && on.gone < 1 ? { design: on.design, frame: on.frame, high: on.high, size: PAPER, wet: on.wet, kept: on.kept, corner: on.corner, front: on.front, gone: on.gone, count } : null,
     sponge: on?.step === 'wet' ? on.sponge : null,
     tattoos: laying.with(others.list),
   });
@@ -170,7 +157,7 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     if (!can()) return false;
     end();
     on = {
-      design, step: 'lay', at: null, upright: 0, own: 0, turn: 0, frame: null, high: null, wet: new Uint8Array(SPOTS * SPOTS), soaked: 0, corner: [1, -1], front: 0, ...unpeeled(), gone: 0, pointer: [0.5, 0.5], sponge: null, idle: 0, isMoved: true, fits: 0,
+      design, step: 'lay', at: null, upright: 0, own: 0, turn: 0, frame: null, high: null, ...dry(), corner: [1, -1], front: 0, ...unpeeled(), gone: 0, pointer: [0.5, 0.5], sponge: null, idle: 0, isMoved: true, fits: 0,
       id: `new${count}`,
     };
     build();
@@ -210,24 +197,13 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     to('wet');
   }
   function again() {
-    Object.assign(on, { wet: new Uint8Array(SPOTS * SPOTS), soaked: 0, sponge: null, front: 0, isMoved: true });
+    Object.assign(on, { ...dry(), sponge: null, front: 0, isMoved: true });
     to('lay');
   }
   /** Of the sponge: what it wets round a point of him, cm of the paper. */
   function wetten(point, much) {
-    const [x, y] = onto(on.frame, 1, point);
-    let sum = 0;
-    for (let j = 0; j < SPOTS; j++) {
-      for (let i = 0; i < SPOTS; i++) {
-        const [dx, dy] = [i, j].map((k, a) => (((k + 0.5) / SPOTS) * 2 - 1) * SIZE * 1.08 - [x, y][a]);
-        const k = Math.max(0, 1.25 - Math.hypot(dx, dy) / WIDE);
-        const at = j * SPOTS + i;
-        on.wet[at] = Math.min(255, on.wet[at] + 255 * much * Math.min(1, k * 2));
-        sum += on.wet[at];
-      }
-    }
     const was = on.soaked;
-    on.soaked = sum / 255 / on.wet.length;
+    soak(on, onto(on.frame, 1, point), much);
     if (on.soaked >= SOAKED) {
       on.wet.fill(255);
       dried();
@@ -244,31 +220,6 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     // The corner that lies lowest and most to the right is where it lifts by itself.
     on.corner = [[1, -1], [1, 1], [-1, -1], [-1, 1]].map((corner) => ({ corner, at: scene().see(cornerAt(corner)) })).sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1])[0].corner;
     to('peel');
-  }
-  /** What is on him, a digit for each spot from the top left as the game has it, and what is still on the paper, as `wet` is. */
-  const unpeeled = () => ({ left: Array(SPOTS * SPOTS).fill('f'), kept: new Uint8Array(SPOTS * SPOTS), lost: 0, isOff: false, torn: 0 });
-  /** The paper leaves him from one line across it to the next, so many cm a second. */
-  function leave(from, till, pace) {
-    const torn = Math.min(1, Math.max(0, pace / FAST - 1));
-    const by = (i, j) => (Math.sin(i * 12.9898 + j * 78.233 + count * 0.001) * 43758.5453) % 1;
-    for (let j = 0; j < SPOTS; j++) {
-      for (let i = 0; i < SPOTS; i++) {
-        const [x, y] = [i, j].map((k) => (((k + 0.5) / SPOTS) * 2 - 1) * SIZE);
-        const [cx, cy] = on.corner.map((v) => v * SIZE * 1.08);
-        const d = (Math.abs(x - cx) + Math.abs(y - cy)) * Math.SQRT1_2;
-        if (d <= from || d > till) continue;
-        const wet = on.wet[j * SPOTS + i] / 255;
-        // In rags: some large, some small.
-        const rag = Math.abs(by(i >> 2, j >> 2)) * 0.6 + Math.abs(by(i + 40, j)) * 0.4;
-        const goes = torn > 0 && rag < 0.24 + 0.3 * torn ? 0 : Math.min(1, Math.max(0, (wet - LETS_GO[0]) / (LETS_GO[1] - LETS_GO[0])));
-        if (goes > 0.99) continue;
-        on.left[(SPOTS - 1 - j) * SPOTS + i] = Math.round(goes * 15).toString(16);
-        on.kept[j * SPOTS + i] = 255 * (1 - goes);
-        on.lost += 1;
-      }
-    }
-    if (torn > 0 && !on.torn) synth.noise({ ms: 190, gain: 0.16, band: 3400 });
-    on.torn = Math.max(on.torn, torn);
   }
   const cornerAt = ([x, y]) => on.frame.position.map((v, a) => v + (on.frame.right[a] * x + on.frame.up[a] * y) * SIZE * 0.98);
   function sponge(at, down) {
@@ -298,7 +249,9 @@ export function createLaying({ page, picture, scene, toggled, put, more }) {
     if (on.isOff) return;
     const next = Math.min(ACROSS * SIZE, Math.max(on.front, front));
     const isLast = next >= ACROSS * SIZE * OFF;
-    leave(on.peeled ?? 0, isLast ? Infinity : next, pace);
+    const wasTorn = on.torn;
+    leave(on, on.peeled ?? 0, isLast ? Infinity : next, pace, count);
+    if (on.torn > 0 && !wasTorn) synth.noise({ ms: 190, gain: 0.16, band: 3400 });
     on.peeled = next;
     if (Math.floor(next * 5) > Math.floor(on.front * 5)) synth.noise({ ms: 45, gain: 0.05 + 0.03 * Math.random(), band: 2200 + 900 * Math.random() });
     on.front = next;
