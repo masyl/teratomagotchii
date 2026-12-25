@@ -29,7 +29,7 @@ export function createHouse({ canvas = null, level, size = 'full', own, makers =
   Object.assign(shadows.looks.uniforms, sight);
   const four = () => Array.from({ length: KEYS }, () => new THREE.Vector4());
   /** How the shaders are made where something is left out (graphics/settings.js). */
-  const defines = { ...(own.soft === false && { STRAIGHT: 1 }), ...(own.mirror === false && { DULL: 1 }) };
+  const defines = { ...(own.soft === false && { STRAIGHT: 1 }), ...(own.shadows === false && { OPEN: 1 }), ...(own.mirror === false && { DULL: 1 }) };
   const light = {
     uKeyAt: { value: four() }, uKeyColour: { value: four() }, uKeyAxis: { value: four() },
     uRoomFrom: { value: new THREE.Vector3() }, uRoomSize: { value: [1, 1, 1] }, uNearFrom: { value: new THREE.Vector3() }, uNearSize: { value: [1, 1, 1] },
