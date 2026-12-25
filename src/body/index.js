@@ -1,7 +1,7 @@
 import { RADIUS, VOLUME, along, ball, clamp, cross, dirOf, dot, frameAt, length, minus, times, unit } from './globe.js';
 import { createFlesh, solve } from './flesh.js';
 import { createCaps, look, seat, throughCap } from './holes.js';
-import { createTree, crossings, measure, volumeOf, weave, weaveFor } from './mesh.js';
+import { createTree, crossings, measure, remeasure, volumeIn, volumeOf, weave, weaveFor } from './mesh.js';
 import { KINDS, seenOf, sunkOf } from './parts.js';
 import { applyPose, poseFrame, unpose } from './pose.js';
 import { overlapping, validate } from './recipe.js';
@@ -32,16 +32,18 @@ const ROUNDER = { soft: 0.75, slope: 0.05, roll: 0.05, at: 3, over: 2.6 };
 /** The meshes for what he measures himself with: his volume, and where a ray goes in. */
 const ROUGH = 0.8;
 const PROBE = 0.42;
+/** What he weighs himself on. */
+let BALL = null;
 /** In so many pieces a ray is bent. */
 const BENDS = 48;
 
 /**
  * recipe: validated. inside: he is inside out, his lining on the outside, and a part is as deep as it was far from his middle.
  * lying: his underside is flat on y = 0; false: he is held.
- * measured: what `body.measured` of one just like him was, made elsewhere (the slow part of this), and web: a mesh of him, whose triangles rays are looked for on. rough: he
- * is measured on one coarse mesh alone, `{ edge, lips }`, that `body.rough` keeps: for a shape that is still being changed.
+ * measured: what `body.measured` of one just like him was, made elsewhere (the slow part of this). size: only his size is taken as known, near enough, until `fit()` finds it: for
+ * a recipe that is being changed. web: { globe, index } of any mesh of him, whose triangles rays are looked for on.
  */
-export function createBody(recipe, { inside = false, lying = true, measured = null, web = null, rough = null } = {}) {
+export function createBody(recipe, { inside = false, lying = true, measured = null, size: near = null, web = null } = {}) {
   const wrong = validate(recipe);
   if (wrong.length) throw new Error(`Not a body: ${wrong.join('; ')}`);
   const flesh = createFlesh(recipe.flesh, inside ? INSIDE : 1);
@@ -49,7 +51,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
 
   // ─── From the shape to where it lies ───
   const lie = (recipe.surface?.calm ?? 0) > 0.5 ? ROUNDER : LIE;
-  let [cx, cz, floor, size, drop] = [0, 0, 0, 1, 0];
+  let [cx, cz, floor, size, drop] = [0, 0, 0, near ?? 1, 0];
   /** The height over the floor after he lay down on it, from the one before: always growing, so nothing goes through anything. */
   const down = (h) => lie.slope * h + (1 - lie.slope) * lie.soft * (h > 30 * lie.soft ? h / lie.soft : Math.log1p(Math.exp(h / lie.soft)));
   /** How much there is to fill at his foot, all round him: as a sum of five waves over the way round. */
@@ -113,11 +115,15 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     return settleDown(flesh.move(out));
   }
 
+  /** From the lowest to the highest of these points → { least, most } */
+  const boxOf = (points) => ({ least: [0, 1, 2].map((a) => points.reduce((v, p) => Math.min(v, p[a]), Infinity)), most: [0, 1, 2].map((a) => points.reduce((v, p) => Math.max(v, p[a]), -Infinity)) });
+  let box = null;
   if (measured) {
     [cx, cz, floor, size, drop] = measured.numbers;
     fills.splice(0, fills.length, ...measured.fills);
+    box = measured.box;
   } else {
-    const { dirs, index } = ball(14);
+    const { dirs, index } = (BALL ??= ball(14));
     const points = dirs.map((d) => flesh.move(times(d, RADIUS)));
     const all = volumeOf(points, index);
     for (let f = 0; f < index.length; f += 3) {
@@ -132,31 +138,31 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     if (lying && lie.sinks) {
       const { share, high, most } = lie.sinks;
       const AROUND = 32;
+      const some = points.filter((p) => p[1] >= floor && p[1] - floor <= high);
       for (let i = 0; i < AROUND; i++) {
         const [c, s] = [Math.cos((i / AROUND) * 2 * Math.PI), Math.sin((i / AROUND) * 2 * Math.PI)];
         // As wide as he stands that way up to there, and at his foot.
         let [wide, foot] = [0, 0];
-        for (const [x, y, z] of points) {
-          const h = y - floor;
-          if (h < 0 || h > high) continue;
+        for (const [x, y, z] of some) {
           const far = (x - cx) * c + (z - cz) * s;
           wide = Math.max(wide, far);
-          foot = Math.max(foot, far - 4 * Math.max(0, h - 1));
+          foot = Math.max(foot, far - 4 * Math.max(0, y - floor - 1));
         }
         const room = clamp((share * wide) / Math.max(foot, 1) - 1, 0, most);
         [1, 2 * c, 2 * s, 2 * (c * c - s * s), 4 * c * s].forEach((wave, k) => { fills[k] += (room * wave) / AROUND; });
       }
     }
-  }
-  // What the holes and the lying down took or gave goes back into his size.
-  let coarse = null;
-  if (rough && !measured) {
-    coarse = weave({ skin, caps, ...rough });
-    size = Math.cbrt(VOLUME / volumeOf(coarse.points, coarse.index));
-    for (const p of coarse.points) for (let a = 0; a < 3; a++) p[a] *= size;
-  } else if (!measured) for (let i = 0; i < 2; i++) {
-    const { points, index } = weave({ skin, caps, edge: ROUGH, lips: 3 });
-    size *= Math.cbrt(VOLUME / volumeOf(points, index));
+    if (near) box = boxOf(points.map(settleDown));
+    else {
+      // What the holes and the lying down took or gave goes back into his size.
+      let points_ = null;
+      for (let i = 0; i < 3; i++) {
+        const { points: own, index: of } = weave({ skin, caps, edge: ROUGH, lips: 3 });
+        points_ = own;
+        if (i < 2) size *= Math.cbrt(VOLUME / volumeOf(own, of));
+      }
+      box = boxOf(points_);
+    }
   }
 
   // ─── Rays ───
@@ -164,7 +170,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
   const probed = () => {
     if (!probe) {
       const threes = (list) => Array.from({ length: list.length / 3 }, (_, i) => [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]);
-      const mine = web ? { dirs: threes(web.globe), points: threes(web.position), index: web.index } : coarse ?? weave({ skin, caps, edge: PROBE, lips: 1.5 });
+      const mine = web ? { dirs: threes(web.globe), points: threes(body.many(web.globe)), index: web.index } : weave({ skin, caps, edge: PROBE, lips: 1.5 });
       probe = { ...mine, tree: createTree(mine.points, mine.index) };
     }
     return probe;
@@ -248,7 +254,7 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       }
       if (thickness) thick[i] = thicknessAt(woven.points[i], Array.from(numbers.normal.subarray(i * 3, i * 3 + 3)));
     }
-    return { ...numbers, thickness: thick, wall, rim, count };
+    return { ...numbers, thickness: thick, wall, rim, count, full: volumeIn(numbers.position, numbers.index) / VOLUME };
   }
 
   const body = {
@@ -337,8 +343,42 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
     mesh({ edge = 0.3, most = 200000, triangles = 0, thickness = true, bend = 0, lips = 1 } = {}) {
       return numbered(triangles ? weaveFor({ skin, caps, triangles }) : weave({ skin, caps, edge, most, bend, lips }), thickness);
     },
-    /** With `rough`: the coarse mesh that he was measured on, as `mesh()` gives one. */
-    get rough() { return coarse && numbered(coarse, true); },
+    /**
+     * The triangles of another of him, moved to where this one is: what `mesh()` gave, changed in place (docs/BODY.md part 3.7). Its thickness stays as it was. `spots`: false when its
+     * positions and all that `mesh()` tells of a spot are made already, as on the graphics card; then only his size is found.
+     */
+    fit(mesh, { spots = true } = {}) {
+      const { globe, position, normal, wall, rim, index } = mesh;
+      if (spots) {
+        const [d, p] = [[0, 0, 0], [0, 0, 0]];
+        for (let i = 0; i < position.length; i += 3) {
+          d[0] = globe[i];
+          d[1] = globe[i + 1];
+          d[2] = globe[i + 2];
+          skin(d, p);
+          position[i] = p[0];
+          position[i + 1] = p[1];
+          position[i + 2] = p[2];
+          wall[i / 3] = lined(look.wall);
+          rim[i / 3] = look.rim;
+        }
+      }
+      // These triangles hold always the same share of what he holds: `full`.
+      const k = Math.cbrt((mesh.full * VOLUME) / volumeIn(position, index));
+      size *= k;
+      const [least, most] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+      for (let i = 0; i < position.length; i++) {
+        const v = position[i] * k;
+        const a = i % 3;
+        position[i] = v;
+        if (v < least[a]) least[a] = v;
+        if (v > most[a]) most[a] = v;
+      }
+      body.box = { least, most };
+      if (spots) remeasure(mesh);
+      place();
+      return mesh;
+    },
     /** What took long to find out about him: for `createBody` of the same recipe on another thread. */
     get measured() { return { numbers: [cx, cz, floor, size, drop], fills: [...fills], box: body.box }; },
     /**
@@ -353,26 +393,28 @@ export function createBody(recipe, { inside = false, lying = true, measured = nu
       return unit(along(along(dir, across, x / RADIUS), up, y / RADIUS));
     },
     /** { least: [x, y, z], most: [x, y, z] }, cm */
-    box: null,
+    box,
     /** Which caps the skin has: for a mesh of one's own, and for the checks. */
     caps,
   };
 
   const holds = new Map();
-  for (const part of recipe.parts ?? []) {
-    const dir = dirOf(part.at);
-    const { east, north } = frameAt(dir, part.turn ?? 0);
-    holds.set(part.id, { dir, across: east, up: north });
-    const sunk = sunkOf(part, inside);
-    const at = seat({ dir, east, north, sunk, size: part.size }, flesh);
-    const position = settleDown([...at.middle]);
-    const [x, y] = [at.across, at.up].map((side) => minus(settleDown(along(at.middle, side, 0.01)), settleDown(along(at.middle, side, -0.01))));
-    const out = unit(cross(x, y));
-    const up = unit(along(y, out, -dot(y, out)));
-    body.parts.push({ depth: 0, turn: 0, grown: 1, ...part, dir, sunk, seen: seenOf(part, inside), position, out, up, across: cross(up, out), surface: under(dir, 0, [0, 0, 0]) });
+  function place() {
+    body.parts = [];
+    for (const part of recipe.parts ?? []) {
+      const dir = dirOf(part.at);
+      const { east, north } = frameAt(dir, part.turn ?? 0);
+      holds.set(part.id, { dir, across: east, up: north });
+      const sunk = sunkOf(part, inside);
+      const at = seat({ dir, east, north, sunk, size: part.size }, flesh);
+      const position = settleDown([...at.middle]);
+      const [x, y] = [at.across, at.up].map((side) => minus(settleDown(along(at.middle, side, 0.01)), settleDown(along(at.middle, side, -0.01))));
+      const out = unit(cross(x, y));
+      const up = unit(along(y, out, -dot(y, out)));
+      body.parts.push({ depth: 0, turn: 0, grown: 1, ...part, dir, sunk, seen: seenOf(part, inside), position, out, up, across: cross(up, out), surface: under(dir, 0, [0, 0, 0]) });
+    }
   }
-  const { points } = measured ? {} : coarse ?? weave({ skin, caps, edge: ROUGH, lips: 3 });
-  body.box = measured ? measured.box : { least: [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))), most: [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) };
+  place();
   return body;
 }
 

@@ -20,14 +20,17 @@ export function randomOf(seed, word = '') {
   };
 }
 
-/** `frame`: { dir, across, up } on the globe. reach: cm to each side. step: between two spots of the sheet, cm. */
-export function createGround(body, { dir, across, up }, reach, step = 0.09) {
-  const n = Math.min(140, Math.max(12, Math.ceil((2 * reach) / step))) + 1;
+/** `frame`: { dir, across, up } on the globe. reach: cm to each side. step: between two spots of the sheet, cm; least: so many of them at least. */
+export function createGround(body, { dir, across, up }, reach, step = 0.09, least = 12) {
+  const n = Math.min(140, Math.max(least, Math.ceil((2 * reach) / step))) + 1;
   const d = (2 * reach) / (n - 1);
   const dirs = new Float32Array(n * n * 3);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) dirs.set(unit(along(along(dir, across, (i * d - reach) / RADIUS), up, (j * d - reach) / RADIUS)), (j * n + i) * 3);
-  const skin = body.many(dirs, 0);
   const sealed = body.many(dirs, 0.002);
+  // Only where a hole or a lid is, the skin is another one than that.
+  const near = [];
+  for (let i = 0; i < dirs.length; i += 3) if (body.caps.some(({ dir: d, cos }) => dirs[i] * d[0] + dirs[i + 1] * d[1] + dirs[i + 2] * d[2] > cos)) near.push(i / 3);
+  const skin = body.many(Float32Array.from(near.flatMap((i) => [dirs[i * 3], dirs[i * 3 + 1], dirs[i * 3 + 2]])), 0);
   const sheet = new Float32Array(n * n * 12);
   /** Differences of `points` along the sheet and the normal from them, into the sheet. */
   const measure = (points) => {
@@ -39,16 +42,18 @@ export function createGround(body, { dir, across, up }, reach, step = 0.09) {
         sheet[o + 6 + a] = (points[(j * n + r) * 3 + a] - points[(j * n + l) * 3 + a]) / ((r - l) * d);
         sheet[o + 9 + a] = (points[(t * n + i) * 3 + a] - points[(b * n + i) * 3 + a]) / ((t - b) * d);
       }
-      const [ax, ay, az, bx, by, bz] = sheet.subarray(o + 6, o + 12);
+      const [ax, ay, az, bx, by, bz] = [sheet[o + 6], sheet[o + 7], sheet[o + 8], sheet[o + 9], sheet[o + 10], sheet[o + 11]];
       const [x, y, z] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-      const l1 = Math.hypot(x, y, z) || 1;
-      sheet.set([x / l1, y / l1, z / l1], o + 3);
+      const l1 = Math.sqrt(x * x + y * y + z * z) || 1;
+      sheet[o + 3] = x / l1;
+      sheet[o + 4] = y / l1;
+      sheet[o + 5] = z / l1;
     }
   };
   measure(sealed);
   // How far lids and gums stand up over that, a little wider than they are and without an edge: a hair goes over them in one curve.
   let high = new Float32Array(n * n);
-  for (let i = 0; i < n * n; i++) for (let a = 0; a < 3; a++) high[i] += (skin[i * 3 + a] - sealed[i * 3 + a]) * sheet[i * 12 + 3 + a];
+  near.forEach((i, k) => { for (let a = 0; a < 3; a++) high[i] += (skin[k * 3 + a] - sealed[i * 3 + a]) * sheet[i * 12 + 3 + a]; });
   /** How far the sheet is over the skin itself, in that wider rise. */
   const over = new Float32Array(n * n);
   if (high.some((v) => v > 0.01)) {
@@ -69,7 +74,7 @@ export function createGround(body, { dir, across, up }, reach, step = 0.09) {
     measure(sealed);
   }
   return {
-    reach,
+    reach, sheet, n,
     dirAt: (x, y) => unit(along(along(dir, across, x / RADIUS), up, y / RADIUS)),
     /** How far the sheet is over the skin there, cm: a root has to come down by that. */
     over(x, y) {
