@@ -1,6 +1,6 @@
 import { KINDS, LIMITS } from '../../body/index.js';
 import { RADIUS, clamp } from '../../body/globe.js';
-import { onto, strokeOf, twicePart, withNewStroke, withPart, withRoom, withoutPart } from './edit.js';
+import { onto, restOn, strokeOf, twicePart, withNewStroke, withPart, withRoom, withoutPart } from './edit.js';
 
 /**
  * What a hand does to him on the picture itself (docs/VIEWS.md, editor): it chooses a part, takes it over his skin, turns it, and makes it larger or deeper; and with a
@@ -146,8 +146,10 @@ export function createHandles({ box, half, now, pick, edit, name, wider, word: w
       to(it, p) {
         const dir = it.ground(p);
         if (!dir) return null;
-        const caps = half().body?.caps ?? [];
-        return (recipe) => (it.twin ? onto(twicePart(recipe, it.first).recipe, it.twin, dir, caps, it.first) : onto(recipe, it.first, dir, caps));
+        const { body } = half();
+        const [id, of] = [it.twin ?? it.first, (recipe) => (it.twin ? twicePart(recipe, it.first).recipe : recipe)];
+        it.last = (recipe) => restOn(of(recipe), id, dir, body, it.first);
+        return (recipe) => onto(of(recipe), id, dir, body?.caps ?? [], it.first);
       },
     },
     turn: {
@@ -221,7 +223,7 @@ export function createHandles({ box, half, now, pick, edit, name, wider, word: w
     held = null;
     if (it?.moved) half()?.hold(false);
     if (!it?.change) return;
-    edit(it.change);
+    edit(it.last ?? it.change);
     if (it.twin && !partOf(it.twin)) pick(it.first);
   }
 

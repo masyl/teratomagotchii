@@ -1,5 +1,6 @@
-import { KINDS, LIMITS, settle, sunkOf, tidy, validate } from '../../body/index.js';
+import { KINDS, LIMITS, createBody, settle, sunkOf, tidy, validate } from '../../body/index.js';
 import { RADIUS, along, angle, clamp, dirOf, dot, placeOf, times, unit } from '../../body/globe.js';
+import { overlapping } from '../../body/recipe.js';
 
 /** What the editor does to a recipe: each gives a new one, and the old one stays as it was. Pure. */
 
@@ -71,7 +72,7 @@ function apart(a, b, caps) {
 export function onto(recipe, id, dir, caps = [], like = id) {
   const part = recipe.parts.find((one) => one.id === id);
   const others = recipe.parts.filter((one) => one !== part);
-  const own = like === id ? caps : caps.flatMap((cap) => (cap.id === like ? [cap, { ...cap, id }] : [cap]));
+  const own = like === id || caps.some((cap) => cap.id === id) ? caps : caps.flatMap((cap) => (cap.id === like ? [cap, { ...cap, id }] : [cap]));
   let to = dir;
   for (let i = 0; i < 6; i++) {
     let isFree = true;
@@ -86,6 +87,16 @@ export function onto(recipe, id, dir, caps = [], like = id) {
     if (isFree) break;
   }
   return withPart(recipe, id, (one) => ({ ...one, at: placeOf(to) }));
+}
+/** The same, for where it is let go: how wide a lid is goes by how his skin is drawn out there, so the caps are those of him as he would be. */
+export function restOn(recipe, id, dir, body, like = id) {
+  let next = onto(recipe, id, dir, body?.caps, like);
+  for (let i = 0; i < 4 && !validate(next).length; i++) {
+    const { caps } = createBody(next, { like: body });
+    if (!overlapping(caps).length) break;
+    next = onto(recipe, id, dir, caps);
+  }
+  return next;
 }
 
 const withStrokes = (recipe, strokes) => ({ ...recipe, flesh: { ...recipe.flesh, strokes } });

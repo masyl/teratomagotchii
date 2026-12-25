@@ -9,9 +9,10 @@ import assert from 'node:assert/strict';
 import { SHAPES } from '../src/body/first/index.js';
 import { askedChoice, choiceFrom, specOf } from '../src/views/real/graphics/settings.js';
 import { KINDS, createBody, createMotion, prove, tidy, validate } from '../src/body/index.js';
-import { addPart, addStroke, kindsToAdd, twicePart, withPart } from '../src/views/editor/edit.js';
+import { addPart, addStroke, kindsToAdd, restOn, twicePart, withPart } from '../src/views/editor/edit.js';
 import { CHOICES, WORDS, fleshFields, partFields, strokeFields, surfaceFields } from '../src/views/editor/fields.js';
 import { STRINGS } from '../src/views/editor/strings.js';
+import { dirOf } from '../src/body/globe.js';
 import { launch } from './lib/harness.mjs';
 
 async function check(name, fn) {
@@ -62,6 +63,12 @@ await check('a new part of every kind has room on him, and so has a second of it
   for (const kind of kindsToAdd) recipe = addPart(recipe, kind).recipe;
   recipe = twicePart(recipe, 'eye').recipe;
   assert.deepEqual(prove(recipe).wrong, []);
+  // A third eye goes anywhere on the round one's face, his mouth in between or not.
+  const [body, third] = [createBody(SHAPES.round), twicePart(SHAPES.round, 'eye-small')];
+  for (const at of [[24, 10], [24, -10], [24, -20], [0, -20], [60, 0]]) {
+    const next = tidy(restOn(third.recipe, third.id, dirOf(at), body, 'eye-small'));
+    assert.deepEqual(prove(next).wrong, [], `an eye at ${at}`);
+  }
   return `${recipe.parts.length} parts`;
 });
 
@@ -325,6 +332,15 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await press('editor-undo');
       await settled();
       assert.deepEqual((await now()).recipe, before.recipe);
+      // His hair in the pixel 3D is that of the recipe: another place, as long as it can be.
+      const tufts = () => h.ttg((ttg) => ttg.views[0].pixels.game.gotchii.groom.told().map(({ at: [az, el], length }) => [Math.round(az), Math.round(el), length]));
+      const hair = (change) => h.ttg((ttg, so) => void ttg.views[0].edit((recipe) => ({ ...recipe, parts: [...recipe.parts.filter(({ kind }) => kind !== 'hair'), so] })), change);
+      await hair({ id: 'long', kind: 'hair', at: [40, 60], size: 2, length: 9, thick: 1, comb: 0 });
+      await settled();
+      assert.deepEqual(await tufts(), [[40, 60, 9]]);
+      await press('editor-undo');
+      await settled();
+      assert.equal((await tufts()).length, before.recipe.parts.filter(({ kind }) => kind === 'hair').length);
       // A poke on the one goes into both.
       await tap(at([0.5, 0.62]));
       const beat = await h.ttg((ttg) => [!ttg.views[0].scene.isCalm, Math.abs(ttg.views[0].pixels.game.model.shape.tall.v) > 0.1]);

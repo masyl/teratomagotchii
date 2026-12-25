@@ -1791,3 +1791,4 @@ Of part 84: "Sliders and direct handles", and "one can click a part to select it
 8. **While a hand holds him the picture does not move**; when it lets go it is laid round him as he is then.
 9. **Both renderings beside each other** (part 84: "Both, side by side") from the start, with a switch: "Both", "3D realism", "Pixel 3D". They turn together, and a hand on either works on both. On an upright phone the realistic one is above.
 10. **The pixel one has its own light** for each of the three, and the ground in the colour that was chosen. "Asleep" does not show on it: in the pixel 3D he sleeps inside out.
+11. **The pixel one has the hair of the recipe here**, in its own thick strands. In the game the pixel 3D keeps the hair that the game knows (`state.hair`), whoever he is.

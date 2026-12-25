@@ -74,10 +74,18 @@ export function createCaps(parts, flesh, inside, calm = 0) {
   }).map((cap) => ({ ...cap, wants: cap.reach, cos: 0, angle: 0 }));
   // Where two of them would lie over each other, as he is drawn out, each gives way as far as it can.
   const angleOf = (cap) => Math.asin(Math.min(0.95, cap.reach / RADIUS));
+  const leastOf = (cap) => (cap.type === 'collar' ? cap.wide * 1.8 : cap.half * 1.3);
   caps.forEach((a, i) => {
     for (const b of caps.slice(i + 1)) {
       const room = angle(a.dir, b.dir) / (angleOf(a) + angleOf(b));
-      if (room < 1) for (const cap of [a, b]) cap.reach = Math.max(cap.reach * room * 0.999, Math.min(cap.reach, cap.type === 'collar' ? cap.wide * 1.8 : cap.half * 1.3));
+      if (room < 1) for (const cap of [a, b]) cap.reach = Math.max(cap.reach * room * 0.999, Math.min(cap.reach, leastOf(cap)));
+    }
+  });
+  // One that had no more to give, between two others: then the other one gives the rest.
+  caps.forEach((a, i) => {
+    for (const b of caps.slice(i + 1)) for (const [cap, other] of [[a, b], [b, a]]) {
+      const free = angle(a.dir, b.dir) * 0.999 - angleOf(other);
+      if (free > 0 && free < angleOf(cap)) cap.reach = Math.max(RADIUS * Math.sin(free), Math.min(cap.reach, leastOf(cap)));
     }
   });
   // Lids that had to give nearly all of theirs get back what a hole beside them can still spare: they stand higher over the skin.

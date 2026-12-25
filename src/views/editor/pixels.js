@@ -10,7 +10,9 @@ import { group } from '../../scene/parts.js';
 import { worldMaterial } from '../../util/pixelTexture.js';
 import { standAt } from '../real/camera.js';
 import { createOwnGame } from '../shared/ownGame.js';
+import { placeOfBorn } from '../../game/hair.js';
 import { createGrip } from './grip.js';
+import { hairOf } from './tufts.js';
 
 /**
  * The pixel 3D's Gotchii of the same recipe, beside the one of scene.js (docs/VIEWS.md, editor): the pixel 3D itself (src/main.js) on a bare stage with a game of its own in memory, as in
@@ -96,14 +98,30 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   // His tone is one of the stage: it is not that of the player.
   const ofPage = own.settings;
   own.settings = { ...ofPage, get: (key) => (key === 'skin' ? look.tone : ofPage.get(key)), set: (key, value) => key === 'skin' || ofPage.set(key, value) };
-  own.link.control('body', { recipe, name: null });
+  /** He is that one, with the hair of that one. */
+  let combed = '';
   let game = null;
+  /** In the game longer hair grows before one's eyes; here it is there. */
+  function comb() {
+    game.gotchii.groom.follow(own.link.state.hair);
+    game.gotchii.groom.update(9);
+  }
+  function be(next) {
+    own.link.control('body', { recipe: next, name: null });
+    const hair = hairOf(next, placeOfBorn);
+    const is = JSON.stringify(hair);
+    if (is === combed) return;
+    combed = is;
+    own.link.control('hair', hair);
+    if (game) comb();
+  }
+  be(recipe);
   const presses = new Map();
   /** Whom he is to be, when he is not yet; frames since he became another one. His flesh goes into one frame and his hair into the next (20 ms each): in a drag he follows in every third one, so that the other half stays quick. */
   let [wanted, since, isResting] = [null, 0, false];
   function become() {
     if (!wanted || isResting || since < FRAMES) return;
-    own.link.control('body', { recipe: wanted, name: null });
+    be(wanted);
     [wanted, since] = [null, 0];
   }
   let isLeft = false;
@@ -133,6 +151,7 @@ export async function createPixels({ box, page, at, recipe, look, light, ground,
   await made.ready;
   if (!made.model) throw new Error('the shared model could not be made');
   game = made;
+  comb();
   for (const side of ['left', 'right']) {
     game.controls.setSource(side, game.controls.sources.idle());
     game.hands[side].mirror.visible = false;

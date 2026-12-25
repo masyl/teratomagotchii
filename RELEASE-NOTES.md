@@ -2,6 +2,15 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: a third eye, and long hair in both halves
+
+Found by making three by hand: one with three eyes, one with long hair, a flat one.
+
+- An eye can be put next to his mouth or between two other parts. Before, it was often taken back there although there was room.
+- In the editor the pixel 3D beside him has the hair you give him: longer, somewhere else, another patch, or none.
+
+Known rough edges: in the game itself the pixel 3D still draws the hair that the game knows, so a long-haired one is long-haired in 3D realism only. How his hair is combed and how dark it is do not show in the pixel half. On a few places of the slumped and the spread one a second eye is still taken back. Hair has no handle for its length: that is a slider. Not tried on a real phone.
+
 ## 2026-12-25 · Editor: both renderings beside each other
 
 - The editor shows him twice: in 3D realism and in the pixel 3D, made from the same settings. On an upright phone one is above the other. "Both", "3D realism" and "Pixel 3D" at the top choose.

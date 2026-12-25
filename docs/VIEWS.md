@@ -1513,6 +1513,7 @@ said by the events `made` and `unmade` of `objects`. 3D realism shows none: its 
 | `tools.js` | the bar under the picture: what a hand does on his bare skin, and how large its hold is; and the switch between the two pictures |
 | `pixels.js` | the other half: the pixel 3D (`src/main.js`) on a bare stage, with a game of its own in memory and the shared model |
 | `grip.js` | where a part, his skin and a hand are in a picture of him, the same for both halves |
+| `tufts.js` | the hair of a recipe as `state.hair` says it, for the game of the pixel half: its place, size, length and how thick; not its comb and how dark |
 
 - **A change** (`scene.show(recipe, { isDragged })`) is in the next picture, at his full fineness, as long as he has the same parts (`keys.js`: `web`): his flesh, where a part is and how large, open or deep, and how it or his skin looks. How: BODY.md part 3.7. How thick he is, what he keeps from the ground and the light in his folds come softly once he is let go.
 - **His hair** goes along at once, and so do the place, size and length of a patch. While its thickness or comb moves it grows again beside the page, one head of hair at a time, the newest, on coarser sheets (`isSoon`); after any other change, once it is let go.
