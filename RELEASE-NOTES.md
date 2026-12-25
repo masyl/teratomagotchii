@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Pixel 3D, shared model: another body is there at once
+
+- With the shared model (menu "Rendering", or `body=shared`), Gotchii becomes another one in the next picture when the game gives him another body: no reload any more. His eyes, mouth and hair go along, and so does his inside.
+- The pixel 3D shows him a little sooner: his skin is made in a third of the time.
+
+Known rough edges: the edge of his lips is a little thinner than before. With the finest shared model a change takes about 75 ms. The other model, "as before", is still always the same round one. Not tried on a real phone.
 ## 2026-12-25 · Editor: his hair follows the slider
 
 - The place, the size and the length of a patch of hair are in the next picture, with the hairs that he has. When the slider is let go the patch grows as it will be; that is nearly the same.

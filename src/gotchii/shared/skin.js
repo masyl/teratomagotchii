@@ -5,7 +5,7 @@ import { mulberry32 } from '../../util/rng.js';
 import { worldMaterial } from '../../util/pixelTexture.js';
 import { CELLS, CELL_CORNERS } from '../ink.js';
 import { BUMPS, PUCKER, REST_HEIGHT, bell } from '../shape.js';
-import { STEPS, normalsOf } from './make.js';
+import { STEPS, mouthsOf, normalsOf } from './make.js';
 import { shadeOf } from './shape.js';
 
 /**
@@ -47,31 +47,43 @@ function picture(n) {
   return Object.assign(new THREE.DataTexture(data, n * 3, n * 2), { colorSpace: THREE.SRGBColorSpace, needsUpdate: true });
 }
 
-/** `made`: makeSkin(). `lining`: its colour, for the inside of him, which has the knot that his skin went in through and nothing else on it. `plain`: how light the game's skin texture is, which the colours that come from `paint` are divided by. → { mesh, dirs, corners, light, dress, paint, mark, update } */
-export function createSharedSkin(shape, made, { plain, lining = null }) {
-  const { count, index, globe, wall, rim, mouths } = made;
-  const live = () => new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
-  const [position, normal, color] = [live(), live(), live()];
-  const flesh = new Float32Array(count * 2);
-  if (!lining) for (let i = 0; i < count; i++) flesh.set([wall[i], rim[i]], i * 2);
+/** `made`: makeSkin(), of `body`. `lining`: its colour, for the inside of him, which has the knot that his skin went in through and nothing else on it. `plain`: how light the game's skin texture is, which the colours that come from `paint` are divided by. → { mesh, dirs, corners, light, dress, paint, mark, wear, update } */
+export function createSharedSkin(shape, body, made, { plain, lining = null }) {
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', position);
-  geometry.setAttribute('normal', normal);
-  geometry.setAttribute('color', color);
-  geometry.setAttribute('flesh', new THREE.BufferAttribute(flesh, 2));
-  geometry.setIndex(new THREE.BufferAttribute(index, 1));
-  const material = worldMaterial();
-  Object.assign(material, { vertexColors: true, flatShading: false });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = lining ? 'lining' : 'skin';
-  mesh.frustumCulled = false;
-
-  // ─── Where its spots are, before the pose ───
-  const dirs = Array.from({ length: count }, (_, i) => new THREE.Vector3().fromArray(globe, i * 3));
+  /** What is made anew when he has another number of spots. */
+  let [count, dirs, bumps, rest] = [0, [], null, null];
+  let wasRest = '';
+  function wear(next, of) {
+    [made, body] = [next, of];
+    const { globe, wall, rim, index } = made.mesh;
+    if (count !== made.mesh.count) {
+      count = made.mesh.count;
+      const list = (size) => new Float32Array(count * size);
+      geometry.dispose();
+      for (const name of ['position', 'normal', 'color']) geometry.setAttribute(name, new THREE.BufferAttribute(list(3), 3).setUsage(THREE.DynamicDrawUsage));
+      geometry.setAttribute('flesh', new THREE.BufferAttribute(list(2), 2));
+      geometry.setAttribute('tatAt', new THREE.BufferAttribute(list(3), 3));
+      dirs = Array.from({ length: count }, () => new THREE.Vector3());
+      bumps = { by: list(3), turn: list(3) };
+      const { position, normal } = geometry.attributes;
+      rest = { from: list(3), normals: list(3), to: position.array, toNormals: normal.array, into: list(1), count };
+    }
+    if (geometry.index?.array !== index) geometry.setIndex(new THREE.BufferAttribute(index, 1));
+    geometry.index.needsUpdate = true;
+    geometry.setDrawRange(0, made.mesh.web.drawn);
+    const { flesh, tatAt } = geometry.attributes;
+    if (!lining) for (let i = 0; i < count; i++) flesh.array.set([wall[i], rim[i]], i * 2);
+    tatAt.array.set(globe);
+    flesh.needsUpdate = tatAt.needsUpdate = true;
+    dirs.forEach((dir, i) => dir.fromArray(globe, i * 3));
+    swell();
+    wasRest = '';
+  }
   /** The bumps of a neglected one, all of them out, or the knot of the lining: how far each spot goes, and how its normal turns. */
-  const bumps = { by: new Float32Array(count * 3), turn: new Float32Array(count * 3) };
-  {
-    const whole = Float32Array.from(made.position);
+  function swell() {
+    const { position, wall, rim, index } = made.mesh;
+    const whole = Float32Array.from(position);
+    bumps.by.fill(0);
     for (let i = 0; i < count; i++) {
       if (!lining && (wall[i] > 0.02 || Math.abs(rim[i]) > 0.02)) continue;
       let high = lining ? -1.1 * bell(dirs[i], PUCKER, 0.02) : 0;
@@ -81,19 +93,27 @@ export function createSharedSkin(shape, made, { plain, lining = null }) {
     normalsOf(whole, index, bumps.turn);
     for (let i = 0; i < count * 3; i++) bumps.turn[i] -= made.normal[i];
   }
-  const rest = { from: new Float32Array(count * 3), normals: new Float32Array(count * 3), to: position.array, toNormals: normal.array, into: new Float32Array(count), count };
-  let wasRest = '';
+  wear(made, body);
+  const material = worldMaterial();
+  Object.assign(material, { vertexColors: true, flatShading: false });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = lining ? 'lining' : 'skin';
+  mesh.frustumCulled = false;
+
+  // ─── Where its spots are, before the pose ───
   function settle() {
     const [g, gross, open] = [shape.ground, lining ? 1 : Math.round(shape.grossness * 60) / 60, Math.round(clamp(shape.mouth) * 40) / 40];
     const key = `${g} ${gross} ${open}`;
     if (key === wasRest) return;
     wasRest = key;
     const { from, normals } = rest;
+    const { held, heldNormal, normal, mesh: { position } } = made;
     for (let i = 0; i < count * 3; i++) {
-      from[i] = made.held[i] + (made.position[i] - made.held[i]) * g + bumps.by[i] * gross;
-      normals[i] = made.heldNormal[i] + (made.normal[i] - made.heldNormal[i]) * g + bumps.turn[i] * gross;
+      from[i] = held[i] + (position[i] - held[i]) * g + bumps.by[i] * gross;
+      normals[i] = heldNormal[i] + (normal[i] - heldNormal[i]) * g + bumps.turn[i] * gross;
     }
-    for (const mouth of mouths) {
+    if (open > 0) made.mouths ??= mouthsOf(made, body);
+    if (open > 0) for (const mouth of made.mouths) {
       const step = Math.min(STEPS - 2, Math.floor(open * (STEPS - 1)));
       const t = open * (STEPS - 1) - step;
       const all = mouth.spots.length * 3;
@@ -137,7 +157,6 @@ else if (vFlesh.y > 0.32) diffuseColor.rgb = uLip * fleshShade;`);
   }
 
   if (lining) {
-    geometry.setAttribute('tatAt', new THREE.BufferAttribute(Float32Array.from(globe), 3));
     const before = material.onBeforeCompile;
     const inside = (shader) => {
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'attribute vec3 tatAt;\nvarying vec3 vTatAt;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTatAt = tatAt;');
@@ -181,7 +200,9 @@ else if (vFlesh.y > 0.32) diffuseColor.rgb = uLip * fleshShade;`);
   return {
     mesh,
     /** The place of each corner on the globe. */
-    dirs,
+    get dirs() { return dirs; },
+    /** Another skin, or the same one that was moved: makeSkin() or fitSkin(), and whose it is. */
+    wear,
     /** How light the skin is painted at a pixel, for the tattoos: a variable of the shader, and where it is said. */
     light: { name: 'skinLight', head: 'float skinLight;' },
     dress,
@@ -216,6 +237,7 @@ else if (vFlesh.y > 0.32) diffuseColor.rgb = uLip * fleshShade;`);
     update(tones) {
       if (!lining) uniforms.uLip.value.copy(tones.lip);
       settle();
+      const { position, normal, color } = geometry.attributes;
       const [p, n, shade] = [position.array, normal.array, color.array];
       if (shape.turning) {
         for (let i = 0; i < count; i++) {

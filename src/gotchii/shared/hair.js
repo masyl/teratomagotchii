@@ -7,7 +7,7 @@ import { worldMaterial } from '../../util/pixelTexture.js';
 import { createSway } from '../../views/real/hair/sway.js';
 import { HAIR } from '../hairConfig.js';
 import { REST_HEIGHT } from '../shape.js';
-import { createStrands } from './strands.js';
+import { createCarrier, createStrands } from './strands.js';
 
 /**
  * Gotchii's hair in the pixel 3D from the shared body (docs/BODY.md part 7.7): the hair of 3D realism as few and thick strands, in the world's own light. Which locks there
@@ -36,7 +36,9 @@ const smooth = (t) => t * t * (3 - 2 * t);
 
 /** how: { most: strands in all, each: to a lock at most, nodes: to a strand }; the rest from createHair() of ../hair.js. → { mesh, update, told } */
 export function createSharedHair(shape, body, { most, each, nodes }, { patches, hairdo, tones }) {
-  const strands = createStrands(body, { eyes: shape.eyes, nodes });
+  let strands = createStrands(body, { eyes: shape.eyes, nodes });
+  /** How often he has become another; and that one, as long as his hair was only carried to it. */
+  let [turns, carried] = [0, null];
   const ring = nodes - 1;
   const corners = ring * 3 + 1;
   const room = Math.max(most, HAIR.locks);
@@ -81,7 +83,7 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
     const { style } = hairdo.of(lock.blotch);
     const { x, y, z } = lock.dir;
     const patch = patches.patches[lock.blotch];
-    return [each, seen(lock), Math.round(x * 500), Math.round(y * 500), Math.round(z * 500), patch.serial, Math.round(patch.angle * 100), style ?? '', patches.bald.length].join();
+    return [each, seen(lock), Math.round(x * 500), Math.round(y * 500), Math.round(z * 500), patch.serial, Math.round(patch.angle * 100), style ?? '', patches.bald.length, turns].join();
   }
   /** The bent lines of `one` as they are mixed now, up to `cut` of it, as nodes at rest. */
   function mixed(one, weights, cut, flat, target, o) {
@@ -115,6 +117,13 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
 
   /** Every lock as it is to lie, a few in one frame. */
   function lay(each, state, dt) {
+    if (carried?.isNew) carried.isNew = false;
+    else if (carried) {
+      // Nobody has shaped him since the last picture: his hair is laid on him as he is now.
+      strands = createStrands(carried.body, { eyes: shape.eyes, nodes });
+      carried = null;
+      turns++;
+    }
     let left = isFirst ? Infinity : AT_ONCE;
     for (const lock of patches.locks) {
       let it = known.get(lock);
@@ -183,6 +192,16 @@ export function createSharedHair(shape, body, { most, each, nodes }, { patches, 
   return {
     mesh,
     told,
+    /** He is that one from now on: his hair goes along at once, and is laid anew in the pictures after that. */
+    become(next) {
+      const carry = createCarrier(next);
+      for (const { strands: its } of known.values()) for (const one of its) {
+        carry(one);
+        one.was = null;
+        one.t = 1;
+      }
+      carried = { body: next, isNew: true };
+    },
     update({ tangle, wet, sway: jerk, wind, time = 0, covered, draped = 0, veil = 0, visible }) {
       mesh.visible = visible;
       const dt = last === null ? 0 : clamp(time - last, 0, 0.1);

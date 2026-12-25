@@ -35,7 +35,7 @@ export function createSharedShape(body) {
     const { least, most } = of.box;
     return { of, natural, high: most[1], near: NEAR * Math.max(RADIUS, most[1] - REST_HEIGHT, ...[0, 2].flatMap((k) => [most[k], -least[k]])) };
   };
-  const outer = sideOf(body, naturalRadius);
+  let outer = sideOf(body, naturalRadius);
   let inner = null;
   /** The side of him that is out. */
   const now = () => (inner && shape.toLining ? inner : outer);
@@ -85,6 +85,14 @@ export function createSharedShape(body) {
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
 
+  const sizeOf = ({ box: { least, most } }) => ({
+    /** The farthest of him from his middle, cm: a hand may point at him there. */
+    reach: Math.max(RADIUS, most[1] - REST_HEIGHT, Math.hypot(Math.max(...[0, 2].flatMap((k) => [most[k], -least[k]])), REST_HEIGHT * 0.6)),
+    top: most[1] - REST_HEIGHT,
+    more: new THREE.Vector3(...[0, 1, 2].map((k) => Math.max(1, (k === 1 ? most[1] : Math.max(most[k], -least[k])) / (k === 1 ? RADIUS + REST_HEIGHT : 1.04 * RADIUS)))),
+  });
+  const eyesOf = ({ parts }) => parts.filter(({ kind, open }) => kind === 'eye' && open > 0).map(({ dir, size }) => ({ dir: new THREE.Vector3(...dir), radius: size }));
+
   const shape = {
     tall: spring('tall'), wide: spring('wide'), leanX: spring('leanX'), leanZ: spring('leanZ'),
     scale,
@@ -106,14 +114,17 @@ export function createSharedShape(body) {
     /** How far his mouth is open, 0 … 1: face.js says it, the skin shows it. */
     mouth: 0,
     /** How high his top is over his middle, cm, and by how much he is larger than the ball he was, never smaller: for what is laid over him. */
-    size: {
-      /** The farthest of him from his middle, cm: a hand may point at him there. */
-      reach: Math.max(RADIUS, outer.high - REST_HEIGHT, Math.hypot(Math.max(...[0, 2].flatMap((k) => [body.box.most[k], -body.box.least[k]])), REST_HEIGHT * 0.6)),
-      top: outer.high - REST_HEIGHT,
-      more: new THREE.Vector3(...[0, 1, 2].map((k) => Math.max(1, (k === 1 ? outer.high : Math.max(body.box.most[k], -body.box.least[k])) / (k === 1 ? RADIUS + REST_HEIGHT : 1.04 * RADIUS)))),
+    size: sizeOf(body),
+    /** Where they are on the globe: [{ dir, radius }]. Always the same list: it changes when he does. */
+    eyes: eyesOf(body),
+    /** He is that one from now on. */
+    become(next) {
+      body = next;
+      outer = sideOf(body, naturalRadius);
+      shape.size = sizeOf(body);
+      shape.eyes.splice(0, Infinity, ...eyesOf(body));
+      motion.feel = body.recipe.feel;
     },
-    /** Where they are on the globe: [{ dir, radius }]; the mouth, or null. */
-    eyes: body.parts.filter(({ kind, open }) => kind === 'eye' && open > 0).map(({ dir, size }) => ({ dir: new THREE.Vector3(...dir), radius: size })),
     get turning() {
       return shape.turn > 0 && shape.turn < 1;
     },

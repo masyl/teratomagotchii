@@ -194,7 +194,8 @@ export function createBody(shape, { hair, eyes, tones, own = null, inside = null
   const liningTone = {
     grime: ratio('#4f4330', PALETTE.lining), pucker: ratio('#3d2338', PALETTE.lining), pleat: ratio(PALETTE.liningDark, PALETTE.lining),
   };
-  const bags = eyes.map(({ dir, radius }) => ({ dir: dir.clone().addScaledVector(new THREE.Vector3(0, -1, 0), (radius * 1.05) / RADIUS).normalize(), width: (radius / RADIUS) ** 2 * 0.55 }));
+  const bagsOf = () => eyes.map(({ dir, radius }) => ({ dir: dir.clone().addScaledVector(new THREE.Vector3(0, -1, 0), (radius * 1.05) / RADIUS).normalize(), width: (radius / RADIUS) ** 2 * 0.55 }));
+  let bags = bagsOf();
   let painted = '';
 
   // The knot his skin went in through shows once he is in, not while the lining still comes out.
@@ -261,6 +262,11 @@ export function createBody(shape, { hair, eyes, tones, own = null, inside = null
     /** The light that goes through him (glow.js). */
     glow,
     repaint: () => void (painted = ''),
+    /** `eyes` are somewhere else now. */
+    become() {
+      bags = bagsOf();
+      painted = '';
+    },
     /** The spots of each side of him that is a bag; null: ask `shape.surface()`. */
     anchors: { skin: skin.anchors ?? null, get lining() { return lining.anchors ?? null; } },
     /** The skin's plain colour now, for the lids. */

@@ -324,6 +324,12 @@ export function withStableRenderer(pipeline, game) {
   }
 
   function dressOf({ kind, object3D }) {
+    if (object3D.userData.isOther) {
+      // Other meshes are in it than when it was dressed.
+      object3D.userData.isOther = false;
+      parts.dresses.get(object3D)?.dispose();
+      parts.dresses.delete(object3D);
+    }
     if (!parts.dresses.has(object3D)) parts.dresses.set(object3D, (kind === 'gotchii' ? dressSoft : dressThing)(object3D, parts.materials));
     return parts.dresses.get(object3D);
   }

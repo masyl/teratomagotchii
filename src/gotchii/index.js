@@ -170,6 +170,7 @@ export function createGotchii(game) {
     blink[i].at = time + delay;
   }
 
+  const reachOf = () => (shape.size.reach > RADIUS ? shape.size.reach : undefined);
   const it = interactables.add({
     id: 'gotchii',
     kind: 'gotchii',
@@ -178,8 +179,8 @@ export function createGotchii(game) {
     pickRadius: RADIUS,
     pickCenter: (target) => gotchii.center(target),
     // Wider or higher than the ball: to be picked there too, where the ray meets him.
-    ...(shape.size?.reach > RADIUS && {
-      pickReach: shape.size.reach,
+    ...(shape.size && {
+      pickReach: reachOf(),
       meets: (ray) => ray.distanceSqToPoint(gotchii.center(p)) < RADIUS * RADIUS || (it.surfacePoint(ray, q), shape.met),
     }),
     /** Where the ray meets his squashed body. */
@@ -890,6 +891,7 @@ export function createGotchii(game) {
 
     update(dt) {
       time += dt;
+      become();
       ledger.update(dt);
       undo(dt);
       groom.update(dt);
@@ -903,6 +905,18 @@ export function createGotchii(game) {
       for (const slot in WORN) game.slots.guest(`gotchii.${slot}`)?.fit?.();
     },
   };
+
+  /** Whom the game has him be, when that is another one than he is drawn as. */
+  let shown = game.link?.state.body?.recipe;
+  function become() {
+    const next = game.link?.state.body?.recipe;
+    if (next === shown) return;
+    shown = next;
+    if (!model || model.isFixed) return;
+    if (model.become(next)) object.userData.isOther = true; // for src/stable
+    body.become();
+    it.pickReach = reachOf();
+  }
 
   /** His body under a tool: the skin gives, the hair shivers, he chews. */
   function reel(rule, point) {
