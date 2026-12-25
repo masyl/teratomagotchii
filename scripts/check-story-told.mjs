@@ -162,7 +162,7 @@ await check('what cannot be done says why, and what is not understood shows what
   assert.match(type('99'), /There is no number 99/);
   assert.match(type(''), /^What you can do:/);
   assert.match(type('take'), /1\. Take the sponge/);
-  assert.match(type('3'), /You take the brush/);
+  assert.match(type('4'), /You take the brush/);
   assert.equal(type('end'), 'No story is under way.');
   assert.equal(type('say'), 'Toma has nothing to say just now.');
   const { ok, why, refusal } = play.do('Toma takes the Kite.');
@@ -339,13 +339,13 @@ await check('giving up, and going where a story asks', () => {
 await check('what keeps him company at the bed, typed in both languages: the bottle, the rabbit, the pillow, the music box, the flashlight', () => {
   const typed = {
     en: [
-      ['go to the bed', /the hot-water bottle, the plush rabbit, the pillow, the music box, the flashlight/], ['take the pillow', /both hands/], ['take the bottle', /hot-water bottle/],
+      ['go to the bed', /the hot-water bottle, the plush rabbit, the pillow, the music box, the flashlight/], ['take the pillow', /You take the pillow/], ['put the pillow', /on the bed/], ['take the bottle', /hot-water bottle/],
       ['put the bottle beside him', /pink/], ['look at him', /warm and pink/], ['take the rabbit', /plush rabbit/], ['put the rabbit beside gotchii', /leans on it/], ['put him on the pillow', /sinks in/],
       ['lift him off the pillow', /back into the hollow/], ['wind the music box', /lullaby/], ['stop the music box', /middle of a bar/], ['touch the music box', /goes on/], ['turn on the flashlight', /in your hand first/],
       ['take the flashlight', /You take the flashlight/], ['turn on the flashlight', /Click.*before its last note/s], ['put the flashlight on the bed', /on the bed/], ['look at the flashlight', /It is on/],
     ],
     fr: [
-      ['aller au lit', /la bouillotte, le lapin en peluche, l'oreiller, la boîte à musique, la lampe de poche/], ["prendre l'oreiller", /deux mains/], ['prendre la bouillotte', /bouillotte/],
+      ['aller au lit', /la bouillotte, le lapin en peluche, l'oreiller, la boîte à musique, la lampe de poche/], ["prendre l'oreiller", /Tu prends l'oreiller/], ["poser l'oreiller", /sur le lit/], ['prendre la bouillotte', /bouillotte/],
       ['mettre la bouillotte contre lui', /rosit/], ['regarder gotchii', /tout rose/], ['prendre le lapin', /lapin/], ['mettre le lapin à côté de lui', /s'appuie/], ["mettre gotchii sur l'oreiller", /soupir/],
       ["enlever gotchii de l'oreiller", /creux de la couette/], ['remonter la boîte à musique', /berceuse/], ['arrêter la boîte à musique', /milieu d'une mesure/], ['toucher la boîte à musique', /reprend/], ['allumer la lampe de poche', /d'abord en main/],
       ['prendre la lampe de poche', /Tu prends la lampe de poche/], ['allumer la lampe de poche', /Clic.*dernière note/s], ['mettre la lampe de poche sur le lit', /sur le lit/], ['regarder la lampe de poche', /allumée/],
@@ -387,15 +387,15 @@ await check('from place to place: what is typed, what is held, what is out of re
   const { type, play } = game();
   assert.match(type('go'), /1\. Go to the bed\n2\. Go to the window\n3\. Go to the mirror\n4\. Go to the rug$/);
   assert.match(type('take the brush'), /You take/);
-  assert.match(type('walk to the window'), /^You go to the window, .*\nOn the windowsill: Gotchii\.\nYou hold the brush\.$/s);
+  assert.match(type('walk to the window'), /^You go to the window, .*\nOn the windowsill: the plant mister, .*, the geranium, Gotchii\.\nYou hold the brush\.$/s);
   assert.equal(type('go to the windowsill'), 'You are there already.');
   assert.equal(type('put the brush on the desk'), 'You cannot get to the desk from here.');
   assert.equal(type('put the brush'), 'You put the brush on the windowsill.');
   assert.equal(type('put the brush'), 'You do not hold the brush.');
-  assert.match(type('look'), /On the windowsill: Gotchii, the brush\./);
+  assert.match(type('look'), /On the windowsill: .*Gotchii.*the brush|On the windowsill: .*the brush.*Gotchii/);
   assert.match(type('go to the desk'), /On the desk: Gotchii, the sponge, the towel, the spoon,/);
   for (const typed of ['take brush', 'look at the brush']) assert.equal(type(typed), 'You cannot get to the brush from here.', typed);
-  assert.match(type('take'), /1\. Take the sponge\n2\. Take the towel\n3\. Take the spoon$/, 'what is here');
+  assert.match(type('take'), /1\. Take the sponge\n2\. Take the basin\n3\. Take the towel\n4\. Take the spoon\n5\. Take the bowl\n6\. Take the jar of candies$/, 'what is here');
   const french = game({ lang: 'fr' });
   for (const typed of ['aller au lit', 'va à la fenêtre', 'aller sur le tapis', 'va au miroir', 'aller au bureau']) assert.match(french.type(typed), /^Tu vas .*Ta main est libre\.$/s, typed);
   assert.deepEqual([play.place(), french.play.place()], ['Desk', 'Desk']);

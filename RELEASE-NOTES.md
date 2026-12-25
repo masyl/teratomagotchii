@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The text: "go to the window" goes there again
+
+- Typing "go to the window" (or "va à la fenêtre") asked whether the window or its glass was meant, since the glass became a thing of its own. It goes to the window again; the glass is "the window glass", "the pane" or "la vitre".
+
 ## 2026-12-25 · Pixel 3D: another body with "Texel shading"
 
 - With "Texel shading: Gotchii" on, a Gotchii that gets another body with other parts is drawn whole; parts of the one before could stay.
