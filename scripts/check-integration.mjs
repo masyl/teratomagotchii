@@ -2246,7 +2246,10 @@ async function suite(h, size, narrow) {
       const ball = game.objects.get('ball');
       const out = { held: game.controls.holding('right')?.id };
       game.controls.drop('all', { force: true });
-      him.sitOn('pillow.seat');
+      game.controls.setMode('both');
+      play.tap('gotchii');
+      play.tap('pillow', 2);
+      out.sat = [him.slot, game.link.state.facts.includes('Gotchii is on Pillow.')];
       const { x, y, z } = him.object3D.position;
       const said = [];
       const off = game.events.on('felt', ({ how }) => said.push(how));
@@ -2262,7 +2265,7 @@ async function suite(h, size, narrow) {
       play.fresh('right');
       return { ...out, errors: game.debug.errors };
     });
-    assert.deepEqual(s, { held: 'ball', met: true, after: ['pillow.seat', true], errors: [] });
+    assert.deepEqual(s, { held: 'ball', sat: ['pillow.seat', true], met: true, after: ['pillow.seat', true], errors: [] });
   });
 
   await check(`101 the music box, wound with the button, is stopped with a finger on its crank, and goes on${tag}`, async () => {

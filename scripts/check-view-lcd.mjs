@@ -8,11 +8,13 @@
 import assert from 'node:assert/strict';
 import { createCore } from '../src/game/core.js';
 import { can, is, plain, visible } from '../src/game/read.js';
+import { DESIGNS } from '../src/game/tattoos.js';
 import { missing } from '../src/views/lcd/font.js';
 import { fit, LAYOUTS } from '../src/views/lcd/fit.js';
 import { drawBars } from '../src/views/lcd/bars.js';
 import { crankOf, deedsOf, gripOf, isLampOn, lampOf, latchOf, nextLine, placeOf, PLACES, planOf, putDown, radioOf, stationOf, targetsOf, tuneOf } from '../src/views/lcd/model.js';
 import { drawScene, lasts } from '../src/views/lcd/scene.js';
+import { STAMPS } from '../src/views/lcd/tattoos.js';
 import { STRINGS } from '../src/views/lcd/strings.js';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
@@ -230,6 +232,30 @@ await pure('the dots show each state: every place, both hands full, every band, 
   return `dots between two bands: ${looks.join(', ')}`;
 });
 
+await pure('his water tattoos are stamps of nine dots, each another one; what the facts say of him can still be made out', () => {
+  assert.deepEqual(Object.keys(STAMPS), DESIGNS);
+  for (const [id, rows] of Object.entries(STAMPS)) assert(rows.length === 9 && rows.every((row) => /^[.#]{9}$/.test(row)), id);
+  assert.equal(new Set(Object.values(STAMPS).map(String)).size, DESIGNS.length);
+  const core = newGame();
+  const plain = drawScene({ state: core.state(), target: 'Gotchii' });
+  const [one, two] = Object.keys(core.state().tattoos.have);
+  core.control('tattoos', { put: { design: one, at: [-50, -25], turn: 0, size: 1.8 } });
+  const worn = drawScene({ state: core.state(), target: 'Gotchii' });
+  const count = (a, b) => a.bits.reduce((sum, bit, i) => sum + (bit !== b.bits[i] ? 1 : 0), 0);
+  assert(count(plain, worn) > 12 && count(plain, worn) < 90, `${count(plain, worn)} dots`);
+  assert.deepEqual(worn.seen(), plain.seen());
+  core.control('tattoos', { put: { design: two, at: [180, 0], turn: 0, size: 1.8 } });
+  assert.equal(count(worn, drawScene({ state: core.state(), target: 'Gotchii' })), 0, 'one on his back is not seen');
+  // Full of them he is still told by a glance.
+  const [first] = core.state().tattoos.on;
+  const full = Array.from({ length: 24 }, (_, i) => ({ ...first, design: DESIGNS[i], at: [i * 30 - 180, (i % 5) * 25 - 50] }));
+  for (const number of [0.1, 0.5, 0.9]) {
+    core.control('tell', `Gotchii has Hunger ${number}, has Dirt ${number}, has Tangle ${number}, has Fatigue ${number}.`);
+    const state = core.state();
+    for (const beat of [0, 1]) assert.deepEqual(drawScene({ state: { ...state, tattoos: { ...state.tattoos, on: full } }, target: 'Gotchii', beat }).seen(), drawScene({ state: { ...state, tattoos: { ...state.tattoos, on: [] } }, target: 'Gotchii', beat }).seen(), `at ${number}`);
+  }
+  return `${count(plain, worn)} dots`;
+});
 await pure('the device goes into every page and pane, whole dots of the screen, with room beside or over it', () => {
   const sizes = [[1280, 800], [1440, 900], [1920, 1080], [1024, 768], [390, 844], [390, 664, 3], [360, 740, 3], [844, 390, 3], [667, 375, 2], [636, 796], [386, 416], [386, 416, 3], [636, 396]];
   return sizes.map(([width, height, dense = 1]) => {

@@ -51,6 +51,7 @@ export function himOf(state, less = {}) {
     covered: Boolean(covers(state)),
     tucked: is(state, 'Gotchii is Tucked In'),
     warm: is(state, 'Gotchii is Warm'),
+    tattoos: state.tattoos?.on,
   };
 }
 const howOf = (state, thing, beat = 0) => (thing === 'Jar' ? { candies: Math.max(0, Math.min(12, Math.round(value(state, 'Jar', 'Candies') ?? 0))) } : thing === 'Musicbox' ? { turn: is(state, 'Musicbox is On') ? ((beat % 4) + 4) % 4 : 0 } : ownOf(state, thing));

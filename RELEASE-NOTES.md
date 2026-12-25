@@ -7,6 +7,33 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The hand brings a candy down beside Gotchii and in from below, just under his mouth, and goes back the same way: his face is free all the while.
 
 Known rough edges: as before.
+## 2026-12-24 · 3D realism: the magnifying glass magnifies
+
+- On the window sill the magnifying glass shows the paint under it about twice as large, cracks and all. A ladybird sleeps there for the winter; it is best seen through the glass.
+
+Known rough edges: only the sill is enlarged, not a thing that lies under the glass, and not him. The ladybird is painted on the board and does nothing. On a wide screen the glass lies in the shade of the geranium at noon, so it is easier to see close by.
+
+## 2026-12-24 · "Gone home" names only what is gone
+
+- When a full desk is opened again on a smaller screen, the line "No room here. Gone home: …" also named the hot-water bottle and the music box while they still lay on the desk. It names only what went home.
+
+## 2026-12-24 · The checks: four that looked at the wrong thing
+
+- Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
+
+## 2026-12-24 · The device: his tattoos
+
+- The little screen shows the water tattoos he wears on his front, each with a drawing of its own in nine by nine dots.
+- What is washed off goes there too, dot by dot.
+
+Known rough edges: where a tattoo lies under his mouth or an eye, only what sticks out is seen. Tattoos on his back are not shown. Tried in desktop Chrome, not on a real phone.
+
+## 2026-12-24 · From above: his tattoos
+
+- The view from above draws the water tattoos he wears: small, in that view's sixteen colours, where they are on him. The mirror there shows those on his back.
+- What is half washed off is half gone there too.
+
+Known rough edges: they are put on in 3D realism and in the pixel 3D only. There is no green among the sixteen colours; the dinosaur is blue. Tried in desktop Chrome, not on a real phone.
 
 ## 2026-12-24 · From above, a candy, and better hands
 
