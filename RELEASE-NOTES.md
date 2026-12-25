@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The editor: condition, movement, light, detail
+
+- Four more groups in the editor. **Condition and mood**: hungry, dirty, hair in knots, tired, wet, asleep, inside out. **Movement**: how soft, slow and wobbly he is, and a button that pokes him. **Light and background**: lamp, daylight or from behind, a plain colour, his skin tone. **Detail and graphics**: how many triangles and hairs, the textures, the pixels, a wireframe, and how many ms a picture takes.
+- How he moves is saved with him under his name, and "Use it in the game" takes it along to both 3D views. The other three groups are only how you look at him in the editor.
+
+Known rough edges: hunger is seen in the editor by his colour, and not yet in 3D realism in the game. "Hairs" is the most he may have, the fine down on his skin among them: patches that need fewer get fewer. More triangles than about 30 000 take a second or more to come.
+
 ## 2026-12-25 · The editor: use him in the game
 
 - In the editor, under "Who he is": "Use it in the game". The Gotchii you made is then the one of the game: 3D realism shows him at once, and its menu "Other shapes" has him by his name beside the four that were there. In the pixel 3D he is seen with "Shared model" on in the menu "Rendering".

@@ -1,7 +1,8 @@
 import { SHAPES } from '../../body/first/index.js';
 import { LIMITS } from '../../body/index.js';
-import { addPart, addStroke, kindsToAdd, twicePart, withMoles, withPart, withStroke, withSurface, withoutPart, withoutStroke } from './edit.js';
-import { fleshFields, moleFields, partFields, strokeFields, surfaceFields } from './fields.js';
+import { addPart, addStroke, kindsToAdd, twicePart, withFeel, withMoles, withPart, withStroke, withSurface, withoutPart, withoutStroke } from './edit.js';
+import { feelFields, fleshFields, moleFields, partFields, strokeFields, surfaceFields } from './fields.js';
+import { GROUNDS, LIT, PPI, PRESETS, SWITCHES, THREE_STEPS, detailFields, moodFields, nameOf } from './stage.js';
 import { LONGEST } from './store.js';
 
 /** The panel of the editor: groups that fold, made from the table (fields.js). It holds nothing of him: what he is, is asked, and what is done is told to `edit`. */
@@ -24,10 +25,11 @@ const written = (value, step) => String(Number(value.toFixed(step % 1 ? 2 : 0)))
 /**
  * now(): { recipe, base, from, saved: [{ name, recipe }], refused: { key, why } | null, held: the key of the row whose slider is held, turn: of the camera, canUndo, canRedo }.
  * game: { use, back }: of the game; now() has { body: `state.body`, isUsed } too.
+ * look(change of stage.js, { isDragged }): how he is looked at; now() has { stage, stageBase, drawn: { ms, triangles, hairs, size } }; poke(); tones: [{ id, hex }].
  * edit(change: recipe → recipe, { key: of the row, isDragged }); start(name, its recipe); names: { save, rename, remove }; undo, redo, reset; folded(keys that are open).
  * → { element, draw(), group(key, { build }) }
  */
-export function createPanel({ say, now, edit, start, names, game, undo, redo, reset, open, folded }) {
+export function createPanel({ say, now, edit, start, names, game, look, poke, tones, undo, redo, reset, open, folded }) {
   const button = (ui, text, press, more = {}) => make('button', { type: 'button', 'data-ui': ui, text, on: { click: press }, ...more });
   const chosen = { part: null, hair: null, stroke: null, mole: null };
   /** A name that is being given, or a deletion that is asked about: { what: 'rename' | 'delete', name }. */
@@ -35,14 +37,17 @@ export function createPanel({ say, now, edit, start, names, game, undo, redo, re
   let typed = '';
 
   // ─── One field ───
-  /** at: the row's own name. read(recipe) → what the field is of; write(recipe, change of that) → recipe. */
-  function row(at, field, { read, write }) {
+  const OF_HIM = { is: () => now().recipe, was: () => now().base, change: (fn, how) => edit(fn, how) };
+  /** How he is looked at is changed as he is, but is no step to go back to. */
+  const LOOKED = { is: () => now().stage, was: () => now().stageBase, change: (fn, how) => look(fn(now().stage), how) };
+  /** at: the row's own name. read(recipe) → what the field is of; write(recipe, change of that) → recipe. of: the recipe, or the stage. */
+  function row(at, field, { read, write, of: source = OF_HIM }) {
     const title = say(`editor.field.${field.name}`);
     const label = title.startsWith('editor.') ? field.key : title;
     const key = `${at}.${field.name}`;
-    const put = (value, isDragged = false) => edit((recipe) => write(recipe, (of) => field.set(of, value)), { key, isDragged });
+    const put = (value, isDragged = false) => source.change((all) => write(all, (of) => field.set(of, value)), { key, isDragged });
     const was = () => {
-      const of = read(now().base);
+      const of = read(source.was());
       return of && (!field.when || field.when(of)) ? field.get(of) : undefined;
     };
     const no = make('p', { class: 'no', role: 'status' });
@@ -79,12 +84,12 @@ export function createPanel({ say, now, edit, start, names, game, undo, redo, re
     return {
       node,
       draw() {
-        const of = read(now().recipe);
+        const of = read(source.is());
         if (!of) return;
         node.hidden = Boolean(field.when && !field.when(of));
         const value = field.get(of);
         const told = value ?? field.none;
-        node.toggleAttribute('data-unset', value === undefined);
+        node.toggleAttribute('data-unset', value === undefined || value === null);
         if (field.words) inputs[0].value = told ?? '';
         else {
           const [slider, number] = inputs;
@@ -261,6 +266,63 @@ export function createPanel({ say, now, edit, start, names, game, undo, redo, re
     },
   });
 
+  /** Of the stage: buttons of which one is chosen, or that are on or off. */
+  const one = (key, values, name, more = () => ({})) => chips(values.map((value) => button(`editor-${key}-${String(value).replace('#', '')}`, name(value), () => look({ [key]: value }), { 'aria-pressed': String(now().stage[key] === value), ...more(value) })));
+  const onOff = (key, isOn, change) => button(`editor-${key}`, say(`editor.stage.${key}`), change, { 'aria-pressed': String(isOn) });
+  const flip = (key) => onOff(key, now().stage[key], () => look({ [key]: !now().stage[key] }));
+  const whole = { read: (stage) => stage, write: (stage, change) => change(stage), of: LOOKED };
+  const swatch = (hex) => ({ class: 'swatch', style: `--of: ${hex}`, 'aria-label': hex, title: hex });
+  const picked = (key, value) => make('input', { type: 'color', value, 'data-ui': `editor-${key}-own`, 'aria-label': say('editor.stage.own'), title: say('editor.stage.own'), on: { change: ({ target }) => look({ [key]: target.value }) } });
+
+  group('mood', {
+    of: () => JSON.stringify([now().stage.asleep, now().stage.inside]),
+    build: (line) => [
+      make('p', { class: 'note', text: say('editor.stage.only') }),
+      ...moodFields.map((field) => line('stage', field, whole)),
+      chips([flip('asleep'), flip('inside')]),
+      make('p', { class: 'note', text: say('editor.stage.hunger') }),
+    ],
+  });
+  group('feel', {
+    build: (line) => [
+      chips([button('editor-poke', say('editor.poke'), poke)]),
+      ...feelFields.map((field) => line('feel', field, { read: ({ feel }) => feel ?? {}, write: withFeel })),
+    ],
+  });
+  group('light', {
+    of: () => JSON.stringify([now().stage.light, now().stage.ground, now().stage.tone]),
+    build() {
+      const { ground, tone } = now().stage;
+      return [
+        heading('editor.stage.light'), one('light', LIT, (name) => say(`editor.light.${name}`)),
+        heading('editor.stage.ground'), one('ground', GROUNDS, () => '', swatch), chips([picked('ground', ground)]),
+        heading('editor.stage.tone'),
+        chips([button('editor-tone-game', say('editor.stage.tone.game'), () => look({ tone: null }), { 'aria-pressed': String(tone === null) }), ...tones.map(({ id, hex }) => button(`editor-tone-${id}`, '', () => look({ tone: hex }), { 'aria-pressed': String(tone === hex), ...swatch(hex) })), picked('tone', tone ?? tones[0].hex)]),
+      ];
+    },
+  });
+  /** What the picture is made of now, and how long one takes. */
+  const drawn = make('p', { class: 'note', 'data-ui': 'editor-drawn' });
+  const detail = group('detail', {
+    of: () => JSON.stringify([now().stage.graphics, now().stage.wire]),
+    build(line) {
+      const { graphics } = now().stage;
+      const steps = (key, values, name) => chips(values.map((value) => button(`editor-${key}-${value}`, name(value), () => look({ graphics: { ...graphics, [key]: value } }), { 'aria-pressed': String(graphics[key] === value) })));
+      const named = (value) => say(`editor.step.${value}`);
+      return [
+        drawn,
+        heading('editor.stage.graphics'),
+        chips(Object.keys(PRESETS).map((name) => button(`editor-graphics-${name}`, named(name), () => look({ graphics: PRESETS[name], triangles: null, hairs: null }), { 'aria-pressed': String(nameOf(graphics) === name) }))),
+        heading('editor.stage.models'), steps('models', THREE_STEPS, named),
+        ...detailFields.map((field) => line('stage', field, whole)),
+        heading('editor.stage.textures'), steps('textures', THREE_STEPS, named),
+        heading('editor.stage.ppi'), steps('ppi', PPI, (value) => (value === 'screen' ? named('screen') : String(value))),
+        heading('editor.stage.more'),
+        chips([flip('wire'), ...SWITCHES.filter((key) => ['shadows', 'soft', 'flesh', 'hair', 'edges'].includes(key)).map((key) => onOff(`on-${key}`, graphics[key], () => look({ graphics: { ...graphics, [key]: !graphics[key] } })))]),
+      ];
+    },
+  });
+
   const title = make('h2');
   const [undoer, redoer, resetter] = [button('editor-undo', '', undo), button('editor-redo', '', redo), button('editor-reset', '', reset)];
   const told = make('p', { class: 'told', role: 'status', 'data-ui': 'editor-told' });
@@ -281,7 +343,9 @@ export function createPanel({ say, now, edit, start, names, game, undo, redo, re
     resetter.disabled = !isChanged;
     // What is refused is said at its slider; what has none, here.
     told.textContent = note ?? (refused && !refused.key ? say(`editor.no.${refused.why}`) : '');
-    for (const one of groups) one.draw();
+    for (const each of groups) each.draw();
+    const { ms, triangles, hairs, size } = now().drawn;
+    drawn.textContent = triangles ? say('editor.drawn', { ms: ms === null ? '–' : ms.toFixed(1), triangles, hairs, size: size.join(' × ') }) : '';
   }
-  return { element, draw };
+  return { element, draw, get isTimed() { return detail.node.open; } };
 }

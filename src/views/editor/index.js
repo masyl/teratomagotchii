@@ -6,11 +6,11 @@ import { SHAPES } from '../../body/first/index.js';
 import { tidy, validate } from '../../body/index.js';
 import { createSkin } from '../../core/skin.js';
 import { engineReady } from '../../render/engine.js';
-import { askedChoice, choiceFrom, ratioOf, specOf } from '../real/graphics/settings.js';
-import { lightOf } from '../real/lights.js';
+import { ratioOf } from '../real/graphics/settings.js';
 import { paper } from '../shared/paper.js';
 import { reasonOf } from './edit.js';
 import { createPanel, make } from './panel.js';
+import { STAGE, hungryTone, levelOf, stageFrom } from './stage.js';
 import { createStore } from './store.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
@@ -44,7 +44,10 @@ export async function mount({ root, link, page, engine }) {
   const query = asked();
   const store = createStore();
   const { all } = store;
-  const choice = askedChoice(query, choiceFrom(null)) ?? choiceFrom(null);
+  /** How he is looked at (stage.js). */
+  let stage = stageFrom(all.stage, query);
+  const { tones } = createSkin({ settings: { get: () => null, set() {} }, events: { emit() {} } });
+  const lookOf = () => ({ tone: hungryTone(stage.tone ?? hexOf(page.get('skin')), stage.hunger), dirt: stage.dirt, wet: stage.wet, tangle: stage.tangle, tired: stage.tired, asleep: stage.asleep || stage.inside, wire: stage.wire });
 
   // ─── What he is, and what he was ───
   let from = all.from;
@@ -76,8 +79,38 @@ export async function mount({ root, link, page, engine }) {
   /** Something else is in the picture, and that is what counts. */
   function take(next) {
     recipe = next;
-    scene?.show(recipe);
+    showNow(recipe);
     keep();
+    time();
+    panel.draw();
+  }
+  const showNow = (next, how = {}) => scene?.show(next, { inside: stage.inside, ...how });
+  /** Another light, another condition, finer: he is the same. */
+  function look(change, { isDragged = false } = {}) {
+    const was = stage;
+    stage = { ...stage, ...change };
+    const isOther = (...keys) => keys.some((key) => was[key] !== stage[key]);
+    if (isOther('light')) scene?.light(stage.light);
+    if (isOther('ground')) scene?.ground(stage.ground);
+    if (isOther('hunger', 'dirt', 'tangle', 'tired', 'wet', 'asleep', 'inside', 'tone', 'wire')) scene?.look(lookOf());
+    if (isOther('inside')) showNow(recipe);
+    // What has to be made anew waits until the slider is let go.
+    if (!isDragged) {
+      if (!same(stage, all.stage)) store.keep({ stage });
+      scene?.level(levelOf(stage));
+      resize();
+      time();
+    }
+    panel.draw();
+  }
+  /** What the picture is made of, and how long one takes; looked at only while somebody can read it. */
+  let drawn = { ms: null, triangles: 0, hairs: 0, size: [0, 0] };
+  async function time() {
+    if (!panel.isTimed) return;
+    await scene?.settled();
+    if (isGone || !scene?.shown) return;
+    const { mesh, hair } = scene.shown;
+    drawn = { ms: scene.time(), triangles: mesh.index.length / 3, hairs: hair.count, size: scene.drawnSize };
     panel.draw();
   }
   function edit(change, { key = null, isDragged = false } = {}) {
@@ -88,7 +121,7 @@ export async function mount({ root, link, page, engine }) {
     if (!wrong.length) drag.now = next;
     if (isDragged) {
       drag.key = key;
-      if (!wrong.length) scene?.show(next, { isDragged: true });
+      if (!wrong.length) showNow(next, { isDragged: true });
       // The rows stay as the hand has them; only what is said about them is new.
       return void panel.draw();
     }
@@ -194,11 +227,11 @@ export async function mount({ root, link, page, engine }) {
   const words = make('div', { class: 'words', role: 'status' }, [text, again]);
   const menu = page.menu();
   const panel = createPanel({
-    say, edit, start, names, game, undo, redo,
+    say, edit, start, names, game, look, tones, poke: () => scene?.poke(), undo, redo,
     reset: () => ((refused = null), settleOn(recipe, base)),
     open: all.open ?? OPEN,
-    folded: (keys) => store.keep({ open: keys }),
-    now: () => ({ body: link.state.body, isUsed: isUsed(), recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
+    folded: (keys) => (store.keep({ open: keys }), time()),
+    now: () => ({ stage, stageBase: STAGE, drawn, body: link.state.body, isUsed: isUsed(), recipe: drag?.now ?? recipe, base, from, saved: all.saved, refused, note, held: drag?.key ?? null, turn: scene?.camera.goal.turn ?? 0, canUndo: past.length > 0, canRedo: future.length > 0, isChanged: !same(recipe, base), name: nameOf(from) }),
   });
   const box = make('main', { class: 'editor', 'data-fast': page.fast }, [picture, words, panel.element, make('div', { class: 'menu' }, [menu])]);
   root.append(make('style', { text: STYLE }), box);
@@ -220,7 +253,7 @@ export async function mount({ root, link, page, engine }) {
   function shown({ isFine, isDragged, ms }) {
     took[isFine ? 'fine' : 'coarse'].push(Math.round(ms));
     if (message === 'editor.wait') tell(null);
-    if (!isDragged || !drag || judging) return;
+    if (!isDragged || !drag || judging || stage.inside) return;
     // While the slider moves on, another worker looks whether his skin goes through itself.
     const its = scene.shown.want;
     judging = true;
@@ -241,8 +274,8 @@ export async function mount({ root, link, page, engine }) {
     const [{ createScene }, { createTouch }] = await Promise.all([import('./scene.js'), import('../real/touch.js'), engineReady()]);
     if (isGone) return undefined;
     scene = createScene({
-      box: picture, level: specOf(choice).level, light: lightOf(query.get('light')), vision: page.get('vision'), fast: page.fast, isUsed: () => page.audible,
-      look: { tone: hexOf(page.get('skin')), dirt: 0, wet: 0, tangle: 0, tired: 0, asleep: false, tattoos: [] },
+      box: picture, level: levelOf(stage), light: stage.light, ground: stage.ground, vision: page.get('vision'), fast: page.fast, isUsed: () => page.audible,
+      look: { ...lookOf(), tattoos: [] },
       on: {
         shown,
         lost(error) {
@@ -254,7 +287,8 @@ export async function mount({ root, link, page, engine }) {
     });
     off = createTouch({ element: picture, scene, back: scene.home });
     resize();
-    scene.show(recipe);
+    showNow(recipe);
+    time();
     return undefined;
   }
   let starting = null;
@@ -268,7 +302,7 @@ export async function mount({ root, link, page, engine }) {
   }
   function resize() {
     const [w, h] = [picture.clientWidth, picture.clientHeight];
-    if (w && h) scene?.size(w, h, ratioOf(choice.ppi, w, h, devicePixelRatio || 1, page.touch));
+    if (w && h) scene?.size(w, h, ratioOf(stage.graphics.ppi, w, h, devicePixelRatio || 1, page.touch));
   }
 
   // ─── Keys ───
@@ -311,7 +345,7 @@ export async function mount({ root, link, page, engine }) {
     paper(box, page),
     link.on(() => panel.draw()),
     page.on(({ key, value }) => {
-      if (key === 'skin') scene?.look({ tone: hexOf(value) });
+      if (key === 'skin') scene?.look(lookOf());
       if (key === 'vision') scene?.vision(value);
       if (key === 'lang') tell(message), panel.draw();
     }),
@@ -341,7 +375,7 @@ export async function mount({ root, link, page, engine }) {
     shown: () => [],
     /** For the checks: what is edited, what is in the picture, and how long it took. */
     get now() {
-      return { recipe: drag?.now ?? recipe, from, took, refused, isFine: scene?.shown?.isWhole ?? false, triangles: scene?.shown ? scene.shown.mesh.index.length / 3 : 0, hairs: scene?.shown?.hair.count ?? 0 };
+      return { stage, drawn, recipe: drag?.now ?? recipe, from, took, refused, isFine: scene?.shown?.isWhole ?? false, triangles: scene?.shown ? scene.shown.mesh.index.length / 3 : 0, hairs: scene?.shown?.hair.count ?? 0 };
     },
     get scene() { return scene; },
     edit,

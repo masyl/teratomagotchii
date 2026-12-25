@@ -337,6 +337,7 @@ export function createScene({ box, first, recipe: given_ = null, inside, hair = 
     }
     const isOther = seenAs?.first !== want.first || seenAs.inside !== want.inside || seenAs.place !== want.place;
     now = seenAs = want;
+    motion.feel = next.recipe.feel;
     calm = 0;
     if (isOther) {
       idle = createIdle(next.recipe.seed);

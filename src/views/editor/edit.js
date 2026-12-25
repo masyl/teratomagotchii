@@ -64,6 +64,10 @@ export function addStroke(recipe, what, turn = 0) {
   return { recipe: withStrokes(room, [...room.flesh.strokes, stroke]), i: room.flesh.strokes.length };
 }
 
+export function withFeel({ feel = {}, ...recipe }, change) {
+  const next = change(feel);
+  return Object.keys(next).length ? { ...recipe, feel: next } : recipe;
+}
 export const withSurface = (recipe, change) => ({ ...recipe, surface: change(recipe.surface ?? {}) });
 export const withMoles = (recipe, change) => withSurface(recipe, (surface) => ({ ...surface, moles: change(surface.moles ?? []) }));
 

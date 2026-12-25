@@ -29,7 +29,7 @@ const mix = (a, b, t) => [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t);
 
 export function createSharedShape(body) {
   const ball = createShape();
-  const motion = createMotion();
+  const motion = createMotion(body.recipe.feel);
   const high = body.box.most[1];
   const near = NEAR * Math.max(RADIUS, high - REST_HEIGHT, ...[0, 2].flatMap((k) => [body.box.most[k], -body.box.least[k]]));
   const scale = new THREE.Vector3(1, 1, 1);
