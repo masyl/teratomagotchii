@@ -285,9 +285,9 @@ for (const size of [[1280, 800], [390, 844]]) {
       await p.page.waitForTimeout(500);
       assert.deepEqual(await turns(), []);
       await p.game((game) => game.closeups.close({ now: true }));
-      await ui('sound').click();
+      await pressBar(p.page, 'sound');
       await ui('sound-station').click();
-      await ui('sound').click();
+      await pressBar(p.page, 'sound');
       assert.deepEqual([await fact(), await turns()], ['Radio has Station "lofi".', ['control set Radio has Station "lofi".']]);
       await p.game((game) => game.sound.radio.reset());
       await p.page.waitForTimeout(100);

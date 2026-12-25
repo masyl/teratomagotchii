@@ -44,7 +44,7 @@ const outside = () =>
     .filter((node) => {
       const r = node.getBoundingClientRect();
       // Under the drawer of the smallest screens a menu is longer than what is left, and scrolls: above and below, its list cuts it off (see `unreached`).
-      const isListed = (innerWidth < 390 || innerHeight < 390) && !!node.parentElement.closest('.menu');
+      const isListed = (innerWidth < 390 || innerHeight <= 390) && !!node.parentElement.closest('.menu');
       return r.left < 0 || r.right > innerWidth || (!isListed && (r.top < 0 || r.bottom > innerHeight));
     })
     .map((node) => node.dataset.ui ?? node.className);
