@@ -150,11 +150,12 @@ export function createBody(shape, { hair, eyes, tones }) {
 
   // Beads of water that creep down while he is wet.
   const beadMaterial = worldMaterial({ color: '#cfeef6', emissive: '#2c5561' });
-  const beads = Array.from({ length: 11 }, (_, i) => {
+  const beads = Array.from({ length: 16 }, (_, i) => {
+    const n = i % 11;
     const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), beadMaterial);
     mesh.scale.set(1, 1.5, 1);
     group.add(mesh);
-    return { mesh, azimuth: ((i * 67) % 230) - 115, phase: (i * 0.37) % 1, speed: 0.05 + (i % 4) * 0.02, threshold: i / 14, skin: makeAnchor(PUCKER), lining: makeAnchor(PUCKER, true) };
+    return { mesh, azimuth: i < 11 ? ((i * 67) % 230) - 115 : 130 + n * 25, phase: (i * 0.37) % 1, speed: 0.05 + (i % 4) * 0.02, threshold: (n + (i < 11 ? 0 : 1.5)) / 14, skin: makeAnchor(PUCKER), lining: makeAnchor(PUCKER, true) };
   });
 
   // The lining keeps its own colour, whatever the skin.

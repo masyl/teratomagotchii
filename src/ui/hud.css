@@ -507,3 +507,16 @@
     padding: 3px 6px;
   }
 }
+
+/* Which tube is which, in its colours (src/objects/cream.js, remover.js). */
+#hud :is([data-ui='hair-cream'], [data-ui='hair-remover'])::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 15px;
+  margin-right: 9px;
+  background: linear-gradient(#c9566b 6px, #f3ead6 6px);
+}
+#hud [data-ui='hair-remover']::before {
+  background: linear-gradient(#4a86d8 6px, #f3ead6 6px);
+}

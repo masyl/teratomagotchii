@@ -1,6 +1,7 @@
 import { ORDER } from '../common.js';
 import { fleshMaterial, sheet, trickle, waterMaterial } from './flesh.js';
 import { colour } from './glsl.js';
+import { crownIn } from './hard.js';
 import { createSlitLife, dice } from './life.js';
 import { ringOf } from './living.js';
 
@@ -11,8 +12,9 @@ import { ringOf } from './living.js';
 export function createSlit(at, part, live, keep) {
   const { body } = at;
   const cap = body.caps.find(({ id }) => id === part.id);
+  const calm = body.recipe.surface?.calm ?? 0;
   const life = createSlitLife(part, body.recipe.seed);
-  const step = (seconds, look) => live.set(part.id, { part: life(seconds, look) * (live.worn ? 1 : 0) });
+  const step = (seconds, look) => live.set(part.id, { part: life(seconds, look) * (live.worn ? 1 - 0.6 * calm : 0) });
   if (!cap || !(part.open > 0.12)) return { step: () => {} };
   const random = dice(body.recipe.seed, part.id);
   const between = (a, b) => a + (b - a) * random();
@@ -50,6 +52,19 @@ export function createSlit(at, part, live, keep) {
     keep.put(gum, fleshMaterial(at, live, { colour: colour('#c0776e'), blood: colour('#a44c49'), grain: 9, bumps: 0.12, tone: keep.tone, own: 0.7, wet: 0.7, rough: 0.12 }), { name: `${part.id} gum` });
   }
 
+  // Its one blunt tooth hangs from the upper edge, before the tongue, and a little askew.
+  if (part.tooth !== undefined) {
+    const x = part.tooth * half;
+    const y = high * Math.sqrt(1 - part.tooth ** 2) + bow(x);
+    const [a, b] = [spot(x, y, 0.2), spot(x, y - 0.6, 0.1)];
+    const down = b.map((v, k) => v - a[k]);
+    const long = Math.hypot(...down);
+    const out = down.map((v) => v / long);
+    const front = part.out.map((v, k) => v - out[k] * out.reduce((sum, w, i) => sum + w * part.out[i], 0));
+    const face = Math.hypot(...front);
+    crownIn(at, { id: `${part.id} tooth`, position: a, out, up: front.map((v) => v / face), across: part.across, surface: a, wide: 0.31 * half, long: high + 0.42 * half }, keep);
+  }
+
   // ─── Spit ───
   const water = waterMaterial(at, live);
   const COUNT = 128;
@@ -72,7 +87,7 @@ export function createSlit(at, part, live, keep) {
 
   if (part.kind === 'mouth') {
     // A thread from edge to edge, thick where it clings.
-    for (const where of [between(0.3, 0.42), between(0.62, 0.7)].slice(0, random() < 0.6 ? 2 : 1)) {
+    for (const where of [between(0.3, 0.42), between(0.62, 0.7)].slice(0, calm ? 0 : random() < 0.6 ? 2 : 1)) {
       const j = Math.round((where * COUNT) / 2);
       const [a, b] = [edge[j], edge[COUNT - j - 2 - Math.round(4 * random())]];
       const thick = between(0.006, 0.009);

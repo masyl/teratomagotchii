@@ -47,6 +47,8 @@ export function bareOf(body) {
 
 export function growHair({ body, nodes, most }) {
   const { seed } = body.recipe;
+  /** One who is healthy has his hair in his patches, and no single ones that begin here and there. */
+  const isCalm = (body.recipe.surface?.calm ?? 0) > 0.5;
   const bare = bareOf(body);
   const hairs = [];
   const locks = [];
@@ -200,7 +202,7 @@ export function growHair({ body, nodes, most }) {
       lay(ground, {
         x, y, length, lock: lock.id, luck: random(), full, high: lock.lift + 0.1,
         thick: (rough ? 0.0062 : lerp(0.0021, 0.0034, random()) * lerp(0.8, 1.05, grown) * lerp(0.75, 1, full)) * (share < 1 ? share ** -0.55 : 1),
-        dark: rough ? 1 : clamp(0.42 + 0.3 * (random() - 0.5) + 0.1 * noise(x, y, 0.8)), give: 0.7 + 0.6 * random(), kind: rough ? KIND.coarse : KIND.fine,
+        dark: (rough ? 1 : clamp(0.42 + 0.3 * (random() - 0.5) + 0.1 * noise(x, y, 0.8))) + 1.8 * (part.dark ?? 0), give: 0.7 + 0.6 * random(), kind: rough ? KIND.coarse : KIND.fine,
       }, [
         { lead: lock.dry, tight: loose ? 0.05 : wisp.tight, off, out: wisp.out + (loose ? 0.5 : 0.09) * (random() * 2 - 1), lift: lock.lift * (loose ? 1.6 : 0.55 + 0.7 * random()), soon: 0.22, layer: wisp.layer, droop: 0.55, fly: loose ? 0.45 * random() : 0, wide: loose ? 0.045 : 0.013, waves },
         { lead: lock.mad, tight: 0.35 + 0.55 * wisp.tight, knot: lock.knotted ? lock.knot : 0, off, out: wisp.out * 2 + 0.55 * (random() * 2 - 1), lift: lock.lift * (1.1 + 1.3 * random()), soon: 0.3, layer: wisp.layer * 2, droop: 0.35, fly: loose ? 0.8 * random() : 0.12 * random(), wide: 0.07 + 0.08 * random(), waves },
@@ -211,7 +213,7 @@ export function growHair({ body, nodes, most }) {
   }
 
   // ─── Single coarse ones, where they should not be ───
-  if (!body.inside) {
+  if (!body.inside && !isCalm) {
     const random = randomOf(seed, 'stray');
     const places = [];
     for (const cap of body.caps) {
@@ -243,7 +245,7 @@ export function growHair({ body, nodes, most }) {
   }
 
   // ─── Lashes, only begun: few, uneven, more on the upper lid ───
-  for (const cap of body.caps) {
+  for (const cap of isCalm ? [] : body.caps) {
     if (cap.type !== 'lids' || cap.open < 0.12) continue;
     const random = randomOf(seed, `${cap.id} lashes`);
     const { grown } = cap.part;
@@ -282,7 +284,7 @@ export function growHair({ body, nodes, most }) {
   }
 
   // ─── A brow that is only begun, over an open eye that has no patch of hair there ───
-  for (const cap of body.inside ? [] : body.caps) {
+  for (const cap of body.inside || isCalm ? [] : body.caps) {
     if (cap.type !== 'lids' || cap.open < 0.12) continue;
     const random = randomOf(seed, `${cap.id} brow`);
     const noise = noiseOf(random);

@@ -206,7 +206,7 @@ objects arrive one at a time. Pair interactions come with the second object of t
 | 4.1 (released 2026-12-23) | Hair scissors | Haircuts, hair that grows back, clean-up |
 | 4.2 | Instant camera (released 2026-12-23, at the mirror since 4.0; a photo of the glass has the same bank of fog, without a shape. Photos can be stuck on the mirror since 2026-12-23) | Portraits kept and stuck on the mirror: a record of how he was cared for |
 | 4.3 (released 2026-12-23) | The sock puppet | One hand as a character (the first use of a hand with its own mind) |
-| 4.5 (released 2026-12-24, in every place) | The menu "Hair": grow, the razor, the hair cream (ARCHITECTURE §9.12) | Hair as long as one likes, half shaved, and in new places |
+| 4.5 (released 2026-12-24, in every place) | The menu "Hair": grow, the razor, the hair cream, the hair removal cream (ARCHITECTURE §9.12) | Hair as long as one likes, half shaved, in new places, and spots that stay bald for good |
 | 4.4 (released 2026-12-24) | The fog without a shape, the clothes in covers, no photo with a person | Nothing in the place tells what Toma looks like |
 
 ### Stage 5: the rug by the door

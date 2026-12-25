@@ -17,8 +17,9 @@ import { STYLE } from './style.js';
 const KEPT = 'ttg:real';
 /** In the room, in the light that is there; and the three lights of the simple desk. */
 const SEEN = ['room', ...Object.keys(LIGHTS)];
-/** The first is who he is when nothing was chosen; the keys 1, 2, 3 and the menu (shapes.js) have them in this order. */
-const FIRSTS = ['slumps', 'rises', 'spreads'];
+/** The first is who he is when nothing was chosen; the keys 1, 2, 3, 4 have them in this order, and the menu (shapes.js) in its own. */
+const FIRSTS = ['slumps', 'rises', 'spreads', 'round'];
+const LISTED = ['slumps', 'round', 'rises', 'spreads'];
 const LEVELS = ['full', 'middle', 'light'];
 /** ms that a word about the picture stands there. */
 const SAID = 6000;
@@ -87,7 +88,7 @@ export async function mount({ root, link, page }) {
   }
 
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
-  const shapes = createShapes({ page, names: FIRSTS, choose });
+  const shapes = createShapes({ page, names: LISTED, choose });
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
   const names = Object.keys(PLACES);
   const places = make('div', { class: 'firsts', role: 'group', 'data-ui': 'real-places' }, names.map((name) => make('button', { type: 'button', 'data-ui': `real-place-${PLACES[name]}` })));
@@ -142,8 +143,8 @@ export async function mount({ root, link, page }) {
     if (scene.now.inside) return say('real.name.inside', { at, light: inLight });
     const { turn, rise } = scene.camera.goal;
     const side = rise > 65 ? 'above' : ['front', 'right', 'back', 'left'][((Math.round(turn / 90) % 4) + 4) % 4];
-    const kinds = new Set(scene.parts().map(({ kind, open, surface }) => (kind === 'eye' && !(open > 0) ? 'bulge' : surface && kind)));
-    const parts = ['eye', 'bulge', 'mouth', 'tooth', 'nail', 'bone', 'scar', 'hair'].filter((kind) => kinds.has(kind)).map((kind) => say(`real.part.${kind}`));
+    const kinds = new Set(scene.parts().map(({ kind, open, tooth, surface }) => (kind === 'eye' && open > 0.8 ? 'round' : kind === 'eye' && !(open > 0) ? 'bulge' : tooth !== undefined ? 'smile' : surface && kind)));
+    const parts = ['round', 'eye', 'bulge', 'smile', 'mouth', 'tooth', 'nail', 'bone', 'scar', 'hair'].filter((kind) => kinds.has(kind)).map((kind) => say(`real.part.${kind}`));
     return say('real.name', { at, first: say(`real.name.${scene.now.first}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
   }
   function draw() {

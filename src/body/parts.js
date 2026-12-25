@@ -10,13 +10,13 @@ import { RADIUS } from './globe.js';
  * collar: how high the skin stands round it, of its size. more: the numbers and words only this kind has: [least, most] or a list of words.
  */
 export const KINDS = {
-  eye: { lift: 0.55, most: 100, sizes: [0.3, 1.9], lids: true, more: { open: [0, 1], lid: [0.04, 0.3], iris: ['brown', 'grey', 'green', 'blue', 'milk'], cloud: [0, 1], aimX: [-40, 40], aimY: [-40, 40] } },
-  mouth: { lift: 0, most: 0, sizes: [0.4, 2.6], hole: true, more: { open: [0, 1], gape: [0.1, 3], deep: [0.3, 5], lip: [0.03, 0.6], curve: [-0.8, 0.8] } },
+  eye: { lift: 0.55, most: 100, sizes: [0.3, 2.1], lids: true, more: { open: [0, 1], lid: [0.04, 0.3], iris: ['brown', 'grey', 'green', 'blue', 'milk', 'black'], wide: [0.4, 0.85], pupil: [0.2, 0.9], cloud: [0, 1], aimX: [-40, 40], aimY: [-40, 40] } },
+  mouth: { lift: 0, most: 0, sizes: [0.4, 2.6], hole: true, more: { open: [0, 1], gape: [0.1, 3], deep: [0.3, 5], lip: [0.03, 0.6], curve: [-0.8, 0.8], tooth: [-0.8, 0.8] } },
   orifice: { lift: 0, most: 0, sizes: [0.12, 1.6], hole: true, more: { open: [0, 1], gape: [0.1, 3], deep: [0.2, 5], lip: [0.03, 0.6], curve: [-0.8, 0.8] } },
   tooth: { lift: 0.45, most: 100, sizes: [0.12, 1.1], collar: 0.3, more: { shape: ['peg', 'molar', 'shard'] } },
   bone: { lift: 0.3, most: 100, sizes: [0.2, 3], collar: 0.15, more: { shape: ['knob', 'splinter', 'rib'] } },
   nail: { lift: 0.16, most: 100, sizes: [0.12, 0.9], more: { shape: ['flat', 'curl'] } },
-  hair: { lift: 0, most: 100, sizes: [0.3, 5], more: { length: [0.1, 9], thick: [0, 1], comb: [-180, 180] } },
+  hair: { lift: 0, most: 100, sizes: [0.3, 5], more: { length: [0.1, 9], thick: [0, 1], comb: [-180, 180], dark: [0, 1] } },
   scar: { lift: 0, most: 0, sizes: [0.2, 6], more: { stitches: [0, 30], age: [0, 1], bend: [-1, 1] } },
   thing: { lift: 0.5, most: 100, sizes: [0.1, 2.2], collar: 0.1, more: { what: ['button', 'bead', 'coin', 'pea', 'marble', 'screw', 'ear', 'hat', 'nose'], how: ['plugged', 'swallowed'] } },
 };

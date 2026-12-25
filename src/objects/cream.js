@@ -7,6 +7,7 @@ import { clamp, damp } from '../util/math.js';
 /**
  * The tube of hair cream (ARCHITECTURE §9.12): in the hand while the player uses it, and nowhere else (hairTools.js). A press on Gotchii's skin squeezes a dab on that
  * very place (`gotchii.groom.dab`); moved over it, the tube rubs it in. Where there is no place for one, the words over the action button say why.
+ * `tube()` makes any tube of that kind: the other one is in remover.js.
  */
 
 const WHITE = '#f3ead6';
@@ -21,27 +22,24 @@ const RUBS = 6;
 /** So long after the press at the latest there is a dab, s. */
 const LATEST = 0.4;
 
-function buildTube() {
+/** `colours`: { band, dark, drop }; `label(put)`: the drawing on it, 24 × 12. From the side one sees its rows 10, 11, 0 and 1, from the top down, and the columns 12 to 23 at the nozzle. */
+function buildTube({ band, dark: shade, drop: colour, label }) {
   const paper = worldMaterial({
     map: pixelTexture({
       size: [24, 12],
       seed: 311,
       draw(put, rng) {
         put(0, 0, WHITE, 24, 12);
-        put(0, 0, ROSE, 5, 12);
-        put(5, 0, ROSE_DARK, 1, 12);
-        // On the label: a round head with three hairs.
-        for (const at of [0, 12]) {
-          put(11 + at * 0, 4, ROSE, 5, 4);
-          for (const [x, y, h] of [[11, 1, 3], [13, 0, 4], [15, 2, 2]]) put(x, y, HAIR, 1, h);
-        }
+        put(0, 0, band, 5, 12);
+        put(5, 0, shade, 1, 12);
         for (let i = 0; i < 5; i++) put(17 + rng() * 6, rng() * 12, WHITE_DARK, 2, 1);
+        label(put);
       },
     }),
   });
-  const rose = worldMaterial({ color: ROSE });
-  const dark = worldMaterial({ color: ROSE_DARK });
-  const white = worldMaterial({ color: '#f6efdf', emissive: '#2e2a24' });
+  const rose = worldMaterial({ color: band });
+  const dark = worldMaterial({ color: shade });
+  const white = worldMaterial(colour);
   // Round at the nozzle, flat at its end.
   const skin = mesh(
     shape(byCm(new THREE.BoxGeometry(8, 2.6, 2.6, 6, 2, 2), 8), (v) => {
@@ -65,7 +63,8 @@ function buildTube() {
   return all;
 }
 
-function behave(game, it) {
+/** `dab(groom, where)` → what came of it: one of `works`, 'rub', or why nothing. */
+const behaves = ({ dab, works }) => function behave(game, it) {
   let squeeze = 0;
   /** Whether it was on him in the frame before: one press, one dab. */
   let was = false;
@@ -77,8 +76,8 @@ function behave(game, it) {
   let comes = null;
   const where = new THREE.Vector3();
   function squeezeOut(side) {
-    const { how } = game.gotchii.groom.dab({ point: where });
-    if (['new', 'larger', 'thicker'].includes(how)) {
+    const { how } = dab(game.gotchii.groom, { point: where });
+    if (works.includes(how)) {
       squeeze = 1;
       own.words = null;
       game.events.emit('act', { id: it.id, what: 'squeeze', by: 'player' });
@@ -133,11 +132,11 @@ function behave(game, it) {
     },
   };
   return own;
-}
+};
 
-export const CREAM = {
-  id: 'cream',
-  nameKey: 'object.cream',
+export const tube = ({ id, look, dab, works }) => ({
+  id,
+  nameKey: `object.${id}`,
   grab: {
     hands: 'one',
     pose: { one: 'grip' },
@@ -145,11 +144,29 @@ export const CREAM = {
     depthBias: 0.6,
   },
   pickRadius: 3.8,
-  build: buildTube,
-  behave,
+  build: () => buildTube(look),
+  behave: behaves({ dab, works }),
   tip: [-5, 0, 0],
   tipRadius: 2,
   /** The camera comes near with it (§10.7). */
   closeWork: { lift: 0.25 },
-  use: { kind: 'cream', own: true },
-};
+  use: { kind: id, own: true },
+});
+
+export const CREAM = tube({
+  id: 'cream',
+  look: {
+    band: ROSE,
+    dark: ROSE_DARK,
+    drop: { color: '#f6efdf', emissive: '#2e2a24' },
+    // A round head with three hairs.
+    label(put) {
+      put(15, 11, ROSE, 5, 1);
+      put(15, 0, ROSE, 5, 2);
+      for (const x of [15, 17, 19]) put(x, 10, HAIR, 1, 1);
+      put(17, 11, HAIR);
+    },
+  },
+  dab: (groom, at) => groom.dab(at),
+  works: ['new', 'larger', 'thicker'],
+});

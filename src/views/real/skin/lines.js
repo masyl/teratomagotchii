@@ -63,9 +63,11 @@ const anywhere = (random) => {
 export function vessels(body) {
   const { surface = {}, seed } = body.recipe;
   const amount = surface.veins ?? 0;
+  /** Of a healthy skin there is none to be seen. */
+  const share = 1 - (body.inside ? 0 : surface.calm ?? 0);
   const random = dice(seed + 77);
   const all = [];
-  const trunks = Math.round(4 + amount * 18);
+  const trunks = Math.round((4 + amount * 18) * share);
   const from = [];
   for (let i = 0; i < trunks; i++) {
     const deep = random();
@@ -77,11 +79,11 @@ export function vessels(body) {
   // Small red ones, close to the skin, where it is thin: round what opens or lifts it, and here and there.
   const near = body.parts.filter(({ kind }) => ['eye', 'mouth', 'tooth', 'scar'].includes(kind));
   const spots = [
-    ...near.flatMap((part) => Array.from({ length: part.kind === 'eye' ? 16 : 8 }, () => {
+    ...near.flatMap((part) => Array.from({ length: Math.round((part.kind === 'eye' ? 16 : 8) * share) }, () => {
       const [a, r] = [random() * Math.PI * 2, part.size * (0.9 + 1.3 * random())];
       return body.beside(part.id, r * Math.cos(a), r * Math.sin(a));
     })),
-    ...Array.from({ length: Math.round(24 + 60 * (surface.mottle ?? 0)) }, () => anywhere(random)),
+    ...Array.from({ length: Math.round((24 + 60 * (surface.mottle ?? 0)) * share) }, () => anywhere(random)),
   ];
   for (const dir of spots) for (let k = 2 + Math.floor(random() * 4); k > 0; k--) all.push(...grow(random, { dir, heading: random() * 6.3, long: 0.15 + 0.55 * random() ** 2, wide: 0.004 + 0.005 * random(), deep: 0, red: 0.3 + 0.7 * random(), wander: 1.1, forks: 2, step: 0.022, thinner: 0.5 }));
   if (body.inside) {
