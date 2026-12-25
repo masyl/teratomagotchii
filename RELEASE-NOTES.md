@@ -9,6 +9,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The hard white shine that lay on his head in daylight, where no sun came to him, is gone. When the picture is made simpler, the old one stays until the new one is there.
 
 Known rough edges: in the morning sun he is much too bright. The TV is always off here, nobody stands behind the door and no notes come: the game has no words for them yet. The things lie where they lie at the start of the game. The rug looks a little like cross-stitch. Not verified: a real phone, Safari and Firefox, slower computers.
+## 2026-12-24 · Slumped first in 3D realism
+
+- In 3D realism Gotchii opens as Slumped, for everybody, also if you had tried another one of the three.
+- The three buttons are gone from under him. One button, "Other shapes", opens a small menu with Slumped, Upright and Spread out. A choice closes it, and so do Esc, ✕ and a press elsewhere. The keys 1, 2 and 3 work as before.
+- What you choose from now on is kept for the next visit.
+
+Known rough edges: the Gotchii that looks like the one in the pixel room is not there yet; it will join the same menu. While the menu is open it covers a little of him from below. Not verified: a real phone, Safari, Firefox, a real screen reader.
+
 ## 2026-12-24 · 3D realism: Gotchii on his real windowsill
 
 - The third real place: the **window**. The sill with its chipped paint, the geranium, the avocado, the snow globe and the magnifier, and behind the old glass the roofs, the sky of the hour, and by day three birds on the wire.

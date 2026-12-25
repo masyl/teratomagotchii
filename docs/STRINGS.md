@@ -557,7 +557,9 @@ The view `real`: `src/views/real/strings.js`. `real.name` is the name of its pic
 
 | Key | English | Français |
 | --- | --- | --- |
-| `real.first` | Which body he has, in this view alone | Le corps qu’il a, dans cette vue seulement |
+| `real.shapes` | Other shapes | Autres formes |
+| `real.shapes.now` | Other shapes. Now: {name} | Autres formes. Maintenant : {name} |
+| `real.first` | His shape, in this view alone | Sa forme, dans cette vue seulement |
 | `real.first.slumps` | Slumped | Affalé |
 | `real.first.rises` | Upright | Dressé |
 | `real.first.spreads` | Spread out | Étalé |

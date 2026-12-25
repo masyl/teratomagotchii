@@ -1,7 +1,9 @@
 /** The words of the view `real` (docs/STRINGS.md). */
 export const STRINGS = {
   en: {
-    'real.first': 'Which body he has, in this view alone',
+    'real.shapes': 'Other shapes',
+    'real.shapes.now': 'Other shapes. Now: {name}',
+    'real.first': 'His shape, in this view alone',
     'real.first.slumps': 'Slumped',
     'real.first.rises': 'Upright',
     'real.first.spreads': 'Spread out',
@@ -55,7 +57,9 @@ export const STRINGS = {
     'real.place.mirror': 'Mirror',
   },
   fr: {
-    'real.first': 'Le corps qu’il a, dans cette vue seulement',
+    'real.shapes': 'Autres formes',
+    'real.shapes.now': 'Autres formes. Maintenant : {name}',
+    'real.first': 'Sa forme, dans cette vue seulement',
     'real.first.slumps': 'Affalé',
     'real.first.rises': 'Dressé',
     'real.first.spreads': 'Étalé',
