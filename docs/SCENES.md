@@ -85,6 +85,8 @@ plush rabbit, the music box and the flashlight, which are on the bed (their warm
 
 ## 5. Interactions
 
+What is built of parts 5.1 and 5.2 can be tried on the stages of the zoo (`src/views/zoo/`, VIEWS.md part 16): a new row of these tables needs a line in `tries.js`, or a reason in its `WAITS`.
+
 Gotchii's states today are hunger, dirt, tangle, fatigue and wet, with grossness derived from them.
 Several interactions below want states that do not exist yet. They are marked and proposed here,
 not decided: **warmth** (cold ↔ too hot), **mood** (bored or anxious ↔ content), **health** (small

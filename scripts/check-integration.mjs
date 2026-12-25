@@ -4101,6 +4101,22 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('view=told&fast=1', '__ttg');
       assert.equal(await facts(), state);
     });
+    if (!narrow) await check('149 in the zoo he is another and sits on another stage, and the game knows nothing of it', async () => {
+      await visit('view=told&fast=1', '__ttg');
+      const facts = () => p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts]));
+      const state = await facts();
+      await p.page.locator('[data-ui="page-menu"] button').first().click();
+      await p.page.locator('[data-menu="show-zoo"]').click();
+      await p.page.waitForFunction(() => window.__ttg?.views[0]?.stages);
+      await p.page.locator('[data-ui="zoo-next"]').click();
+      await p.page.locator('[data-ui="zoo-more"]').click();
+      await p.page.locator('[data-ui="zoo-wet"]').click();
+      const seen = await p.ttg((ttg) => (ttg.views[0].game.time.advance(1), [ttg.views[0].stage.id, ttg.views[0].game.gotchii.wet > 0.9, ttg.views[0].game.objects.list.map(({ id }) => id)]));
+      assert.deepEqual(seen, ['feed', true, ['spoon', 'bowl', 'jar']]);
+      assert.equal(await facts(), state);
+      await visit('view=told&fast=1', '__ttg');
+      assert.equal(await facts(), state);
+    });
   } finally {
     await p.close();
   }

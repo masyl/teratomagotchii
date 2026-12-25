@@ -164,6 +164,8 @@ for (const [place, on, thing] of [['Window', 'Magnifier', 'Mister'], ['Mirror', 
 }
 still('toys-drawn', '', { at: 'afternoon', said: ['Toma goes to Floor.', 'Toma takes Markers.', 'Toma draws on Paper.', 'Toma opens Markers.', 'Toma draws on Paper.', 'Toma opens Markers.', 'Toma draws on Gotchii.', 'Toma draws on Gotchii.'], aim: { on: 'Paper' } });
 still('toys-photos', '', { at: 'afternoon', said: ['Toma goes to Mirror.', 'Toma takes Camera.', 'Toma pokes Camera.', 'Toma pokes Camera.', 'Toma takes Photo One.', 'Toma shakes Photo One.', 'Toma puts Photo One on Mirror.'], aim: { on: 'Photo One' } });
+still('carry-held', '', { at: 'afternoon', said: ['Toma takes Basin.', 'Toma takes Bowl.', 'Toma goes to Bed.'] });
+still('carry-laid', '', { at: 'afternoon', said: ['Toma takes Basin.', 'Toma takes Jar.', 'Toma goes to Bed.', 'Toma puts Basin on Bed.', 'Toma puts Jar on Bed.', 'Toma takes Pillow.'] });
 still('mirror', '', { said: ['Toma goes to Mirror.'], aim: { on: 'Hat' } });
 still('mirror-390', '-390', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma puts Hat on Gotchii.', 'Toma takes Sock.'], aim: { on: 'Gotchii' } });
 still('mirror-eyes', '', { said: ['Toma goes to Mirror.', 'Toma takes Hat.', 'Toma pulls Hat on Gotchii.'], set: 'Hat is Cut.', aim: [100, 100] });

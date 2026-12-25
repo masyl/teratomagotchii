@@ -411,7 +411,8 @@ export class GrabSystem {
       now.goal = goal.point;
     }
     const reached = sides.map((side) => points[side]).filter(Boolean);
-    const moved = Math.max(0, ...reached.map((p) => p.from.distanceTo(p.point)));
+    // Across the line of sight: a finger that is still goes on into soft skin, and that is no stroke.
+    const moved = Math.max(0, ...reached.map((p) => new THREE.Vector3().subVectors(p.point, p.from).projectOnPlane(spot.ray.direction).length()));
     let verb = press.verb;
     if (it.touch.trace && reached.length) verb = 'trace';
     else if (moved > STROKE_AFTER && it.touch.stroke) verb = 'stroke';

@@ -10,6 +10,28 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The slider for his triangles goes from 6,000 to 60,000.
 
 Known rough edges: on the spot where a part was, shade and folds come right a moment after the slider is let go. Adding or removing a part, and turning him inside out, still take about half a second. With the models on High he follows slower, two or three pictures a second.
+## 2026-12-25 · Basin, bowl, jar and pillow can be carried in every view
+
+- Until now only the hands of the pixel 3D could carry them. Now they are taken, carried to another place and put down in every view: wash Gotchii on the rug with the basin beside him, give him candies in bed, or let him sit on his pillow at the window.
+- From above, a press on the basin or the bowl takes it. A press on the jar still gives him a candy and one on the pillow still seats him; to take these two, use the button at the bottom right ("Take") while the hand is over them, or the menu.
+- Where the basin is, the sponge can be soaked; where the bowl is, the spoon can be filled.
+
+Known rough edges: outside the pixel 3D each is carried in one hand, water and all. The pillow stands up as a wall only in the pixel 3D. Large things hide Gotchii while they are in the hand over him. Not tried on a real phone.
+
+## 2026-12-25 · The shared model: a finger held still is a press
+
+- With "Shared model" on, a finger that is held still on Gotchii is felt as a press. Before, it sank so far into his soft skin that he took it for a stroke as well.
+
+Known rough edges: played with the mouse and with an emulated finger, not on a real phone.
+## 2026-12-25 · The zoo
+
+- "Zoo" is new at the end of the menu "Views": 13 small stages on a bare table, each with Gotchii and only the objects that belong together. Washing, feeding, hair, wet and dry, clothes, blanket and pillow, keeping warm, lulling, light and shadow, toys, drawing, water tattoos, looking.
+- A list says what can be tried on the stage, and ticks each thing once it has happened. "Start again" puts the stage back at once.
+- "Set up" makes him wet or turns him inside out, changes the light, takes an object away and adds any other. His condition, and hair and tattoos, are in the bar as in the room.
+- Page Up and Page Down go from stage to stage, R starts again. Nothing done in the zoo touches the game.
+
+Known rough edges: what needs the window, the mirror, the door or the small TV has no stage yet (the glass, the plant, the sun through the magnifying glass, a photo in the mirror, the ball under the door, the controllers). It is in the pixel 3D only; 3D realism comes. In the dark one sees very little until the flashlight is on. Nobody has listened to the sounds.
+
 ## 2026-12-25 · The shared model: any shape is cared for, and what he wears fits
 
 - With "Shared model" on, a Gotchii of another shape than the round one can be fed, washed and brushed like the round one, all the way to his edge. Before, the spoon missed a mouth low on his side and was put down behind him, and the sponge jumped up when it slid off his widest part.

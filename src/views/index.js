@@ -17,6 +17,7 @@ export const VIEWS = {
   real: { load: () => import('./real/index.js'), nameKey: 'view.real', looks: true, draws: 'asks' },
   editor: { load: () => import('./editor/index.js'), nameKey: 'view.editor', looks: true, draws: 'asks' },
   museum: { load: () => import('./museum/index.js'), nameKey: 'view.museum', owns: true, looks: true, draws: true, aside: true },
+  zoo: { load: () => import('./zoo/index.js'), nameKey: 'view.zoo', owns: true, looks: true, draws: true, aside: true },
 };
 
 export const DEFAULT_VIEWS = ['3d'];

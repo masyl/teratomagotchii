@@ -5,7 +5,9 @@ import { is, markOf, thingsAt } from '../../game/read.js';
 export const HIM = [48, 51];
 /** On the pillow he sits higher. */
 export const ON_PILLOW = 5;
-export const hisSeat = (state) => [HIM[0], HIM[1] - (is(state, 'Gotchii is on the Pillow') ? ON_PILLOW : 0)];
+/** While the pillow is in a hand he is not on it, here. */
+export const isSeated = (state) => is(state, 'Gotchii is on the Pillow') && is(state, `Pillow is on ${state.here}`);
+export const hisSeat = (state) => [HIM[0], HIM[1] - (isSeated(state) ? ON_PILLOW : 0)];
 
 const MARKS = {
   Desk: {
