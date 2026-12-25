@@ -179,7 +179,7 @@ export function createShell({ page, say, menu, on }) {
     placeAt: controls.placeAt,
     stationAt: controls.stationAt,
     turnOf: controls.turnOf,
-    /** layout: 'wide' or 'tall'; unit: the px of one dot; under: the room under the device, px. */
+    /** layout: 'wide', 'tall' or 'low'; unit: the px of one dot; under: the room under the device, px. */
     place(layout, unit, under) {
       const { size, out, parts: where } = LAYOUTS[layout];
       // Under the device where there is room for it, else over the lowest part of its glass, where it covers no control.

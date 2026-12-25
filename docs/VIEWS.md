@@ -579,7 +579,7 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 
 | Thing | Squares | In the hand it is held by | Slots it fits, first wins |
 | --- | --- | --- | --- |
-| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; H3 `gotchii.under` |
+| Gotchii | 4 × 4 | stays in his place | is a host: `gotchii.top`, `gotchii.side`; on the pillow he has its squares (`pillow.seat`) |
 | Basin | 5 × 5 | stays | is a host: `basin.water`, `basin.rim`, `basin.edge` |
 | Bowl | 4 × 4 | stays | is a host: `bowl.mush` |
 | Jar | 2 × 2 | stays | |
@@ -588,11 +588,11 @@ nearest({ grid, taken, footprint, aim, … }) → { c, r, x, z, w, d, quarter, t
 | Brush | 5 × 2 | the end of its handle | `gotchii.side`, beside him, turned a quarter |
 | Spoon | 5 × 2 | the end of its handle | `bowl.mush` |
 | Blanket | 3 × 2, folded | its near right corner | none of the view's own: round him it is where the game says it is (`Blanket is on Gotchii.`), in `gotchii.cover`, which is never kept in the record and closes `gotchii.top`. Its two ends are targets of their own until they are tucked in |
-| Pillow | 4 × 4 | its near edge, both hands drawn | `gotchii.side` (as a wall); Gotchii on it: `pillow.seat` |
-| Bottle | 3 × 2 | its neck | `gotchii.under`, `gotchii.side` |
-| Rabbit | 2 × 2 | round its middle | `gotchii.top`, `gotchii.side` |
-| Music box | 3 × 2 | its near right corner; the other hand winds | `pillow.under` |
-| Flashlight | 2 × 2 | round its body | `gotchii.side` |
+| Pillow | 4 × 4 | stays: the text does not have it carried | none. A press on it puts him on it, `pillow.seat`, or takes him off: the game says which |
+| Bottle | 3 × 2 | its neck | none of the view's own: beside him (`gotchii.side`) while the game says `Bottle is at Gotchii.` |
+| Rabbit | 2 × 2 | round its middle | the same, `Rabbit is at Gotchii.`, sitting up |
+| Music box | 3 × 2 | its near corner, the crank toward the other hand, which winds | none; its crank is a target of its own |
+| Flashlight | 2 × 2 | round its body, the glass away from the hand | none |
 
 The footprints are the 3D's `footprint.half` in squares of 3.8 cm; `check-view-top` holds the table against `src/objects/defs.js` and `bed.js`, slots by name included, so the two cannot drift apart. A thing the table does not know is a parcel of 2 × 2.
 
@@ -601,7 +601,7 @@ Where things lie when nothing else is known, by their marks (column, row of the 
 | | wide, 24 × 9 | upright, 12 × 14 |
 | --- | --- | --- |
 | Desk | Gotchii 10,3 · Basin 2,0 · Bowl 18,0 · Sponge 2,6 · Towel 6,6 · Brush 17,7 · Spoon 17,5 · Jar 11,0 | Gotchii 4,5 · Basin 0,0 · Bowl 8,0 · Sponge 0,5 · Towel 0,8 · Brush 6,12 · Spoon 7,10 · Jar 5,0 |
-| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 15,6 | Gotchii 4,5 · Pillow 0,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
+| Bed | Gotchii 10,3 · Pillow 16,0 · Rabbit 7,2 · Music box 2,3 · Flashlight 21,6 · Bottle 4,6 · Blanket 16,6 | Gotchii 4,5 · Pillow 1,0 · Rabbit 10,3 · Music box 8,0 · Flashlight 0,8 · Bottle 0,5 · Blanket 7,10 |
 | Window, Mirror, Floor | Gotchii 10,3 | Gotchii 4,5 |
 | the spare marks, as aims, in all five | One 8,1 · Two 15,1 · Three 17,6 | One 6,2 · Two 10,7 · Three 3,12 |
 
@@ -757,6 +757,7 @@ when there is no such thing, with both hands round Gotchii `Toma flips Gotchii.`
 | Dialogue | **Outside the screen**: bubbles of real text that come out of the speaker grille and pile up beside the device, each with its sound. The lines Toma can say are bubbles that are buttons. The story and its beats are a note stuck beside the device, each beat a checkbox. The last turn stays whole, and four in all; none goes by a timer. What Do does now stands under them. What is said is `aria-live`. |
 | Sounds (`synth.js`) | Toma: `speak()`, square, middle. The narrator and a telling: two soft triangle notes. A refusal: two low buzzes. A beat done: three notes up. Resolved: four. Each control: a click of its own. Gotchii: a short noise chirp. |
 | 390 × 844 | The device at the bottom, 3 px a dot (288 × 192), higher than wide (366 × 528): the controls do not fit beside the screen, so they stand over and under it. The bubbles in the 270 px over it; the note folded to its title and its boxes, a press opens it. |
+| 844 × 390 | The device at the left, 3 px a dot, the glass in its middle and the controls in a column at both sides of it, those used most under the right thumb; the bubbles at its right under the note, which is one line until it is pressed. Where the bars of a browser leave less height the dots get smaller, in whole dots of the screen. |
 | 1280 × 800 | The device left of the middle, 4 px a dot (384 × 256); the bubbles in a column at its right, the note at its left. |
 | Any other size | `fit.js`: the larger of the two shapes that leaves room for the bubbles beside or over it, a whole number of the screen's pixels to a dot. |
 
@@ -875,7 +876,7 @@ ARCHITECTURE.md, STORY.md and TOLD.md that it makes false, and writes what it bu
 | | H3 | the bed's things and their slots, tucking him in, `BEDTIME` driven; the phone gone through with fingers in both directions; a last pass over all pictures | the same | H2, W2 | `check-view-top` |
 | `lcd` | L1 | the screen, the three buttons, the dial, the bubbles and their sounds; `VISITOR` driven | `src/views/lcd/**`, `scripts/check-view-lcd.mjs` | C1 | `check-view-lcd` |
 | | L2 | the whole shell: pads, lamp, crank, latch, talk, bars, grille | the same | C1 | the same |
-| | L3 (the slider, the wheel, the bed and `BEDTIME` done 2026-12-24) | the place slider, the radio wheel, the bed, `BEDTIME` driven; the phone in both directions | the same | W1, W2, W3 | the same |
+| | L3 (done 2026-12-24) | the place slider, the radio wheel, the bed, `BEDTIME` driven; the phone in both directions | the same | W1, W2, W3 | the same |
 | `live` | V1 | `tell.mjs --serve`, the remote link, the save in a file | `scripts/tell.mjs`, `scripts/lib/serve.mjs`, `src/host/links/remote.js`, `.gitignore` (`.ttg/`), `scripts/check-views-live.mjs` | C1 | `check-views-live`, `check-story-told` |
 | `told` | V2 | the told view whole: beats, groups, a screen reader gone through | `src/views/told/**`, `scripts/check-view-told.mjs` | C1 | `check-view-told` |
 | `places` | W1 (done 2026-12-24) | `Going`, `Following`, `asked` answered by a sentence, the 3D's cut driven by the fact | `world/room.story`, `src/views/three/places.js`, `src/scene/index.js`, `src/objects/travel.js`, `scripts/check-places.mjs`, `check-scene.mjs`, `check-carry.mjs`; and, their lines about places alone: `src/story/index.js`, `window.js`, `src/gotchii/index.js` (the `scene` listener) | C2 | those, `check-core`, `check-view-3d` |
@@ -1060,6 +1061,19 @@ Decided:
 - **The blanket is teal and white checks**, as the text says it is green ones; it was red.
 - **On a phone on its side** a finger's plan does not put a hand on the words any more: they lie over the picture and swallowed the press.
 
+**H3, second part, 2026-12-24: what keeps him company.** The bottle and the rabbit go beside him, he goes on the pillow and off it, the music box is wound, stopped and let go on by its crank, the flashlight shines. Each with one
+press of a mouse, a finger or Enter where it lies, and nothing of it only in the menu. `src/objects/lullaby.js` (new, out of `musicbox.js`): the tune as notes, for the 3D and for this view.
+
+Decided:
+
+- **Where the game has a fact, the view has no slot of its own.** 11.3 named slots that the text does not know: under the blanket, under the pillow, on the crown (the rabbit), beside him (the pillow, the flashlight). They are not
+  built: they would be seen in this view alone, and from above most of them would be hidden. What the game says is beside him lies at the side that was nearer to the hand, a square farther while the blanket's ends hang there.
+- **On the pillow** he sits 14 px higher; the near edge of the pillow stays free, and a press on it takes him off. The hollow in the duvet stays.
+- **What is held works by the action button**: the flashlight's switch by the thumb, the crank by the other hand. A press on the bed puts it down, and `Q`.
+- **The flashlight throws a round of light** ahead of the hand, on the wall or the bed: what is there gets a tone lighter, also under a lamp. No shadow is thrown. In his eyes, he squints.
+- **The lullaby is the 3D's tune**, heard where the box is, while this pane is the one in use; slower for the last thing that Toma does before it is down.
+- **The target of a thing that is partly covered** is a part that is free.
+
 ### lcd
 
 **L1, 2026-12-24: the screen, the three buttons, the dial, the bubbles.** `index.js` (mount, keys, `plan`, `shown`), `model.js` (what the dial is on and what can be done with it: pure), `fit.js` (where
@@ -1093,6 +1107,8 @@ Decided:
 - **Muting cuts off** what still sounds. The click of the grille is heard while it is open.
 - **What moves by itself is heard**: the switch, the latch and the grips, whoever did it.
 - **The device is taller than in L1** (172 × 134 and 122 × 176 dots), for the words; on a phone the bubbles stand closer for it.
+
+**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32.
 
 **L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.
 

@@ -4,15 +4,16 @@ import { RAZOR } from './razor.js';
 import { REMOVER } from './remover.js';
 
 /**
- * The razor and the two tubes, hair cream and hair removal cream (ARCHITECTURE §9.12). They are no things of a place: the menu "Hair" puts one into the working hand, and it is gone when it is put
+ * The razor and the two tubes, hair cream and hair removal cream (ARCHITECTURE §9.12), and by the same rules what puts a water tattoo on him (tattooTools.js). They are no things of a place: the menu "Hair" puts one into the working hand, and it is gone when it is put
  * away, by the menu, the action button, Escape or Q, by whatever else is taken, by a close-up, another place or a reset. So they have no footprint, no slot and nothing to save; `passing`
  * says to the controls that a press beside Gotchii does not lay it down.
  */
-export function createHairTools(game) {
+/** defs: of a family of such tools, one of which is in a hand at a time. One with `quiet` has no action button. */
+export function createHairTools(game, defs = [RAZOR, CREAM, REMOVER]) {
   const { interactables, world, events } = game;
   /** The one in a hand, or null; those whose last frame it is. */
   let current = null;
-  const all = Object.fromEntries([RAZOR, CREAM, REMOVER].map((def) => [def.id, make(def)]));
+  const all = Object.fromEntries(defs.map((def) => [def.id, make(def)]));
 
   function make(def) {
     const object3D = new THREE.Group();
@@ -38,8 +39,7 @@ export function createHairTools(game) {
       },
       onHeld: ({ dt }) => dt > 0 && it.own.held(dt),
       onRelease: () => gone(it),
-      onAction: (name) => name === 'primary' && putAway(),
-      actionKey: 'action.putAway',
+      ...(!def.quiet && { onAction: (name) => name === 'primary' && putAway(), actionKey: 'action.putAway' }),
     };
     it.own = def.behave(game, it);
     return it;
@@ -62,6 +62,8 @@ export function createHairTools(game) {
   addEventListener('keydown', (e) => e.code === 'Escape' && !e.repeat && !game.hud?.menu && !game.hud?.shelf && !game.closeups?.current && !game.near?.on && putAway(), true);
 
   return {
+    /** The things themselves, by id. */
+    all,
     /** Which one is in a hand: 'razor', 'cream', 'remover' or null. */
     get current() {
       return current?.id ?? null;

@@ -196,9 +196,9 @@ export const THINGS = {
   },
   Pillow: {
     squares: [4, 4],
-    draw(s, x, y, { isHeld = false } = {}) {
+    draw(s, x, y) {
       const [left, top, wide, high] = [x + 1, y + 4, 62, 52];
-      if (!isHeld) shadow(s, x + 35, y + 50, 34, 12);
+      shadow(s, x + 35, y + 50, 34, 12);
       const height = (px, py) => {
         const [dx, dy] = [(px - left - wide / 2) / (wide / 2), (py - top - high / 2) / (high / 2)];
         // Four corners that stand out, sides that draw in.
@@ -207,9 +207,16 @@ export const THINGS = {
         const hollow = 3.4 * Math.exp(-(dx * dx * 5 + (dy - 0.05) ** 2 * 7));
         return 15 * ((1 - ex ** 4) * (1 - ey ** 4)) ** 0.42 - hollow;
       };
+      // Striped, and the stripes go round with it.
       solid(s, [left, top, left + wide, top + high], height, { ramp: [6, 14, 15, 7], steps: [0.36, 0.66, 0.9], band: 0.14 });
-      for (const [px, py, qx, qy] of [[9, 9, 19, 16], [52, 8, 43, 17], [10, 44, 19, 37], [53, 44, 43, 36]]) s.line(left + px, top + py, left + qx, top + qy, 14);
-      for (let i = 12; i < 52; i += 5) s.rect(left + i, top + high - 5, 2, 1, 14);
+      for (let j = 1; j < high; j++) {
+        const dy = (j - high / 2) / (high / 2);
+        for (const at of [-0.78, -0.47, -0.16, 0.16, 0.47, 0.78]) {
+          const px = Math.round(left + wide / 2 + at * (wide / 2) * (0.93 + 0.07 * dy * dy) + Math.sign(at) * Math.exp(-(dy * dy * 6)) * -1.6);
+          for (const more of [0, 1]) if ([7, 15, 14].includes(s.get(px + more, top + j)) && (more || j % 5 !== 4)) s.put(px + more, top + j, s.get(px + more, top + j) === 14 ? 13 : 14);
+        }
+      }
+      for (let i = 12; i < 52; i += 5) s.rect(left + i, top + high - 5, 2, 1, 13);
     },
   },
   Bottle: {
@@ -217,11 +224,13 @@ export const THINGS = {
     draw(s, x, y, { isHeld = false } = {}) {
       const [left, top] = [x + 1, y + 3];
       if (!isHeld) shadow(s, x + 26, y + 25, 24, 7);
-      s.box(left + 38, top + 7, 9, 11, 1, 0);
-      s.rect(left + 40, top + 8, 5, 2, 3);
-      solid(s, [left, top, left + 40, top + 26], slab(left, top, 36, 25, { corner: 8, edge: 6, thick: 6 }), { ramp: [4, 4, 5, 6], steps: [0.3, 0.55, 0.95] });
-      for (let i = 0; i < 6; i++) s.rect(left + 7 + i * 4, top + 5, 1, 15, 4);
-      for (let i = 0; i < 6; i++) s.rect(left + 8 + i * 4, top + 5, 1, 15, 6);
+      // The neck with its stopper, then the rubber, fuller in the middle, and the ribs over it.
+      solid(s, [left + 32, top + 6, left + 42, top + 20], slab(left + 32, top + 7, 10, 11, { corner: 3, edge: 4, thick: 4 }), { ramp: [4, 4, 5, 6] });
+      solid(s, [left + 40, top + 5, left + 47, top + 21], slab(left + 40, top + 6, 6, 13, { corner: 2, edge: 3, thick: 3 }), { ramp: [1, 2, 3, 7] });
+      const body = slab(left, top, 36, 25, { corner: 9, edge: 9, thick: 9 });
+      solid(s, [left, top, left + 40, top + 26], body, { ramp: [4, 4, 5, 6], steps: [0.3, 0.55, 0.96] });
+      for (let i = 0; i < 6; i++) for (let j = 5; j < 20; j++) (s.put(left + 7 + i * 4, top + j, 4), dithers(left + i, top + j, 0.7 - j * 0.02) && s.put(left + 8 + i * 4, top + j, 6));
+      for (const [i, j] of [[5, 3], [6, 3], [7, 2], [8, 2], [9, 2], [4, 4]]) s.put(left + i, top + j, 7);
     },
   },
   Rabbit: {
@@ -240,49 +249,64 @@ export const THINGS = {
       s.rect(cx - 6, cy - 23, 2, 9, 5);
       s.rect(cx + 3, cy - 11, 4, 1, 1);
       for (const dx of [2, 4, 6]) s.rect(cx + dx, cy - 12, 1, 3, 1);
-      s.disc(cx - 3.5, cy - 3, 1.8, 2, 0);
-      s.put(cx - 4, cy - 4, 7);
-      // The other eye is a stitched cross.
-      s.line(cx + 2, cy - 5, cx + 5, cy - 2, 0);
-      s.line(cx + 5, cy - 5, cx + 2, cy - 2, 0);
+      // One eye is a button, the other a different button.
+      s.disc(cx - 3.5, cy - 3, 2.2, 2.4, 0);
+      s.put(cx - 5, cy - 4, 7);
+      s.disc(cx + 4, cy - 3, 3, 3, 0);
+      s.disc(cx + 4, cy - 3, 2, 2, 3);
+      s.put(cx + 3, cy - 3, 0);
+      s.put(cx + 4, cy - 3, 0);
       s.rect(cx - 1, cy, 2, 1, 4);
       s.rect(cx - 1, cy + 1, 1, 2, 0);
-      s.box(cx + 1, cy + 6, 6, 6, 3, 1);
+      // The blue patch, sewn on.
+      s.rect(cx + 2, cy + 5, 7, 7, 14);
+      for (let i = 0; i < 7; i += 2) for (const [px, py] of [[i, 0], [i, 6], [0, i], [6, i]]) s.put(cx + 2 + px, cy + 5 + py, 12);
+      s.put(cx + 5, cy + 8, 15);
     },
   },
   Musicbox: {
     squares: [3, 2],
-    draw(s, x, y) {
-      const [left, top] = [x + 2, y + 2];
-      shadow(s, x + 25, y + 27, 24, 6);
-      s.box(left, top + 6, 36, 21, 1, 0);
-      s.box(left, top, 36, 18, 2, 0);
-      s.rect(left + 1, top + 1, 34, 1, 3);
-      s.box(left + 4, top + 3, 28, 12, 1, 0);
-      // The comb and the drum.
-      for (let i = 0; i < 12; i++) s.rect(left + 6 + i * 2, top + 4, 1, 4, i % 3 ? 15 : 7);
-      s.rect(left + 6, top + 9, 24, 4, 3);
-      for (let i = 0; i < 9; i++) s.put(left + 7 + ((i * 7) % 22), top + 9 + (i % 4), 0);
-      s.disc(left + 18, top + 22, 3, 2.4, 5);
-      s.rect(left + 6, top + 22, 6, 1, 3);
-      s.rect(left + 24, top + 22, 6, 1, 3);
-      s.rect(left + 35, top + 11, 6, 3, 0);
-      s.rect(left + 35, top + 12, 6, 1, 3);
-      s.disc(left + 42, top + 8, 3, 3.4, 0);
-      s.disc(left + 42, top + 8, 2, 2.2, 5);
+    // turn: which way its crank stands and how far its drum is round, in quarters.
+    draw(s, x, y, { turn = 0, isHeld = false } = {}) {
+      const [left, top] = [x + 2, y + 1];
+      if (!isHeld) shadow(s, x + 25, y + 27, 24, 6);
+      // Its front with a heart, then the box from above, without its lid: the works in the well.
+      solid(s, [left, top + 8, left + 37, top + 28], slab(left, top + 8, 36, 19, { corner: 3, edge: 2, thick: 3 }), { ramp: [12, 13, 13, 14] });
+      s.rect(left + 1, top + 25, 34, 2, 1);
+      solid(s, [left, top, left + 37, top + 20], slab(left, top, 36, 19, { corner: 3, edge: 3, thick: 3 }), { ramp: [13, 14, 14, 15] });
+      s.box(left + 4, top + 3, 28, 13, 12, 0);
+      for (let i = 0; i < 13; i++) s.rect(left + 5 + i * 2, top + 4, 1, 4 - (i > 8), i % 4 ? 15 : 7);
+      s.rect(left + 5, top + 8, 26, 1, 14);
+      for (let j = 0; j < 5; j++) s.rect(left + 6, top + 10 + j, 24, 1, [3, 7, 3, 2, 1][j]);
+      for (let i = 0; i < 11; i++) if ((i * 3 + turn) % 5 < 3) s.put(left + 7 + ((i * 7) % 22), top + 10 + ((i * 2 + turn) % 5), 0);
+      for (const [i, j, w] of [[15, 21, 2], [19, 21, 2], [14, 22, 8], [15, 23, 6], [17, 24, 2]]) s.rect(left + i, top + j, w, 1, 5);
+      // The crank: a shaft, an arm that stands where it was let go, a red knob.
+      const [px, py] = [left + 38, top + 12];
+      const [kx, ky] = [[3, -7], [5, 0], [3, 7], [1, 0]][turn % 4];
+      s.rect(left + 35, py - 2, 5, 5, 0);
+      s.rect(left + 35, py - 1, 4, 2, 3);
+      s.line(px - 1, py - 1, px + kx - 1, py + ky - 1, 0, 4);
+      s.line(px, py, px + kx, py + ky, 3, 2);
+      s.disc(px + kx + 1, py + ky + 1, 4, 4, 0);
+      s.disc(px + kx + 1, py + ky + 1, 3, 3, 5);
+      s.rect(px + kx - 1, py + ky - 1, 2, 1, 7);
     },
   },
   Flashlight: {
     squares: [2, 2],
-    draw(s, x, y, { lit = false } = {}) {
-      shadow(s, x + 18, y + 24, 16, 5);
-      s.box(x + 1, y + 11, 20, 10, 13, 0);
-      s.rect(x + 2, y + 12, 18, 2, 14);
-      for (let i = 3; i < 12; i += 2) s.rect(x + i, y + 15, 1, 4, 12);
-      s.box(x + 14, y + 10, 5, 3, 5, 0);
-      s.box(x + 20, y + 7, 10, 18, 13, 0);
-      s.rect(x + 21, y + 8, 8, 3, 14);
-      s.box(x + 28, y + 7, 3, 18, lit ? 7 : 15, 0);
+    draw(s, x, y, { lit = false, isHeld = false } = {}) {
+      // In the hand it points away from it; lying, to the side.
+      const put = isHeld ? (a, b, w, h) => [x + 16 + b, y + 30 - a - w, h, w] : (a, b, w, h) => [x + 1 + a, y + 16 + b, w, h];
+      const part = (a, b, w, h, how, ramp) => (([px, py, pw, ph]) => solid(s, [px, py, px + pw + 1, py + ph + 1], slab(px, py, pw, ph, how), { ramp, steps: [0.3, 0.55, 0.92] }))(put(a, b, w, h));
+      if (!isHeld) shadow(s, x + 18, y + 25, 16, 5);
+      part(0, -5, 20, 10, { corner: 3, edge: 5, thick: 5 }, [4, 4, 5, 6]);
+      for (let i = 3; i < 11; i += 2) s.rect(...put(i, -3, 1, 7), 4);
+      s.rect(...put(13, -5, 4, 3), 0);
+      s.rect(...put(14, -5, 2, 2), lit ? 3 : 7);
+      part(18, -8, 11, 16, { corner: 3, edge: 5, thick: 5 }, [2, 6, 7, 7]);
+      s.rect(...put(28, -8, 3, 16), 0);
+      s.rect(...put(28, -7, 2, 14), lit ? 7 : 15);
+      if (lit) s.rect(...put(29, -6, 1, 12), 3);
     },
   },
 };
@@ -378,7 +402,7 @@ const PAD = 26;
 const drawn = new Map();
 /**
  * The picture of a thing by itself, kept: { width, height, data, at: from the upper left of its squares (or its host's) to the upper left of the picture }.
- * how: { wet, full, lit, left, right, isBall, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
+ * how: { wet, full, lit, turn, left, right, isBall, beat, isHeld, quarter: 1 when it lies turned, slot, flip: as in the left hand }
  */
 export function pictureOf(thing, { quarter = 0, slot = null, flip = false, beat = 0, ...how } = {}) {
   const kind = kindOf(thing);

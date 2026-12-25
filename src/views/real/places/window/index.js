@@ -18,6 +18,8 @@ export const place = {
   /** A little lower than the 3D's: there the sky begins under the horizon, here it does not. */
   camera: { position: [0, 29, 47], target: [0, 11.5, -5], fov: 52, minHalfWidth: 0.42 },
   sunny: 0.07,
+  /** z: from behind it, out there, the sashes and the wall are gone, and the board with all that stands on it is not (part 4.7 of REALROOM.md). */
+  back: -15.3,
   /**
    * The eye looks out of the window, and what is before it lies in its own shade: so it takes the sky into account too. The stage asks for this each time it has
    * measured the light at his spot; what it makes of that alone is worked out here once more.

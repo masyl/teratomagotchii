@@ -427,7 +427,7 @@ The words they were built from (docs/SCENES.md, parts 4 and 5.1):
 
 Decisions taken (all provisional):
 
-1. **Two objects**: the player's, grey, and his, green, with bite marks and what is left of its cable.
+1. **Two objects**: the player's, terracotta with a petrol and a cream button, and his, olive with a pink and a pale blue one, with bite marks and what is left of its cable. Our own colours, and the console's too (petrol): they are to remind of no product that was sold.
 2. **Each takes both hands.** So his is put down in front of him first, then the player takes the other.
 3. **He has no hands**: a stub of him shoots out and hits the buttons, mostly left and right in turn. He looks at it, more or less.
 4. **He plays by himself**, in bouts, and more when the player plays too. It tires him; when he is worn out he leaves it.
@@ -1132,7 +1132,7 @@ Decisions taken for the game that runs in the terminal and in the page at once (
 
 Decisions taken for the device (all provisional):
 
-1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen.
+1. **It is a cream slab like a home medical device**, with a strip of surgical tape that says TOMA. On a phone it stands upright, the controls under the screen; on a phone held sideways they are at both sides of it, under the thumbs.
 2. **The screen has 96 × 64 dots**, and shows Gotchii, the things of the place and Toma's hands as he sees them himself, up to the wrist, the fingers away from him. Never Toma himself.
 3. **Nothing is told on the screen** but the name of what the dial is on. What is said comes out of the speaker, one bubble after the other, each with its sound; the story is a note stuck beside the device.
 4. **Dial, then Do.** What is likeliest is ready at once; Select goes through the rest.
@@ -1532,6 +1532,7 @@ Repairs of the places in 3D realism after a hard look at them, one release each.
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
 2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
 3. **In the mirror he is seen in his own light**: the glass throws the lamps back on him, so his back has its colour, its hair and its dirt there.
+4. **One goes all the way round him, at every place**, at nearly the same distance. What stands between fades away, walls and the leaf of the mirror too; its shadow stays. The front view of a place is as it was built, with things before him.
 
 ## 73. The pixel tattoos, 2026-12-24
 
@@ -1588,3 +1589,17 @@ From the owner's words on the view from above (part 52). Provisional, until he s
 2. **Each end is drawn in under his chin with one press on it.** When both are in, his lids come down to half.
 3. **Curled up inside out, he is covered whole**, and there is nothing to tuck in.
 4. **The blanket is green and white checks in this view too**, as the words say.
+5. **The bottle and the rabbit** are laid beside him with one press, and he is warm and pinker by the bottle.
+6. **One press on the pillow puts him on it**, one on its edge takes him off.
+7. **The music box has its crank**: a press winds it, stops the tune, lets it go on. It plays the same lullaby as in the room.
+8. **The flashlight shines ahead of the hand.** It never throws a shadow of anybody.
+
+## 77. Tattoos put on in the pixel 3D, 2026-12-24
+
+The owner's words are those of part 1 of [TATTOOS.md](TATTOOS.md): "You get random tatoos from a tatoo collection folder. multiple pages. you decide where to put them in close up mode."
+
+Decisions taken (all provisional), contract in TATTOOS.md part 8:
+
+1. **The folder is in the menu of his hair**, now "Hair and tattoos": where he is groomed, not one more button.
+2. **The paper lies on him before it is pressed on**, white with the picture faintly through it, and follows the hand.
+3. **A press lays it.** One can turn him and the paper until then.

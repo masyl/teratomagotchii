@@ -312,14 +312,20 @@ export async function mount({ root, link, page }) {
 
   function resize() {
     const dense = devicePixelRatio || 1;
-    const { layout, unit, columns } = fit(root.clientWidth, root.clientHeight, dense);
+    // What a phone keeps for its camera and its bar is no room.
+    const kept = getComputedStyle(insets);
+    const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(kept[`padding${side}`]) || 0);
+    const isUpright = root.clientHeight > root.clientWidth;
+    const { layout, unit, columns } = fit(root.clientWidth - left - right, root.clientHeight - (isUpright ? top + bottom : 0), dense);
     box.dataset.layout = layout;
     box.dataset.columns = columns;
-    box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700);
+    box.toggleAttribute('data-fold', columns === 1 || root.clientWidth < 700 || layout === 'low');
     // In one column it stands at the bottom, else in the middle of its height.
     shell.place(layout, unit, columns === 1 ? 0 : (root.clientHeight - heightOf(layout) * unit) / 2);
     dots.resize(Math.round(unit * dense));
   }
+  const insets = make('div', { class: 'insets', 'aria-hidden': 'true' });
+  box.append(insets);
   const watch = new ResizeObserver(resize);
 
   let frame = 0;

@@ -712,7 +712,7 @@ export class GrabSystem {
         this.moveTool(hold, spot, offset, press);
         continue;
       }
-      if (this.game.near?.on && intent.coarse && (!intent.press || this.game.near.isDragged)) {
+      if (this.game.near?.on && ((!intent.press && this.game.near.isStill) || (intent.coarse && (!intent.press || this.game.near.isDragged)))) {
         this.rest(side); // the finger is off the glass: nothing is over him
         continue;
       }

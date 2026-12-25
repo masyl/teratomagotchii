@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pass, picture } from './gpu.js';
-import { KEYS } from './light.glsl.js';
+import { KEYS, SIGHT_GLSL } from './light.glsl.js';
 
 /**
  * Shadows and hollows (docs/REALROOM.md part 4.4). Each key has two shadow maps: of the still room, made only when something in it was moved, and a small one of
@@ -21,7 +21,8 @@ const POINT = `out vec3 vPoint; void main() { mat4 at = modelMatrix;
   at = at * instanceMatrix;
 #endif
   vec4 p = at * vec4(position, 1.0); vPoint = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
-const LOOKS = 'in vec3 vPoint; out vec4 o; void main() { vec3 n = normalize(cross(dFdx(vPoint), dFdy(vPoint))); o = vec4(n * 0.5 + 0.5, 1.0); }';
+const LOOKS = `${SIGHT_GLSL}
+in vec3 vPoint; out vec4 o; void main() { if (isInTheWay(vPoint)) discard; vec3 n = normalize(cross(dFdx(vPoint), dFdy(vPoint))); o = vec4(n * 0.5 + 0.5, 1.0); }`;
 
 const VEIL = /* glsl */ `
 layout(location = 0) out vec4 oVeil;

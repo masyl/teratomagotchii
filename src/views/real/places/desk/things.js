@@ -191,7 +191,7 @@ export function* brush(kit) {
     p.z *= Math.max(0.03, k);
     p.y += 0.22 * (1 - (p.x / 3.7) ** 2) * (1 - Math.min(1, (p.z / 2.65) ** 2));
   } });
-  kit.put(cushion, kit.make('rubber', { colour: '#4a4048', age: [0, 0.7, 0.6, 0] }), { parent: object, at: [-4, -0.42, 0], name: 'cushion' });
+  kit.put(cushion, kit.make('rubber', { colour: '#4a4048', age: [0, 0.32, 0.6, 0] }), { parent: object, at: [-4, -0.42, 0], name: 'cushion' });
   yield;
   const random = chance(19);
   const [spots, holes] = [[], []];
@@ -210,7 +210,11 @@ export function* brush(kit) {
       spots.push({ p: foot.clone().add(new THREE.Vector3(r * Math.cos(a), 0, r * Math.sin(a))), n, uv: [x, z], long: 0.86 + 0.16 * random() });
     }
   }
-  fibres(kit, null, kit.make('bristle', { colour: '#e6d6ae', fibre: [1.95, 0.0145, 0.10, 0.55] }), { spots, lean: 0.05, vary: 0.10, pieces: dense > 0.5 ? 3 : 2, parent: object, name: 'bristles' });
+  fibres(kit, null, kit.make('bristle', {
+    colour: '#8a6038', soft: 0.1, through: 0.04, fibre: [1.95, 0.0145, 0.10, 0.85],
+    // Boar: no two tufts of one brown, the tips lighter where they split; and deep between them no light comes.
+    surface: 's.tint *= 0.62 + 0.75 * at.fine.r + 0.35 * at.fine.b; s.tint = mix(s.tint, vec3(0.52, 0.38, 0.22), 0.55 * smoothstep(0.72, 1.0, vAlong)); s.shine = 0.03;',
+  }), { spots, lean: 0.05, vary: 0.10, pieces: dense > 0.5 ? 3 : 2, parent: object, name: 'bristles' });
   if (dense > 0.5) kit.put(merge(holes.map((p) => [new THREE.CircleGeometry(0.16, 8).rotateX(-Math.PI / 2), { at: [p.x, p.y + 0.012, p.z] }])), kit.make('rubber', { colour: '#1c171b' }), { parent: object, casts: false, name: 'holes' });
   // His hair, wound round the tufts and hanging out: the brown of his own.
   const hairs = [];
