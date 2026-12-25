@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: himself in the mirror
+
+- In the wardrobe mirror Gotchii was a dull grey lump. Now one sees his back in its own colour, with its hair, down and dirt: the mirror throws the light of the lamps back on him.
+- That light is there too when one goes round him.
+
+Known rough edges: at this size only the larger tufts of his hair can be made out in the glass. What lies on the trunk does not get the light of the mirror. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · 3D realism: a quieter window at night
 
 - In the window at night the lit room stood in the glass as pale wavy streaks, with a rippled ring and a dark block over the roofs. Now it is a soft glow, and one sees the town and its lit windows through it.
