@@ -115,6 +115,6 @@ So a pixel of a tattoo is never smaller than one of the game but on a phone from
 - **Smaller than the game's pixels** (from 0.7 of a tattoo's pixel to one of the game on) a pixel is the mean of nine places, so that no line comes and goes while he moves; nearer it is one place, hard.
 - **What is gone**: a pixel stays while `left` of its spot, less with `wear`, is over a number of its own; so a spot that is half washed loses half of its pixels. `wear` lets the skin through too.
 - **On hair** 15 to 60 % of the pixels are missing, by how much of the skin there is hair now: shaved to stubble he takes more, bald all of it.
-- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always.
+- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always. All inks are 1.35 times as bright as in `COLOURS` (`GAIN`).
 
 **To look at them**: `bun scripts/tattoo-sheet.mjs pixel` → `shots/tattoos-24-pixel.png`, each beside its realistic one. **Check**: `bun scripts/check-tattoos.mjs --part game,3d`.

@@ -10,6 +10,24 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A place is told more shortly there: what lies in it is on the screen anyway.
 
 Known rough edges: the things of the bed are still small parcels on the screen; that comes next. Checked in a desktop Chrome with a mouse and simulated fingers, not on a real phone; nobody has heard its clicks.
+## 2026-12-24 · 3D realism: himself in the mirror
+
+- In the wardrobe mirror Gotchii was a dull grey lump. Now one sees his back in its own colour, with its hair, down and dirt: the mirror throws the light of the lamps back on him.
+- That light is there too when one goes round him.
+
+Known rough edges: at this size only the larger tufts of his hair can be made out in the glass. What lies on the trunk does not get the light of the mirror. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+## 2026-12-24 · The game thinks less about a sentence
+
+- Nothing new to see. What a sentence costs (about 3 thousandths of a second) is a seventh less: the game looked up the same things again and again while it read one. Every word of the visitor's story, on every way through it, is as before.
+
+Known rough edges: none known; measured on one computer, not on a phone.
+## 2026-12-24 · Pixel tattoos: brighter, and six drawn better
+
+- The pixel tattoos are brighter than the skin they lie on, so that one still knows them in the lamplight and in Toma's eyes.
+- Drawn better: the tooth has a halo that floats and two roots, the beetle has legs, horns and a wide smile, the duckling under the cat is one, the cow has a face, the mushroom greets with its hat, and the moon sleeps under a cap with a tail.
+
+Known rough edges: on the lower side of him, in his own shade, a tattoo stays dark (but the moon and the ghost). On a phone from afar one sees only a coloured spot. Looked at in a desktop Chrome, not on a real phone.
+
 ## 2026-12-24 · 3D realism begins low
 
 - **3D realism now begins with simple graphics on every device**, so that phones and tablets can load it: fewer dots, smaller textures, plain shadows, little hair. He looks a little plainer than before; a screen where you can turn things up comes next. Until then `graphics=medium` or `graphics=high` in the address does it.

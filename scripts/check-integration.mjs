@@ -3942,7 +3942,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await agrees(p, '3d');
     });
     // What check-real-seen asks of the places by themselves, once in the view as the player opens it.
-    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, and the pane at night shows no streaks', async () => {
+    if (!narrow) await check('141 in 3D realism he keeps his colour on the rug in the morning sun, the pane at night shows no streaks, and in the mirror he has his colour too', async () => {
       const look = async (query, run) => {
         await visit(`view=real&fast=1&quality=light&light=room&lang=en&${query}`, '__ttg');
         await p.page.waitForFunction(() => window.__ttg?.views[0]?.picture, null, { timeout: 90000 });
@@ -3967,6 +3967,13 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         return most;
       });
       assert(most < 170, `the pane at night: ${most}`);
+      const glass = await look('scene=mirror&clock=2026-12-24T22:30&lamp=1&bulb=1', (at) => {
+        const all = [];
+        for (let y = 0.41; y < 0.48; y += 0.01) for (let x = 0.465; x < 0.53; x += 0.005) all.push(at(x, y));
+        return [0, 1, 2].map((c) => all.reduce((sum, one) => sum + one[c], 0) / all.length);
+      });
+      assert(glass[0] > 110 && glass[0] > 1.3 * glass[2], `in the mirror: ${glass}`);
+      return `on the rug ${[r, g, b].map(Math.round)}, the pane ${most}, in the mirror ${glass.map(Math.round)}`;
     });
   } finally {
     await p.close();

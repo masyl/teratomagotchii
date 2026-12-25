@@ -1530,6 +1530,7 @@ Repairs of the places in 3D realism after a hard look at them, one release each.
 
 1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.
 2. **In the window at night the room is a soft glow** and nothing in it can be made out; of what stands on the sill nothing is in the glass, as he is not. The town outside stays what one looks at.
+3. **In the mirror he is seen in his own light**: the glass throws the lamps back on him, so his back has its colour, its hair and its dirt there.
 
 ## 73. The pixel tattoos, 2026-12-24
 
@@ -1541,7 +1542,7 @@ Decisions taken (all provisional), contract in [TATTOOS.md](TATTOOS.md) part 7:
 
 1. **Each is drawn anew by hand on 16 × 16 pixels**, from the same joke; what does not fit is left out (the rocket stands upright, the snail's window has four panes).
 2. **They are seen on him in the pixel 3D**, where they were put on in 3D realism. They are put on in 3D realism alone.
-3. **They are not brighter than he is**: they lie in his skin, in its light and in Toma's eyes.
+3. **They lie in his skin**, in its light and in Toma's eyes, but a third brighter than their inks, so that one knows them by lamplight.
 4. **With 24 on him the folder says so before one begins**, with a picture.
 
 ## 74. 3D realism begins low, 2026-12-24
