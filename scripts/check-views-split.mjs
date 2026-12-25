@@ -203,8 +203,8 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   }
 }
 
-/** The pairs of the views that are built. The whole story is played in one of them, and in the room in 3D too where it has room: in half the height of
- * a phone its bars and the beats of the act lie over Gotchii (alone on the phone it is driven by check-view-3d.mjs). */
+/** The pairs of the views that are built. The whole story is played in one of them, and in the room in 3D too where it has room: not in half the height of
+ * a phone, where its buttons leave little of the table (alone on the phone it is driven by check-view-3d.mjs). */
 const built = Object.keys(VIEWS).filter((id) => !VIEWS[id].stub && !VIEWS[id].looks);
 const pairs = built.flatMap((a, i) => built.slice(i + 1).map((b) => [a, b]));
 for (const pair of pairs) {

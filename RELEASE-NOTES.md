@@ -13,7 +13,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - A quick tap on the bowl with the spoon, or on the basin with the sponge, dips it from wherever the hand was. Before, the hand could turn back halfway on a phone.
 - The mister wets the sponge for the whole game, enough for a wash at least.
 
-Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin and the bowl can only be carried in the room. With two views on an upright phone the room has little height, and its buttons lie over Gotchii during a story; play in the other view there. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
+Known rough edges: where exactly a thing lies on the table is each view's own, so what you put down in one view lies near its usual place in another. The basin, the bowl and the jar can only be carried in the room. With two views on an upright phone the room has little height; playing a whole story in it there was not tried. Checked in a desktop Chrome at desktop and phone sizes, with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No sound is new, and nobody has heard the sounds.
 ## 2026-12-24 · The check of the skin colours, behind the scenes
 
 - Nothing changes on the site with this release: the skin menu colours the hands and Gotchii as it did.

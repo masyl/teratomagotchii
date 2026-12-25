@@ -295,8 +295,8 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Gotchii has Grossness` | nobody: `grossness(state)`; the 3D's own is the look of it, eased | no | the same | C4 (done) | its binding |
 | `Gotchii is Inside Out`, `is Asleep`; `Gotchii flips` | text (`Turning In`, `Turning Back`, `Falling Asleep`) | record `game` | the same | C4 (done) | bindings; the rest by the second inside out; `flipped`, `asleep` in the record. `flip()` stays, as the picture of it; called by the debug panel or a check it says `control('set', 'Gotchii is Inside Out.')`. |
 | `Gotchii is Fed`, `Washed`, `Dried`, `Brushed` | text (`Fed lasts an Act.`) | record `game` | the same | C4 (done) | `cared` and its part of the record. |
-| `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | `controls` (holds), `objects` | record `objects` | text (`Taking`, `Putting Down`) and the core (hands); where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
-| `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded`; how they look: `objects.fill(id, share)`, called by `props.js` alone | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
+| `Toma holds <desk prop>`, `grabs`, `releases`, `<prop> lands`; `<prop> is on the Desk` | text (`Taking`, `Putting Down`) and the core (hands) | record `game` | the same; where on the surface it lies: `objects` | C5 (done) | binding `Toma holds Something` and the moments from `grab`, `release`, `land` for the sponge, towel, brush, spoon |
+| `Sponge is Wet`, `Sponge has Water`, `Spoon is Loaded` | text (`Soaking`, `Loading`, `Wrung Out`) | record `game` | the same; how they look: `objects.fill(id, share)`, called by `props.js` alone | C5 (done) | the filling by the picture itself (a dip, a slot); `use.lasts`; the flags and the charge in the record. The mister, which the text does not have, says `control('set', 'Sponge is Wet, has Water …')`. |
 | `Basin is on <Place>`, `Bowl is on <Place>`, `Jar is on <Place>`, once a hand of the 3D has carried them | `objects` | record `objects` | stays a report (part 10.3) | | |
 | `Toma pokes/strokes/presses Gotchii`, `washes`, `dries`, `feeds`, `brushes`, `flips` | text (the Actions); the 3D says them (`src/views/three/desk.js`) | no | the same | C4 (done) | the moments from `touch` and `care`, and their 0.5 s rest |
 | `Lamp is Lit/On`, `Bulb is Lit/On` | `room.lights` | settings `lamp`, `bulb` | text | C2 | the four bindings; the two settings (the address's `lamp=`, `bulb=` tell the fact each time the game is made: part 8) |
@@ -807,8 +807,8 @@ with the reference. A view that cannot plan a sentence fails. All run with `fast
 | `check-story-told.mjs` | the terminal alone, one hand; it takes the world from `scripts/lib/texts.mjs` (`alone`) | no |
 
 The three cross-view checks go through `src/views/index.js`: a view joins them by being there. One that is still a stub is left out.
-The `plan()` of the 3D finds the point to press by asking what a press there would do (`controls.foresee`), with no button under the finger, and takes with the hand that the core would name. In a split on an upright phone the 3D is not driven: in half
-its height the bar and the beats of the act lie over Gotchii.
+The `plan()` of the 3D finds the point to press by asking what a press there would do (`controls.foresee`), with no button under the finger, and takes with the hand that the core would name. In a split on an upright phone the 3D is not driven by a check:
+in half its height there was no room beside its buttons.
 
 `check-view-top.mjs` (part `calendar`) has the page of the month at 1280 × 800, 390 × 844 and 844 × 390, by mouse, keys and finger; `check-calendar.mjs` has it in a split beside the 3D, a day chosen in either.
 `check-view-top.mjs` has more, all of it with real keys, clicks and fingers: `VISITOR` once with the mouse, once by keys alone, once with fingers at 390 × 844, once with fingers at 844 × 390; `PLACES`; nothing on nothing (every free square, in both forms);
@@ -996,10 +996,14 @@ Decided:
 - **A sponge under the mister** takes at least one wash's worth of water, since a sponge with less is dry for the text.
 - **The water goes down under the hand**: what the wash's meter holds is out of the sponge already.
 - **A close-up holds nothing up**: what another view does with a prop meanwhile shows when it closes.
+- **A dip arrives**: after a short tap the hand goes on until the tool is in, 0.6 s at most.
+- **`controls.entrust` is the game's, `controls.give` the player's** (the razor from the shelf): the first has no refusal.
+- **The razor and the hair cream** are not in the text; `shown()` leaves them out.
+- **`check-views-save.mjs` leaves out a view that only looks** (`looks`, the realistic one): nothing is played there.
 - **For the checks**: `control('set', 'Sponge is Wet, has Water 4.')` in the place of the flags; `objects.reset()` alone dries and empties both.
 
 Touched beside the files that part 14.2 gives it: `src/input/index.js` (`entrust`, `foresee`, `isBusy`, `drop` with a spot), `src/objects/defs.js`, `mister.js`, `src/scene/defs/desk.js`, `src/views/three/say.js`, `desk.js`, `follow.js`, `index.js`, `src/game/legacy.js`, `src/main.js`, `scripts/lib/drive.mjs`, and the checks
-`core`, `view-3d`, `views-split`, `carry`, `slots`, `spare`, `placement`, `places`, `story`, `integration`.
+`core`, `store`, `controls`, `view-3d`, `views-live`, `views-split`, `views-save` (new), `carry`, `slots`, `spare`, `placement`, `places`, `story`, `integration`.
 
 Left: to W2 what is tucked in.
 

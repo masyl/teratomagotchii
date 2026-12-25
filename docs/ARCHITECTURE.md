@@ -676,7 +676,7 @@ How the build settles what the table leaves open:
 - A thing carried in one hand over the free table keeps the palm at 7 cm or more, so the wrist clears it.
 - A hand reaches before it takes, within 0.15 s, and goes over the place and lowers before it lets go, within 0.45 s.
 - A hand that refuses shakes for 0.45 s.
-- A click with a tool, however short, keeps the tool on its target until 0.12 s after it began, so that it arrives.
+- A click with a tool, however short, keeps the tool on its target until 0.12 s after it began, so that it arrives; one that is to wet or fill it until it is in, 0.6 s at most.
 - While a hand points at a slot with what it holds, it waits a little to its own side of it and before it, so the hint shows.
 - `Q` leaves the thing in the slot it points at, also where a press would still use it.
 - Held in two hands, `spread` runs from 0.5 to 1.25 and starts at 1; hard objects keep the palms at 0.94–1
@@ -967,7 +967,7 @@ while inside-out). **Mood does not exist yet**: the `care` event of kind `play` 
 | `towel` | care | either | rubbing dries him (`dry`) |
 | `brush` | brushing | one | rubbing a hair blotch (`zone: 'hair'`) untangles (`brush`) |
 | `spoon` | feeding | one (`pinch`) | dip in the bowl to load it; the tip at his mouth feeds one spoonful (`feed`) |
-| `bowl` | feeding | either | bowl of mush; gives `food` |
+| `bowl` | feeding | either | bowl of mush; gives `food`; slots `mush`, and `rim`, where the spoon is at home on an upright screen (no press leads there) |
 
 The definitions carry a few more fields (`rest`, `yaw`, `level`, `opening`,
 `use.amount`, `use.reach`), described at the top of `defs.js`. An object's origin is the middle of its
