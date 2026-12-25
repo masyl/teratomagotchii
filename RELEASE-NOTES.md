@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: Gotchii before the real mirror
+
+- The fifth and last real place: the **mirror**. Gotchii sits on the old trunk before the wardrobe with its long glass, photos and stickers taped round it, the instant camera, the comb, the scissors, the hat and the sock beside him. He is in the glass as he is at that moment, from behind; above him it is only fog, as in the 3D.
+- **Mirror** is the fifth button under the picture (or the key G). With that, Gotchii in 3D realism is wherever he is in the game.
+
+Known rough edges: the glass makes this the heaviest place after the desk: the picture may be made simpler there by itself, and it stays simpler at the other places until the view is opened again. In the glass he has no hair. A costume or drawings that he wears in the 3D are not shown. The things lie where they lie at the start of the game. Not verified: a real phone, Safari and Firefox, slower computers.
 ## 2026-12-24 · 3D realism: Gotchii on his real rug
 
 - The fourth real place: the **rug** by the door, with the light under the door, the old TV on its crate, the console, the ball, the markers, the paper and the cushion.

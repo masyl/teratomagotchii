@@ -5,7 +5,7 @@
 import { can, is, where } from '../../game/read.js';
 
 /** The realistic places that he is shown at, by the game's names of them. At any other he is alone on the simple desk. */
-export const PLACES = { Desk: 'desk', Bed: 'bed', Window: 'window', Floor: 'floor' };
+export const PLACES = { Desk: 'desk', Bed: 'bed', Window: 'window', Floor: 'floor', Mirror: 'mirror' };
 
 export const placeOf = (state) => PLACES[state.here] ?? null;
 /** The sentence that brings Toma, and with him Gotchii, to a place; null: not now. */
