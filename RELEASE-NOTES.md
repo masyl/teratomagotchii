@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Comb, scissors, markers, mister and fan do their work in every view
+
+- What the things at the window, on the trunk and on the rug do, they now do in every view. On the text screen: "Mist Gotchii", "Turn the hand fan on", "Fan Gotchii dry", "Comb Gotchii", "Cut Gotchii's hair shorter", "Cut two holes in the wool hat", "Draw on the paper", "Draw a star on Gotchii", "Shake the snow globe", "Roll the rubber ball to Gotchii". The little device has them in its lists.
+- From above, rub the comb or a marker over him, or press on him with one of the others. The button switches the fan, changes the comb's style or the marker's colour, shakes the globe, and takes a fresh sheet of paper.
+- It is one game: comb his hair in spikes in one view, and it stands in spikes in all of them. What is drawn on the paper is seen from above and in the pixel 3D, and the fan that you left running still runs.
+
+Known rough edges: outside the pixel 3D a drawing is always the same, a face on the paper and a star on him. The pictures of the little device do not show that the fan runs or that the paper is drawn on, and 3D realism shows neither. The camera and the game controllers still only work in the pixel 3D. The sounds from above are new, and nobody has heard them. Not tried on a real phone.
+
 ## 2026-12-25 · The window, the trunk and the rug, in every view
 
 - Twelve more things are the same in every view: the plant mister, the hand fan, the magnifying glass and the snow globe at the window; the comb, the hair scissors and the instant camera at the mirror; the ball, the markers, the paper and the two game controllers on the rug.

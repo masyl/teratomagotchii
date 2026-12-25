@@ -159,6 +159,7 @@ and calls `start({ canvas, link, page, settings, store, isNew, updater, updates 
 | `link`, `page` | `src/host/` | the game itself and what the views share (VIEWS.md parts 7.2 and 7.3): the lamp, the bulb, the radio, the act and what is said are the game's; `isNew`: whether it had no save |
 | `say`, `follow` | `src/views/three/say.js`, `follow.js` | what is done here, said to the game (`say.flush()`: now, before the game is asked something); what the game says, shown here. No package calls the game itself |
 | `props` | `src/views/three/props.js` | every thing that a hand takes in the text too (`PROPS`): what a hand does with it as sentences, and who holds each, at which place it lies, wet or full, as the game has it: `mayTake(it, sides)`, `soak(share)`, `hear(turn)`, `update()` |
+| `tools` | `src/views/three/tools.js` | how the hand fan, the comb, the markers and the paper are, as the game has it, and said when a hand of the room changes it. Such a thing has `setting()` (null: laid down just now) and `set(to)` |
 | `bed` | `src/views/three/bed.js` | the blanket on Gotchii and its two ends, as the game has them, and said when a hand or the picture changes them |
 | `desk` | `src/views/three/desk.js` | what a hand does to Gotchii, as sentences (VIEWS.md part 5.3), and how he is, as the game has it: `follow(turn)`, `anew()` |
 | `places` | `src/views/three/places.js` | `go(id, options)`: `Toma goes to <Place>.`; `follow(state)`: the cut to where he is; `settled()` (§10) |
@@ -1088,7 +1089,7 @@ them; wedged between two of them it goes to its place at once. Nothing carries i
   each side, and `WIDTH.fine` when it is drawn from near (§10.7). A triangle that is all alike is coloured itself; the cells of the others are a thin layer over it (`src/gotchii/inkCells.js`). A triangle is worth
   `CARE.ink.each` of dirt, together `CARE.ink.most` at most. Washing takes the ink off around the sponge and its dirt with it; dirt never goes under what the ink that is left is
   worth, so washing elsewhere does not do it. Towel and brush do nothing to it. Inside-out he cannot be drawn on or lose any. It lies over his water tattoos (`src/gotchii/tattoos.js`). `gotchii.ink` is how many triangles' worth there is.
-- Saved: the open colour, the drawing, and, by the game, his ink (`state.ink`, VIEWS.md part 6.5; `gotchii.kept`, `src/gotchii/kept.js`, says it and follows it). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
+- Saved, by the game: the open colour (`Markers has Colour`), the drawing (`state.paper`; both through `src/views/three/tools.js`) and his ink (`state.ink`, VIEWS.md part 6.5; `gotchii.kept`, `src/gotchii/kept.js`, says it and follows it). Reset › Scene: a blank sheet, the first colour. Reset › Gotchii: no ink.
 - The `care` event of kind `draw` is the other place where mood will come in.
 
 **`controller` and `controller-2`** (`src/objects/controller.js`; every number of how he plays is in `PLAY`). One body in two colours. The primary action presses a button (event `act`).
@@ -1251,7 +1252,7 @@ with drag, a part of gravity, and a wind. `createBeads`: a pool of drops, each a
 
 **Hand fan** (`handfan`, `src/objects/handfan.js`).
 
-- The primary action switches it (`act` `on`, `off`); the blades take a moment. It runs in the hand, on its foot, and in a reload. `handfan=0|1` in the address sets it until the player switches it.
+- The primary action switches it (`act` `on`, `off`); the blades take a moment. It runs in the hand, on its foot, and in a reload. That it runs is a fact of the game (`Handfan is On`), and `handfan=0|1` in the address is told to it.
 - **The wind** goes along its +X, a cone 40 cm long. `windAt(point, target)` → the speed of the air there, cm/s: the spray and the drops ask it. `carries(point)` 0..1: how much of what is let go there gets to him.
   Nothing stops it: it goes through things. In the hand the fan turns, 0.6 rad at most, to him or to a light thing within 10 cm of the place pointed at.
 - **On him**: `gotchii.blow({ way, amount, dt, by })` each frame: `applyCare` `air` (lowers `wet`), heat, faster while damp, `felt` `blow`, `soothe` of the warmth (where "too long and he is cold" will come in).
@@ -1333,7 +1334,7 @@ it goes along to another place with him, stays on him there, and is home again a
   Put down, or with a reset or a cut that lays it down, it is a sock again; after a reload it is a sock in the hand, as the game has it, so nothing of the puppet is saved.
 
 **Comb** (`comb`, `src/objects/comb.js`, one hand): 3 x 1 squares. `use: { kind: 'comb', zone: 'hair', rub: true }`, and `how()` gives `applyCare` its `style`. The primary action goes through
-`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address sets it until the player changes it. Saved: the style; Reset › Scene: the parting. Numbers: `CARE.hair`.
+`STYLES` (`part`, `spike`, `flat`; `act` `style`), its button names the one it combs (`action.comb.*`); `comb=part|spike|flat` in the address is told to the game, which has the style (`Comb has Style`). Reset › Scene: the parting. Numbers: `CARE.hair`.
 
 - **With more tangle than 0.3 it snags**: every 0.7 s of combing a tug (`felt` `snag`), he jerks and blinks, 0.012 of the tangle comes out, `soothe` is told of a worse mood; no style. So: the brush first.
 - **After that it sets the style** of the blotch under it, all of it in about 1.5 s, with `src/gotchii/hairdo.js`: per blotch `{ style, set }`; `arrange` moves each lock from where it stands by itself to where the

@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { INKS } from '../util/inks.js';
 import { pixelTexture, worldMaterial } from '../util/pixelTexture.js';
-import { blank, flatSheet, isMarks } from './sheet.js';
+import { BLANK as EMPTY, SHEET as TEXELS } from '../game/sheet.js';
+import { flatSheet } from './sheet.js';
 
 /** Paper for the markers: a few loose sheets, the top one to draw on (ARCHITECTURE §9.6). */
 
-/** Half its size, cm, and how many texels are on the top sheet: two for each cm. */
+/** Half its size, cm. Its texels are the squares of src/game/sheet.js: two for each cm. */
 const HALF = [5.6, 5.4];
-const TEXELS = [22, 21];
 const THICK = 0.5;
 const PLAIN = '#efe7d2';
-const EMPTY = blank(TEXELS);
 
 /** The top sheet's texture; `show(marks)` puts a drawing on it. */
 function topSheet() {
@@ -52,9 +51,20 @@ function buildPaper() {
 
 function behave(game, it) {
   let marks = EMPTY;
+  /** Laid down just now: the game says what is drawn on it (src/views/three/tools.js). */
+  let isNew = true;
   const sheet = flatSheet(it, { half: HALF, texels: TEXELS, top: THICK / 2 });
   return {
-    thing: { drawable: true, meets: sheet.meets, surfacePoint: sheet.surfacePoint },
+    thing: {
+      drawable: true,
+      meets: sheet.meets,
+      surfacePoint: sheet.surfacePoint,
+      setting: () => (isNew ? null : marks),
+      set(to) {
+        isNew = false;
+        marks = to;
+      },
+    },
     /** A line on it between two world points, or a dot → whether the pen was on it. */
     draw(from, to, colour, near) {
       const next = sheet.line(marks, from, to, colour, near);
@@ -67,10 +77,10 @@ function behave(game, it) {
       marks = EMPTY;
       game.events.emit('act', { id: it.id, what: 'sheet' });
     },
-    lay(own) {
-      marks = isMarks(own?.marks, TEXELS) ? own.marks : EMPTY;
+    lay() {
+      isNew = true;
+      marks = EMPTY;
     },
-    save: () => ({ marks }),
     view: () => ({ marks }),
   };
 }
