@@ -165,6 +165,13 @@
 #hud .menu > .apart {
   margin-top: 9px; /* the radio is not one more ambience */
 }
+#hud .menu > .small {
+  font-size: 0.85em;
+}
+#hud button.in-use {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
 #hud .menu .choices {
   padding: 0;
 }
@@ -621,5 +628,59 @@
 @media (max-width: 720px) {
   #hud .says {
     top: calc(219px + env(safe-area-inset-top));
+  }
+}
+
+/* How big a pixel is stands under its icon, so that the bar is one row on a small laptop, and its last group one on a phone. */
+@media (max-width: 1440px) {
+  #hud [data-ui='density'] {
+    flex-direction: column;
+    gap: 0;
+    font-size: 9px;
+  }
+  #hud .tools > .group:last-child > button,
+  #hud .tools > .group:last-child > .pop > button {
+    min-width: 40px; /* the lamp hangs beside the bar's first button on the right: a finger must find it */
+    padding: 3px 6px;
+  }
+}
+/* Eight buttons in the last row of a phone, however narrow it is. */
+@media (max-width: 370px) {
+  #hud .tools > .group:last-child {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: calc(100vw - 24px);
+  }
+  #hud .tools > .group:last-child > button,
+  #hud .tools > .group:last-child > .pop > button {
+    width: 100%;
+    min-width: 0;
+    padding: 3px 0;
+  }
+}
+/* Held sideways they leave the lamp free. */
+@media (max-height: 480px) and (min-width: 640px) {
+  #hud .tools > .group:nth-child(n) > button,
+  #hud .tools > .group:nth-child(n) > .pop > button {
+    min-width: 33px;
+    padding: 3px 5px;
+  }
+}
+/* The menu "Hair" stays low on a phone: he is to be seen under it while his hair grows. */
+@media (max-width: 720px) {
+  #hud .menu[data-ui='hair-menu'] {
+    grid-template-columns: repeat(3, 1fr);
+    box-sizing: border-box;
+    width: 348px;
+  }
+  #hud .menu[data-ui='hair-menu'] > :is(header, .note, .small) {
+    grid-column: 1 / -1;
+  }
+  #hud .menu[data-ui='hair-menu'] > button {
+    justify-content: center;
+    text-align: center;
+  }
+  #hud .menu[data-ui='hair-menu'] > .apart {
+    margin-top: 0;
   }
 }

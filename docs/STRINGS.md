@@ -519,6 +519,25 @@ The view from above: `src/views/top/strings.js`. All else in its panel is what t
 | `own.footboard` | the foot of the bed | le pied du lit |
 | `own.footboard.line` | Good solid wood. Everybody has bumped into it once. | Du bon bois solide. Tout le monde s’y est cogné une fois. |
 | `own.story` | the note about the story | le mot sur l’histoire |
+| `hair.label` | Hair | Cheveux |
+| `hair.grow` | Grow hair | Faire pousser |
+| `hair.longest` | As long as it gets | Longueur maximale |
+| `hair.shave` | Shave | Raser |
+| `hair.shave.away` | Put the razor away | Ranger le rasoir |
+| `hair.cream` | Hair cream | Crème à cheveux |
+| `hair.cream.away` | Put the cream away | Ranger la crème |
+| `hair.own` | His own hair back | Ses cheveux d’origine |
+| `hair.no.inside` | He is inside out: turn him back first | Il est à l’envers : retourne-le d’abord |
+| `hair.no.covered` | He is covered: his hair is under it | Il est couvert : ses cheveux sont dessous |
+| `hair.no.eyes` | Not in his eyes | Pas dans ses yeux |
+| `hair.no.mouth` | Not in his mouth | Pas dans sa bouche |
+| `hair.no.full` | There is no room for more hair on him | Il n’y a plus de place pour d’autres cheveux |
+| `hair.no.thick` | Hair is as thick as it gets here | Ici, les cheveux ne peuvent pas être plus épais |
+| `object.razor` | Electric razor | Rasoir électrique |
+| `held.razor` | the electric razor | le rasoir électrique |
+| `object.cream` | Hair cream | Crème à cheveux |
+| `held.cream` | the hair cream | la crème à cheveux |
+| `action.putAway` | Put away | Ranger |
 
 ## Near him
 
