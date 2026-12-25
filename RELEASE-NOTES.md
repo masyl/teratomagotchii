@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · Editor: larger and deeper, by hand
+
+- The part that you chose in the editor has two more knobs beside its ring: drag the one at the lower right to make it larger or smaller, and the one at the lower left down to push it deeper into him, or up to bring it out.
+
+Known rough edges: where an eye has no room to grow, his skin would go through itself: it goes back to the largest that was good, and the panel says why. Something that comes out of his skin or goes under it is there about a quarter of a second later. Not tried on a real phone.
+
 ## 2026-12-25 · The text: "go to the window" goes there again
 
 - Typing "go to the window" (or "va à la fenêtre") asked whether the window or its glass was meant, since the glass became a thing of its own. It goes to the window again; the glass is "the window glass", "the pane" or "la vitre".

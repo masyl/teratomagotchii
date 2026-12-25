@@ -1022,3 +1022,6 @@ Told (`src/tattoos/told.js`): `WORDS` and, of each design, `PICTURES`, what is s
 | `editor.no.skin` | His skin would go through itself. | Sa peau passerait à travers elle-même. |
 | `editor.no.out` | It would come out of him. | Ça sortirait de lui. |
 | `editor.no.limit` | No farther than this. | Pas plus loin que ça. |
+| `editor.hand.turn` | Turn | Tourner |
+| `editor.hand.size` | Size | Taille |
+| `editor.hand.depth` | Depth | Profondeur |

@@ -127,6 +127,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
   };
   const knobOf = (name) => page.locator(`.handles .${name} .light`).evaluate((one) => {
     const { x, y, width, height } = one.getBoundingClientRect();
+    if (!width) throw new Error('not in the picture');
     return [x + width / 2, y + height / 2];
   });
   /** A finger or a mouse goes from one spot over others and lets go. */
@@ -191,12 +192,26 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       assert.deepEqual(prove(beside).wrong, []);
       await press('editor-undo');
       await settled();
-      const [mid, knob] = [await spotOf('eye'), await knobOf('knob')];
+      const [mid, knob] = [await spotOf('eye'), await knobOf('turn')];
       const [x, y] = [knob[0] - mid[0], knob[1] - mid[1]];
       await draw([knob, [mid[0] - y, mid[1] + x]].map(([a, b]) => [a, b]));
       const { turn } = await partOf('eye');
       const by = ((((turn - (eye.turn ?? 0)) % 360) + 540) % 360) - 180;
       assert(Math.abs(by + 90) < 12, `a quarter with the clock: ${by}`);
+      // Larger, and deeper in him.
+      const was = await partOf('eye');
+      const [corner, middle] = [await knobOf('size'), await spotOf('eye')];
+      await draw([corner, corner.map((v, a) => middle[a] + (v - middle[a]) * 1.1)]);
+      const { size: large } = await partOf('eye');
+      assert(large > was.size * 1.05 && large < was.size * 1.15, `${was.size} → ${large} ${JSON.stringify((await now()).refused)}`);
+      const low = await knobOf('depth');
+      await draw([low, [low[0], low[1] + 12]]);
+      const { depth } = await partOf('eye');
+      assert(depth > was.depth + 2, `${was.depth} → ${depth}`);
+      await h.shot(`editor-knobs-${where}`);
+      for (let i = 0; i < 2; i++) await press('editor-undo');
+      await settled();
+      assert.deepEqual(await partOf('eye'), was);
       if (!phone) {
         const count = beside.parts.length;
         await page.keyboard.down('Alt');
@@ -214,7 +229,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await ui('editor-parts').locator('summary').click();
       await press('editor-start-slumps');
       await settled();
-      return `${eye.at} → ${moved.at}, turned by ${by.toFixed(0)}°`;
+      return `${eye.at} → ${moved.at}, turned by ${by.toFixed(0)}°, ${was.size} → ${large} cm, ${was.depth} → ${depth} % deep`;
     });
   }
   try {

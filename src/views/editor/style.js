@@ -5,6 +5,8 @@ export const STYLE = `
 .editor .picture:active { cursor: grabbing; }
 .editor .picture canvas { position: absolute; inset: 0; display: block; }
 .editor .picture[data-hand='move'] { cursor: move; }
+.editor .picture[data-hand='size'] { cursor: nwse-resize; }
+.editor .picture[data-hand='depth'] { cursor: ns-resize; }
 .editor .picture[data-hand='turn'], .editor .picture[data-hand='holds'] { cursor: grabbing; }
 .editor .handles { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: hidden; }
 .editor .handles :is(circle, line) { fill: none; stroke: #fff; stroke-width: 1.5; }
@@ -12,6 +14,7 @@ export const STYLE = `
 .editor .handles .chosen .light { stroke: var(--accent); }
 .editor .handles .chosen .ring .light { opacity: 0.7; }
 .editor .handles .chosen .knob .light { fill: var(--accent); stroke: #fff; }
+.editor .handles .sign { fill: none; stroke: #20160a; stroke-width: 1.4; }
 .editor .handles .chosen:is(.behind, .deep) .mark .light { stroke-dasharray: 4 4; }
 .editor .handles .behind { opacity: 0.6; }
 .editor .handles .behind :is(.ring, .spoke, .knob) { display: none; }
