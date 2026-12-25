@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · 3D realism: nothing loaded in vain
+
+- On a device that cannot draw 3D realism, the drawing engine is no longer loaded for nothing. The checks of 3D realism run again since there are two engines.
+
 ## 2026-12-24 · Gotchii stays on the pillow, and other repairs
 
 - On a phone, with no room left on the table for the pillow, he sits down on it. The next moment he was taken off again and stood in the middle of it. Now he stays on it, and the text knows.

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
-const game = await launch({ view: 'told', size: [900, 600] });
+const game = await launch({ view: 'told', engine: true, size: [900, 600] });
 try {
   const told = await game.page.evaluate(async () => {
     const { createWorld, placeOf } = await import('/src/views/real/world/index.js');

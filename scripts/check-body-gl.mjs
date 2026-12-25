@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { launch } from './lib/harness.mjs';
 
 const bench = process.argv.includes('--bench');
-const game = await launch({ view: 'told' });
+const game = await launch({ view: 'told', engine: true });
 try {
   const off = await game.page.evaluate(async () => {
     const { createBody, poseNumbers, applyPose, POSE_GLSL, REST } = await import('/src/body/index.js');

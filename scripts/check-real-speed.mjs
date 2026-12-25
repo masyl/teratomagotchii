@@ -19,7 +19,7 @@ const ids = chosen.length ? chosen : ['desk', 'bed', 'window', 'floor', 'mirror'
 const MOST = { first: 8, change: 4.5, back: 0.5 };
 
 if (!has('times')) {
-  const h = await launch({ view: 'told', size: [500, 400] });
+  const h = await launch({ view: 'told', engine: true, size: [500, 400] });
   try {
     const told = await h.page.evaluate(async () => {
       const { createScene } = await import('/src/views/real/scene.js');
@@ -75,7 +75,7 @@ if (!has('times')) {
 
 if (!has('times')) {
   // The clock of the pictures is the check's own: a machine that is busy for a while, and then has time again.
-  const h = await launch({ view: 'told', size: [500, 400] });
+  const h = await launch({ view: 'told', engine: true, size: [500, 400] });
   try {
     const told = await h.page.evaluate(async () => {
       const { createScene } = await import('/src/views/real/scene.js');
@@ -113,7 +113,7 @@ if (!has('times')) {
 
 if (!has('times')) {
   // The same clock. Too slow for the room: the simple desk, and the room again later, as index.js asks for it. And level after level: one graphics context lives, no more.
-  const h = await launch({ view: 'told', size: [500, 400] });
+  const h = await launch({ view: 'told', engine: true, size: [500, 400] });
   try {
     const told = await h.page.evaluate(async () => {
       const { createScene } = await import('/src/views/real/scene.js');
