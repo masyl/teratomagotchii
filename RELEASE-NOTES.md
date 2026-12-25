@@ -9,6 +9,14 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
 
 Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+## 2026-12-24 · Put him to bed, in text too
+
+- The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".
+- It is the same blanket everywhere: tuck one end in with the text and it is tucked in the room, and the other way round.
+- The small lamp on the nightstand can be switched in the text as well ("turn on the lamp on the nightstand"), and every view shows it the same.
+- Taken to another place, he leaves the blanket where he sat. Turned inside out it slides off him.
+
+Known rough edges: the pillow, the hot-water bottle, the rabbit, the music box and the flashlight are still in the room in 3D alone; they come next. From above the blanket can be taken but not put around him yet, so the story cannot be finished there: give up, or change the view. The device plays it to the end, and draws the blanket only once both ends are in. A game saved before this release opens with the blanket folded on the bed. Checked in a desktop Chrome with a mouse and simulated fingers; not on a real phone, not in Safari or Firefox. No new sounds.
 ## 2026-12-24 · Turning him: the hand and the loupe out of the way
 
 - On a phone or a tablet the hand no longer hangs before him when the loupe is the first thing a finger presses.

@@ -1479,7 +1479,16 @@ Decisions taken (all provisional):
 2. **On the home screen it is called Gotchii**; the whole name stays in the title and in the manifest.
 3. **Metadata only, no service worker**: nothing is kept for playing without a network, and nothing stands between an open game and the next release.
 
-## 68. Speed of the realistic places, 2026-12-24
+## 68. Put to bed, in every view, 2026-12-24
+
+From the owner's plan for one game with several views side by side (part 51). Provisional, until he says otherwise:
+
+- "Tuck him in" can be played from its first line to its end by typing or by buttons, like in the room: the lamp, the bed, the blanket around him, one end after the other.
+- Taken to another place he leaves the blanket behind, where he sat.
+- Inside out nothing can be tucked in: the blanket goes over all of the ball.
+- The lamp on the nightstand belongs to the game now, not to the settings: it is as it was left in every view, and Start over lights it.
+
+## 69. Speed of the realistic places, 2026-12-24
 
 Asked for the places in 3D realism: the first one under 3 s, a change under 1.5 s, back at the last one at once, and no black page while one waits.
 

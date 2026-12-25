@@ -16,7 +16,7 @@ import { STRINGS } from '../src/i18n/strings.js';
 import { parse, sentence } from '../src/story/lang.js';
 import { monthIn } from '../src/story/today.js';
 import { WORLD } from '../src/story/world/index.js';
-import { reference, TODAY, VISITOR } from './lib/playthrough.mjs';
+import { BEDTIME, reference, TODAY, VISITOR } from './lib/playthrough.mjs';
 import { stories, world } from './lib/texts.mjs';
 
 let count = 0;
@@ -247,6 +247,52 @@ check('a story from its line to its end, by sentences', () => {
   assert.deepEqual(en, fr, 'the language changes no fact');
 });
 
+check('he is put to bed, from the line to the end of the act; and what undoes it', () => {
+  const [en, fr] = ['en', 'fr'].map((lang) => reference(BEDTIME, { lang }));
+  assert.deepEqual(en.map(({ facts }) => facts), fr.map(({ facts }) => facts), 'the language changes no fact');
+  const [before, end] = [en.at(-2), en.at(-1)];
+  assert.deepEqual([before.here, before.act.phase, before.act.beats.map(({ done }) => done), before.hands], ['Bed', 'epilogue', [true, true, true], { left: null, right: null }]);
+  for (const fact of ['Blanket is on Gotchii', 'Blanket is on Bed', 'Gotchii is Tucked In']) assert(read.is(before, fact), fact);
+  assert(read.is(end, 'Tuck Him In is Played') && end.act.phase === 'open');
+  const core = game();
+  const so = () => ['Blanket is on Gotchii', 'Gotchii is Tucked In'].map((fact) => read.is(core.state(), fact));
+  const tuck = () => ['Toma puts the Blanket on Gotchii.', 'Toma tucks the Blanket at the Left.', 'Toma tucks the Blanket at the Right.'].forEach((step) => assert(core.do(step).ok, step));
+  core.do('Toma goes to the Bed.');
+  assert.match(core.do('Toma tucks the Blanket at the Left.').refusal, /around him first/);
+  core.do('Toma takes the Blanket.');
+  tuck();
+  assert.deepEqual([so(), core.do('Toma tucks the Blanket at the Right.').refusal], [[true, true], 'That end is tucked in already.']);
+  // Time does him good there: he tires more slowly than it goes by.
+  const tired = read.value(core.state(), 'Gotchii', 'Fatigue');
+  core.control('pulse', 60);
+  assert(read.value(core.state(), 'Gotchii', 'Fatigue') < tired);
+  // Lifted out in the 3D the ends come loose, and it stays around him.
+  core.report(['Gotchii is Held.']);
+  core.report(['Gotchii is not Held.']);
+  assert.deepEqual([so(), read.is(core.state(), 'Left End is Tucked')], [[true, false], false]);
+  core.do('Toma takes the Blanket.');
+  tuck();
+  core.do('Toma flips Gotchii.');
+  assert.deepEqual([so(), read.where(core.state(), 'Blanket')], [[false, false], { spot: 'Bed' }], 'it slides off him as he turns');
+  core.do('Toma takes the Blanket.');
+  assert.match(core.do('Toma puts the Blanket on Gotchii.').telling[0].text, /over all of him/);
+  assert.match(core.do('Toma tucks the Blanket at the Left.').refusal, /inside out/);
+  core.do('Toma flips Gotchii.');
+  core.do('Toma takes the Blanket.');
+  core.do('Toma goes to the Window.');
+  tuck();
+  assert.deepEqual([so(), read.where(core.state(), 'Blanket')], [[true, true], { spot: 'Window' }]);
+  assert.equal(core.do('Toma goes to the Desk.').telling.at(-1).text, 'The blanket stays where he sat.');
+  assert.deepEqual([so(), read.where(core.state(), 'Blanket')], [[false, false], { spot: 'Window' }]);
+  for (const wrong of ['Gotchii is Tucked In.', 'Toma holds Blanket.', 'Nightstand Lamp is On.', 'Toma pokes Nightstand Lamp.']) assert.equal(core.report([wrong]).ok, false, wrong);
+  // The lamp on the nightstand: within reach from the bed only.
+  assert.match(core.do('Toma pokes the Nightstand Lamp.').refusal, /cannot get to/);
+  core.do('Toma goes to the Bed.');
+  assert(core.do('Toma pokes the Nightstand Lamp.').ok && read.is(core.state(), 'Nightstand Lamp is Off') && read.is(core.state(), 'Lamp is On'));
+  core.control('reset', 'scene');
+  assert.deepEqual([read.is(core.state(), 'Nightstand Lamp is On'), read.where(core.state(), 'Blanket')], [true, { spot: 'Bed' }]);
+});
+
 check('every choice of its lines', () => {
   let ends = 0;
   const from = (saved) => {
@@ -304,7 +350,7 @@ check('going: a story asks, Toma goes or stays', () => {
   assert.equal(again.state().asked, 'Bed');
   again.do('Toma goes to the Bed.');
   assert.deepEqual([again.state().here, again.state().asked], ['Bed', null]);
-  assert.deepEqual(read.thingsAt(again.state(), 'Bed'), ['Gotchii'], 'he comes along');
+  assert(read.thingsAt(again.state(), 'Bed').includes('Gotchii'), 'he comes along');
   // Another place than the one that was asked for answers it too.
   core.control('back', 'line');
   core.do('Toma says Come Along.');

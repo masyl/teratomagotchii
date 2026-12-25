@@ -4,13 +4,17 @@
  * all along. With a real mouse at 1280 × 800 and with a real finger at 390 × 844; what is seen is held against what the game says. → shots/view-3d-*.png
  *
  * Then what the hands hold: the visitor's story from its first line to its last through the 3D's own pointer, with the facts of the game played alone after each step.
+ * Then the bed: he is put to bed by the hands, and by another view (`bed` as the argument: that alone).
  */
 import assert from 'node:assert/strict';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
-import { PLACES, VISITOR } from './lib/playthrough.mjs';
+import { BEDTIME, PLACES, VISITOR } from './lib/playthrough.mjs';
 import { pressBar } from './lib/bar.mjs';
 
+/** `bun scripts/check-view-3d.mjs bed`: the bed alone. */
+const only = process.argv[2];
+const SIZES = [[[1280, 800], false], [[390, 844], true]];
 const failed = [];
 let count = 0;
 async function check(name, fn) {
@@ -35,7 +39,7 @@ const install = (game) => {
 const FACTS = (game) => Object.fromEntries(['Hunger', 'Dirt', 'Tangle', 'Fatigue', 'Wetness'].map((what) => [what, Number(game.link.state.facts.find((fact) => fact.startsWith(`Gotchii has ${what} `))?.match(/[\d.]+(?=\.$)/)[0])]));
 const near = (a, b, by, what) => assert(Math.abs(a - b) <= by, `${what}: ${a}, not ${b}`);
 
-for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+for (const [size, phone] of only ? [] : SIZES) {
   const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
   const h = await launch({ query: 'fresh=1&mode=right&footsteps=0', size, phone });
   const warnings = [];
@@ -333,7 +337,7 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
 
 // ─── What the hands hold ───
 
-for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
+for (const [size, phone] of only ? [] : SIZES) {
   const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
   for (const [name, playthrough, query] of [['the visitor’s story from its first line to its last', VISITOR, 'fast=1&fresh=1&story=visitor'], ['from place to place, the brush carried along, left at the bed and fetched', PLACES, 'fresh=1']]) {
     const h = await launch({ query: `${query}&mode=right&footsteps=0`, size, phone });
@@ -471,6 +475,90 @@ for (const [size, phone] of [[[1280, 800], false], [[390, 844], true]]) {
       await does('Toma puts the Sponge on the Desk.');
       await agrees(h, '3d');
     });
+  } finally {
+    await h.close();
+  }
+}
+
+// ─── The bed ───
+
+for (const [size, phone] of only && only !== 'bed' ? [] : SIZES) {
+  const where = `${size.join('x')}${phone ? ', a finger' : ''}`;
+  const h = await launch({ query: 'fast=1&fresh=1&story=bedtime&mode=right&footsteps=0', size, phone });
+  const errors = [];
+  h.page.on('console', (msg) => msg.text().includes('[ttg]') && errors.push(msg.text()));
+  const after = (s = 1.5) => h.game((game, s) => void game.time.advance(s), s);
+  const facts = () => h.game((game) => game.link.state.facts.filter((fact) => /Blanket|Tucked|^Nightstand Lamp is On/.test(fact) && !/^(Blanket|Nightstand Lamp) (has|belongs|is Prop)/.test(fact)).sort());
+  const lies = () => h.game((game) => [game.objects.get('blanket')?.slot ?? null, game.gotchii.tucked]);
+  /** As another view does it. */
+  const other = async (...said) => {
+    for (const each of said) {
+      const { ok, refusal } = await h.game((game, each) => game.link.do(each).then(({ ok, refusal }) => ({ ok, refusal })), each);
+      assert(ok, `${each} ${refusal}`);
+      await after();
+    }
+  };
+  const ON = ['Blanket is on Bed.', 'Blanket is on Gotchii.'];
+  const IN = [...ON, 'Gotchii is Tucked In.', 'Left End is Tucked.', 'Right End is Tucked.'];
+  const LIT = 'Nightstand Lamp is On.';
+  const lit = [...IN, LIT].sort();
+  try {
+    await check(`he is put to bed, from the line to the end of the act, by the hands of the room (${where})`, async () => {
+      await drive(h, '3d', BEDTIME, { to: BEDTIME.steps.length - 1, touch: phone });
+      await after();
+      await h.shot(`view-3d-bedtime-${size[0]}`);
+      await drive(h, '3d', BEDTIME, { from: BEDTIME.steps.length - 1, touch: phone });
+      assert.deepEqual(await lies(), ['gotchii.top', true]);
+    });
+    await check(`the page is loaded again: he is in it still; taken, it is off him (${where})`, async () => {
+      await h.page.goto(h.page.url().replace('fresh=1&', '').replace('story=bedtime&', ''));
+      await h.ready();
+      await after();
+      assert.deepEqual([await facts(), await lies()], [lit, ['gotchii.top', true]]);
+      await agrees(h, '3d');
+      await act(h, '3d', 'Toma takes the Blanket.', { touch: phone });
+      assert.deepEqual([await facts(), await lies()], [[LIT, 'Right Hand holds Blanket.', 'Toma holds Blanket.'], [null, false]]);
+      await agrees(h, '3d');
+      await act(h, '3d', 'Toma puts the Blanket on the Bed.', { touch: phone });
+      assert.deepEqual(await facts(), ['Blanket is on Bed.', LIT]);
+      await agrees(h, '3d');
+    });
+    await check(`put to bed by another view, the room shows it; one end, turned over, taken along (${where})`, async () => {
+      await other('Toma takes Blanket.', 'Toma puts Blanket on Gotchii.', 'Toma tucks Blanket at Left.');
+      assert.deepEqual([await lies(), await h.game((game) => game.objects.get('blanket').ends())], [['gotchii.top', false], [true, false]]);
+      await agrees(h, '3d');
+      await other('Toma tucks Blanket at Right.');
+      assert.deepEqual([await facts(), await lies()], [lit, ['gotchii.top', true]]);
+      await agrees(h, '3d');
+      await other('Toma flips Gotchii.');
+      assert.deepEqual([await facts(), await lies()], [['Blanket is on Bed.', LIT], [null, false]]);
+      // Over all of the ball, and gone from it when he is turned back.
+      await other('Toma takes Blanket.', 'Toma puts Blanket on Gotchii.');
+      assert.deepEqual([await facts(), await lies()], [[...ON, LIT], ['gotchii.cover', false]]);
+      await agrees(h, '3d');
+      await other('Toma flips Gotchii.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.', 'Toma tucks Blanket at Left.', 'Toma tucks Blanket at Right.', 'Toma goes to Window.');
+      assert.deepEqual(await facts(), ['Blanket is on Bed.', LIT], 'it stays where he sat');
+      await agrees(h, '3d');
+      await other('Toma goes to Bed.');
+      assert.deepEqual([await facts(), await lies()], [['Blanket is on Bed.', LIT], [null, false]]);
+      await agrees(h, '3d');
+    });
+    await check(`the lamp on the nightstand is one switch for every view (${where})`, async () => {
+      const isLit = () => h.game((game) => game.room.lights.get('nightstand'));
+      await act(h, '3d', 'Toma pokes the Nightstand Lamp.', { touch: phone });
+      assert.deepEqual([await facts(), await isLit()], [['Blanket is on Bed.'], false]);
+      await agrees(h, '3d');
+      await other('Toma pokes Nightstand Lamp.');
+      assert.deepEqual([await facts(), await isLit()], [['Blanket is on Bed.', LIT], true]);
+      await agrees(h, '3d');
+      await h.game((game) => (game.link.control('back'), game.time.advance(1), null));
+      assert.equal(await isLit(), (await facts()).includes(LIT));
+      await agrees(h, '3d');
+    });
+    await check(`the game took all that was said (${where})`, async () => assert.deepEqual([errors, await h.game((game) => game.debug.errors)], [[], []]));
+  } catch (err) {
+    await h.shot('view-3d-bed-failed').catch(() => {});
+    throw err;
   } finally {
     await h.close();
   }

@@ -36,6 +36,20 @@ export const VISITOR = {
   ],
 };
 
+export const BEDTIME = {
+  story: 'bedtime',
+  steps: [
+    'Toma says Good Night.',
+    'Toma pokes the Lamp.',
+    'Toma goes to the Bed.',
+    'Toma takes the Blanket.',
+    'Toma puts the Blanket on Gotchii.',
+    'Toma tucks the Blanket at the Left.',
+    'Toma tucks the Blanket at the Right.',
+    'Toma ends the Act.',
+  ],
+};
+
 /** From place to place, with no story: round the room, then the brush carried to the bed, left there, and fetched back. The first `going` steps only go. */
 export const PLACES = {
   story: null,

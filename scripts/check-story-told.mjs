@@ -304,7 +304,7 @@ await check('giving up, and going where a story asks', () => {
   type('1');
   assert.match(type('turn off the lamp'), /Done: Put the lamp out\. 1 of 3\.\nToma: “Dark enough.*\nThe story asks you to come here: the bed\. You can go, or stay\./);
   assert.match(type('beats'), /To do: Take him to the bed/);
-  assert.match(type('go to the bed'), /^You go to the bed, Gotchii with you\.\nToma's bed, .*\nOn the bed: Gotchii\.\nYour hand is free\.\nDone: Take him to the bed\. 2 of 3\.\nToma: “The blanket/s);
+  assert.match(type('go to the bed'), /^You go to the bed, Gotchii with you\.\nToma's bed, .*\nOn the bed: .*Gotchii.*\.\nYour hand is free\.\nDone: Take him to the bed\. 2 of 3\.\nToma: “The blanket/s);
   assert.match(type('give up'), /You leave the story there/);
   assert.equal(type('give up'), 'No story is under way.');
   const other = game({ story: stories.example });
@@ -312,6 +312,29 @@ await check('giving up, and going where a story asks', () => {
   assert.match(other.type('1'), /Sleep it off/);
   assert.match(other.type('look at gotchii'), /inside out/);
   assert.match(other.type('stroke gotchii'), /You're so warm/);
+});
+
+await check('he is put to bed, typed to the end of the act, with one hand, in both languages', () => {
+  const typed = {
+    en: ['1', 'turn off the lamp', 'go to the bed', 'tuck', 'take the blanket', 'put the blanket on him', 'tuck in the left end', 'tuck', 'look at him', 'end'],
+    fr: ['1', 'éteindre la lampe', 'aller au lit', 'border', 'prendre la couverture', 'mettre la couverture sur lui', 'border à gauche', 'borde', 'regarder gotchii', 'finir'],
+  };
+  const wants = {
+    en: [/The lamp first/, /1 of 3/, /On the bed: .*the blanket.*2 of 3/s, /has to be around him first/, /You take/, /Only his face looks out/, /left end/, /right end.*Tuck the blanket in, left and right\. 3 of 3.*He is warm and tucked in.*Sleep well.*`end`/s, /tucked in up to the chin/, /The act is over\. Time moves on/],
+    fr: [/La lampe d'abord/, /1 sur 3/, /Sur le lit : .*la couverture.*2 sur 3/s, /Il faut d'abord/, /Tu prends/, /son visage qui dépasse/, /bout gauche/, /bout droit.*3 sur 3.*Il est au chaud, bien bordé.*Dors bien.*`finir`/s, /bordé jusqu'au menton/, /L’acte est fini/],
+  };
+  const ends = ['en', 'fr'].map((lang) => {
+    const { type, play, log } = game({ story: stories.bedtime, lang });
+    typed[lang].forEach((text, i) => assert.match(type(text), wants[lang][i], `${lang}: ${text}`));
+    assert.equal(play.engine.ask('Tuck Him In is Played'), 'Tuck Him In is Played.');
+    if (lang === 'fr') assert.doesNotMatch(log.flat().join('\n'), /\b(the|you|your|hand|blanket)\b/i, 'no English in it');
+    return play.engine.save().session;
+  });
+  assert.equal(...ends);
+  const { type } = game();
+  type('go to the bed');
+  assert.equal(type('turn off the bedside lamp'), 'Click. The lamp on the nightstand is out.');
+  assert.match(type('turn on the lamp on the nightstand'), /is lit/);
 });
 
 await check('from place to place: what is typed, what is held, what is out of reach', () => {

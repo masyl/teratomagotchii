@@ -21,8 +21,6 @@ const DEFAULTS = {
   forearms: true,
   /** Whether the daylight comes in at the window. */
   daylight: true,
-  /** Whether the lamp on the nightstand is lit. */
-  nightstand: true,
   /** Whether the small TV by the rug is on (room/telly.js). */
   telly: false,
   /** The ambiences that are on. */
@@ -68,7 +66,7 @@ function readUrl(search) {
   if (q.has('sound')) out.sound = list('sound');
   if (q.has('texels')) out.texels = list('texels');
   if (q.get('volume')) out.volume = Number(q.get('volume'));
-  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp` and `bulb` (host/index.js).
+  // Not settings, but where the saved game is overruled: `radio`, `station` or `dial`, with `lamp`, `bulb` and `nightstand` (host/index.js).
   if (q.get('radio')) out.radio = q.get('radio') !== '0';
   if (q.get('station')) out.station = q.get('station');
   // The date and time the game's clock starts from, over the saved one (core/clock.js): '2026-12-23T06:10' is local.

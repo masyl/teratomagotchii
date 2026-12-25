@@ -3289,6 +3289,10 @@ for (const size of sizes('story', [[1280, 800], [390, 844]])) {
         await tap(await p.game((game, side) => (({ x, y, z }) => [x + side * 5, y - 2, z + 4])(game.gotchii.center()), side));
       }
       assert.deepEqual([await done(), await p.game((game) => game.story.act().phase)], [[true, true, true], 'epilogue']);
+      // Each of it a sentence of the game, for every view.
+      const has = await p.game((game) => ['Blanket is on Gotchii.', 'Left End is Tucked.', 'Right End is Tucked.', 'Gotchii is Tucked In.', 'Toma holds Blanket.'].map((fact) => game.link.state.facts.includes(fact)));
+      assert.deepEqual(has, [true, true, true, true, false]);
+      await agrees(p, '3d');
       await p.shot(`play-story-end${narrow ? '-390x844' : ''}`);
       await p.page.click(ui('story-end-act'));
       await advance(0.2);
