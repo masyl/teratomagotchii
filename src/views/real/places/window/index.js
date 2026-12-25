@@ -7,7 +7,7 @@ import { things } from './things.js';
 import { createTown } from './town.js';
 
 /** What the eye takes at most in the dark; how bright the sky may get in it at most, times what is white. */
-const [DARK, SKY] = [26, { fair: 3.4, rain: 2.2, storm: 1.7 }];
+const [DARK, SKY] = [38, { fair: 3.4, rain: 2.2, storm: 1.7 }];
 let now = null; // the world this place stands in: one at a time
 
 export const place = {

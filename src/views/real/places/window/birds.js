@@ -8,9 +8,9 @@ import { carve, merge, pipe, turned } from '../../world/shapes.js';
  */
 const AWAY = -380;
 const FLOCK = [
-  { x: -78, body: '#51435a', breast: '#c98a6a', looks: 0.5, size: 1.0 },
-  { x: 30, body: '#5b5648', breast: '#c9b98a', looks: -0.8, size: 0.94 },
-  { x: -300, body: '#51435a', breast: '#c98a6a', looks: 1.0, size: 1.04 },
+  { x: -78, body: '#3b3238', breast: '#9c6a50', looks: 0.5, size: 1.0 },
+  { x: 30, body: '#4a4336', breast: '#a8966c', looks: -0.8, size: 0.94 },
+  { x: -300, body: '#3b3238', breast: '#9c6a50', looks: 1.0, size: 1.04 },
 ];
 const wireAt = (x) => 53 - 7 * (1 - ((x - 40) / 620) ** 2);
 
@@ -68,6 +68,7 @@ export function birds(kit, world, town) {
     const one = new THREE.ShapeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))));
     return part(one.rotateX(Math.PI / 2), 3);
   };
+  /** The colours are the 3D's, as feathers have them: darker and greyer. */
   const flock = FLOCK.map((it, i) => {
     const look = outside({ uCoat: { value: new THREE.Color(it.body) }, uBreast: { value: new THREE.Color(it.breast) } });
     const group = kit.group(kit.root);

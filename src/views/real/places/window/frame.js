@@ -31,8 +31,8 @@ const FOCUS = /* glsl */ `
       // Nothing where no sun comes in: by the lower rail, the mullion, the sides.
       float comes_ = smoothstep(5.8, 7.0, on.y) * smoothstep(0.0, 0.5, abs(on.x - uSpan.y) - 5.4) * smoothstep(uSpan.x, uSpan.x + 1.0, on.x) * smoothstep(uSpan.z, uSpan.z - 1.0, on.x);
       float wave = pow(max(0.0, 1.0 - abs(a * 0.55 + b * 0.35)), 5.0);
-      vec3 got = key * to.y * s.tint * 0.32;
-      light += got * seen.y * (0.75 * wave - 0.10);
+      vec3 got = key * max(0.0, dot(flat_, to)) * s.tint * 0.32;
+      light += got * seen.y * 0.70 * wave;
       for (int i = 0; i < 2; i++) {
         vec4 g = i == 0 ? uGlobe : uLens;
         if (g.w <= 0.0) continue;

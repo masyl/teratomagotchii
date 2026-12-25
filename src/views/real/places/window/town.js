@@ -145,7 +145,7 @@ void main() {
     float under = 1.0 - smoothstep(0.0, 2.6 + wide * 0.5, m.y + slip), side = 1.0 - smoothstep(0.3, 0.8 + wide * 0.5, min(m.x, 26.0 - m.x));
     tint = mix(hex(0x565a66), hex(0x6b6468), h.x) * mix(1.0, 0.62 + 0.72 * k.y, detail);
     tint = mix(tint, hex(0x6a5a58), 0.6 * step(0.8, k.z) * detail);
-    tint *= 1.0 - (0.62 * under + 0.35 * side * (1.0 - under)) * detail;
+    tint *= mix(0.80, 1.0 - (0.62 * under + 0.35 * side * (1.0 - under)), detail);
     float moss = smoothstep(0.12, 0.45, slow + 0.35 * fine + 0.25 * under + 0.10 * hh.x);
     tint = mix(tint, mix(hex(0x5c6238), hex(0x8b8a5c), 0.5 + fine), 0.62 * moss);
     tint = mix(tint, hex(0xa9a898), 0.45 * smoothstep(0.30, 0.42, rough(q / 31.0, ivec2(512), 3, seed + 4)) * detail);
@@ -158,7 +158,7 @@ void main() {
     float detail = smoothstep(30.0, 7.0, wide), wave = sin(m.x / 21.0 * 6.2831853);
     float under = 1.0 - smoothstep(0.0, 4.0, m.y);
     tint = mix(hex(0xa3563c), hex(0x8a4a38), h.x) * mix(1.0, 0.66 + 0.6 * k.y, detail) * (1.0 + 0.4 * slow);
-    tint *= 1.0 + detail * (0.34 * wave - 0.18 - 0.45 * under);
+    tint *= mix(0.55, 1.0 + 0.34 * wave - 0.18 - 0.45 * under, detail);
     float moss = smoothstep(0.16, 0.5, slow + 0.4 * fine + 0.2 * under - 0.15 * wave * detail);
     tint = mix(tint, hex(0x5a5c3a), 0.62 * moss);
     tint = mix(tint, hex(0x4a3a36), 0.35 * smoothstep(0.1, 0.5, fine));
@@ -189,7 +189,7 @@ void main() {
   vec3 light = day + uSunColour * sun_ * reaches * (kind == 8 ? open : 1.0);
   // At night: the lamps down in the streets, and the moon.
   float street = exp(-max(0.0, vAt.y + 420.0 + max(0.0, far - 2600.0) * 0.045) / 330.0);
-  light += uNight * 0.06 * (vec3(0.34, 0.185, 0.065) * street * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(vAt.x / 640.0 + 1.3 * sin(vAt.z / 1900.0)), 3.0)) * (n.y < 0.4 ? 1.0 : 0.25)
+  light += uNight * 0.045 * (vec3(0.34, 0.185, 0.065) * street * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(vAt.x / 640.0 + 1.3 * sin(vAt.z / 1900.0)), 3.0)) * (n.y < 0.4 ? 1.0 : 0.25)
     + vec3(0.020, 0.025, 0.036) * max(0.0, dot(n, vec3(0.50, 0.55, 0.36))) + vec3(0.006, 0.006, 0.008));
   vec3 c = tint * light;
   float nv = clamp(dot(up, v), 0.02, 1.0);
@@ -206,7 +206,7 @@ void main() {
       vec3 warm = mix(vec3(1.0, 0.50, 0.17), vec3(0.95, 0.68, 0.38), h.y);
       if (hh.x > 0.86) warm = vec3(0.35, 0.55, 1.0) * 0.6;
       float lamp = exp(-3.5 * length(at * vec2(0.9, 1.1) - vec2(hh.y - 0.5, 0.15) * 0.7));
-      glow = warm * (0.16 + 0.9 * lamp) * (0.55 + 0.75 * hh.z) * (0.40 + 0.60 * (1.0 - net)) * mix(0.85, 0.30, uNight);
+      glow = warm * (0.16 + 0.9 * lamp) * (0.55 + 0.75 * hh.z) * (0.40 + 0.60 * (1.0 - net)) * mix(0.85, 0.22, uNight);
     }
     c += f * skyIn(normalize(r)) * open;
     if (open > 0.95) c += 0.25 * skyIn(normalize(r)) * f;
@@ -269,7 +269,7 @@ export function createTown(kit, world) {
     const { weather, hour } = kit.state;
     const [rain, storm] = [weather === 'fair' ? 0 : 1, weather === 'storm'];
     // Who is used to the dark of the room sees that it is darker still outside.
-    const dim = THREE.MathUtils.lerp(1, 0.19, THREE.MathUtils.clamp(1 - s.day * 40, 0, 1));
+    const dim = THREE.MathUtils.lerp(1, 0.145, THREE.MathUtils.clamp(1 - s.day * 40, 0, 1));
     [now.uTop.value, now.uMiddle.value, now.uLow.value] = s.bands.map((band) => {
       // The 3D's colours of the evening, a third greyer: air is not paint.
       const grey = 0.3 * band[0] + 0.55 * band[1] + 0.15 * band[2];
