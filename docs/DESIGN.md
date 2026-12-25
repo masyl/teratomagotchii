@@ -1523,3 +1523,9 @@ From the owner's plan for one game with several views side by side (part 51). Pr
 - Where no seconds go by, the lullaby lasts for three more things that Toma does, and each makes him a little less tired. In the 3D it plays for as long as its spring.
 - Taken along, he leaves all of it at the bed.
 - The pillow is not carried in text: it takes both hands.
+
+## 72. What looked worst at the realistic places, 2026-12-24
+
+Repairs of the places in 3D realism after a hard look at them, one release each. Decisions taken (all provisional):
+
+1. **In the sun the picture is made for him**: his skin keeps its colour, and what lies in the shade gets darker for it.

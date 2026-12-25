@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: in the sun he keeps his colour
+
+- On the rug in the morning sun Gotchii was burnt out, almost white and yellow. Now one sees his skin there, its patches and its veins, as in the lamplight.
+- At the desk in the morning the sunny half of him is less glaring, and so is everything the sun lies on.
+
+Known rough edges: where the sun only grazes him, on the desk most of all, a red blotch goes over into the shade: that is his skin, which another repair is at. What lies in the shade beside the sun is a little darker than before. Looked at in pictures of a desktop Chrome; not on a real phone, not in Safari or Firefox.
+
 ## 2026-12-24 · Tattoos: small repairs
 
 - After a press on one of the round buttons, Enter lays, wets and peels again, instead of pressing that button once more.

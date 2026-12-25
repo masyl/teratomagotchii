@@ -33,6 +33,11 @@ const FOLLOWS = 0.84;
 /** How far it gets used to the colour of a light: a lamp stays warm, and a grey morning blue. */
 const WHITE = 0.5;
 
+/** How strong a light may be that his shaders are given as it is (his.glsl.js: inHisUnit). */
+const LAMP = 4;
+/** How much the eye minds the sun on him, beside what the meter reads of the light at his spot: that is the mean of all round him, and he is looked at. */
+export const ON_HIM = 0.3;
+
 /** What the light is worked out with before the curtain goes up: a sixth of all rays. Then as fine as the level has it, while one looks. */
 const QUICK = { rays: 10, turns: 1, patches: 20, shots: 6 };
 
@@ -164,6 +169,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
     };
     const main = keyed.map((_, k) => at(k)).reduce((best, v, k, all_) => (v > all_[best] ? k : best), 0);
     his.uMain.value = main;
+    his.uHisUnit.value = Math.max(1, ...light.uKeyColour.value[keyed.indexOf('sun')].toArray().slice(0, 3).map((v) => v / LAMP));
     const [p, c] = [light.uKeyAt.value[main], light.uKeyColour.value[main]];
     // The sun has a way and no place: for who asks for one it is a lamp far out on that way.
     const far = c.w === 4 ? 600 : 1;
@@ -188,7 +194,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
     if (fast) renderer.readRenderTargetPixels(meter.target, 0, 0, 2, 1, out);
     else await renderer.readRenderTargetPixelsAsync(meter.target, 0, 0, 2, 1, out).catch(() => {});
     if (gone) return;
-    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + (place.sunny ?? 0.05) * light.uKeyColour.value[0].y);
+    const much = Math.max(1e-4, 0.35 * out[0] + 0.55 * out[1] + 0.1 * out[2] + ((place.sunny ?? 0.05) + ON_HIM * out[3]) * light.uKeyColour.value[0].y);
     eye.from = [...out].slice(0, 4);
     const c = [4, 5, 6].map((i) => Math.max(out[i], 1e-5));
     const mean = 0.25 * c[0] + 0.6 * c[1] + 0.15 * c[2];
