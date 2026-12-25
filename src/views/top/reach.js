@@ -281,7 +281,7 @@ export function handFor(ctx, side, aim, on, gesture = null) {
     const turn = gesture.kind === 'wind' ? gesture.part * Math.PI * 4 : 0;
     if (at) return made(gesture.kind === 'wind' ? 'turnKnob' : 'point', [at[0] + Math.sin(turn) * 5, at[1] - Math.cos(turn) * 5], gesture.kind === 'wind' ? 'pinch' : 'point');
   }
-  if (his && gesture?.kind === 'treat') return made('pinch', treatAt(ctx, gesture.part), 'pinch');
+  if (his && gesture?.kind === 'treat') return made('pinch', treatAt(ctx, side, gesture.part), 'pinch');
   if (his && gesture?.kind === 'carry') return made('cup', [his[0] + 32 + sign * 38, his[1] + 44 - Math.sin(gesture.part * Math.PI) * 6]);
   if (held) {
     const kind = kindOf(held);
@@ -326,16 +326,21 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   return made('reach', [clamp(aim[0], bx + 6, bx + bw - 6), clamp(aim[1], by_ + bh * 0.66, by_ + bh)]);
 }
 
-/** Where the candy is on its way from the jar to his mouth, part: 0..1. */
-export function treatAt(ctx, part) {
+/** From his middle and his corner to just under his mouth; how far the way there goes round him, px. */
+const MOUTH = [4, 66];
+const ROUND = 62;
+/** Where the fingertips are that bring a candy from the jar to his mouth and go back for the next, part: 0..1; round him on the hand's side, never over his face. */
+export function treatAt(ctx, side, part) {
   const [x, y] = cornerOf(ctx, 'Gotchii');
-  const to = [x + 33, y + 50];
+  const out = side === 'left' ? -1 : 1;
+  const to = [x + 32 + out * MOUTH[0], y + MOUTH[1]];
   const jar = ctx.spots.Jar ? cornerOf(ctx, 'Jar') : null;
   const from = jar ? [jar[0] + 16, jar[1] - 4] : to;
-  const share = Math.min(1, Math.max(0, (part - 0.25) / 0.5));
-  const eased = share * share * (3 - 2 * share);
-  // Round him, not over his face.
-  return [from[0] + (to[0] - from[0]) * eased + Math.sin(eased * Math.PI) * 52, from[1] + (to[1] - from[1]) * eased];
+  const share = Math.max(0, Math.min(1, (part - 0.15) / 0.35, (1 - part) / 0.3));
+  const eased = (t) => t * t * (3 - 2 * t);
+  // Down beside him first, then in from below.
+  const [across, down] = [eased(share), eased(Math.min(1, share * 1.6))];
+  return [from[0] + (to[0] - from[0]) * across + out * Math.sin(across * Math.PI) * ROUND, from[1] + (to[1] - from[1]) * down];
 }
 /** Where the crank is that a hand turns: of the box that lies there, or of the one in the other hand. */
 function crankPoint(ctx, side, aim) {

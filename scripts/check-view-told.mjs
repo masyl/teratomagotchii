@@ -9,6 +9,8 @@ import { STRINGS as TOLD_VIEW } from '../src/views/told/strings.js';
 import { createCore } from '../src/game/core.js';
 import { plain } from '../src/game/read.js';
 import { groupsOf } from '../src/views/told/groups.js';
+import { DESIGNS } from '../src/game/tattoos.js';
+import { changed, PICTURES, wearing, whereOf, WORDS } from '../src/tattoos/told.js';
 import { SHARED } from '../src/views/shared/strings.js';
 import { act, agrees, drive } from './lib/drive.mjs';
 import { launch } from './lib/harness.mjs';
@@ -37,6 +39,23 @@ await check('the strings: the same keys in both languages', () => {
   for (const strings of [TOLD_VIEW, SHARED]) {
     assert.deepEqual(Object.keys(strings.en).sort(), Object.keys(strings.fr).sort());
     for (const lang of ['en', 'fr']) for (const [key, value] of Object.entries(strings[lang])) assert(value, `${lang} ${key}`);
+  }
+});
+
+await check('his tattoos in words: each design, each place, one to all of them, in both languages', () => {
+  const one = (design, i, at = [0, 0]) => ({ id: `t${i + 1}`, design, at, left: 'f'.repeat(256) });
+  const all = DESIGNS.map((design, i) => one(design, i, [i * 15 - 170, (i % 7) * 25 - 75]));
+  assert.deepEqual(Object.keys(WORDS.en), Object.keys(WORDS.fr));
+  const places = { top: [10, 80], under: [0, -80], back: [-185, 0], left: [-90, 0], right: [90, 0], forehead: [0, 40], cheekLeft: [-40, 0], cheekRight: [400, 0], nose: [0, 0], belly: [0, -45] };
+  for (const [where, at] of Object.entries(places)) assert.equal(whereOf(at), where);
+  for (const lang of ['en', 'fr']) {
+    assert.deepEqual(Object.keys(PICTURES[lang]), DESIGNS);
+    for (const many of [1, 2, 3, 4, 11, 12, 24]) {
+      const on = all.slice(0, many);
+      for (const line of [wearing(on, lang), wearing(on, lang, true), ...changed([], on, lang), ...changed(on, [], lang)]) assert(line && !/[{}]|undefined|toma/i.test(line), line);
+    }
+    assert.equal(wearing([], lang), '');
+    assert.deepEqual(changed(all, all, lang), []);
   }
 });
 
@@ -379,6 +398,24 @@ for (const [size, phone, lang] of [[[1280, 800], false, 'en'], [[390, 844], true
       assert.deepEqual([ok, telling], [true, []]);
       assert.equal(await text(h), before);
       assert.equal(await button.evaluate((node) => node.isConnected), true, 'the buttons are left as they are');
+      await agrees(h, 'told');
+    });
+
+    await check('his tattoos are told: which one and where, and when it is washed off; no fact of it, and the buttons stay', async () => {
+      const before = await facts(h);
+      const button = await h.page.locator('[data-do="Toma strokes Gotchii."]').elementHandle();
+      const now = h.page.locator('[data-ui="told-tattoos"]');
+      assert.equal(await now.count(), 0);
+      await h.ttg((ttg) => ttg.link.control('tattoos', { put: { design: Object.keys(ttg.link.state.tattoos.have)[0], at: [0, 40], turn: 0, size: 1.8, left: '3'.repeat(256) } }));
+      assert.match(await text(h), /“.+” is on his forehead now: .+\.$/);
+      assert.match(await now.innerText(), /^His tattoo: on his forehead, .+ \(hardly there any more\)\.$/);
+      assert.deepEqual(await facts(h), before);
+      await h.shot('told-tattoos');
+      for (const sentence of ['Toma dips Sponge in Basin.', 'Toma washes Gotchii.', 'Toma washes Gotchii.']) if (await now.count()) await press(h, sentence);
+      await settled(h);
+      assert.match(await text(h), /Washed off: “.+”\. \S/);
+      assert.equal(await now.count(), 0);
+      assert.equal(await button.evaluate((node) => node.isConnected), true);
       await agrees(h, 'told');
     });
 

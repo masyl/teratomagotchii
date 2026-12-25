@@ -1078,7 +1078,7 @@ Decided:
 
 1. *The hands*: a flat blank between the knuckles and the wrist, marks like dirt on it, a wrist as wide as the hand. Now the back is round toward its edges, the sinews run from the knuckles, which stand out the more a finger is bent,
    there is a fold over each middle joint, and the hand narrows to the wrist before it dissolves.
-2. *The jar* was a parcel. It is glass, with as many candies as the game says. A press on it gives him one (`treat`): the fingers take it round him to his mouth, he chews. With a thing in that hand the press puts it down there, as
+2. *The jar* was a parcel. It is glass, with as many candies as the game says. A press on it gives him one (`treat`): the fingers take it round him on the hand's side and in from below to just under his mouth, never over his face, and go back the same way; he chews. Inside out he has no mouth, and it is said. With a thing in that hand the press puts it down there, as
    anywhere; empty, the jar is looked at.
 3. *The lid of the trunk* was a dark plain. It has a sheen, a seam round each panel, scratches, and two labels of its travels: a mountain, a boat.
 
@@ -1126,7 +1126,7 @@ Decided:
 - going, taking and putting down were silent: his steps, a rustle, a thump;
 - the same refusal piled up: it is one bubble, shaken again.
 
-**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32.
+**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32. The notches of the slider lie on one another and are lower (30, 29 and 25 px): a finger that is a little beside one still pushes the thumb. Everything on the shell is pressed, pushed and turned by fingers held both ways.
 
 **L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.
 
@@ -1134,7 +1134,7 @@ Decided:
 
 - **The blanket is part of his picture**: around him as a hood, each end across him once it is tucked in, all of it under his chin when both are.
 - **The things of the desk have moved inward**: the two lower corners are the hands'. What is carried to the desk stands on a small shelf at the wall, on the bed at its head.
-- **The music box plays two bars for each deed** while it goes, a tune of our own.
+- **The music box plays two bars for each deed** while it goes, of the lullaby that it has in the 3D and from above (`src/objects/lullaby.js`).
 - **While he is moved to the pillow one hand is seen**, at his side.
 
 **L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.
@@ -1279,7 +1279,7 @@ Decided:
 Files beside those of 14.3: `src/story/play.js`, `engine.js` (what all layers say is put together once, not at each question: the bed's text had made the tale a third slower), `teller.js` (a thing with "on" in its name can be typed), `world/index.js`, `src/host/index.js`, `page.js`, `src/core/settings.js`, `src/main.js`,
 `src/views/three/props.js`, `say.js`, `desk.js`, `follow.js`, `index.js`, `src/objects/index.js` (`lieAt` with a slot), `src/gotchii/careConfig.js`, `src/views/real/index.js` and `facts.js` (the lamp comes from the game), `scripts/lib/drive.mjs`, and the checks `core`, `story-told`, `view-told`, `view-3d`, `bed`, `nightlamp`, `integration`.
 
-For H3 and L3: the facts are above, `BEDTIME` is the list; the device plays it to its end already, by its general way, and draws the blanket once he is tucked in. From above the lamp answers and the blanket is taken and put down, but there is no way yet to put it on him: until H3 the story cannot be finished there.
+For H3 and L3: the facts are above, `BEDTIME` is the list; the device plays it to its end already, by its general way, and draws the blanket once he is tucked in. From above since H3, first part.
 
 **W2, second piece, 2026-12-24: what keeps him company.** Corrected in this document: beside him is `at Gotchii` and he is lifted off the pillow by `Toma lifts Gotchii.` (10.2 had no sentences for them); the lullaby lasts for 3 more *deeds* of Toma's, whichever they are, not 3 Actions of its own; the pillow takes no hand of the text, but he is put on it (part 6).
 
@@ -1297,7 +1297,7 @@ Decided:
 
 Files beside those of 14.3 and of the first piece: `src/story/engine.js` (`reading`: many questions at once read the World once), `src/story/teller.js` (a thing with "on" in its name inside a longer sentence; "beside", "against", "off"), `src/game/core.js` (Reset › Gotchii).
 
-For H3 and L3: the five things are taken and put down there by the general way, and the device lists their deeds. From above there is no way yet to put the bottle or the rabbit beside him, him on the pillow, nor for the crank or the switch.
+For H3 and L3: the five things are taken and put down there by the general way, and the device lists their deeds. From above since H3, second part.
 
 ### radio
 

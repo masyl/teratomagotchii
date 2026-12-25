@@ -127,7 +127,7 @@ for (const size of ['', '-390', '-844']) {
 still('bed-box', '', { said: [AT_BED, 'Toma takes Musicbox.', 'Toma winds Musicbox.'], aim: [230, 190], side: 'right', both: false });
 still('bed-torch-lies', '', { at: 'night', said: [AT_BED, 'Toma pokes Nightstand Lamp.', 'Toma takes Flashlight.', 'Toma pokes Flashlight.', 'Toma puts Flashlight on Bed.'], aim: { on: 'Rabbit' }, spots: { Flashlight: { c: 7, r: 5, quarter: 0 } } });
 still('bed-seat', '', { at: 'night', said: [AT_BED, 'Toma puts Gotchii on Pillow.', 'Toma takes Blanket.', 'Toma puts Blanket on Gotchii.', 'Toma tucks Blanket at Right.'], aim: { on: 'end-left' } });
-for (const [i, part] of [0.1, 0.5, 0.78].entries()) still(`desk-candy-${i}`, '', { aim: { on: 'Jar' }, gesture: { kind: 'treat', part }, him: { chew: i === 2 }, set: `Jar has Candies ${[12, 7, 2][i]}.` });
+for (const [i, part] of [0.1, 0.32, 0.6].entries()) still(`desk-candy-${i}`, '', { aim: { on: 'Jar' }, gesture: { kind: 'treat', part }, him: { chew: i === 2 }, set: `Jar has Candies ${[12, 7, 2][i]}.` });
 still('mirror-tips', '', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [260, 70], him: {} });
 still('mirror-tips', '-390', { at: 'afternoon', said: ['Toma goes to Mirror.'], aim: [66, 84], skin: 'ebony' });
 /** Everything there is of him, of the things and of the hands, on one sheet. */

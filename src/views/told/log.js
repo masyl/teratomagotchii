@@ -1,5 +1,6 @@
 /** What happens, in lines, the newest last: a log that a screen reader reads out as it grows (docs/VIEWS.md part 9). */
 import { can } from '../../game/read.js';
+import { changed } from '../../tattoos/told.js';
 import { lines, placeLines, storyLines } from '../shared/told.js';
 import { STRINGS, unbroken } from './strings.js';
 
@@ -67,7 +68,7 @@ export function createLog(page) {
       const told = lines(turn, page).map((text) => paragraph(text));
       const asked = told.length ? nameOfDeed(before, turn) : null;
       const isOver = turn.state.act.phase === 'epilogue' && before.act.phase !== 'epilogue';
-      return add([...(asked ? [askedFor(asked)] : []), ...told, ...(isOver ? [paragraph(say('canEnd'))] : []), ...offers(turn.state)]);
+      return add([...(asked ? [askedFor(asked)] : []), ...told, ...changed(before.tattoos?.on, turn.state.tattoos?.on, turn.state.lang).map((text) => paragraph(text)), ...(isOver ? [paragraph(say('canEnd'))] : []), ...offers(turn.state)]);
     },
   };
 }
