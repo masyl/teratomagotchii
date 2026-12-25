@@ -2,6 +2,12 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · 3D realism: the way back into the room is checked
+
+- Nothing new to see. That Gotchii goes back from the simple desk to his place in the room when the computer has time again had been released without being tried; now it is, and it works. So is that the graphics card holds one picture only, however often it gets simpler and finer.
+
+Known rough edges: as before, tried with a made-up clock, not on a slow computer or a phone.
+
 ## 2026-12-24 · The game always starts
 
 - Take the brush in the text view or on the pocket device, go to the mirror, then change to the room in 3D: the game did not start any more, and stayed that way. Now it opens with the brush in the hand. The same held for the sponge, the towel, the spoon and the blanket, at every place but their own.
@@ -59,7 +65,7 @@ Known rough edges: washing takes them off evenly, not where you rub. The other v
 - No black page any more while you wait: the picture you had stays, a little darker, until the new one is there. At the very first there is a warm brown ground.
 - The game no longer builds the whole bedroom again at every change of place; twenty changes leave nothing behind on the graphics card.
 
-Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
+Known rough edges: the very first light is worked out more quickly and gets finer in the next half minute, on a busy computer in more than a minute. The times were measured on one Mac with other work on it; a slow machine takes longer. More of the graphics card's memory is used than before, since the last places stay. Not verified: a real phone, Safari and Firefox.
 ## 2026-12-24 · Put him to bed, in text too
 
 - The story **Tuck him in** can now be played to its end without the 3D: in the text view, in the terminal and on the pocket device. Put the lamp out, go to the bed, take the blanket, put it around him, tuck in the left end and the right end. The menu no longer says "coming".
