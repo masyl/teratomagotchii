@@ -1,4 +1,5 @@
 /** The sounds of the device, over the shared synth: a click of its own for each control, a voice for whoever speaks, and what Gotchii makes of it. */
+import { makeTune, STEPS } from '../../objects/lullaby.js';
 import { createSynth } from '../shared/synth.js';
 
 /** Five notes that go with one another and with the voices, Hz. */
@@ -75,12 +76,19 @@ export function createSounds(page) {
   /** Gotchii: a short chirp of noise, gliding or not, and what a deed does to him. */
   const chirp = (band, ms = 70, gain = 0.14) => synth.noise({ ms, band, gain });
   const squeak = (freq, slide, ms) => synth.tone({ freq, slide, ms, type: 'sawtooth', gain: 0.05 });
-  /** Two bars at a time of a small tune of our own, on the teeth of a comb: a bright tone with a fifth over it that dies away. */
-  const COMB = [[[784, 0], [659, 330], [523, 660], [587, 990], [659, 1320]], [[698, 0], [587, 330], [494, 660], [523, 990]], [[659, 0], [784, 330], [880, 660], [784, 990], [659, 1320]], [[587, 0], [494, 330], [440, 660], [523, 990]]];
+  /** The lullaby that the box has in every view, two bars at a time, on the teeth of a comb. */
+  const TUNE = makeTune();
   let bar = 0;
   const comb = (from = 0) => {
-    for (const [freq, at] of COMB[bar % COMB.length]) later(from + at, () => synth.tone({ freq, ms: 520, type: 'sine', gain: 0.09 }) + synth.tone({ freq: freq * 3, ms: 130, type: 'sine', gain: 0.02 }));
-    bar += 1;
+    const steps = TUNE.slice(bar * STEPS, (bar + 2) * STEPS);
+    bar = (bar + 2) % (TUNE.length / STEPS);
+    steps.forEach(({ high, low }, i) => {
+      for (const [note, gain] of [[high, 0.09], [low, 0.06]]) {
+        if (note === null) continue;
+        const freq = 440 * 2 ** ((note - 69) / 12);
+        later(from + i * 210, () => synth.tone({ freq, ms: 520, type: 'sine', gain }) + synth.tone({ freq: freq * 3, ms: 130, type: 'sine', gain: gain / 5 }));
+      }
+    });
   };
   const cloth = (at, band = 1500, ms = 200) => later(at, () => chirp(band, ms, 0.08));
   const set = (at) => later(at, () => synth.noise({ ms: 40, band: 340, gain: 0.24 }) + synth.tone({ freq: 175, slide: 120, ms: 60, type: 'triangle', gain: 0.12 }));

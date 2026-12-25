@@ -1116,7 +1116,7 @@ Decided:
 - going, taking and putting down were silent: his steps, a rustle, a thump;
 - the same refusal piled up: it is one bubble, shaken again.
 
-**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32.
+**L3, third piece, 2026-12-24: a phone both ways.** `LAYOUTS.low` in `fit.js` is the device for a phone held sideways. The room for what is said shrinks on a phone upright with the bars of a browser (390 × 664), and what a phone keeps for its camera and its bar (`env(safe-area-inset-…)`) stays free. `check-view-lcd.mjs --part phones` measures every control at six sizes: at 844 × 390 none is under 38 px, at 390 × 844 none under 36, at 667 × 375 none under 32. The notches of the slider lie on one another and are lower (30, 29 and 25 px): a finger that is a little beside one still pushes the thumb. Everything on the shell is pressed, pushed and turned by fingers held both ways.
 
 **L3, second piece, 2026-12-24: his own hands, and the bed.** Until now the hands hung in from the top edge, as those of somebody who sits opposite: that was wrong for a game in the first person, and part 12 says so now. `hands.js` draws them (a fist, an open hand, one finger; the outline breaks off at the wrist), `spots.js` says where things are, `deeds.js` what each deed looks like, `things-bed.js` the things of the bed. `BEDTIME` is driven by the keys at 1280 × 800, by fingers at 390 × 844 and 844 × 390 (`--part bedtime`), and so is all of the bed that the story does not ask for.
 
@@ -1124,7 +1124,7 @@ Decided:
 
 - **The blanket is part of his picture**: around him as a hood, each end across him once it is tucked in, all of it under his chin when both are.
 - **The things of the desk have moved inward**: the two lower corners are the hands'. What is carried to the desk stands on a small shelf at the wall, on the bed at its head.
-- **The music box plays two bars for each deed** while it goes, a tune of our own.
+- **The music box plays two bars for each deed** while it goes, of the lullaby that it has in the 3D and from above (`src/objects/lullaby.js`).
 - **While he is moved to the pillow one hand is seen**, at his side.
 
 **L3, first piece, 2026-12-24: the slider of the places and the wheel of the radio.** Both in `controls.js`; `placeOf`, `radioOf`, `tuneOf`, `lampAt` in `model.js`. `check-view-lcd.mjs` is in parts now (`--part places,desk`; listed at its top), each with a browser of its own.

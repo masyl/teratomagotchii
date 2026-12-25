@@ -2,6 +2,11 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · The pocket device: the same lullaby
+
+- The music box plays the lullaby on the device that it plays everywhere else, two bars for each thing you do. Before, it had a tune of its own there.
+
+Known rough edges: nobody has heard it; that each thing done at the bed asks for a sound is checked.
 ## 2026-12-24 · The pocket device: more to see at each place, and more to hear
 
 - The window has its curtain and its geranium, the mirror its wardrobe and the stickers on the trunk, the rug its door, a cushion and the small TV. There is a cactus on the desk.
