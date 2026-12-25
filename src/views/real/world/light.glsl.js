@@ -195,9 +195,15 @@ float keyOpen(int k, vec3 p, vec3 n) {
   if (q.w <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return in_;
   far = distance(sun ? uSunHis : uKeyAt[k].xyz, p);
   // Five looks: the edge of his shadow is what one sees first.
-  float slack2 = 0.12 + uCoarse * far + uSpan[k].w * far * 2.0, reach = 0.45 / max(uSpan[k].y * far, 1e-3), his = openAt(uHis, k, uv, far, slack2);
-  for (int i = 0; i < 4; i++) his += openAt(uHis, k, uv + reach * (i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.4) : vec2(-0.4, float(i) * 2.0 - 5.0)), far, slack2);
+  float slack2 = 0.12 + uCoarse * far + uSpan[k].w * far * 2.0, reach = 0.45 / max(uSpan[k].y * far, 1e-3), his = 0.0;
+  for (int i = 0; i < 5; i++) his += openAt(uHis, k, uv + reach * (i == 4 ? vec2(0.0) : i < 2 ? vec2(float(i) * 2.0 - 1.0, 0.4) : vec2(-0.4, float(i) * 2.0 - 5.0)), far, slack2);
   return in_ * his * 0.2;
+}
+/** What the veil has: how open a spot is, which nobody knows here, and how much of each key comes to it. */
+vec4 keysOpen(vec3 p, vec3 n) {
+  vec4 seen = vec4(1.0);
+  for (int k = 0; k < ${KEYS}; k++) seen[k + 1] = keyOpen(k, p, n);
+  return seen;
 }
 `;
 

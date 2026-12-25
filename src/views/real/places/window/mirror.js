@@ -99,7 +99,7 @@ export function createMirror(kit, world, hidden) {
   let old = true;
   // The stage asks this before every frame, and once more when the light is another.
   world.roomKit.every(() => {
-    if (stale.sum || stale.still.size) old = true;
+    if (stale.sum || world.isMoved) old = true;
     // By day the pane shows the town and no more.
     const dark = sources.sky.day < 0.45;
     uniforms.uHere.value.set(-root.position.x, -root.position.y, -root.position.z, dark ? MUCH / world.eye.exposure : 0);

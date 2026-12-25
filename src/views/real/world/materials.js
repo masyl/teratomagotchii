@@ -12,9 +12,8 @@ import { NOISE_GLSL } from './noise.glsl.js';
 export const OUT_GLSL = 'layout(location = 0) out vec4 oLight;\nlayout(location = 1) out vec4 oShine;\n';
 
 const VERTEX = /* glsl */ `
-#ifdef EDGES
-in float edge;
-#endif
+in float edge;            // a shape without it: 0
+uniform float uEdges;
 out vec3 vPoint; out vec3 vNormal; out vec2 vUv; out vec3 vLocal; out float vEdge; out float vAway;
 #ifdef FIBRES
 in vec3 skin;             // which way the skin looks there
@@ -31,10 +30,7 @@ void main() {
   at = at * instanceMatrix;
 #endif
   vec3 here = position, out_ = normal;
-  vEdge = 0.0;
-#ifdef EDGES
-  vEdge = edge;
-#endif
+  vEdge = edge * uEdges;
 #ifdef FIBRES
   // A hair: position.y runs along it, position.x is ±1. Its y axis is the way it stands, its x axis the way it bends.
   float t = position.y;
@@ -90,6 +86,7 @@ uniform vec4 uMore;     // bumps: times; coat; its rough; soft
 uniform vec4 uAge;      // worn edges, dust, grime, yellowing: 0..1
 uniform vec4 uWet;      // wet all over, 0..1; how far up it is wet (world y, cm), over how many cm; how much it drinks
 uniform vec2 uShift;
+uniform float uEdges, uGrain; // whether the shape knows its edges; whether it is wood
 `;
 
 const READ = /* glsl */ `
@@ -103,7 +100,7 @@ vec4 veil(float away) {
 #else
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
 #endif
-  return vec4(1.0, keyOpen(0, vPoint, n), keyOpen(1, vPoint, n), keyOpen(2, vPoint, n));
+  return keysOpen(vPoint, n);
 }
 #endif
 ${SURFACE_GLSL}
@@ -138,16 +135,17 @@ void main() {
   vec2 tilt = (at.form.rg * 2.0 - 1.0) * uMore.x;
   // Old plastic and paper turn yellow where the light got to them.
   s.tint *= mix(vec3(1.0), vec3(0.93, 0.78, 0.50), uAge.w * (0.45 + 0.55 * at.cloud.b) * (0.7 + 0.3 * flat_.y));
-#ifdef EDGES
   // What is on top wears off where a thing is touched: at its edges, in patches.
-  vec4 where = clouds(at.cm * vec2(1.0, 0.83) + vLocal.zx * 0.43, 23.7);
-  float worn = uAge.x * (0.25 + 1.15 * vEdge) - 0.30 - 0.30 * at.fine.r - 0.75 * (where.r - 0.22) - 0.12 * where.a;
-  float bare = smoothstep(0.0, 0.06, worn);
-  float rim = smoothstep(-0.08, 0.0, worn) - bare;
-  s.tint = mix(s.tint, uUnder * (0.75 + 0.5 * at.fine.g), bare);
-  s.tint *= 1.0 - 0.28 * rim;
-  s.rough = mix(s.rough, 0.62, bare); s.metal *= 1.0 - bare; s.coat *= 1.0 - bare;
-#endif
+  float bare = 0.0; // a thing may ask for it in its surface
+  if (uEdges > 0.5) {
+    vec4 where = clouds(at.cm * vec2(1.0, 0.83) + vLocal.zx * 0.43, 23.7);
+    float worn = uAge.x * (0.25 + 1.15 * vEdge) - 0.30 - 0.30 * at.fine.r - 0.75 * (where.r - 0.22) - 0.12 * where.a;
+    bare = smoothstep(0.0, 0.06, worn);
+    float rim = smoothstep(-0.08, 0.0, worn) - bare;
+    s.tint = mix(s.tint, uUnder * (0.75 + 0.5 * at.fine.g), bare);
+    s.tint *= 1.0 - 0.28 * rim;
+    s.rough = mix(s.rough, 0.62, bare); s.metal *= 1.0 - bare; s.coat *= 1.0 - bare;
+  }
   // Hands leave grease, and dirt stays in the corners and pores.
   s.rough += uAge.z * 0.16 * (at.cloud.a - 0.35);
   s.tint *= 1.0 - uAge.z * (0.30 * (1.0 - at.form.b) + 0.22 * smoothstep(0.55, 0.85, at.cloud.b));
@@ -156,13 +154,13 @@ void main() {
   s.tint = mix(s.tint, vec3(0.42, 0.39, 0.35), dust * 0.55);
   s.rough = mix(s.rough, 0.95, dust); s.coat *= 1.0 - 0.8 * dust; s.metal *= 1.0 - 0.7 * dust;
   float wet = max(uWet.x, 1.0 - smoothstep(0.0, max(uWet.z, 0.01), vPoint.y - uWet.y - 0.5 * uWet.z * (at.fine.r - 0.5)));
-#ifdef GRAIN
   // Close to: the fibres of the wood, finer than its picture.
-  vec4 fibre = clouds(at.cm * vec2(0.06, 1.0), 2.3), long_ = clouds(at.cm * vec2(0.03, 0.31) + 3.7, 2.9);
-  float grain_ = (fibre.r + long_.g - 1.0) * smoothstep(90.0, 25.0, vAway);
-  s.tint *= 1.0 + 0.34 * grain_; s.rough += 0.10 * grain_;
-  tilt.y += 0.16 * (fibre.b - 0.5) * smoothstep(60.0, 20.0, vAway);
-#endif
+  if (uGrain > 0.5) {
+    vec4 fibre = clouds(at.cm * vec2(0.06, 1.0), 2.3), long_ = clouds(at.cm * vec2(0.03, 0.31) + 3.7, 2.9);
+    float grain_ = (fibre.r + long_.g - 1.0) * smoothstep(90.0, 25.0, vAway);
+    s.tint *= 1.0 + 0.34 * grain_; s.rough += 0.10 * grain_;
+    tilt.y += 0.16 * (fibre.b - 0.5) * smoothstep(60.0, 20.0, vAway);
+  }
   //SURFACE
   if (wet > 0.0) {
     // Water fills the pores: darker, deeper in colour, and with a skin of its own.
@@ -278,7 +276,7 @@ export const MADE_OF = {
   boards: { tile: 'boards', coat: 0.3, coatRough: 0.42, age: [0, 0.5, 0.5, 0], drinks: 0.9 },
   paint: { tile: 'paint', colour: '#e2dbe2', shine: 0.045, age: [0.75, 0.4, 0.4, 0.12], under: '#a9834f', drinks: 0.1 },
   iron: { tile: 'paint', colour: '#3a3340', shine: 0.05, rough: [1, 0.12], age: [0.7, 0.4, 0.4, 0], under: '#6d5a50', drinks: 0.1 },
-  wallpaper: { tile: 'wallpaper', bump: 1, age: [0, 0, 0.2, 0], drinks: 0.8 },
+  wallpaper: { tile: 'wallpaper', raw: true, bump: 1, age: [0, 0, 0.2, 0], drinks: 0.8 },
   plaster: { tile: 'plaster', colour: '#d9d3dc', age: [0, 0, 0.3, 0.05], drinks: 0.8 },
   enamel: { tile: 'enamel', colour: '#e6e9ea', shine: 0.055, age: [0.62, 0.12, 0.35, 0], under: '#2a2430', edgeRough: 0.6, drinks: 0 },
   glaze: { tile: 'glaze', colour: '#4d74a8', shine: 0.055, age: [0.35, 0.1, 0.25, 0], under: '#c9a98a', drinks: 0 },
@@ -330,7 +328,8 @@ const linear = (colour) => new THREE.Color(colour ?? '#ffffff');
  * make: name of MADE_OF, `more` in its place: all of the above, and
  *   own      GLSL before main: functions, uniforms. point: GLSL that moves `at` before the tile is read. surface: GLSL inside main that changes `s` (a Surf), `tilt` and `wet` from `at` (a Spot)
  *   uniforms for them. glow: its own light [r, g, b]. wet: 0..1. wetTo: [world y, over cm]. edges: the shape has the attribute `edge`
- *   side, blend: as three.js has them.
+ *   side, blend: as three.js has them. raw: its tile is no colour before `surface` has made one of it, so it is never shown without. unseen: nor is it shown before
+ * Two things without GLSL of their own have the same shader, whatever they are made of: a shader is what a first visit waits for.
  * The material has `set({ wet, wetTo, glow, colour, age })`.
  */
 /** defines: of a room that is drawn more simply: STRAIGHT, DULL (light.glsl.js). */
@@ -362,17 +361,19 @@ export function createMaterials(gpu, tiles, room, defines = {}) {
       uAge: { value: new THREE.Vector4(...(m.age ?? [0, 0, 0, 0])) },
       uWet: { value: new THREE.Vector4(m.wet ?? 0, ...(m.wetTo ?? [-1e4, 0.5]), m.drinks ?? 0.5) },
       uShift: { value: m.shift ?? [0, 0] },
+      uEdges: { value: m.edges ? 1 : 0 }, uGrain: { value: ['planks', 'wood'].includes(m.tile) ? 1 : 0 },
       uUnderWater: { value: m.water ?? -1e4 },
       ...(m.fibre && { uFibre: { value: m.fibre }, uPixel: pixel }),
       ...m.uniforms,
     };
-    const material = new THREE.ShaderMaterial({
+    const shader = (own) => new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, uniforms, side: m.side ?? (m.fibre ? THREE.DoubleSide : THREE.FrontSide),
-      defines: { ...defines, ...(m.edges && { EDGES: 1 }), ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }), ...(['planks', 'wood'].includes(m.tile) && { GRAIN: 1 }) },
-      vertexShader: VERTEX.replace('//BEFORE', () => m.before ?? '').replace('//SHAPE', () => m.shape ?? ''),
-      fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => m.own ?? '').replace('//POINT', () => m.point ?? '').replace('//SURFACE', () => m.surface ?? '').replace('//LAST', () => m.last ?? ''),
+      defines: { ...defines, ...(m.fibre && { FIBRES: 1 }), ...(m.blended && { BLENDED: 1 }) },
+      vertexShader: VERTEX.replace('//BEFORE', () => own.before ?? '').replace('//SHAPE', () => own.shape ?? ''),
+      fragmentShader: HEAD + (m.kind === 'pane' ? READ + PANE : m.kind === 'glow' ? READ + GLOW : READ + BODY).replace('//OWN', () => own.own ?? '').replace('//POINT', () => own.point ?? '').replace('//SURFACE', () => own.surface ?? '').replace('//LAST', () => own.last ?? ''),
       ...(m.fibre && { alphaToCoverage: true }), ...((m.kind === 'pane' || m.blended) && BLENDS), ...m.blend,
     });
+    const material = shader(m);
     material.name = name;
     /** For the rays: its colour on the whole (trace.js). */
     material.userData.tint = m.tint ?? colour.toArray().map((v) => v * (TONE[m.tile] ?? 0.85));
@@ -386,8 +387,17 @@ export function createMaterials(gpu, tiles, room, defines = {}) {
       if (change.colour) uniforms.uColour.value.copy(linear(change.colour));
       if (change.age) uniforms.uAge.value.set(...change.age);
     };
-    material.addEventListener('dispose', () => made.delete(material));
-    made.add(material);
+    // Until its shader is ready (first.js): the same without anything of its own, which many things share, or nothing where that would be another shape.
+    const isSeen = m.kind === 'glow' || !['before', 'shape', 'unseen', 'fibre', 'blended', 'blend'].some((key) => m[key]) && m.kind !== 'pane';
+    if (m.kind !== 'glow' && !m.raw && (!isSeen || m.own || m.surface || m.last || m.point)) {
+      const first = isSeen ? shader({}) : null;
+      if (first) Object.assign(first, { name, set: material.set });
+      material.userData.first = first;
+    }
+    for (const one of [material, material.userData.first]) {
+      one?.addEventListener('dispose', () => made.delete(one));
+      if (one) made.add(one);
+    }
     return material;
   }
   const passes = {

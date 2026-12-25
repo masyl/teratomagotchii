@@ -474,25 +474,29 @@ void main() {
   oForm = vec4(tilt * 0.5 + 0.5, clamp(s.deep, 0.0, 1.0), clamp(s.other, 0.0, 1.0));
 }`;
 
+/** All of TILES in one shader: a first visit waits for one, and not for twenty (docs/REALROOM.md 2.4). `uWhich`: its place in the list. */
+const NAMES = Object.keys(TILES);
+const ALL = `${WOOD}
+uniform int uWhich;
+${NAMES.map((name, i) => TILES[name].glsl.replace(WOOD, '').replace('void paint(', `void paint${i}(`)).join('\n')}
+void paint(vec2 p, inout Paint s) {
+  switch (uWhich) {
+${NAMES.map((_, i) => `    case ${i}: paint${i}(p, s); break;`).join('\n')}
+  }
+}`;
+
 /** → { tint, form, cm, bytes }: painted when it is asked for the first time. `shrink`: 2 halves its size each way, for a phone. stay: names of those that are never given back before the end. */
 export function createTiles(gpu, { shrink = 1, sharp = 8, stay = [] } = {}) {
   const made = new Map();
-  const ready = new Map(); // shaders that were compiled ahead
-  const passFor = (own) => {
-    const [w, h] = own.px.map((n) => Math.max(64, n / shrink));
-    return pass({ uCm: { value: own.cm }, uStep: { value: [own.cm[0] / w, own.cm[1] / h] } }, PAINT(own.glsl));
-  };
+  const paints = (glsl) => pass({ uCm: { value: null }, uStep: { value: null }, uWhich: { value: 0 } }, PAINT(glsl));
+  let all = null;
   const tiles = {
     stay: new Set(stay), users: new Map(),
-    /** Compiles the shaders of all these beside each other, then paints one a step. */
+    /** Compiles their shader, then paints one a step. */
     *prepare(names) {
       const wanted = names.filter((name) => !made.has(name) && TILES[name]);
-      let waits = false;
-      for (const name of wanted) ready.set(name, passFor(TILES[name]));
-      if (wanted.length) {
-        waits = true;
-        gpu.compile(wanted.map((name) => ready.get(name))).then(() => (waits = false));
-      }
+      let waits = wanted.length > 0 && !all;
+      if (waits) gpu.compile([(all = paints(ALL))]).then(() => (waits = false));
       while (waits) yield;
       for (const name of wanted) {
         tiles.get(name);
@@ -506,10 +510,10 @@ export function createTiles(gpu, { shrink = 1, sharp = 8, stay = [] } = {}) {
       const [w, h] = own.px.map((n) => Math.max(64, n / shrink));
       const target = new THREE.WebGLRenderTarget(w, h, { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: sharp });
       target.textures[0].colorSpace = THREE.SRGBColorSpace;
-      const material = ready.get(name) ?? passFor(own);
-      ready.delete(name);
+      const material = own === TILES[name] ? (all ??= paints(ALL)) : paints(own.glsl);
+      Object.assign(material.uniforms, { uCm: { value: own.cm }, uStep: { value: [own.cm[0] / w, own.cm[1] / h] }, uWhich: { value: NAMES.indexOf(name) } });
       gpu.draw(material, target);
-      material.dispose();
+      if (material !== all) material.dispose();
       const tile = { name, tint: target.textures[0], form: target.textures[1], cm: own.cm, bytes: Math.round((w * h * 8 * 4) / 3), target };
       made.set(name, tile);
       return tile;
@@ -523,7 +527,10 @@ export function createTiles(gpu, { shrink = 1, sharp = 8, stay = [] } = {}) {
       made.get(name)?.target.dispose();
       made.delete(name);
     },
-    dispose: () => [...made.keys()].forEach(tiles.free),
+    dispose() {
+      [...made.keys()].forEach(tiles.free);
+      all?.dispose();
+    },
   };
   return tiles;
 }

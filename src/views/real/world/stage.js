@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROOM } from '../../../room/plan.js';
+import { createFirst } from './first.js';
 import { createHouse } from './house.js';
 import { createKit, clear } from './kit.js';
 import { once, within } from './loose.js';
@@ -289,6 +290,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
 
   // ─── The picture ───
   const camera = new THREE.PerspectiveCamera(52, 1, 3, 9000);
+  const first = createFirst({ house, scene, camera });
   const view_ = { turn: 0, rise: 0, away: 1, spot: null, look: null, free: null };
   let narrow = false;
   let seconds_ = 0;
@@ -371,15 +373,18 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
     get kinds() { return house.kinds; },
     get mesh() { return house.mesh; },
     get things() { return kit.things; },
+    /** Whether the shadows of a light that shines are made anew with the next frame. */
+    get isMoved() { return [...stale.still].some((id) => light.uKeyColour.value[keyed.indexOf(id)].w); },
     get state() { return facts; },
     camera: view_,
     lens: camera,
     /**
      * Builds the room and the place. A generator inside: `pause()` is waited for between two steps, so that a loader can draw. whole: all light as fine as it gets
-     * before it is done, for a still; else a quick one, which gets finer while one looks. The shaders are compiled, and he is made, while the rays are at work.
+     * before it is done, for a still; else a quick one, which gets finer while one looks. The shaders are compiled, and he is made, while the rays are at work; on a device
+     * that does not know them those of single things come while one looks too (first.js). far(share): how far it is, 0..1.
      * → how long each part took, ms
      */
-    async load({ pause = () => new Promise((r) => setTimeout(r)), slice = 7, whole = true } = {}) {
+    async load({ pause = () => new Promise((r) => setTimeout(r)), slice = 7, whole = true, far = () => {} } = {}) {
       const told = {};
       const start = performance.now();
       const since = (from) => Math.round(performance.now() - from);
@@ -397,6 +402,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
           }
         }
         told[name] = [since(begun), Math.round(longest)];
+        far({ tiles: 0.2, room: 0.22, 'own tiles': 0.25, place: 0.35 }[name] ?? 0.4);
       };
       const passes = house.warm([...volumes.room.passes, ...volumes.near.passes, ...probe.passes]);
       // Those of the place are compiled while the room is built.
@@ -408,6 +414,7 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       await run('place', within(kit, (function* () { yield* place.build?.(kit, world) ?? []; })()));
       if (gone) return told;
       seat();
+      first.strip(root, roomRoot);
       const from = performance.now();
       renderer.setRenderTarget(probed);
       const compiled = renderer.compileAsync(scene, camera).then(() => (told.shaders = [since(from)]));
@@ -440,11 +447,13 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       if (body && body !== house.body) {
         const dressed = performance.now();
         house.wear(body, mesh, seeds);
+        first.strip(people);
         told.him = [since(dressed)];
         await house.dress(camera, scene);
         told.him.push(since(dressed));
       }
       await compiled;
+      far(0.5);
       told.traced = [await gpu.done()].map(Math.round);
       if (gone) return told;
       world.enter();
@@ -452,6 +461,14 @@ export function createWorld({ house: given = null, canvas = null, level, size = 
       lay();
       await world.settle({ whole });
       if (gone) return told;
+      const drawn = performance.now();
+      frameCamera();
+      await first.ready({ pause, told: (share) => far(0.55 + 0.45 * share) });
+      while (!gone && first.left && (whole || !house.isNew)) await first.step(), await pause();
+      if (gone) return told;
+      told.drawn = [since(drawn), first.left];
+      // What mirrors the room has seen it as it was before.
+      if (first.left) does('shaders', (function* () { yield* first.rest(); world.refresh(); })());
       if (!whole && later.length) does('lamps', bake(later, { quick: QUICK }), { rays: true, idle: true });
       if (!whole && !isPlain) does('finer', bake(lit), { rays: true, idle: true });
       if (later.length) does('others', bake(later), { rays: true, idle: true });

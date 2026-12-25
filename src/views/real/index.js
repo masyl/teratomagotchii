@@ -149,10 +149,12 @@ export async function mount({ root, link, page, engine }) {
   const laying = createLaying({ page, picture, scene: () => scene, toggled: over, put: (tattoo) => link.control('tattoos', { put: tattoo }), more: () => folder.open() });
   const note = make('p', { class: 'note', 'data-ui': 'real-note' });
   const text = make('p');
+  /** How far the picture is, while one waits for it. */
+  const far = make('div', { class: 'far', 'aria-hidden': 'true' });
   /** What went wrong, short enough to be read out to somebody. */
   const why = make('p', { class: 'why', 'data-ui': 'real-why' });
   const again = make('button', { type: 'button', 'data-ui': 'real-again', hidden: true });
-  const words = make('div', { class: 'words', 'data-ui': 'real-words', role: 'status' }, [text, why, again]);
+  const words = make('div', { class: 'words', 'data-ui': 'real-words', role: 'status' }, [text, far, why, again]);
   /** Says anew what is seen when he has been turned, for who hears the page. */
   const heard = make('p', { class: 'unseen', 'aria-live': 'polite', 'data-ui': 'real-heard' });
   const status = createStatus(page);
@@ -300,7 +302,8 @@ export async function mount({ root, link, page, engine }) {
           trouble = words;
           keep({ trouble });
         },
-        going: () => tell('real.goes'),
+        far: (share) => far.style.setProperty('--far', share),
+        going: () => (far.style.setProperty('--far', 0), tell('real.goes')),
         bare() {
           isBare = true;
           tell('real.bare');

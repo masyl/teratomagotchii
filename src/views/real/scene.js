@@ -221,7 +221,7 @@ export function createScene({ box, first, inside, hair = null, place, facts, lig
       try {
         placed.vision(seenIn(vision));
         placed.size(...size);
-        await placed.ready(fast);
+        await placed.ready(fast, on.far);
       } catch (error) {
         placed.dispose();
         throw error;
