@@ -1,6 +1,6 @@
 # Kids' tattoos
 
-Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. Not built yet: the pixel versions, the other views.
+Built: the 24 realistic designs, the folder in the game, the folder to leaf through in the view `real`, and putting them on him there with water (part 6): laid, rubbed wet, peeled off, washed away in any view. They age and crack, foil and glitter shine, two of them glow in the dark, and hair is in the way. And the 24 as pixel art, seen on him in the pixel 3D (part 7). Not built yet: the views told, from above and LCD, and putting them on in the pixel 3D.
 
 ## 1. The owner's words, 2026-12-24 (verbatim)
 
@@ -92,4 +92,29 @@ A pen draws from back to front on three plates, white, colour and line; a shape 
 - `sheet.js`: a maker as in BODY.md part 8 (last in `MAKERS`): the paper, which curls round a roll of 0.42 cm where it is peeled, and the sponge. `look.paper` and `look.sponge` say what there is; without them they cost nothing but their shaders.
 - `laying.js`: the steps, the pointer, the keys, the sounds (`src/views/shared/synth.js`). `hints.js`: the pictures and the look of the card.
 
+**With 24 on him** the folder says at once that there is no room, with a picture of the sponge, and none leaves its pocket (`tattoo=` in the address opens the folder then).
+
 **To look at them**: `bun scripts/tattoo-sheet.mjs` (all 24, 2400 px wide), `bun scripts/tattoo-sheet.mjs snail,bat 600` (these, large and as small as on him). **Check**: `bun scripts/check-tattoos.mjs`.
+
+## 7. The pixel versions, as built
+
+**Drawn by hand**, `src/tattoos/pixels.js`: `pixelsOf(design)` → 16 rows of 16 letters, `COLOURS` says which colour each is (his palette, the markers' inks and a few beside), `.` is clear. `DOES`: the letters that do something: foil, glitter, glow.
+
+**Why 16 × 16.** So many pixels of the game a tattoo of the usual size covers on his front, across (3 px a pixel):
+
+| | near him | ordinary view |
+| --- | --- | --- |
+| 1280 × 800 | 45 | 19 |
+| 390 × 844 | 30 | 10 |
+
+So a pixel of a tattoo is never smaller than one of the game but on a phone from afar. It is also 2.2 mm on him, as a cell of the marker is, and just one spot of `left`.
+
+**On him in the pixel 3D**, `src/gotchii/tattoos.js`: a part of the skin's own material (`material.dress`, which the texel materials of `src/stable` take along). Each vertex knows where it is on the ball at rest (`tatAt`); from there a pixel of the picture finds its place on each tattoo, as `wash()` of `src/game/tattoos.js` does. So they are squeezed, stretched, turned, lit and toned with the skin, in both renderers, in mirrors and on photos, and what lies on the skin lies on them: hair, water, creams, the marker (which is drawn in cells there, also where it covers a whole triangle). Shade, dirt and the light that goes through him make them darker or lighter as they do the skin.
+
+- `gotchii.tattoo(state.tattoos.on)`: at the start and at every turn (`src/views/three/desk.js`).
+- **Smaller than the game's pixels** (from 0.7 of a tattoo's pixel to one of the game on) a pixel is the mean of nine places, so that no line comes and goes while he moves; nearer it is one place, hard.
+- **What is gone**: a pixel stays while `left` of its spot, less with `wear`, is over a number of its own; so a spot that is half washed loses half of its pixels. `wear` lets the skin through too.
+- **On hair** 15 to 60 % of the pixels are missing, by how much of the skin there is hair now: shaved to stubble he takes more, bald all of it.
+- **Foil** goes through four colours in slanting stripes and **glitter** lights other pixels, by steps of 9° of the angle one sees them at; glitter also by itself, 1.6 times a second. **Glow** gives a little light always.
+
+**To look at them**: `bun scripts/tattoo-sheet.mjs pixel` → `shots/tattoos-24-pixel.png`, each beside its realistic one. **Check**: `bun scripts/check-tattoos.mjs --part game,3d`.

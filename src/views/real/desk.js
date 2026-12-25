@@ -39,7 +39,7 @@ vec3 behind(vec3 d, float blur) {
 /** → { object, light({ wall, panes }), focus(cm), under(body, mesh), dispose() } */
 export function createDesk({ renderer, shared, level }) {
   const gpu = createGpu(renderer);
-  const tiles = createTiles(gpu, { shrink: level.samples ? 1 : 2 });
+  const tiles = createTiles(gpu, { shrink: level.shrink ?? (level.samples ? 1 : 2) });
   const planks = tiles.get('planks');
   const own = {
     uWall: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uPanes: { value: 0 }, uFocus: { value: 40 },

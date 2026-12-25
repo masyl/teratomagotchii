@@ -9,7 +9,7 @@ import { createWorld, placeOf } from './world/index.js';
  *
  * house: of world/index.js `openHouse`; him: a promise of { body, mesh, seeds }.
  */
-export async function createPlaced({ house, place: id, size, level, him, facts }) {
+export async function createPlaced({ house, place: id, level, him, facts }) {
   const place = await placeOf(id);
   const { position, target } = place.camera ?? place.def.camera;
   const [x, y, z] = position.map((v, i) => v - target[i]);
@@ -28,7 +28,7 @@ export async function createPlaced({ house, place: id, size, level, him, facts }
     return Object.keys(rest).length ? rest : null;
   }
   const { away: _, ...first } = facts;
-  const world = createWorld({ house, place, size, level, him, state: first });
+  const world = createWorld({ house, place, level, him, state: first });
   let took = null;
   const aimed = () => Object.assign(world.camera, camera, { rise: camera.rise - rise });
   return {
@@ -39,6 +39,7 @@ export async function createPlaced({ house, place: id, size, level, him, facts }
     /** How long each part of making it took, ms. */
     get took() { return took; },
     size: world.size, fine: world.fine, pose: world.pose, look: world.look, swap: world.swap, vision: world.vision, settle: world.settle, dispose: world.dispose, enter: world.enter,
+    bytes: world.bytes, triangles: world.triangles,
     /** Its light is the room's. */
     light() {},
     aim: (...at) => (aimed(), world.aim(...at)),

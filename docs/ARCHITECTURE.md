@@ -92,7 +92,7 @@ ambience ids, default empty), `effects` (default true), `footsteps` (default tru
 The state of the game itself (Gotchii, the objects, the scene) is in the browser's database (`game.store`, §4), not in the settings.
 
 Of the views (VIEWS.md part 8): `view=told` or `view=told,top` (the views of the page: `told`, `3d`, `top`, `lcd`, `real`; over the stored setting `views`, default `['3d']`), `mute=0|1` (the flat views silent; setting
-`mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `quality=full|middle|light` (the view `real` alone; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
+`mute`, default false), `first=slumps|rises|spreads|round`, `light=room|lamp|day|behind` (`room`: at his place in the room, in its own light; the others: alone on the simple desk), `graphics=low|medium|high|lowest`, `ppi=`, `models=`, `textures=`, `on=`, `off=`, `adjusts=0` (how fine the view `real` is, BODY.md 7.5; without them the preset Low, on every device), `quality=full|middle|light` (the view `real` alone, for benches and checks; `scene=<place>` holds there too; what is chosen there is in its own record `ttg:real`, which the address goes before: BODY.md 7.2), and, not stored, `fast=1` (nothing animated in them), `pane=<n>` (this page is a pane of the one above it; the host writes it), `link=1` (the game of the terminal that serves the page, `bun scripts/tell.mjs --serve`; VIEWS.md part 9).
 Without an address, a story is begun from the page menu (key O; in the 3D also the ☰ at the end of the bar).
 
 `launch({ view: 'told' })` opens other views than the 3D and waits for them; `h.ttg(fn, arg)` then runs in the page with `window.__ttg`, and `h.ready()` waits again after a reload.
@@ -933,12 +933,13 @@ gotchii.setCare(partial)          // debug: set states (also { wet }), at once; 
 gotchii.show(facts, { ahead, owe, isWashed, over })   // what the game says he is ({ hunger, …, wet }); `over`: seconds to ease it, 0.3
 gotchii.ahead(changes)            // what a hand is in the middle of (views/three/desk.js)
 gotchii.owe(changes)              // into the sum of what the 3D does to him itself; owes() → what of it is to be reported now, by the hundredth
+gotchii.tattoo(on)                // the water tattoos on him, `state.tattoos.on` (docs/TATTOOS.md part 7)
 gotchii.eat({ tool, amount })     // the game gave him a spoonful: he chews
 gotchii.reset()                   // let go, right side out (at once if he was turning in), clean, dry, back at his spawn
 gotchii.goHome()                  // back at his spawn, as he is; things that lie there make room
 gotchii.neglect(seconds)          // debug: fast-forward the rise of the states
 gotchii.live(seconds, facts)      // so much time went by in the game and he is so now ({ hunger, …, wet }): it shows over as many seconds (views/three/desk.js, after each pulse)
-gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z] }
+gotchii.state()                   // { care, wet, grossness, flipped, asleep, heldBy, position: [x,y,z], tattoos }   // tattoos: how many
 ```
 
 `flipped` changes, and `flip` is emitted, when the turn starts; during the 1.5 s turn he counts as
@@ -2063,7 +2064,7 @@ Owner: **F** foundation, or a package key. A package edits only its own files.
 | `scripts/check-desk-told.mjs` | radio | what the desk does as text (VIEWS.md part 10.2): his rest inside out, damp hair, the stations of the radio, which are those of the music, the jar of candies. No browser |
 | `src/body/**`, `scripts/check-body.mjs`, `check-body-gl.mjs`, `body-stills.mjs`, `scripts/lib/clay.mjs` | body | Gotchii's body as one recipe, without a picture (BODY.md parts 2 to 4); plain clay pictures of it without a browser. The view `real` alone uses it: `src/gotchii/` still draws him in the 3D |
 | `src/views/real/**`, `scripts/check-view-real.mjs`, `real-bench.mjs`, `real-stills.mjs` | body; `skin/`, `hair/`, `parts/` have tracks of their own | the view `real`: Gotchii as he would look, at his place or alone on a simple desk (BODY.md parts 7 and 8) |
-| `src/tattoos/**`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) |
+| `src/tattoos/**`, `src/gotchii/tattoos.js`, `src/game/tattoos.js`, `src/views/real/folder.js`, `folder-style.js`, `src/views/real/tattoos/**`, `scripts/check-tattoos.mjs`, `tattoo-sheet.mjs` | tattoos | the 24 water tattoos, which of them one has and which are on him, the folder in the view `real`, and putting them on him there (TATTOOS.md part 6) |
 | `src/views/real/world/**`, `src/views/real/facts.js`, `src/views/real/placed.js`, `scripts/real-place.mjs`, `scripts/check-real-room.mjs`, `scripts/check-real-places.mjs`, `scripts/check-real-speed.mjs`, `scripts/check-real-seen.mjs` | real-room | the room of the view `real` round Gotchii (REALROOM.md): walls, light, materials, the stage that a scene stands on; which places the view shows, and what of the game it shows there |
 | `src/views/real/places/<desk, bed, window, floor, mirror>/**`, `scripts/check-real-<place>.mjs` | a track each | the five places in it (REALROOM.md part 3) |
 
@@ -2245,7 +2246,7 @@ authored texture, so each surface is given its texels:
   inside-out (`geometry.userData.cmPerRepeat` in `gotchii/body.js` gives their size). A facet is lit as one. Each facet of hair and drool is one texel.
 
 A texel's size is set in cm from the game pixel at the table (55 cm away), not from the distance, or it would swim; near Gotchii (§10.7) from the pixel at him (`near.lens`), and it changes once, half way. While a tile is drawn the
-thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
+thing wears a clone of its materials (and a copy of its geometry); `off()` gives the game's back. A material with a `dress(shader)` of its own (Gotchii's skin: his tattoos) has it called for its clone too. The objects' tones are then done in the material, which writes alpha 0 so that the composite leaves them.
 
 **Measured** before the lamp lit the hands (now, for the hand, classic 7.5 / 29.1, the default 6.1 / 19.9, hard bands 6.3 / 4.7; the others keep their order), 3 px, 30° in 48 frames (twice the step of §15.1): *pixels changed / paint changed*, % a frame. "Paint" follows 5000 points of the
 surface, away from edges, and counts those that show another colour: it leaves out the silhouette.

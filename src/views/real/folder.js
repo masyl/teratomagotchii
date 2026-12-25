@@ -2,10 +2,11 @@
  * The folder of water tattoos over the picture of the view `real` (docs/TATTOOS.md part 4): four pages of six pockets, turned by its buttons, the arrow keys and a
  * swipe. What is in it is the game's (`state.tattoos`); it only shows it, and says that it was looked at.
  */
-import { DESIGNS, PAGES } from '../../game/tattoos.js';
+import { DESIGNS, MOST, PAGES } from '../../game/tattoos.js';
 import { SHINES, tattoo } from '../../tattoos/index.js';
 import { TATTOOS } from '../../tattoos/strings.js';
 import { VISION_MODES } from '../../vision/modes.js';
+import { HINTS } from './tattoos/hints.js';
 
 const NAMES = Object.keys(PAGES);
 const COLOURS = { beasts: '#2f9e4f', space: '#3b63d6', tough: '#d8362f', sweet: '#d9539b' };
@@ -231,10 +232,22 @@ export function createFolder({ page, look, seen, turned, toggled, take }) {
     [parts.back.disabled, parts.next.disabled] = [at === 0, at === NAMES.length - 1];
     const count = say('tattoos.count', { have: DESIGNS.filter((id) => have[id]).length });
     parts.words.textContent = news.size ? `${say('tattoos.pack', { names: DESIGNS.filter((id) => news.has(id)).map((id) => say(`tattoos.${id}`)).join(', ') })} · ${count}` : count;
+    if (isFull()) tellFull();
+  }
+  /** There is no room left on him: none can be put on before some are washed off. */
+  const isFull = () => look().on.length >= MOST;
+  function tellFull() {
+    parts.words.replaceChildren(make('span', { class: 'hint', style: 'display: inline-block; width: 56px; height: 56px; vertical-align: middle; margin-right: 10px' }), say('tattoos.full'));
+    parts.words.firstChild.innerHTML = HINTS.wet;
   }
   /** Out of its pocket and onto him. */
   function choose(id) {
     if (!look().have[id]) return;
+    if (isFull()) {
+      tellFull();
+      if (!page.fast) parts.words.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 350);
+      return;
+    }
     if (!take(id)) parts.words.textContent = say('tattoos.inside');
   }
   function turn(to) {
