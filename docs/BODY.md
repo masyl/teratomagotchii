@@ -324,9 +324,9 @@ The simple desk: at a place without a scene, on a device for which the room is t
 - **The way Toma sees** (`vision`): the mode `toma` is laid over the picture at two fifths, or skin would lose what this view is for; the other modes whole.
 - **For a screen reader**: the canvas is an image whose name tells the version, the light, the side one looks at and what is seen from there ("Gotchii on the desk, slumped, in lamplight, seen from the left: a half-open eye, a tooth"), and it is said anew when turning stops.
 
-### 7.2 Choosing between the three
+### 7.2 Which one he is
 
-Three buttons with their names under the picture, one always chosen, and beside them one for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ first, seen }` (`seen`: the light). The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
+`slumps`, unless another was chosen. Under the picture there is one button, "Other shapes", and behind it a menu (`shapes.js`) with a heading, a ✕ and a button for each version, `slumps` first, one always chosen; a choice closes it, as Esc and a press elsewhere do. The buttons wrap two to a row, so another name in `FIRSTS` (`index.js`) with its strings is all that one more takes; its key is its number. Beside "Other shapes" stands the button for the light (the room, lamp, daylight, from behind); under them, in the room, one for each place that is built; the thumb reaches them at 390 × 844. Until part 6 is built the choice changes this view alone. The view keeps its choices in a record of its own, `ttg:real` in `localStorage`: `{ shape, seen }` (`shape`: the version, `seen`: the light; a `first` or `light` found in it is not read). The address goes before it and is not kept: `first=slumps|rises|spreads`, `light=room|lamp|day|behind`, `quality=full|middle|light`.
 
 ### 7.3 The renderer: WebGL2, through three.js
 

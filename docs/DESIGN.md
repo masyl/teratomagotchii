@@ -1362,7 +1362,7 @@ No new words of the owner: it is what he asked for in part 55, on the site for t
 
 Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7:
 
-1. **The three first days are all there**, with a button each, for the owner to choose from. The choice changes this view alone.
+1. **The three first days are all there**, for the owner to choose from (one of them first, the others in a menu: part 63). The choice changes this view alone.
 2. **Three lights**: the desk lamp, daylight, a lamp behind him. The lamp stands low on the side, so that pores and folds show.
 3. **The view only looks.** What is done to him in the other views shows here: dirt, water, tangles, tiredness, inside out. A poke or a press here squeezes him and has no part in the game.
 4. **The way Toma sees is laid over it at two fifths**, so that skin keeps the colours that the view was made for. Full colour is one key away (V), as everywhere.
@@ -1395,3 +1395,19 @@ Decisions taken (all provisional), contract in [REALROOM.md](REALROOM.md) part 2
 2. **A place comes in when it works**, not when it is finished.
 3. **Going to another place is the same deed as in every view**, so all views go along. It is the only thing that this view does in the game.
 4. **A device for which the room is too much** gets the simple desk, and says so.
+
+## 63. One Gotchii first in 3D realism, 2026-12-24
+
+The owner's words:
+
+> I now have a kid that is starting to play with the game. I would like you to add a 3D realism gotchi configuration that is similar, or the same as the first one we have in the pixel 3d render. By default, show this one. And put the jumbled one under a menu.
+
+A few minutes later, which goes before the first:
+
+> the slumped config is a better default middle ground
+
+Decisions taken (all provisional), contract in [BODY.md](BODY.md) part 7.2:
+
+1. **He opens as Slumped for everybody**, also where another was chosen while the three buttons were there to be tried. What is chosen from now on is kept.
+2. **The others are behind one button, "Other shapes" (« Autres formes »)**, and a choice closes the menu. The one like the pixel Gotchii is still to be made; it will be the fourth in that menu.
+3. **The keys 1, 2 and 3 go on working** without the menu.

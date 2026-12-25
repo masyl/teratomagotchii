@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · Slumped first in 3D realism
+
+- In 3D realism Gotchii opens as Slumped, for everybody, also if you had tried another one of the three.
+- The three buttons are gone from under him. One button, "Other shapes", opens a small menu with Slumped, Upright and Spread out. A choice closes it, and so do Esc, ✕ and a press elsewhere. The keys 1, 2 and 3 work as before.
+- What you choose from now on is kept for the next visit.
+
+Known rough edges: the Gotchii that looks like the one in the pixel room is not there yet; it will join the same menu. While the menu is open it covers a little of him from below. Not verified: a real phone, Safari, Firefox, a real screen reader.
+
 ## 2026-12-24 · The check of the plant mister, behind the scenes
 
 - Nothing changes on the site with this release: hair that is damp from the plant mister comes undone half as fast again under the brush, dry or dripping hair does not, as before.

@@ -244,15 +244,41 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       assert(left < pressed * 0.45, `${left} of ${pressed} is left`);
       return `${pressed.toFixed(1)}, then ${left.toFixed(1)}`;
     });
-    await check('three buttons and the keys 1, 2, 3 change which one he is; the light goes round lamp, day, from behind; no control keeps the keys', async () => {
+    await check('only the chosen one is seen: the others are behind "Other shapes", which Esc, its button and a choice close', async () => {
+      const list = ui(h, 'real-shapes');
+      const pressed = () => page.locator('[data-ui="real-shapes"] .row [aria-pressed="true"]').textContent();
+      assert.deepEqual([await list.isVisible(), await page.locator('[data-ui="real-set"] button').count()], [false, 2], 'one button, and the light');
+      await ui(h, 'real-shapes-open').click();
+      assert.deepEqual(await page.locator('[data-ui="real-shapes"] .row button').allTextContents(), ['Slumped', 'Upright', 'Spread out']);
+      assert.equal(await pressed(), 'Slumped');
+      await h.shot('view-real-shapes');
+      await page.keyboard.press('Escape');
+      assert.equal(await list.isVisible(), false);
+      // With the keys alone: into the menu, a number in it, and out.
+      await ui(h, 'real-shapes-open').focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement.dataset.ui === 'real-slumps', null, { timeout: 5000 });
+      await page.keyboard.press('3');
+      await settled(h);
+      assert.deepEqual([await list.isVisible(), (await now(h)).first], [false, 'spreads']);
+      assert.match(await ui(h, 'real-shapes-open').getAttribute('aria-label'), /^Other shapes.*Spread out/);
+      await page.evaluate(() => document.activeElement.blur());
+      await ui(h, 'real-shapes-open').click();
+      await ui(h, 'real-shapes-close').click();
+      assert.equal(await list.isVisible(), false);
+    });
+    await check('the menu and the keys 1, 2, 3 change which one he is; the light goes round lamp, day, from behind; no control keeps the keys', async () => {
       const looks = [];
       for (const [i, first] of FIRSTS.entries()) {
         if (i === 1) await page.keyboard.press('2');
-        else await ui(h, `real-${first}`).click();
+        else {
+          await ui(h, 'real-shapes-open').click();
+          await ui(h, `real-${first}`).click();
+        }
         await settled(h);
         assert.equal((await now(h)).first, first);
         assert.equal(await ui(h, `real-${first}`).getAttribute('aria-pressed'), 'true');
-        assert.equal(await page.locator('[data-ui="real-set"] [aria-pressed="true"]').count(), 1);
+        assert.equal(await page.locator('[data-ui="real-shapes"] [aria-pressed="true"]').count(), 1);
         looks.push(await seen(h));
       }
       assert(apart(looks[0], looks[1]) > 4 && apart(looks[1], looks[2]) > 4 && apart(looks[0], looks[2]) > 4);
@@ -268,7 +294,7 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       lights.push(await seen(h));
       assert(apart(lights[0], lights[1]) > 5 && apart(lights[1], lights[2]) > 5);
       assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
-      assert.deepEqual(await kept(h), { first: 'spreads', seen: 'behind' });
+      assert.deepEqual(await kept(h), { shape: 'spreads', seen: 'behind' });
       assert.equal(await page.locator('canvas').count(), 1);
     });
     await check('the page: L the language, V the way Toma sees, O the menu, the skin from the settings', async () => {
@@ -312,7 +338,16 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
       await h.ready();
       await ready(h);
       assert.deepEqual([(await now(h)).first, (await now(h)).light, (await now(h)).level], ['rises', 'day', 'light']);
-      assert.deepEqual(await kept(h), { first: 'spreads', seen: 'lamp' });
+      assert.deepEqual(await kept(h), { shape: 'spreads', seen: 'lamp' });
+      // `first` was kept while the three were there to be tried: it is no choice.
+      await page.evaluate(() => {
+        localStorage.setItem('ttg:real', JSON.stringify({ first: 'rises', seen: 'lamp' }));
+        history.replaceState(null, '', '?view=real&fast=1&quality=light&paused=1');
+      });
+      await page.reload();
+      await h.ready();
+      await ready(h);
+      assert.equal((await now(h)).first, 'slumps');
     });
     await check('the radio of the desk plays on here as in the other views, and he adds nothing to it', async () => {
       assert.equal((await h.ttg((ttg) => ttg.radio.state())).isLoaded, false, 'off, so not loaded');
@@ -447,13 +482,20 @@ await check('by himself: he sags by less than a twentieth, and looks at the poin
     await check('on a phone: the light level, every control in reach and apart, one finger turns, two come closer, two taps go back', async () => {
       assert.equal((await now(h)).level, 'light');
       const boxes = [];
-      for (const name of ['real-slumps', 'real-rises', 'real-spreads', 'real-light', 'page-menu-open']) {
+      for (const name of ['real-shapes-open', 'real-light', 'page-menu-open']) {
         const box = await ui(h, name).boundingBox();
         assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844 && box.height >= 36 && box.width >= 36, `${name} ${JSON.stringify(box)}`);
         for (const other of boxes) assert(box.x >= other.x + other.width - 1 || other.x >= box.x + box.width - 1 || box.y >= other.y + other.height || other.y >= box.y + box.height, `${name} lies over another`);
         boxes.push(box);
       }
+      await ui(h, 'real-shapes-open').tap();
+      for (const name of ['real-slumps', 'real-rises', 'real-spreads', 'real-shapes-close']) {
+        const box = await ui(h, name).boundingBox();
+        assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= boxes[0].y && box.height >= 44 && box.width >= 44, `${name} ${JSON.stringify(box)}`);
+      }
+      await h.shot('view-real-shapes-390');
       await ui(h, 'real-rises').tap();
+      assert.equal(await ui(h, 'real-shapes').isVisible(), false);
       await settled(h);
       assert.equal((await now(h)).first, 'rises');
       const cdp = await page.context().newCDPSession(page);

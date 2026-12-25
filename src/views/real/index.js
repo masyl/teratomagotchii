@@ -8,12 +8,14 @@ import { paper } from '../shared/paper.js';
 import { createStatus } from '../shared/status.js';
 import { litBy, PLACES, placeOf, roomOf, wayTo } from './facts.js';
 import { LIGHTS } from './lights.js';
+import { createShapes, SHAPES_STYLE } from './shapes.js';
 import { STRINGS } from './strings.js';
 import { STYLE } from './style.js';
 
 const KEPT = 'ttg:real';
 /** In the room, in the light that is there; and the three lights of the simple desk. */
 const SEEN = ['room', ...Object.keys(LIGHTS)];
+/** The first is who he is when nothing was chosen; the keys 1, 2, 3 and the menu (shapes.js) have them in this order. */
 const FIRSTS = ['slumps', 'rises', 'spreads'];
 const LEVELS = ['full', 'middle', 'light'];
 /** ms that a word about the picture stands there. */
@@ -66,8 +68,9 @@ export async function mount({ root, link, page }) {
   const say = page.t(STRINGS);
   const query = asked();
   const own = { ...kept() };
-  const pick = (name, list, other) => [query.get(name), own[name]].find((one) => list.includes(one)) ?? other;
-  let first = pick('first', FIRSTS, FIRSTS[0]);
+  const pick = (name, list, other, as = name) => [query.get(name), own[as]].find((one) => list.includes(one)) ?? other;
+  // `first` of the record is from when all three were there to be tried, and is no choice.
+  let first = pick('first', FIRSTS, FIRSTS[0], 'shape');
   // `light` of the record is from before there was a room, and says nothing about it.
   let light = [query.get('light'), own.seen].find((one) => SEEN.includes(one)) ?? 'room';
   const quality = pick('quality', LEVELS, null);
@@ -82,7 +85,7 @@ export async function mount({ root, link, page }) {
   }
 
   const picture = make('div', { class: 'picture', 'data-ui': 'real-picture', role: 'img' });
-  const firsts = make('div', { class: 'firsts', role: 'group' }, FIRSTS.map((name) => make('button', { type: 'button', 'data-ui': `real-${name}` })));
+  const shapes = createShapes({ page, names: FIRSTS, choose });
   const lamp = make('button', { type: 'button', 'data-ui': 'real-light' });
   const names = Object.keys(PLACES);
   const places = make('div', { class: 'firsts', role: 'group', 'data-ui': 'real-places' }, names.map((name) => make('button', { type: 'button', 'data-ui': `real-place-${PLACES[name]}` })));
@@ -95,9 +98,9 @@ export async function mount({ root, link, page }) {
   const status = createStatus(page);
   status.element.classList.add('unseen');
   const menu = page.menu();
-  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [firsts, lamp]), make('div', { class: 'set' }, [places]), note]);
+  const low = make('div', { class: 'low' }, [make('div', { class: 'set', 'data-ui': 'real-set' }, [shapes.opener, lamp]), make('div', { class: 'set' }, [places]), note, shapes.list]);
   const box = make('main', { class: 'real', 'data-fast': page.fast }, [picture, words, make('div', { class: 'menu' }, [menu]), low, heard, status.element]);
-  root.append(make('style', { text: STYLE }), box);
+  root.append(make('style', { text: STYLE + SHAPES_STYLE }), box);
   // A press with a pointer leaves the keys where they were.
   box.addEventListener('mousedown', (event) => !event.target.closest('[data-ui="page-menu-list"]') && event.preventDefault());
 
@@ -131,13 +134,7 @@ export async function mount({ root, link, page }) {
     return say('real.name', { at, first: say(`real.name.${scene.now.first}`), light: inLight, side: say(`real.side.${side}`), parts: parts.join(', ') || say('real.part.none') });
   }
   function draw() {
-    FIRSTS.forEach((name, i) => {
-      const button = firsts.children[i];
-      button.textContent = say(`real.first.${name}`);
-      button.setAttribute('aria-pressed', name === first);
-    });
-    firsts.setAttribute('aria-label', say('real.first'));
-    firsts.title = say('real.first');
+    shapes.draw(first);
     names.forEach((name, i) => {
       const button = places.children[i];
       button.textContent = say(`real.place.${PLACES[name]}`);
@@ -241,9 +238,10 @@ export async function mount({ root, link, page }) {
     scene?.home();
   };
   function choose(name) {
+    shapes.close();
     if (name === first) return;
     first = name;
-    keep({ first });
+    keep({ shape: first });
     scene?.first(name);
     draw();
   }
@@ -260,7 +258,6 @@ export async function mount({ root, link, page }) {
     if (way) await link.do(way);
   }
   const goNext = (by) => names.length > 1 && light === 'room' && go(names[(Math.max(0, names.indexOf(state.here)) + by + names.length) % names.length]);
-  [...firsts.children].forEach((button, i) => button.addEventListener('click', () => choose(FIRSTS[i])));
   lamp.addEventListener('click', change);
   [...places.children].forEach((button, i) => button.addEventListener('click', () => go(names[i])));
   let starting = null;
@@ -268,14 +265,14 @@ export async function mount({ root, link, page }) {
   again.addEventListener('click', begin);
 
   const HELD = { ArrowLeft: ['turn', -1], ArrowRight: ['turn', 1], ArrowUp: ['rise', 1], ArrowDown: ['rise', -1], Equal: ['near', -1], NumpadAdd: ['near', -1], Minus: ['near', 1], NumpadSubtract: ['near', 1] };
-  const PRESSED = { Digit1: () => choose(FIRSTS[0]), Digit2: () => choose(FIRSTS[1]), Digit3: () => choose(FIRSTS[2]), Digit0: goBack, KeyK: change, KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
+  const PRESSED = { ...Object.fromEntries(FIRSTS.map((name, i) => [`Digit${i + 1}`, () => choose(name)])), Digit0: goBack, KeyK: change, KeyG: ({ shiftKey }) => goNext(shiftKey ? -1 : 1) };
   /** By what they write too: + and − lie elsewhere on other keyboards. */
-  const keyOf = ({ key, code }) => ({ '+': 'Equal', '=': 'Equal', '-': 'Minus', 0: 'Digit0', 1: 'Digit1', 2: 'Digit2', 3: 'Digit3' })[key] ?? code;
+  const keyOf = ({ key, code }) => ({ '+': 'Equal', '=': 'Equal', '-': 'Minus', 0: 'Digit0', ...Object.fromEntries(FIRSTS.map((_, i) => [i + 1, `Digit${i + 1}`])) })[key] ?? code;
   const lies = new Map();
   function onKeyDown(event) {
     if (event.defaultPrevented) return undefined;
     if (page.key(event)) return event.preventDefault();
-    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]')) return undefined;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input, select, textarea, [popover]:not([data-ui="real-shapes"])')) return undefined;
     const key = keyOf(event);
     if (HELD[key]) {
       event.preventDefault();
