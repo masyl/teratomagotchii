@@ -180,6 +180,7 @@ export function doing(ctx, targets, side, aim) {
     const tool = TOOLS[kind];
     const dip = DIPS[kind];
     if (kind === 'Mister' && thing === 'Geranium') return { kind: 'use', side, target, sentence: 'Toma mists Geranium.' };
+    if (kind === 'Mister' && thing === 'Pane') return { kind: 'use', side, target, sentence: 'Toma mists Pane.' };
     if (thing === 'Gotchii' && tool) return { kind: tool.isRubbed ? 'rub' : tool.isRubbed === false ? 'feed' : 'use', side, target, sentence: tool.other && is(state, tool.other.fact) ? tool.other.sentence : tool.sentence };
     if (kind === 'Blanket' && thing === 'Gotchii') return { kind: 'cover', side, target, slot: 'gotchii.cover', sentence: 'Toma puts Blanket on Gotchii.' };
     // The hat: over his face it goes down to there, higher up it sits on his head.
@@ -201,6 +202,8 @@ export function doing(ctx, targets, side, aim) {
   if (thing === 'Gotchii') return { kind: 'touch', side, target };
   if (thing === 'Calendar') return { kind: 'page', side, target };
   if (thing === 'Jar' && ctx.spots.Gotchii && is(state, 'Jar has Candies at least 1')) return { kind: 'treat', side, target, sentence: 'Toma feeds Gotchii at Jar.' };
+  // A finger in the fog.
+  if (thing === 'Pane' && is(state, 'Pane is Fogged')) return { kind: 'switch', side, target, sentence: 'Toma draws on Pane.' };
   if (SWITCHES.includes(thing)) return { kind: 'switch', side, target, sentence: `Toma pokes ${thing}.` };
   if (target.kind === 'thing' && is(state, `${thing} is a Prop`)) return { kind: 'take', side, target, sentence: `Toma takes ${thing}.` };
   return { kind: 'look', side, target, sentence: `Toma looks at ${thing}.` };
@@ -364,7 +367,7 @@ export function handFor(ctx, side, aim, on, gesture = null) {
   }
   if (!on?.target) return made('open', aim);
   if (on.kind === 'crank') return made('turnKnob', aim, 'pinch');
-  if (on.target.kind === 'wall' || on.kind === 'look') return made(['switch'].includes(on.kind) && on.target.thing !== 'Nightstand Lamp' ? 'turnKnob' : 'point', aim, 'point');
+  if (on.target.kind === 'wall' || on.kind === 'look') return made(['switch'].includes(on.kind) && !['Nightstand Lamp', 'Pane'].includes(on.target.thing) ? 'turnKnob' : 'point', aim, 'point');
   // On a thing the tips stop at its near third, so that it is seen.
   const [bx, by_, bw, bh] = on.target.boxes[0];
   return made('reach', [clamp(aim[0], bx + 6, bx + bw - 6), clamp(aim[1], by_ + bh * 0.66, by_ + bh)]);

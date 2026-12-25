@@ -276,6 +276,7 @@ export async function mount({ root, link, page, settings, ...own }) {
         ...lying.flatMap(({ id }) => (nameOf(id) ? [`${nameOf(id)} is on ${here}.`] : [])),
         ...(game.interactables.get('calendar') ? [`Calendar is at ${here}.`] : []),
         ...(game.interactables.get('plant') ? [`Geranium is on ${here}.`] : []),
+        ...(game.interactables.get('pane') ? [`Pane is at ${here}.`] : []),
         ...(game.interactables.get('nightstand') ? [`Nightstand Lamp is at ${here}.`, ...(game.room.lights.get('nightstand') ? ['Nightstand Lamp is On.'] : [])] : []),
         ...(game.interactables.get('telly') ? [`Television is at ${here}.`] : []),
         ...(objects.get('blanket')?.slot?.startsWith('gotchii.') ? ['Blanket is on Gotchii.'] : []),

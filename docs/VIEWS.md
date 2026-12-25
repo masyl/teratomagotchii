@@ -327,6 +327,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma is at <Place>`, `<Place> is a Place`, `Toma is asked to` | `scenes`; `story/index.js` (`pending`) | record `scene` | text (`Going`) and the core (`asked`) | the five Places and `asked`: C2; who is where: W1 (done) | bindings; `pending`, `accept`, `decline`; the record `scene`; the report |
 | `Gotchii is on <Place>` | text (`Following`); where on it he sits: `gotchii` | record `gotchii` (`at`, `spot`) | the same | W1 (done) | the report |
 | `Nightstand Lamp is Lit` | text (`bed.story`) | record `game` | the same; `room.lights` shows it | W2 (done) | the setting, taken over once |
+| `Pane is Fogged`, `is Drawn On`; the fog on the glass of the window and what a finger drew in it | the core (`src/game/pane.js`, `state.pane`: part 6.5) | record `game` (`pane`) | the same; the pixel 3D dries it by itself while Toma is before it, and says how it is (`src/views/three/tools.js`); its drops are its own | done 2026-12-25 | the record `pane` |
 | `Television is On` | text (`floor.story`); the game on its screen: `src/room/telly.js` | record `game` | the same; `room.telly` shows it | done 2026-12-25 | the setting `telly`, taken over once |
 | `Blanket is on Gotchii`, `Left End is Tucked`, `Right End is Tucked`, `Gotchii is Tucked In`, the rest it gives him (`Dozing`) | text (`bed.story`) | record `game` | the same; how it lies there is the picture's (`src/views/three/bed.js`) | W2 (done) | the report `Gotchii is Tucked In`, the share of `gotchii/comfort.js` |
 | the bottle and the rabbit beside him, him on the pillow, the music box (wound, playing), the flashlight (lit) | `objects`, `gotchii/comfort.js` | record `objects` | text (`bed.story`) | W2 (done) | The 3D shows the facts and says its own when it cannot (`src/views/three/bed.js`). How the pillow stands, how far the spring is and what the light falls on stay the picture's |
@@ -412,6 +413,9 @@ as points of his front and his back. The list is the same one until something in
 
 - **The geranium**: `state.plant` is `{ water, grown }`, 0..1. It lives by the clock of the game: three days from full to dry, seven days with water to full size. `control('plant', { water, grown })` says what a view sprayed on it; `Toma mists Geranium.` is three
   puffs. `Geranium is Thirsty` and `is Flowering` are plain to see. A reset at the window is its beginning; no story changes it.
+- **The glass of the window**: `state.pane` is `{ marks, isDrawn, of }`: 107 × 55 squares of 0.8 cm, row by row from the top left, each with 0 to 4 of fog; `''` when it is clear. It dries by the clock of the
+  game, a step in 75 s. `Toma mists Pane.` fogs all of it, `Toma draws on Pane.` draws Gotchii in it, low on the right pane, then on the left. A view with a spray and a finger of its own says
+  `control('pane', { marks, isDrawn })`. `of` counts what was done to it by the words, by a reset or by drying out: when it is another number, such a view takes the glass as it is there.
 
 **Deeds that a view does by the second.** The pixel 3D mists, fans, combs, cuts and draws with a hand that is somewhere, for as long as it is held there: it says what came of it (the sums, his hair, the ink), never the deed. Every other view says the deed
 (`Toma mists`, `fans`, `studies`, `combs`, `trims`, `draws on Gotchii`, `cuts Hat`, `rolls Ball`), and the text has what comes of it. So nothing counts twice. What is one press in every view (the fan's switch, the next style, the next marker, a fresh sheet, a shake of the globe) is the same sentence from all of them.
@@ -580,6 +584,19 @@ report are true everywhere, and no other view can change them. Each one is a lat
 
 **Where on a surface a thing lies and the slots** (a sponge left in the water, a towel on him) are no facts: the 3D and view 3 each keep their own (11.3), by the same rules. Both have the left hand, the right hand and both;
 view 3 has the calendar's page from H2 on (11.6), and the told view has it in words; all of them choose a day by the one sentence of 10.2. The other close-ups are the 3D's.
+
+**What of this is state of the game, and becomes shared, in this order** (owner, 2026-12-25: DESIGN.md part 82), each a release of its own:
+
+1. **The weather.** It has no state of its own: it is what the ambient sounds say (`weatherOf`, `src/room/weather.js`), and those are a setting of the 3D. A fact `Weather has Kind "rain"`, which the sounds follow; view 3 and realism (`weather` in `roomOf`, now always fair) show it.
+2. **The thermostat**: the setting `temperature` → a number of the room, with a deed for a degree more or less. (The switches on the plate are the lamp and the bulb: shared.) The daylight let in or kept out, the setting `daylight`, goes the same way.
+3. **Cut hair on the table** (`src/objects/tufts.js`, record `tufts`): how much lies at which place, as a fact with a deed that wipes it; where each tuft lies stays the picture's.
+4. **Where a thing lies on the squares** (record `objects` of the 3D, `ttg:top` of view 3): one list in the core, thing → [column, row, turn] on the grid of docs/PLACEMENT.md. A view with another grid takes the nearest free squares itself, and only what a player puts down there changes the list. The slots go with it, as facts (`Sponge is in Basin`).
+5. **The fort and the pillow on its edge**: `Pillow is Standing`; the fort follows from it and the blanket over him.
+6. **The razor, the creams and the tools of the tattoos** as things of the text, in a hand or put away, so that the reports of them can go.
+7. **Lifting Gotchii**: he is in a hand, as any thing. The last report but the moments.
+8. **The notes under the door**: which ones came, and which were read.
+
+Not state, and stays each view's own: the ball and the points on the small TV (a match is over in minutes and is not kept in the 3D either), shadow puppets, wind, drops, sound, the looks to the sides, the needle of the radio.
 
 ## 11. View 3: from above (`src/views/top/`)
 

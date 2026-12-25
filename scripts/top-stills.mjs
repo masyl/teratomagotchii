@@ -166,6 +166,7 @@ still('toys-drawn', '', { at: 'afternoon', said: ['Toma goes to Floor.', 'Toma t
 still('toys-photos', '', { at: 'afternoon', said: ['Toma goes to Mirror.', 'Toma takes Camera.', 'Toma pokes Camera.', 'Toma pokes Camera.', 'Toma takes Photo One.', 'Toma shakes Photo One.', 'Toma puts Photo One on Mirror.'], aim: { on: 'Photo One' } });
 still('carry-held', '', { at: 'afternoon', said: ['Toma takes Basin.', 'Toma takes Bowl.', 'Toma goes to Bed.'] });
 still('carry-laid', '', { at: 'afternoon', said: ['Toma takes Basin.', 'Toma takes Jar.', 'Toma goes to Bed.', 'Toma puts Basin on Bed.', 'Toma puts Jar on Bed.', 'Toma takes Pillow.'] });
+still('glass', '', { at: 'afternoon', said: ['Toma goes to Window.', 'Toma takes Mister.', 'Toma mists Pane.', 'Toma draws on Pane.'], aim: { on: 'Pane' } });
 still('telly', '', { at: 'evening', said: ['Toma goes to Floor.', 'Toma pokes Television.'], aim: { on: 'Television' } });
 still('plant', '', { at: 'afternoon', said: ['Toma goes to Window.', 'Toma takes Mister.'], aim: { on: 'Geranium' } });
 still('mirror', '', { said: ['Toma goes to Mirror.'], aim: { on: 'Hat' } });

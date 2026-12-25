@@ -155,10 +155,15 @@ const POT = ['.########.', '.#oooooo#.', '..#o##o#..', '..#o##o#..', '..######..
 const FLOWERING = ['...##..##.', '..#oo##oo#', '..#oo##oo#', '...##..##.', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
 const GREEN = ['....#.....', '...###.##.', '..##.#.##.', '...###.#..', '.##.#..#..', '#oo##.#.##', '.##.###oo#', '...##.###.', ...POT];
 const HANGING = ['...##.##..', '..#..#..#.', '.#...#...#', '##...#..##', '#...##...#', ...POT];
+/** The glass: a glint on it, fog, and a face in the fog. */
+const GLINT = ['....#', '...#.', '..#.#', '.#.#.', '#.#..'];
+const FOGGED = Array.from({ length: 13 }, (_, y) => Array.from({ length: 21 }, (_, x) => ((x + y * 2) % 4 ? '.' : '#')).join(''));
+const IN_FOG = FOGGED.map((row, y) => (({ 2: '.....#...#....#......', 3: '......#..#...#.......', 4: '.....##########......', 5: '....#..........#.....', 6: '....#.###......#.....', 7: '....#.#.#..##..#.....', 8: '....#.###......#.....', 9: '.....#....##..#......', 10: '......########.......' })[y] ?? row));
 /** On, with the game that waits in it. */
 const TV_OFF = ['..#.....#...', '...#...#....', '....#.#.....', '############', '#oooooooooo#', '#o#######oo#', '#o#######o##', '#o#######oo#', '#o#######o##', '#o#######oo#', '#oooooooooo#', '############', '..##....##..'];
 const TV_ON = TV_OFF.map((row, y) => ({ 5: '#o#######oo#', 6: '#o#oooo#o##', 7: '#o#o##o#oo#', 8: '#o#oooo#o##' })[y] ?? row);
 export const TOYS = {
+  Pane: (state) => (is(state, 'Pane is Drawn On') ? IN_FOG : is(state, 'Pane is Fogged') ? FOGGED : GLINT),
   Television: (state) => (is(state, 'Television is On') ? TV_ON : TV_OFF),
   Geranium: (state) => (is(state, 'Geranium is Thirsty') ? HANGING : is(state, 'Geranium is Flowering') ? FLOWERING : GREEN),
   ...Object.fromEntries(PHOTO_NAMES.map((name) => [name, () => PHOTO])),

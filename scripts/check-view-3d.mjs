@@ -712,6 +712,27 @@ for (const [size, phone] of only && !['bed', 'wear', 'toys'].includes(only) ? []
       });
       assert.deepEqual(await here(), [false, false, false]);
     });
+    await check(`the glass: fogged and drawn on in another view it is so here, wiped by a finger here the game knows (${where})`, async () => {
+      const here = () => h.game((game) => { game.time.advance(1); const { marks, isDrawn } = game.link.state.pane; return { fogged: game.room.part('window').pane.state().fogged, clear: marks.split('0').length - 1, isDrawn }; });
+      await other('Toma goes to Window.', 'Toma takes Mister.', 'Toma mists Pane.');
+      assert((await here()).fogged > 0.98);
+      await other('Toma draws on Pane.');
+      const drawn = await here();
+      assert(drawn.fogged > 0.8 && drawn.fogged < 0.96 && drawn.isDrawn, JSON.stringify(drawn));
+      await other('Toma puts Mister on Window.');
+      await h.shot(`view-3d-glass-${size[0]}`);
+      await h.game((game) => {
+        const it = game.room.part('window').pane;
+        const [a, b] = [it.point(22, 14), it.point(30, 14)];
+        const point = game.camera.position.clone().set(...b);
+        it.onStroke({ point, delta: point.clone().sub(point.clone().set(...a)), speed: 20 });
+        game.time.advance(3);
+      });
+      await after(1);
+      const now = await here();
+      assert(now.clear > drawn.clear + 8, JSON.stringify([drawn, now]));
+      await other('Toma goes to Floor.');
+    });
     await check(`the geranium: watered in another view it stands up here, sprayed here the game knows (${where})`, async () => {
       const here = () => h.game((game) => { game.time.advance(4); return { ...game.room.part('window').plant.state(), game: game.link.state.plant, isThirsty: game.link.state.facts.includes('Geranium is Thirsty.') }; });
       await other('Toma goes to Window.');

@@ -2,6 +2,14 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The foggy window, in every view
+
+- The glass of the window is one glass for all the views now. Fog it with the plant mister: a press on the window from above, "Fog the window with the mister" on the text screen and on the little device, sprayed by hand in the pixel 3D as before.
+- Then draw in the fog with a free hand. In the pixel 3D the finger draws what you like, and the view from above shows it; in the other views Toma draws Gotchii's face, and the pixel 3D shows that.
+- It dries in about five minutes, by the clock of the game.
+
+Known rough edges: from above only the lower half of the glass is in the picture, so what is drawn high up is not seen there. 3D realism does not show the fog yet. The new sounds from above have not been heard by anybody.
+
 ## 2026-12-25 · The small TV, in every view
 
 - The small TV by the rug is on or off in all the views together. Turn it on with a free hand: a press on it from above, "Turn the small TV on" on the text screen and on the little device, a touch in the pixel 3D as before.

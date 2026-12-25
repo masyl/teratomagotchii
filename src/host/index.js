@@ -180,7 +180,7 @@ async function openPage() {
  * address says of it is told to it: the lamp, the bulb, the lamp on the nightstand, the small TV, the radio and its station, the time, the place, and the story when there is none.
  */
 async function createGame(store, ids) {
-  const options = { world, stories, lang: settings.get('lang'), today: new Date(), before: { gotchii: await store.peek('gotchii', 1), objects: await store.peek('objects', 1), plant: await store.peek('plant', 1) } };
+  const options = { world, stories, lang: settings.get('lang'), today: new Date(), before: { gotchii: await store.peek('gotchii', 1), objects: await store.peek('objects', 1), plant: await store.peek('plant', 1), pane: await store.peek('pane', 1) } };
   const make = (saved) => {
     try {
       return saved && createCore({ ...options, saved });

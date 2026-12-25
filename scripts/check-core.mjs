@@ -993,7 +993,7 @@ check('what lies at the window, on the trunk and on the rug: taken, carried alon
     const core = game({ lang });
     for (const [place, things] of Object.entries(HOMES)) {
       core.do(`Toma goes to ${place}.`);
-      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => !['Gotchii', 'Geranium', 'Television'].includes(thing)).sort(), things);
+      assert.deepEqual(read.thingsAt(core.state(), place).filter((thing) => !['Gotchii', 'Geranium', 'Television', 'Pane'].includes(thing)).sort(), things);
       assert.equal(new Set(things.map((thing) => read.markOf(core.state(), thing))).size, things.length, 'each on a mark of its own');
       for (const thing of things) {
         const seen = core.do(`Toma looks at ${thing}.`);
@@ -1083,6 +1083,31 @@ check('the small TV: on and off in words, from the rug and with a free hand, kep
   assert.equal(isOn(), false);
 });
 
+check('the glass of the window: fogged and drawn on in words or by a view, it dries by the clock, is kept, and wiped with a reset', () => {
+  const core = game();
+  const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));
+  const is = (one = core) => ['Pane is Fogged', 'Pane is Drawn On'].map((fact) => read.is(one.state(), fact));
+  const minutes = (n) => assert(core.control('set', read.timeSaid(new Date(core.play.now().getTime() + n * 60000))).ok);
+  go('Toma goes to the Window.');
+  assert.deepEqual([core.state().pane.marks, is(), core.do('Toma draws on the Pane.').ok, core.do('Toma mists the Pane.').ok], ['', [false, false], false, false]);
+  go('Toma takes the Mister.', 'Toma mists the Pane.');
+  assert.deepEqual([core.state().pane.marks.length, is()], [107 * 55, [true, false]]);
+  go('Toma draws on the Pane.');
+  assert.deepEqual([core.state().pane.marks.includes('0'), is(), is(game({ saved: asJson(core.save()) }))], [true, [true, true], [true, true]]);
+  minutes(2);
+  assert.deepEqual([core.state().pane.marks.includes('4'), is()], [false, [true, true]]);
+  minutes(10);
+  assert.deepEqual([core.state().pane.marks, is()], ['', [false, false]]);
+  const { of } = core.state().pane;
+  assert(core.control('pane', { marks: '3'.repeat(107 * 55), isDrawn: true }).ok);
+  assert.deepEqual([is(), core.state().pane.of], [[true, true], of], 'what a view says of itself it need not take back');
+  assert.equal(core.control('pane', { marks: '33' }).ok, false);
+  core.control('reset', 'scene');
+  assert.deepEqual(is(), [false, false]);
+  const { pane: _, ...old } = asJson(game().save());
+  assert.deepEqual(is(game({ saved: old, before: { pane: { fog: '9'.repeat(213 * 110) } } })), [true, false], 'taken over');
+});
+
 check('the geranium: with water it grows by the clock, without it hangs; watered in words or by a view that sprays, kept, taken over, begun anew at the window', () => {
   const core = game();
   const go = (...said) => said.forEach((each) => assert(core.do(each).ok, each));
@@ -1160,7 +1185,7 @@ check('the save: found again as it was, without the world', () => {
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'paper', 'photos', 'plant', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'ink', 'marks', 'owns', 'pane', 'paper', 'photos', 'plant', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;
