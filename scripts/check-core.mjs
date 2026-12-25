@@ -14,6 +14,7 @@ import { LEGACY, legacyOf } from '../src/game/legacy.js';
 import { conditionAsked, createCondition, LEVELS, STATES, STEPS } from '../src/game/condition.js';
 import * as read from '../src/game/read.js';
 import { STRINGS } from '../src/i18n/strings.js';
+import { SHAPES } from '../src/body/first/index.js';
 import { parse, sentence } from '../src/story/lang.js';
 import { monthIn } from '../src/story/today.js';
 import { WORLD } from '../src/story/world/index.js';
@@ -819,6 +820,30 @@ check('what the 3D has beside the sentences: plain facts under a story, what a c
   assert.deepEqual(core.control('tell', 'Toma looks Left. Gotchii goes Home. Narrator says "Rain."').moments, ['Toma looks Left.', 'Gotchii goes Home.', 'Narrator says "Rain."'].slice(0, 2));
 });
 
+check('his body: none until one is given, a wrong one refused, the former one back, saved, and an old save as it is', () => {
+  const core = game();
+  assert.deepEqual([core.state().body, core.save().body], [null, null]);
+  const [a, b] = [SHAPES.slumps, SHAPES.round];
+  assert(core.control('body', { recipe: a, name: ' Lou ' }).ok);
+  const { body } = core.state();
+  assert.deepEqual([body.name, body.version, body.recipe.name], ['Lou', 1, a.name]);
+  assert(core.state().body === (core.control('pulse', 15), core.state().body), 'the same until he is another');
+  for (const wrong of [{}, { recipe: null }, { recipe: { parts: 3 } }, { recipe: { ...a, parts: [...a.parts, { id: 'far', kind: 'eye', at: [0, 0], size: 99 }] } }]) assert.equal(core.control('body', wrong).ok, false);
+  assert(core.state().body === body);
+  assert(core.control('body', { recipe: b }).ok);
+  core.control('reset', 'gotchii');
+  assert.deepEqual([core.state().body.name, core.state().body.version], [null, 2]);
+  const again = game({ saved: asJson(core.save()) });
+  assert.deepEqual(asJson(again.state().body), asJson(core.state().body));
+  assert(again.control('body', 'back').ok);
+  assert.deepEqual(asJson(again.state().body), { ...asJson(body), version: 3 });
+  assert(again.control('body', 'back').ok);
+  assert.equal(again.state().body, null);
+  assert.equal(again.control('body', 'back').ok, false);
+  const { body: _, ...old } = asJson(core.save());
+  assert.equal(game({ saved: old }).state().body, null);
+});
+
 check('his hair: told by a view and kept, what time, water, knots and the brush do to it, the facts of it, saved, taken over once from the room in 3D', () => {
   const core = game();
   const said = () => core.state().facts.filter((fact) => /Bald|Shaved|Cropped|Long Haired|Hairstyle/.test(fact));
@@ -851,6 +876,11 @@ check('his hair: told by a view and kept, what time, water, knots and the brush 
   for (let i = 0; i < 8; i++) core.control('pulse', 15);
   core.control('reset', 'room');
   assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']]);
+  core.control('open', 'visitor');
+  spiked();
+  assert(core.control('back', 'act').ok);
+  assert.deepEqual([set(), said()], [1, ['Gotchii has Hairstyle "spike".']], 'going back in a story is not going back in time for his hair');
+  core.control('close');
   core.control('set', 'Gotchii has Tangle 0.');
   assert(core.do('Toma takes the Brush.').ok);
   core.control('hair', { brushed: true });
@@ -885,7 +915,7 @@ check('the save: found again as it was, without the world', () => {
   core.control('open', 'visitor');
   for (const step of VISITOR.steps.slice(0, 7)) core.do(step);
   const saved = asJson(core.save());
-  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'format', 'hair', 'marks', 'rules', 'session', 'story', 'tattoos']);
+  assert.deepEqual(Object.keys(saved).sort(), ['act', 'ahead', 'body', 'format', 'hair', 'marks', 'rules', 'session', 'story', 'tattoos']);
   assert.equal(saved.format, 2);
   assert.doesNotMatch(JSON.stringify(saved), /Desk World|Room World|Turning In/);
   const size = JSON.stringify(saved).length;
@@ -953,8 +983,8 @@ check('the text world: its files, and nothing said in one language alone', () =>
 
 check('nothing of the game, the host, the body or the flat views reaches three.js', () => {
   const PICTURE = /^src\/(main\.js|(?!core\/|config\.js|palette\.js|tattoos\/(?:flat|pixels|told|strings)\.js|body\/|game\/|host\/|views\/|story\/|i18n\/|gotchii\/(?:careConfig|hairConfig)\.js|sound\/(?:radio\/|(?:engine|voice|buffers)\.js)|util\/(?:math|rng|inks)\.js|vision\/modes\.js|objects\/lullaby\.js))/;
-  // The two views that draw with it, and what draws them: each is loaded when it is asked for.
-  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/render/engine.js'];
+  // The views that draw with it, and what draws them: each is loaded when it is asked for.
+  const DOORS = ['src/views/three/index.js', 'src/views/real/index.js', 'src/views/editor/index.js', 'src/render/engine.js'];
   assert.doesNotMatch(readFileSync(join(root, 'src/render/engine.js'), 'utf8'), /^\s*import\s*[^(\s]|^\s*export\s.*\sfrom\s/m, 'src/render/engine.js loads an engine only when it is asked for');
   const files = (dir) => readdirSync(dir).flatMap((name) => ((path) => (statSync(path).isDirectory() ? files(path) : [path]))(join(dir, name)));
   const starts = ['src/game', 'src/host', 'src/body', 'src/views'].flatMap((dir) => files(join(root, dir))).filter((path) => path.endsWith('.js') && !DOORS.some((door) => relative(root, path).startsWith(dirname(door))));

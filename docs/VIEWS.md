@@ -120,6 +120,7 @@ State = {
   story: { lines: 5 },               // the story that is loaded: how many lines it has, on offer or not; null without one
   tattoos: { have: { snail: 1 }, fresh: [], on: [] },   // the folder of water tattoos, and those on him (TATTOOS.md part 6)
   hair: { own: true, patches: [ … ], bald: [], cream: [] },   // his hair (part 6.4)
+  body: null,                        // or { recipe, name, version }: what he is made by, once somebody made him (BODY.md part 6)
 }
 
 Turn = {
@@ -196,13 +197,14 @@ world (`Waiting has Text "Wait a few hours".`), so they are in `state.actions` l
 | `'tattoos', { put: { design, at, turn, size, left } }` | one of the folder is on Gotchii now (TATTOOS.md part 6) | the view `real` and the 3D |
 | `'tattoos', { rubbed: [[az, el], …] }` | there on the globe of his body he is washed next: only there tattoos come off | the 3D |
 | `'hair', { patches, bald, cream, brushed }` | his hair is so now (part 6.4): whichever of the three is another, whole; `brushed: true`: where the brush went is in it already | the 3D |
+| `'body', { recipe, name }` | he is made by that recipe from now on (BODY.md part 6); `'back'`: by the one before | the editor |
 | `'back', 'act' \| 'line'` | `engine.rollback` | the test panel |
 
 ### 4.6 The save
 
 | | |
 | --- | --- |
-| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
+| What | `Saved = { format: 2, story, session, rules, act, marks, ahead, tattoos, hair, body }`: the engine's save, **without the world's layers** (today `engine.save()` holds them: 33 kB, measured, and would pin an old world). `story` is the story layers alone. Loading lays the current world, then the saved story, then the Session. `ahead`: how many ms the clock is before the device's while no story holds it; it counts from where somebody put the clock, or from where a story that was closed left it. |
 | Where | The document that holds the core writes it: record `game` of the database `ttg` (`src/core/store.js`, which has no three.js; `store.peek(key, version)` reads it before the core is made), after every turn that was not refused and when the page is hidden. With the terminal holding the core: the file `.ttg/save.json` at the root of the repository (ignored by git), or the one of `--save`; `--fresh` starts without it. The terminal without `--serve` saves nothing, as today. |
 | Time, hands | Facts of the Session, so they are in it. |
 | Old saves | The records `gotchii`, `objects` stay for what the 3D still owns. Of the record `story`, the first boot without a record `game` takes the story text and what was played; an act that was under way begins anew. The same boot takes from the 3D's records how he is (`gotchii`), where they are (`scene`) and the time (`clock`), two records that nothing writes any more, and whether the radio is on (`radio`), and from the old settings `lamp` and `bulb`, which then go. Without them, a game that begins with the 3D among its views begins with the numbers of its new Gotchii, all at 0. |
@@ -324,7 +326,7 @@ The core track's releases are C1 to C5; the others are in part 14. The 3D and th
 | `Toma looks Left/Right/Front`, `Gotchii goes Home` | `scenes`, `gotchii` | no | a moment that the 3D carries out; nothing elsewhere | C2 | bindings |
 | `<Anyone> says "…"` | `story/index.js` | no | `turn.telling` | C2 | binding; the event `story:say` is emitted by `follow.js` from the turn, for the lines a player picks too |
 | `Today is Circled`; the `Text` of `Today`, `Circled Day`, `Circled Word` | the core (`src/story/today.js`), read from the Clock and `src/core/month.js`: words, no facts, but for the first | no | the same | K1 (done) | |
-| Gotchii's shape and his parts (BODY.md part 6) | each view has its own drawing | nowhere | the core: `state.body` | B4 of BODY.md | what each view draws him from, one view at a time (B5 to B7) |
+| Gotchii's shape and his parts (BODY.md part 6) | each view has its own drawing | the core: `state.body` (BODY.md part 6) | the same | B4 (done) | what each view draws him from, one view at a time (B5 to B7) |
 
 There is no `src/story/bindings.js`: a row that names a binding means, from C2 on, its lines in `src/views/three/say.js` and `follow.js` and its pattern in `legacy.js`. `src/story/index.js` is the door: what a player does
 (`say`, `endAct`, `giveUp`, `accept`, `decline`) goes over the link, in a pane too; what works on the text (`tell`, `load`, `why`, …) is over `core.play` and is there with a local link only.
@@ -1404,3 +1406,26 @@ This document speaks of four views; `real` is a fifth, which shows him alone and
 | from above | the three tufts he always had, each lock as long as those of its patch there: none, a few dots, short, long; combed to both sides, in spikes, flat; a small tuft where the hair cream made one, when it is on his front; the same from behind in the mirror (`src/views/shared/hair.js`: how a flat view gets it) | where exactly a bald spot is; how much of a style is in it; cream that lies on him; stubble and other patches in the mirror |
 | the device | his three tufts from the front: gone, a row of dots, half as high, half as high again or twice; to both sides, in spikes, flat; three dots where the hair cream made one | where in a tuft it was cut, but roughly; the rest as from above |
 | told | the facts of 6.1: in "Look at Gotchii" (`Seen Shaved`, `Seen Shaved Here`, `Seen Bald Here`, `Seen Long Haired`, `Seen Cropped`, `Seen Parted`, `Seen In Spikes`, `Seen Flat` in `desk.story`) and in the line of what is so of him | where on him, how many patches, a tuft that the cream made |
+
+### editor
+
+**The editor stage, 2026-12-25** (DESIGN part 84), id `editor`: Gotchii alone on a plain ground and a panel with all that a recipe has (BODY.md part 2). `src/views/editor/`, loaded when it is opened. It only looks (`looks`), draws with either engine, and its `plan()` is null for every sentence.
+
+| File | What |
+| --- | --- |
+| `fields.js` | **THE TABLE**, pure: the names, step and unit of each field in one line (`WORDS`), the ranges from `LIMITS` and `KINDS` themselves. A field that a kind gets in `more` (src/body/parts.js) has its row at once, under its own name until it has a line; `check-editor.mjs` asks for one. The plain sliders are strokes tagged `made: 'taller'`, … |
+| `edit.js` | what is done to a recipe: a new one each time, pure |
+| `index.js` | what he is now, undo and redo (100 steps, not kept over a reload), refusals, keys, the page |
+| `panel.js`, `style.js` | the groups that fold: who he is, flesh, parts, hair, skin |
+| `store.js` | `ttg:editor` in `localStorage`: `now`, `base` (what "Start over" gives back), `from`, `saved: [{ name, recipe }]`, `open` |
+| `scene.js`, `keys.js` | the picture: the stage of the view `real` with another ground (`ground.js`) |
+| `weave.js`, `worker.js` | what takes long, in four workers: a coarse one, fine skin, hair, and whether he can be so |
+
+- **A drag** (`scene.show(recipe, { isDragged })`): one job at a time, always the newest value. The worker measures him on one coarse mesh of some 11 000 triangles (`createBody(recipe, { rough })`), and the page makes the same body from those numbers in a millisecond (`{ measured, web }`), which else took it 0.1 to 0.2 s.
+  The maps of his skin are those of the last fine one (`createBake({ like })`) until the slider is let go.
+- **Only what the change touches is made again** (`keys.js`): hair on the skin that is there; an iris, a scar or the mottling with neither.
+- **Use it in the game** proves him once more if he was not, and calls `control('body', …)`; with a name when he is as one of the saved ones is. "Put the former one back" is there while the game has one.
+- **Refused** is what `validate()` says at once; what only the shape can tell (`crossings` on the coarse mesh while the slider moves, `prove()` once it is let go) comes a moment later, and he goes back to the last that was good. Between two good values a slider may go over bad ones.
+- **Keys**: arrows, `+`, `-` and `0` as in `real`; `Ctrl`/`Cmd`+`Z` undoes, with `Shift` or by `Y` it does again. No control keeps the focus.
+- **The address**: `first=slumps|round|rises|spreads`, `light=lamp|day|behind`, and `graphics=`, `ppi=`, … as in `real`; without them the preset Low.
+- `bun scripts/check-editor.mjs`; `--time` says how long it takes from a moved slider to the picture.

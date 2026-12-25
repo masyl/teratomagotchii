@@ -2,6 +2,37 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The editor: use him in the game
+
+- In the editor, under "Who he is": "Use it in the game". The Gotchii you made is then the one of the game: 3D realism shows him at once, and its menu "Other shapes" has him by his name beside the four that were there. In the pixel 3D he is seen with "Shared model" on in the menu "Rendering".
+- "Put the former one back" does that.
+- What was cut and combed in the game is cut and combed on him too, on every patch of hair that he still has.
+
+Known rough edges: from above, on the device and told, he looks as before. The pixel 3D has the new shape when it is opened, not while it is open beside the editor, and keeps the hair of its own there. A patch of hair that was added in the editor cannot be cut in the game yet.
+
+## 2026-12-25 · The editor: his flesh, parts and hair
+
+- A new view, "Editor", last in the menu "Views": Gotchii alone on a plain ground, and a panel with everything that he is made of. Move a slider and he changes under it; let go, and he is drawn finely again.
+- Flesh: how much he sags, taller, wider, deeper, leaning, twisted, and below that every single pull, press and turn, to be changed, added or taken away. Parts: eyes, mouths, openings, teeth, bones, nails, scars and things, each with all of its settings; add, duplicate, remove. Hair: patches with length, thickness, comb, dark, standing up. Skin: mottling, veins, how healthy it looks, moles.
+- What cannot be (a tooth in an eye, a skin that goes through itself) is refused at its slider, and he goes back to the last that could be. Undo and redo, also with Ctrl or Cmd and Z; an arrow at each row, and "Start over" for all of him.
+- Begin from any of the four shapes, and save what you like under a name. What you were editing is there again when you come back. The game does not change.
+
+Known rough edges: a coarse picture comes about a quarter of a second after the slider, the fine one about a second after it is let go. The fold round a hole is a little off while it is dragged. Undo is forgotten with a reload. Still to come: "Use it in the game", condition and mood, movement, light and background, detail, then handles on him and the pixel version beside it. Tried in Chrome on a Mac at two sizes, not on a real phone.
+## 2026-12-25 · His hair: checks
+
+- Nothing changes for the player. Checked now as well: brushed in one place, a style in another one stays; going back in a story leaves his hair as it is; what the text shows of a game in which his hair was done.
+## 2026-12-25 · The Rendering menu on a phone
+
+- On a phone, the menu Rendering, longer since it has the choice of the engine, lay over the button at the bottom of the screen. It ends above it now, and the rest of it scrolls.
+
+## 2026-12-25 · The realistic model in the pixel 3D, to try
+
+- The room in 3D can draw Gotchii from the same model as 3D realism, in its own pixels, colours and dots: a smooth, rounder body, real eyelids and a real mouth, and the slower, softer material. He gives way under a finger, keeps some of the dent and fills out again.
+- Menu "Rendering": "Gotchii in the pixel 3D", "As before" or "Shared model". "As before" is still what you get without choosing. Or `body=shared` in the address.
+- For the shared model there are three levels, low, medium and high, and the menu says how many triangles he has now. Medium has about 20 000 with his hair, the old one 8 300. The number is chosen, it does not change by itself. In the address: `detail=low`.
+- Everything one does with him works on both, and your game, his drawings and his tattoos are the same with either.
+
+Known rough edges: his hair is still the old one. Inside out he is still the old smooth ball, and the turn goes through it. His mouth opens less wide than before. Changing the model loads the page again. Nobody has tried it on a real phone.
 ## 2026-12-25 · 3D realism: a seventh of the triangles at Low
 
 - Model detail in the Graphics screen is real for everything now: the room, all five places with their things, Gotchii's skin, eyes, teeth, nails and hair, in every shape of him.

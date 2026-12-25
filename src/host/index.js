@@ -120,6 +120,11 @@ async function openPage() {
       forgetTrouble();
       if (engine !== before) await renew('engine');
     },
+    /** Another body of Gotchii in the pixel 3D, `body`, or how fine it is, `detail` (gotchii/model.js): he is made anew. */
+    model(key, value) {
+      settings.set(key, value);
+      return renew(key);
+    },
     /** By its address where the tab keeps nothing: else it would fail for ever. */
     again: () => renew('engine', isTroubleKept() ? settings.asked('engine') : DEFAULT_ENGINE),
     restart: () => link.control('reset', 'scene'),

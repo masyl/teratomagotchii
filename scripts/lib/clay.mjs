@@ -220,7 +220,7 @@ export function drawClay(body, { edge = 0.22, size = 420, views = [0, 90, 180, -
         const wide = mix(0.36, 0.46, grown);
         const ring = 1 - step(wide - 0.05, wide + 0.05, away);
         const hole = 1 - step(0.15, 0.2, away);
-        base = base.map((c, q) => mix(mix(c, IRIS[iris][q] * (0.55 + 0.75 * step(0.15, wide, away) * (1 - step(wide - 0.12, wide, away))), ring), mix(0.012, 0.3, cloud * 0.6), hole * ring));
+        base = base.map((c, q) => mix(mix(c, (IRIS[iris] ?? IRIS.brown)[q] * (0.55 + 0.75 * step(0.15, wide, away) * (1 - step(wide - 0.12, wide, away))), ring), mix(0.012, 0.3, cloud * 0.6), hole * ring));
         base = base.map((c) => mix(c, 0.4, cloud * 0.35 * ring));
         gloss = 0.6;
       }

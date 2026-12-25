@@ -1,0 +1,21 @@
+/** Which body the pixel 3D draws him with (docs/BODY.md part 7.7): that of src/gotchii/ alone, or the shared one, whose code is loaded only for it. */
+
+export const BODIES = ['own', 'shared'];
+/** Triangles of the shared skin, by how fine he is wanted. */
+export const DETAILS = { low: 4000, medium: 12000, high: 30000 };
+
+const known = (value, list, otherwise) => (list.includes(value) ? value : otherwise);
+export const bodyOf = (settings) => known(settings.get('body'), BODIES, 'own');
+export const detailOf = (settings) => known(settings.get('detail'), Object.keys(DETAILS), 'medium');
+
+/** recipe: of `state.body`, when the game has one. → the shared model, ready to be drawn, or null for the other one: also when it cannot be made, which is said in the console. */
+export async function loadModel(settings, { recipe } = {}) {
+  if (bodyOf(settings) !== 'shared') return null;
+  try {
+    const { createModel } = await import('./shared/index.js');
+    return await createModel({ triangles: DETAILS[detailOf(settings)], of: recipe });
+  } catch (err) {
+    console.error('[ttg] the shared model of Gotchii failed, he is drawn as before:', err);
+    return null;
+  }
+}

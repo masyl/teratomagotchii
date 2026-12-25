@@ -110,6 +110,28 @@ function createBag({ shape, lining, map }) {
   };
 }
 
+/** The triangles that the marker's cells are counted by (ink.js), whatever he is drawn with: a saved game means these. */
+function inkCorners() {
+  const ball = new THREE.IcosahedronGeometry(1, 8);
+  const at = ball.attributes.position;
+  const corners = Array.from({ length: at.count / 3 }, (_, f) => [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(at, f * 3 + k).normalize()));
+  ball.dispose();
+  return corners;
+}
+
+/** One more change of the shader of a material that is `dress`ed already, also on its clones (src/stable/texels.js). */
+function redress(material, dress) {
+  const [compile, before] = [material.onBeforeCompile, material.dress];
+  material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    dress(shader);
+  };
+  material.dress = (shader) => {
+    before(shader);
+    dress(shader);
+  };
+}
+
 /** What to multiply the texture of `base` by to get `hex`. */
 function ratio(hex, base) {
   const a = new THREE.Color(hex);
@@ -123,9 +145,9 @@ function grimeField(dir) {
   return clamp(0.47 + n * 0.24 - dir.y * 0.16);
 }
 
-/** `tones`: skinTones(), live: `repaint()` after they change. */
-export function createBody(shape, { hair, eyes, tones }) {
-  const skin = createBag({
+/** `tones`: skinTones(), live: `repaint()` after they change. `own`: another skin than the bag, from the light of the texture (shared/skin.js). */
+export function createBody(shape, { hair, eyes, tones, own = null }) {
+  const bag = own ? null : createBag({
     shape, lining: false,
     map: speckled(texel([1, 1, 1]), texel(SPECKLE.light), texel(SPECKLE.dark), 11, 16, 9),
   });
@@ -133,13 +155,16 @@ export function createBody(shape, { hair, eyes, tones }) {
     shape, lining: true,
     map: speckled(PALETTE.lining, between(PALETTE.lining, '#ffffff', 0.12), between(PALETTE.lining, PALETTE.liningDark, 0.4), 5, 8, 5),
   });
-  const ink = createInk(skin.corners);
-  const inkCells = createInkCells(skin);
+  const skin = bag ?? own({ plain: PLAIN });
+  const corners = bag?.corners ?? inkCorners();
+  const ink = createInk(corners);
+  const inkCells = bag ? createInkCells(skin) : null;
   const glow = createGlow();
-  const tattoos = createTattoos({ material: skin.mesh.material, geometry: skin.mesh.geometry, dirs: skin.cornerOf.map((index) => skin.anchors[index].dir), hair });
+  const tattoos = createTattoos({ material: skin.mesh.material, geometry: skin.mesh.geometry, dirs: skin.dirs ?? skin.cornerOf.map((index) => skin.anchors[index].dir), hair, light: skin.light });
+  if (skin.dress) redress(skin.mesh.material, skin.dress);
   const front = direction(0, 25);
   const group = new THREE.Group();
-  group.add(skin.mesh, inkCells.mesh, lining.mesh);
+  group.add(skin.mesh, ...(inkCells ? [inkCells.mesh] : []), lining.mesh);
 
   // Pale heads on the bumps.
   const headMaterial = worldMaterial();
@@ -179,7 +204,7 @@ export function createBody(shape, { hair, eyes, tones }) {
 
   function paint({ dirt, fatigue }, wet, grossness, heat) {
     const knot = !shape.turning || !shape.toLining || shape.turn > 0.8 ? 1 : 0;
-    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(ink.version, glow.version, hair.version, tattoos.version).join();
+    const key = [knot, dirt, fatigue, wet, grossness, heat].map((v) => Math.round(v * 40)).concat(bag ? ink.version : 0, glow.version, hair.version, tattoos.version).join();
     if (key === painted) return;
     painted = key;
     headMaterial.color.copy(tones.head);
@@ -187,7 +212,7 @@ export function createBody(shape, { hair, eyes, tones }) {
     // Grime covers the field from its highest spots down.
     const line = lerp(1.02, 0.44, dirt);
     const inked = new THREE.Color();
-    inkCells.clear();
+    inkCells?.clear();
     skin.paint((dir, c, face) => {
       c.copy(plainSkin(dirt, grossness, heat));
       if (heat > 0.15) for (const cheek of cheeks) if (bell(dir, cheek, 0.045) > lerp(0.95, 0.4, heat)) c.lerp(tones.blush, 0.92);
@@ -197,7 +222,9 @@ export function createBody(shape, { hair, eyes, tones }) {
       if (dirt > 0.04 && field > line) c.lerp(field > line + 0.09 ? tones.grime : tones.grimeEdge, 0.85);
       hair.over(dir, face, c);
       // (Over a tattoo in cells too: these lie on it.)
-      if (ink.parted(face) || (tattoos.count && tattoos.covers(dir))) {
+      if (!bag) {
+        // Its ink is a picture of its own.
+      } else if (ink.parted(face) || (tattoos.count && tattoos.covers(dir))) {
         for (let cell = 0; cell < CELL_CORNERS.length; cell++) {
           if (!ink.overCell(face, cell, inked.copy(c))) continue;
           glow.over(dir, inked);
@@ -229,7 +256,7 @@ export function createBody(shape, { hair, eyes, tones }) {
     /** The light that goes through him (glow.js). */
     glow,
     repaint: () => void (painted = ''),
-    anchors: { skin: skin.anchors, lining: lining.anchors },
+    anchors: { skin: skin.anchors ?? null, lining: lining.anchors },
     /** The skin's plain colour now, for the lids. */
     skinTint,
     update({ care, wet, grossness, heat = 0, sweat = 0, time, showSkin, showLining, object, camera }) {
@@ -238,8 +265,9 @@ export function createBody(shape, { hair, eyes, tones }) {
       glow.over(front, plainSkin(care.dirt, grossness, heat));
       skin.mesh.visible = showSkin;
       lining.mesh.visible = showLining;
-      if (showSkin) skin.update();
-      inkCells.update(showSkin);
+      skin.mark?.(ink, corners);
+      if (showSkin) skin.update(tones);
+      inkCells?.update(showSkin);
       if (showLining) lining.update();
       const swell = clamp((grossness - BUMP_FROM) / (1 - BUMP_FROM));
       for (const { mesh, anchor } of heads) {
@@ -257,7 +285,7 @@ export function createBody(shape, { hair, eyes, tones }) {
         const anchor = showLining && !shape.turning ? bead.lining : bead.skin;
         direction(bead.azimuth, 78 - run * 95, anchor.dir);
         // The bead sits on the plain ball: lumps are read off the nearest known spot by surface().
-        anchor.radius = RADIUS * 1.02;
+        anchor.radius = shape.over?.(anchor.dir, 0.14) ?? RADIUS * 1.02;
         shape.surface(anchor);
         const k = size * anchor.size * Math.min(1, run * 6, (1 - run) * 6);
         bead.mesh.scale.set(k, k * 1.5, k);

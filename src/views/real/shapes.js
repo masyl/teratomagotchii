@@ -17,7 +17,7 @@ export const SHAPES_STYLE = `
 .real [data-ui='real-shapes'] button[aria-pressed='true'] { background: var(--pressed); border-color: var(--accent); }
 `;
 
-/** names: of the bodies, in their order; choose(name): one was pressed → { opener, list, draw(chosen), close() } */
+/** names: of the bodies, in their order; choose(name): one was pressed → { opener, list, draw(chosen, mine: the name of the one of the game, or null), close() } */
 export function createShapes({ page, names, choose }) {
   const [say, shared] = [page.t(STRINGS), page.t(SHARED)];
   const button = (ui, press) => {
@@ -43,7 +43,8 @@ export function createShapes({ page, names, choose }) {
   const row = document.createElement('div');
   row.className = 'row';
   const each = names.map((name) => button(`real-${name}`, () => choose(name)));
-  row.append(...each);
+  const his = button('real-mine', () => choose('mine'));
+  row.append(his, ...each);
   list.append(heading, row);
 
   // Over its button, however many rows there are under the picture.
@@ -58,9 +59,13 @@ export function createShapes({ page, names, choose }) {
     opener,
     list,
     close,
-    draw(chosen) {
+    draw(chosen, mine = null) {
+      const nameOf = (name) => (name === 'mine' ? mine : say(`real.first.${name}`));
+      his.hidden = !mine;
+      his.textContent = mine ?? '';
+      his.setAttribute('aria-pressed', chosen === 'mine');
       opener.textContent = say('real.shapes');
-      opener.setAttribute('aria-label', say('real.shapes.now', { name: say(`real.first.${chosen}`) }));
+      opener.setAttribute('aria-label', say('real.shapes.now', { name: nameOf(chosen) }));
       title.textContent = say('real.first');
       list.setAttribute('aria-label', say('real.first'));
       done.title = shared('menu.done');

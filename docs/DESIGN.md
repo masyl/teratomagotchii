@@ -1678,3 +1678,49 @@ Decisions taken (all provisional), contract in VIEWS.md parts 6.3 and 6.4:
 2. **As long as nobody has done anything to his hair, each of the shapes of 3D realism keeps the hair it has**: those shapes are approved. From the first cut or combing on, his patches are where the game has them, on whichever shape, with that shape's own kind of hair; "His own hair back" gives the shape its own again.
 3. **Water, knots and the brush undo a style whatever view they happen in.** Washing him in words does it too.
 4. **The text knows what is plain to see**: bald, bald in places, shaved, shaved in places, cut short, long, and how it is combed.
+
+## 83. One body in the pixel 3D too, 2026-12-25
+
+The owner, 2026-12-25, 00:25:
+
+> i'd like you to build an attempt at replacing the model we use in the pixel 3d world with one that uses the same model at the realist one. We already have a reference configuration that matches the pixel model. The difference would be in the shaders and the polygon count. ask me questions to narrow down the specs. Is the polygon count dynamic in any way? how do you adjust it for various levels of complexity ?
+
+His answers:
+
+- **Skin**: "Smooth, pixel shading". No facets, a rounder body with better eyelids and mouth, about 10 000 to 15 000 triangles for the skin, still with the pixel colours and dots.
+- **Hair**: "Realistic hair, fewer". The hairs of the realistic model, thicker and far fewer, in pixel shading; the hair tools are adapted. (A release of its own.)
+- **Movement**: "Soft squeeze toy". The softer, slower material of the realistic model, between gel and starch, the same feel in both 3D views.
+- **Shapes**: "Round. to me, The other shapes are just examples of different configurations of the same configurable system ... am I wrong ?" He is right: a shape is a recipe (BODY.md part 2), and the pixel 3D takes any.
+
+Decisions taken (all provisional), contract in BODY.md part 7.7:
+
+1. **It is an attempt beside the old one**: the menu "Rendering" has "Gotchii in the pixel 3D: As before / Shared model". "As before" stays the default until the owner has played the other one. A change loads the page again.
+2. **How many triangles he has is chosen, not automatic**: low, medium, high, for a skin of 4 000, 12 000 or 30 000; medium is the default. They are shared out over him, finer at lids and lips. The menu says how many he has now, hair and all.
+3. **His stains, his marker drawings and his tattoos stay as sharp at every one of these**: they do not depend on the triangles.
+4. **His lids and the way his eyes move are those he had**, over the round eye of the shared model.
+5. **His mouth opens less wide than before**: as wide as the skin round it leaves room for.
+6. **Inside out he is the same ball as before** for now, and his hair is the same as before until its own release.
+
+## 84. A bare stage to edit him on, 2026-12-25
+
+The owner, 2026-12-25, 00:40:
+
+> I'd like to have a bare editor stage where I have access to all the UI controls to change the configuration of Gotchii in real-time. ask me questions to narrow it down
+
+What he chose among offered answers:
+
+- **The controls**: "Sliders and direct handles": a panel with every setting, and one can click a part to select it, drag it, turn it. The sliders first, the handles in the release after.
+- **The picture**: "Both, side by side": the realistic and the pixel version next to each other, or one of them alone with a switch; the pixel half once the pixel 3D uses the shared model.
+- **A configuration that he likes**: "Save under a name", a list of his own beside Slumped, Round, Upright and Spread out; and "Use it in the game": the edited one becomes the one of the game, in every view that can draw him. Export and import were offered and not chosen: they are left out.
+- **Also under control**: "Condition and mood" (hunger, dirt, tangled hair, tiredness, wet, asleep, inside out), "Movement feel" (how soft, slow and wobbly the material is, and a button to poke him), "Light and background" (lamp, daylight, from behind, plain colours, skin tone), "Detail and graphics" (polygon count, number of hairs, texture size, wireframe, time per picture).
+- Of the shapes: "just examples of different configurations of the same configurable system".
+
+Decisions taken (all provisional), contract in VIEWS.md part 16 (editor):
+
+1. **It is a view like the others**, last in the menu "Views", "Editor" (« Éditeur »). Him alone on a plain ground; the panel is at the right, on a phone it is the lower half, and he stays in sight.
+2. **Nothing that is done here touches the game before "Use it in the game"** is pressed. Then 3D realism shows him at once, and the pixel 3D when its "Shared model" is on. "Put the former one back" goes back, up to three times, and then every view has its own again. Reset never changes it. What was done to his hair in the game stays on the patches that are still there.
+3. **Every row has a slider, a number, and the name that the field has in the recipe, small**; an arrow gives back what it was in the one he was begun from.
+4. **"Taller", "Wider", "Deeper", "Leans" and "Twisted" are each one stroke** over all of him, seen in the list of strokes with the others.
+5. **While a slider moves he is coarse**, and fine when it is let go. What pushes his skin through itself or one part into another is said at the slider, and he goes back to the last that was good.
+6. **A saved one is deleted only after a question.** What is being edited is there again after a reload.
+7. **What cannot be changed there**: the ink that a recipe can have on the skin (`marks`; the tattoos of the game are another thing) and strokes that were melted together (`cast`), which happens from the 49th on.

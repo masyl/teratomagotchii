@@ -2704,7 +2704,7 @@ if (h) try {
     const seen = {};
     for (const lang of ['en', 'fr']) {
       seen[lang] = await g((game, lang) => (game.i18n.setLang(lang), play.fresh('both'), play.tap('basin'), null), lang).then(texts);
-      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text));
+      const raw = seen[lang].filter((text) => /^[a-z]+(\.[a-z0-9-]+)+$/i.test(text) && text !== 'three.js'); // three.js is a name
       assert.deepEqual(raw, []);
     }
     assert(seen.fr.some((text) => text.includes('bassine')) && seen.en.some((text) => text.includes('basin')));
@@ -3447,6 +3447,7 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       assert.deepEqual(await patches(), done);
       await visit('view=told&fast=1&lang=en', '__ttg');
       assert.match(await p.page.locator('[data-ui="status"]').first().textContent(), /shaved in places.*hair in spikes/);
+      await agrees(p, 'told');
       await p.shot(`views-hair-told${narrow ? '-390x844' : ''}`);
       if (!narrow) for (const first of ['slumps', 'round']) {
         await visit(`view=real&fast=1&graphics=lowest&light=lamp&first=${first}`, '__ttg');
@@ -3459,9 +3460,24 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
       await visit('mode=right', '__game');
       await p.game((game) => (game.time.advance(1.1), null));
       assert.deepEqual([await patches(), await p.game((game) => [game.gotchii.hair[0].style, game.debug.errors])], [done, ['spike', []]]);
-      // The next ones begin with him as he always was.
+      // Brushed in one place, for two deeds, the other keeps its style, and the text hears of both.
+      assert(await p.game(async (game) => (await game.link.do('Toma takes the Brush.')).ok && (game.time.advance(1.5), true)));
+      const brushed = await p.game((game) => {
+        const { state } = game.link;
+        const [a, e] = [84, 32].map((v) => (v * Math.PI) / 180);
+        const point = game.gotchii.center().add({ x: Math.sin(a) * Math.cos(e) * 7, y: Math.sin(e) * 7, z: Math.cos(a) * Math.cos(e) * 7 });
+        let deeds = 0;
+        const off = game.link.on(({ moments }) => (deeds += moments.includes('Toma brushes Gotchii.') ? 1 : 0));
+        for (let i = 0; i < 80; i++) (game.gotchii.applyCare({ kind: 'brush', amount: 0.025, point, tool: 'brush' }), game.time.advance(0.05));
+        off();
+        return { deeds, set: game.link.state.hair.patches[0].set, before: state.hair.patches[0].set };
+      });
+      assert(brushed.deeds > 1 && brushed.set === brushed.before && brushed.set > 0.9, JSON.stringify(brushed));
       await p.game((game) => (game.link.control('reset', 'gotchii'), game.time.advance(0.3), null));
       assert.equal(await p.game((game) => game.link.state.hair.own), true);
+      // The next ones begin with a desk that nobody touched.
+      await visit('mode=right&fresh=1', '__game');
+      return `${brushed.deeds} brushings`;
     });
     await check(`116 the told view plays a story to its end, and the room is as it left it${tag}`, async () => {
       await visit('view=told&story=visitor&fast=1', '__ttg');
@@ -4045,6 +4061,30 @@ for (const size of sizes('views', [[1280, 800], [390, 844]])) {
         await agrees(p, id);
       }
     });
+    if (!narrow) await check('143 in the editor he changes under a slider, the game does not, and he is so after a reload', async () => {
+      await visit('view=editor&fast=1&graphics=lowest&first=slumps', '__ttg');
+      const settled = () => p.ttg((ttg) => ttg.views[0].settled());
+      const high = () => p.ttg((ttg) => ttg.views[0].scene.body.box.most[1]);
+      await settled();
+      const [before, state] = [await high(), await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts]))];
+      await p.page.locator('[data-ui="editor-row-flesh.taller"] input[type=range]').fill('0.4');
+      await settled();
+      const after = await high();
+      assert(after > before + 2, `${before} → ${after}`);
+      assert.equal(await p.ttg((ttg) => JSON.stringify([...ttg.link.state.facts])), state);
+      await visit('view=editor&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01);
+      await p.page.locator('[data-ui="editor-use"]').click();
+      await settled();
+      await p.ttg((ttg) => ttg.own.store.save().then(() => null));
+      await visit('view=real&fast=1&graphics=lowest', '__ttg');
+      await settled();
+      assert(Math.abs((await high()) - after) < 0.01, 'used in the game, he is so in 3D realism');
+      await p.ttg((ttg) => ttg.link.control('body', 'back').then(() => null));
+      await settled();
+      assert(Math.abs((await high()) - after) > 1);
+    });
   } finally {
     await p.close();
   }
@@ -4228,6 +4268,29 @@ for (const size of sizes('hair', [[1280, 800], [390, 844]])) {
       for (let i = 0; i < 14 && (await p.game((game) => game.tattooing.now?.step)) !== 'there'; i++) (await p.page.keyboard.press('Enter'), await wait(0.5));
       assert.deepEqual(await p.game((game) => [game.link.state.tattoos.on.map((one) => one.design), game.gotchii.state().tattoos, game.debug.errors]), [[design], 1, []]);
       await press('tattoo-done');
+    });
+    // The other model of him, out of the menu "Rendering" (BODY.md part 7.7): the page is loaded again, and he is as he was.
+    await check(`147 drawn from the shared model he has his hair and his tattoo, and a touch goes in${tag}`, async () => {
+      const wait = (s) => p.game((game, s) => (game.time.advance(s), null), s);
+      const him = () => p.game((game) => [game.gotchii.state().tattoos, game.gotchii.groom.told().length]);
+      const was = await him();
+      await pressBar(p.page, 'render', (button) => (narrow ? button.tap() : button.click()));
+      await wait(0.6);
+      const other = p.page.locator(ui('render-body-shared'));
+      await other.scrollIntoViewIfNeeded();
+      await p.shot(`one-body-menu-integration${narrow ? '-390x844' : ''}`);
+      await Promise.all([p.page.waitForEvent('load'), narrow ? other.tap() : other.click()]);
+      await p.ready();
+      await wait(1);
+      assert.deepEqual(await him(), was);
+      const { x, y } = await p.game((game) => game.debug.screenOf(game.gotchii.center().toArray()));
+      await p.game((game) => ((window.felt = []), game.events.on('felt', ({ how }) => window.felt.push(how)), null));
+      if (narrow) await p.page.touchscreen.tap(x, y);
+      else (await p.page.mouse.move(x, y), await wait(0.5), await p.page.mouse.down(), await wait(0.1), await p.page.mouse.up());
+      await wait(0.1);
+      await p.shot(`one-body-integration${narrow ? '-390x844' : ''}`);
+      assert.ok((await p.game(() => window.felt)).includes('poke'), 'he felt it');
+      assert.deepEqual(await p.game((game) => [game.gotchii.isShared, game.debug.errors]), [true, []]);
     });
   } finally {
     await p.close();
