@@ -1485,8 +1485,9 @@ floats in the basin: for the game it is on the desk. `bun scripts/check-view-3d.
 
 | File | What |
 | --- | --- |
-| `../shared/ownGame.js` | **a game of its own in memory**, for this view and any like it: a second core with the text world and no story, a store that keeps nothing, settings of which only language, vision, volumes and skin are the page's. The saved game is neither asked nor told |
+| `../shared/ownGame.js` | **a game of its own in memory**, for this view and any like it: a second core with the text world and no story, a store that keeps nothing (`store.give(key, data)` puts a package in a state as a save would), settings of which only language, vision, volumes and skin are the page's. The saved game is neither asked nor told |
 | `exhibits.js` | **what is shown, from the game's own lists**: `objects.all` (the catalog of src/objects/index.js), `hairTools.all`, `tattooTools.all`, the 24 designs, the tufts. A new object is in the row by itself, under its `category` or, with an unknown one, under "Other things". `LEFT_OUT`: what is not, and why. The file of each is found from the modules |
+| `fixtures.js` | the fixed things of the places: taken out of the hidden room of this game itself. What is larger than 34 by 24 cm stands there smaller; its size is given as it is in the game. A new one needs a line here |
 | `states.js` | **how an object can be**, by its id: `own` (as a save has it), `says` (a fact of the game in memory), `pose` (what `body.userData.show` gets), `does`. An object without a line has no buttons |
 | `row.js` | the row: a place in cm on a belt; the table and the camera stay, the things go by. What is within 58 cm of the middle is there, past 64 cm it is gone |
 | `stage.js`, `nobody.js` | the table, its squares, the three lights, the cards; a stand-in where Gotchii would be |

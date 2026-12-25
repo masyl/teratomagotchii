@@ -75,7 +75,12 @@ export async function mount({ root, page, settings, updater, updates }) {
       ],
     };
   }
-  const size = ({ box }) => say('museum.size', { x: number(box.max.x - box.min.x, 1), y: number(box.max.y - box.min.y, 1), z: number(box.max.z - box.min.z, 1) });
+  /** As it is in the game; what stands here smaller says how much. */
+  function size({ box }) {
+    const { scale = 1 } = row.middle.exhibit;
+    const [x, y, z] = ['x', 'y', 'z'].map((k) => number((box.max[k] - box.min[k]) / scale, scale < 1 ? 0 : 1));
+    return `${say('museum.size', { x, y, z })}${scale < 1 ? ` ${say('museum.scale', { n: number(1 / scale, 1) })}` : ''}`;
+  }
 
   /** The address says what is looked at: a reload comes back to it. */
   function keep() {

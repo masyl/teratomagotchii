@@ -1,12 +1,13 @@
 /**
  * What the museum shows (docs/VIEWS.md part 16, museum), made from the game's own lists: every thing of `objects.all` (src/objects/index.js), the tools that come from the menu "Hair and tattoos", the
- * sheets of the tattoos, the tufts. A new object is in it by itself.
+ * sheets of the tattoos, the tufts, the fixed things of the room (fixtures.js). A new object is in it by itself.
  */
 import * as THREE from 'three';
 import { PALETTE } from '../../palette.js';
 import { STRINGS as GAME } from '../../i18n/strings.js';
 import { DESIGNS } from '../../game/tattoos.js';
 import { TATTOOS } from '../../tattoos/strings.js';
+import { createFixtures } from './fixtures.js';
 import { STRINGS } from './strings.js';
 import { statesOf } from './states.js';
 
@@ -101,7 +102,7 @@ function stand(game, { body, half, take = null, ...more }) {
   const it = { id: more.id, kind: 'exhibit', object3D, pickRadius: Math.max(...box.getSize(new THREE.Vector3()).toArray()) / 2, grab: null, touch: null, heldBy: [], meets: () => false };
   let isHere = false;
   return {
-    it, object3D, body, rest, half: half ?? [(box.max.x - box.min.x) / 2, (box.max.z - box.min.z) / 2], states: statesOf(more.id), canTake: Boolean(take), take, ...more,
+    it, object3D, body, rest, half: half ?? [(box.max.x - box.min.x) / 2, (box.max.z - box.min.z) / 2], canTake: Boolean(take), take, ...more, states: more.states ?? statesOf(more.id),
     get isHere() {
       return isHere;
     },
@@ -119,7 +120,7 @@ function stand(game, { body, half, take = null, ...more }) {
       object3D.removeFromParent();
       its.remove(it.id);
     },
-    be() {},
+    be: (state) => state.does?.(),
     show: (pose) => body.userData.show?.({ ...pose, ...(pose.time === 'runs' && { time: game.time.now }) }),
   };
 }
@@ -163,6 +164,8 @@ export function createExhibits(game) {
     if (!wool) tuft.material.color.set(PALETTE.hair); // (his, when he is there)
     all.push(stand(game, { id, body: new THREE.Group().add(tuft), theme: 'hair', name: nameIn(`object.${id}`), where: ['museum.where.tuft'], file: 'src/objects/tufts.js' }));
   }
+
+  for (const { nameKey, home, ...more } of createFixtures(game)) all.push(stand(game, { ...more, theme: 'room', name: nameIn(nameKey), where: ['museum.where.home', `scene.${home}`] }));
 
   const place = ({ theme }) => (THEMES.includes(theme) ? THEMES.indexOf(theme) : THEMES.length);
   return all.map((each, i) => [each, i]).sort(([a, i], [b, j]) => place(a) - place(b) || a.theme.localeCompare(b.theme) || i - j).map(([each]) => each);

@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The museum: the things of the room
+
+- The museum has a new theme, "Of the room": the desk lamp, the radio, the bedside lamp, the ceiling bulb, the small TV, the geranium, the window, the door, the mirror, the wardrobe, the calendar and the thermostat. Switch them on and off, and see the geranium young, thirsty and grown.
+- What is too large for the table stands there smaller, and says how much.
+
+Known rough edges: they can be looked at and turned, not worked with the hands there. The window has no view behind its panes, and the door does not open (it never does in the game). Nobody has listened to the radio there.
+
 ## 2026-12-25 · The museum
 
 - In the menu "Views" there is a new one, "Museum": every object of the game in one row on a table without an end. Slide along by dragging the table, with the wheel, the arrow keys or a finger; it stops at an object, and after the last one comes the first again.
