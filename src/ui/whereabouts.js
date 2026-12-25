@@ -30,7 +30,9 @@ export function wentHome(hud) {
   });
   const node = hud._text('p.says', () => {
     if (game.time.now >= until || game.closeups?.current) return '';
-    return hud._t('place.home', { names: list(gone, ({ nameKey, to }) => hud._t('place.thing', { name: hud._t(nameKey), place: hud._t(`scene.${to}`) })) });
+    // One for which there was room after all, or that was fetched since, is not there.
+    const there = gone.filter(({ id, to }) => (game.objects.placeOf?.(id) ?? to) === to);
+    return there.length ? hud._t('place.home', { names: list(there, ({ nameKey, to }) => hud._t('place.thing', { name: hud._t(nameKey), place: hud._t(`scene.${to}`) })) }) : '';
   });
   node.dataset.ui = 'went-home';
   node.setAttribute('role', 'status');

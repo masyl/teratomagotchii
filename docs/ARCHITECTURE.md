@@ -1930,7 +1930,7 @@ The **notice** (`updating`) shows low in the middle, above the action button, be
 In the same spot stands what is written on a held thing (`words`, `src/ui/words.js`): a thing says so with `own.words`, a string key (the notes, §10.5). At the largest pixels the letters on it cannot be read.
 
 **Where a thing is** (`src/ui/whereabouts.js`): in the place menu each place names, under its own name, what lies there and does not belong there (`things-<id>`, from `objects.away()`); nothing when all are at home. When a thing went home for want of
-room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together; it looks like the line of a close-up, and hides behind one. In a compact window it is under the text of a locked mode.
+room (event `home`), a line in the upper left corner names it and its place, once, for 6 s of game time (`went-home`), all that went in that time together and is still there; it looks like the line of a close-up, and hides behind one. In a compact window it is under the text of a locked mode.
 
 **Looking aside** (`src/ui/sides.js`): `turn-left` and `turn-right`, one in each lower corner (in a compact window side by side in the row), go to the next of the place's `looks` on that side (left, front, right). One is hidden when there is
 nothing further on its side, both while a close-up is open, near Gotchii (§10.7) and in a place without `looks`. The look is not saved. The button of the story stands to the right of `turn-left`'s corner.

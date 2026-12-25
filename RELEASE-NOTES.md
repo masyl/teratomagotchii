@@ -2,6 +2,10 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-24 · "Gone home" names only what is gone
+
+- When a full desk is opened again on a smaller screen, the line "No room here. Gone home: …" also named the hot-water bottle and the music box while they still lay on the desk. It names only what went home.
+
 ## 2026-12-24 · The checks: four that looked at the wrong thing
 
 - Nothing new to see. Things tried out on the desk are checked beside the things of the bed, no longer in their place; the calendar of a story that ends on the eve of a circled day goes by its own date; Gotchii is put on the pillow by the hands, as a player does it, before the ball is thrown at him; and what the hand held when the game was closed is looked for in the hand.
