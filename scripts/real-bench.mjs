@@ -4,7 +4,7 @@
  *
  *   bun scripts/real-bench.mjs [slumps rises spreads]          one version or more; without a name: slumps
  *     --with skin,hair,parts     which are the real ones (src/views/real/<name>/index.js); without it: all stand-ins
- *     --level full|middle|light  --tone "#4a2c1e"  --turn 40  --rise 15  --away 0.4  --look '{"wet":0.6}'  --inside  --size 1200x900
+ *     --level full|middle|light  --tone "#4a2c1e"  --turn 40  --rise 15  --away 0.4  --look '{"wet":0.6}'  --inside  --size 1200x900  --after 6 (seconds of his life first)
  *     --at eye       the part that is looked at when `away` is under 1
  *     --from front,right,back,left  several sides    --light lamp|day|behind    --time    what a frame costs here, ms    --name <word>  in the name of the picture
  *
@@ -52,6 +52,7 @@ try {
         if (!flags.turn && !flags.from) stage.camera.turn = (Math.atan2(out[0], out[2]) * 180) / Math.PI;
       }
       stage.frame(0);
+      for (let i = 0; i < Number(flags.after ?? 0) * 30; i++) stage.frame(1 / 30);
       stage.frame(0);
       const gl = stage.renderer.getContext();
       const error = gl.getError();

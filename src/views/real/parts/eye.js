@@ -3,7 +3,7 @@ import { LIGHT_GLSL, ORDER, OUT_GLSL, POSE_GLSL, SHADE_FRAGMENT, definesFor } fr
 import { fleshMaterial, rowsOf, sheet, waterMaterial } from './flesh.js';
 import { NOISE_GLSL, colour } from './glsl.js';
 import { createEyeLife, dice } from './life.js';
-import { EDGES_GLSL, flatOf, openingOf, ringOf } from './living.js';
+import { EDGES_GLSL, flatOf, hasOwnLids, openingOf, ringOf } from './living.js';
 import { WHITE_TO, paintIris, paintWhite } from './paint.js';
 
 /**
@@ -297,6 +297,7 @@ void main() {
   const fine = level.samples ? 1 : 0.6;
   keep.put(shell(Math.round(72 * fine), Math.round(112 * fine), cornea), material, { shade, name: `${id} ball` });
   if (opening) wetten(at, part, opening, live, keep);
+  const slide = opening && hasOwnLids(body, part) ? createLids(at, part, opening, live, keep) : null;
 
   const turn = new THREE.Matrix4();
   return {
@@ -305,8 +306,54 @@ void main() {
       uniforms.uGaze.value.setFromMatrix4(turn.makeRotationFromEuler(new THREE.Euler(-y, x, 0, 'YXZ')));
       uniforms.uPupil.value = pupil;
       uniforms.uShut.value = shut;
+      slide?.(shut);
       uniforms.uFlush.value = look.flush ?? 0;
     },
+  };
+}
+
+/** Two lids that come out from under the skin round the eye and slide over the ball → set(how far shut, 0 … 1). */
+function createLids(at, part, { left, right, upper, lower, ball }, live, keep) {
+  const [ROWS, COLUMNS] = [18, 48];
+  const material = fleshMaterial(at, live, { colour: colour('#e8b9a4'), blood: colour('#dda08c'), grain: 9, bumps: 0.03, tone: keep.tone, own: 0, like: [0.48, 0.385, 0.37], wet: 0.12, rough: 0.35 });
+  const meet = 0.3;
+  const lids = [1, -1].map((side) => {
+    const geometry = sheet(ROWS, COLUMNS, () => [0, 0, 0], () => 1, { flip: side > 0 });
+    return { side, geometry, mesh: keep.put(geometry, material, { shade: keep.stillShade(), name: `${part.id} ${side > 0 ? 'upper' : 'lower'} lid` }) };
+  });
+  let last = null;
+  return (shut) => {
+    const now = Math.min(1, Math.max(0, shut));
+    if (last !== null && Math.abs(now - last) < 1e-3) return;
+    last = now;
+    for (const { side, geometry, mesh } of lids) {
+      mesh.visible = now > 0.01;
+      if (!mesh.visible) continue;
+      const { array } = geometry.attributes.position;
+      for (let j = 0; j < COLUMNS; j++) {
+        const u = 0.5 - 0.5 * Math.cos((Math.PI * j) / (COLUMNS - 1));
+        const k = Math.sqrt(4 * u * (1 - u));
+        const x = left[0] + (right[0] - left[0]) * u;
+        const chord = left[1] + (right[1] - left[1]) * u;
+        const [top, bottom] = [chord + upper * k, chord - lower * k];
+        const line = bottom + (top - bottom) * meet;
+        const from = side > 0 ? top : bottom;
+        const edge = from + (line - from) * now;
+        for (let i = 0; i < ROWS; i++) {
+          // Flat under the skin, a little higher in the open, and round at its edge.
+          const t = Math.min(1, i / (ROWS - 6));
+          const turn = Math.max(0, i - (ROWS - 6)) / 5 * (Math.PI / 2);
+          const thick = 0.085 * Math.min(1, Math.abs(edge - from) * 5);
+          const y = from + side * 0.1 * (1 - t) + (edge - from) * t - side * (thick / (2 * ball)) * (Math.sin(turn) - 1) * (i > 0 ? t : 0);
+          const over = Math.min(1, Math.max(0, (side * (from - y) + 0.01) * 9));
+          const r = ball + 0.015 + thick * over * over * (3 - 2 * over) * Math.cos(turn);
+          const s = x * x + y * y;
+          for (let a = 0; a < 3; a++) array[(i * COLUMNS + j) * 3 + a] = part.position[a] + (r * (part.across[a] * 2 * x + part.up[a] * 2 * y + part.out[a] * (1 - s))) / (1 + s);
+        }
+      }
+      geometry.attributes.position.needsUpdate = true;
+      geometry.computeVertexNormals();
+    }
   };
 }
 

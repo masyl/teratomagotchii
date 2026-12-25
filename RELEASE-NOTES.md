@@ -8,7 +8,7 @@ Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 - He is healthy and friendly: no scar, no nail, no tooth out of place. He blinks with both eyes and looks at the pointer now and then.
 - The key 4 shows him, and once chosen he is there again at the next visit. Slumped is still the one who opens.
 
-Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there, and does not move. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
+Known rough edges: his hair lies flatter than the tousled tufts of the pixel room. His mouth is a little smaller than there. Not verified: a real phone, Safari, Firefox, a real screen reader, what a child thinks of him.
 ## 2026-12-24 · The check of the realistic places, behind the scenes
 
 - Nothing changes on the site with this release: a check now goes from the 3D room to 3D realism and back, and finds Gotchii at the same place in both.
