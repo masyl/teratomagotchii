@@ -279,14 +279,16 @@ for (const [size, phone] of only ? [] : SIZES) {
       near((await facts()).Dirt, 0.1 + inked, 0.011, 'the ink is dirt in the game');
       assert(await h.game(() => window.turns.filter(({ kind, sentence }) => kind === 'report' && /Gotchii gains Dirt [\d.]+\./.test(sentence)).length > 1), 'said as it goes');
       await deeds();
-      // The text washes him clean; the ink that is left keeps its dirt.
+      // A wash in words takes the dirt, and some of the ink (src/game/ink.js); the ink that is left keeps its dirt, neither more nor less.
       await h.game((game) => {
         game.link.control('set', 'Sponge is Wet, has Water 4. Toma holds Sponge.');
         game.link.do('Toma washes Gotchii.');
         game.time.advance(1);
       });
-      near((await facts()).Dirt, inked, 0.011, 'the dirt of the ink');
-      near(await h.game((game) => game.gotchii.care.dirt), inked, 0.011, 'what shows');
+      const left = await h.game((game) => game.gotchii.ink * 0.0016);
+      assert(left > 0.1 * inked && left < 0.9 * inked, `${left} of ${inked} is left`);
+      near((await facts()).Dirt, left, 0.011, 'the dirt of the ink');
+      near(await h.game((game) => game.gotchii.care.dirt), left, 0.011, 'what shows');
       await h.game((game) => (game.link.control('set', 'Toma does not hold Sponge. Sponge is on Desk.'), game.controls.drop('all'), game.scenes.goTo('desk', { fade: 0 }), game.gotchii.reset(), game.time.advance(1)));
     });
 
