@@ -593,7 +593,7 @@ if (has('desk')) {
       await key(h, 'KeyM');
       const strip = h.page.locator('[data-ui="lcd-strip"]');
       await part('crank').hover();
-      assert.match(await strip.innerText(), /^time\s+W\s+Let time pass$/i);
+      assert.match(await strip.innerText(), /^time\s+W\s+Wait a few hours$/i);
       await dialTo(h, 'Sponge');
       await part('pad-right').hover();
       assert.match(await strip.innerText(), /^right hand\s+D\s+Take the sponge$/i);
@@ -606,7 +606,7 @@ if (has('desk')) {
       await h.page.mouse.move(5, 5);
       assert.equal(await strip.evaluate((node) => node.classList.contains('shown')), false);
       // As a screen reader finds them.
-      for (const [role, name] of [['switch', 'Lamp'], ['switch', 'Inside out'], ['switch', 'Sound'], ['button', 'Right hand: Take the sponge'], ['button', 'Time: Let time pass'], ['button', 'Talk'], ['button', 'Vitals']]) assert.equal(await h.page.getByRole(role, { name, exact: true }).count(), 1, name);
+      for (const [role, name] of [['switch', 'Lamp'], ['switch', 'Inside out'], ['switch', 'Sound'], ['button', 'Right hand: Take the sponge'], ['button', 'Time: Wait a few hours'], ['button', 'Talk'], ['button', 'Vitals']]) assert.equal(await h.page.getByRole(role, { name, exact: true }).count(), 1, name);
     });
 
     await check('by the mouse: the three buttons, the dial pressed, dragged and with the wheel; the keys stay free', async () => {
@@ -718,7 +718,7 @@ if (has('desk')) {
       assert.equal(await isOn('crank'), false);
       for (const go of [() => key(h, 'KeyW'), () => click(h, 'crank'), () => drag('crank', ...round(-60, 400))]) {
         await go();
-        assert.match(await last(h).innerText(), /Time waits until the story is over/);
+        assert.match(await last(h).innerText(), /The clock stands still until the story is over/);
       }
       assert.deepEqual((await stateOf(h)).time, time);
       assert.equal((await stateOf(h)).turn, turn + 3, 'asked once each');
