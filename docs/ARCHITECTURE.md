@@ -56,7 +56,7 @@ await h.close();                                 // throws if h.errors.length
 ```
 
 **Near the change, then everything once.** A track runs the checks near its change and the part of the integration check it touches
-(CLAUDE.md, "Checks"). Everything runs after the release: `scripts/land.sh` starts `scripts/sweep.sh`, which runs `check:all --jobs 2` on main in the
+(CLAUDE.md, "Checks"). Everything runs after the release: `scripts/land.sh` starts `scripts/sweep.sh`, which runs `check:all` on main in the
 worktree `teratomagotchii-wt/sweep`, at a low priority, one sweep at a time, always the newest release. `.git/sweep/log` of the main checkout has a line for each,
 "ok" or "FAIL" with the names, `<commit>.md` the table, `<commit>/` what the failed checks printed. A failure is repaired by a release of its own.
 
