@@ -100,6 +100,31 @@ const end = (stage) => {
   stage.renderer.forceContextLoss();
 };
 
+/** The black that goes on for longer than a spot of a sum that fails, which is at most ten pixels wide: 1 for each pixel in it. */
+function longSlits({ all, w, h }) {
+  const isBlack = (at) => all[at * 4] + all[at * 4 + 1] + all[at * 4 + 2] < 9;
+  const seen = new Uint8Array(w * h);
+  const slits = new Uint8Array(w * h);
+  for (let from = 0; from < w * h; from++) {
+    if (seen[from] || !isBlack(from)) continue;
+    const part = [from];
+    seen[from] = 1;
+    let [least, most, low, high] = [w, 0, h, 0];
+    for (const at of part) {
+      const [x, y] = [at % w, Math.floor(at / w)];
+      [least, most, low, high] = [Math.min(least, x), Math.max(most, x), Math.min(low, y), Math.max(high, y)];
+      for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) {
+        const next = j * w + i;
+        if (seen[next] || !isBlack(next)) continue;
+        seen[next] = 1;
+        part.push(next);
+      }
+    }
+    if (Math.max(most - least, high - low) > 14) for (const at of part) slits[at] = 1;
+  }
+  return slits;
+}
+
 export function tonesOf({ name, inside, levels = ['light'] }) {
   const told = [];
   for (const level of levels) {
@@ -111,12 +136,13 @@ export function tonesOf({ name, inside, levels = ['light'] }) {
       // A single pixel that is far from all four beside it, in full green or blue, is a fault of the sums.
       let bad = 0;
       const { all, w, h } = picture;
+      const slits = longSlits(picture);
       for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
         const k = (j * w + i) * 4;
         const beside = Math.max(all[k + 5], all[k - 3], all[k + 1 + w * 4], all[k + 1 - w * 4]);
         // And so is a black one with lit skin close by on all four sides. A slit is empty here, without his parts, and is no fault: it goes on. Ebony is too dark
         // for this to be seen on, but where a sum fails goes by his form, the same in every tone.
-        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && [4, -4, w * 4, -w * 4].every((step) => [1, 2, 3, 4, 5].some((far) => all[k + 1 + step * far] > 40)))) bad++;
+        if (all[k + 1] > beside + 110 || (all[k + 2] > all[k] + 90) || (all[k] + all[k + 1] + all[k + 2] === 0 && !slits[j * w + i] && [4, -4, w * 4, -w * 4].every((step) => [1, 2, 3, 4, 5].some((far) => all[k + 1 + step * far] > 40)))) bad++;
       }
       told.push({ level, tone, middle: mean(picture, 0.5, 0.48), bad, error: stage.renderer.getContext().getError() });
     }

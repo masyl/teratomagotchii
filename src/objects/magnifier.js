@@ -32,6 +32,8 @@ const FACE = { at: direction(34, -13), near: 0.2 };
  * up to 25 cm over the bare table, along the way of the sun, and has to be able to burn from there. Its size there and at the limit.
  */
 const SPOT = { focus: 8, near: 11, beyond: 45, reach: 30, small: 0.75, wide: 2.3 };
+/** How far from the line of sight the glass throws the sun where it comes from the front: down in the picture, and to the side without the hand. */
+const THROWN = { down: 0.75, aside: 0.3 };
 /** From this much on it burns: paper after so long at one place, s, within so many cm. */
 const BURNS = { from: 0.45, after: 0.9, still: 1.3 };
 /** A scorch is the darkest of the inks. */
@@ -97,6 +99,7 @@ function behave(game, it) {
   const w = new THREE.Vector3();
   const way = new THREE.Vector3();
   const rest = new THREE.Vector3();
+  const high = new THREE.Vector3();
   const mark = new THREE.Vector3();
   const turn = new THREE.Quaternion();
   const none = new THREE.Quaternion();
@@ -158,9 +161,9 @@ function behave(game, it) {
     return { view: game.scenes.current.supportAt(v.x, v.z) === null ? 'thing' : 'wood', id: 'table', p: [v.x, v.z] };
   }
 
-  /** The first thing behind the glass, away from the sun: { point, normal, thing, far } or null. */
+  /** The first thing behind the glass, this way (`v`, a unit vector) from its middle: { point, normal, thing, far } or null. */
   function falls() {
-    caster.set(lens, v.copy(way).negate());
+    caster.set(lens, v);
     caster.far = SPOT.reach;
     const things = game.interactables.list().filter((other) => other !== it && other.kind !== 'fixture' && !other.heldBy.length);
     const [hit] = caster.intersectObjects(things.map(({ object3D }) => object3D), true).filter(({ object }) => {
@@ -175,7 +178,7 @@ function behave(game, it) {
         return !!node;
       });
       w.copy(hit.face?.normal ?? plane.normal).transformDirection(hit.object.matrixWorld);
-      if (w.dot(way) < 0) w.negate();
+      if (w.dot(v) > 0) w.negate();
       return { point: hit.point, normal: w, thing, far: hit.distance };
     }
     if (down > caster.far) return null;
@@ -193,7 +196,15 @@ function behave(game, it) {
     const sun = inSun(game, lens, way);
     const through = Math.abs(facing.dot(way));
     if (!sun || through < 0.08) return;
-    const hit = falls();
+    v.copy(way).negate();
+    let hit = falls();
+    if (!hit) {
+      // On the sill the sun stands behind everything and would shine past it into the room: there the glass throws it back, under what one looks at
+      // through it and clear of the hand.
+      const [side, up] = [w.setFromMatrixColumn(game.camera.matrixWorld, 0), high.setFromMatrixColumn(game.camera.matrixWorld, 1)];
+      v.copy(lens).sub(game.camera.position).normalize().addScaledVector(up, -THROWN.down).addScaledVector(side, it.heldBy[0] === 'left' ? THROWN.aside : -THROWN.aside).normalize();
+      hit = falls();
+    }
     if (!hit) return;
     const sharp = clamp(1 - (hit.far < SPOT.focus ? (SPOT.focus - hit.far) / SPOT.near : (hit.far - SPOT.focus) / SPOT.beyond));
     if (!sharp) return;

@@ -903,7 +903,7 @@ Decisions taken (all provisional):
 4. **Lightning is far away and soft**, twice in half a second. Its thunder: part 42.
 5. **Two things grow there**: a red geranium in a clay pot, and the stone of an avocado on toothpicks. The stone needs nothing and changes nothing; the geranium needs water (part 44).
 6. **The street is not seen**, only the roofs and the upper windows: his room is high up.
-7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there.
+7. **The mister, the fan, the magnifying glass and the snow globe are there from the start.** The sun falls on the sill all day, so the hot spot can be found there: it stands behind everything, and the glass throws it back on what is looked at, a little below the glass, where it is seen.
 
 ## 40. Fog on the window, 2026-12-23
 

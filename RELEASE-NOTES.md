@@ -2,6 +2,13 @@
 
 Newest first. One entry per release to https://teratomagotchii.helpinghands.dev.
 
+## 2026-12-25 · The magnifying glass finds the sun on the windowsill
+
+- By day the magnifying glass makes its hot bright spot on the windowsill too, its own place: hold it before Gotchii, and the spot is on him, below the glass. Before, it only did so on the desk.
+- Played as text in a terminal, "look at the window" and "walk to the window" mean the window again, and not its glass.
+
+Known rough edges: on the sill the sun stands behind Gotchii, so the glass throws it back at him, which no real one does. Not tried on a real phone.
+
 ## 2026-12-25 · Pixel 3D: another body with "Texel shading"
 
 - With "Texel shading: Gotchii" on, a Gotchii that gets another body with other parts is drawn whole; parts of the one before could stay.

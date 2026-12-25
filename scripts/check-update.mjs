@@ -294,16 +294,18 @@ try {
     await h.page.keyboard.press('h');
     await reloadAfter(() => button.click()); // on again: it asks at once
     assert.deepEqual(await g((game) => [game.updater.version, game.updater.on]), [last, true]);
-    // Something is half done: the hand at rest is not enough.
-    await h.ttg((ttg) => void (ttg.views[0].midway = true));
-    await h.page.keyboard.press('h');
+    // Something is half done, a tattoo that is on its way onto him: the hand at rest is not enough.
+    await h.page.goto(`${site.url}?paused=1&mode=right&tattoo=snail`);
+    await ready();
+    assert.deepEqual([await h.ttg((ttg) => ttg.views[0].midway), await g((game) => game.tattooing.now?.step)], [true, 'lay']);
     site.release();
     const { rest, notice: shown } = await g((game) => game.config.update);
     const before = loads;
     await g((game) => void game.updater.check());
     await h.page.waitForTimeout(rest + shown + 500);
     assert.deepEqual([loads, await notice().textContent()], [before, ''], 'it waits');
-    await reloadAfter(() => h.ttg((ttg) => void (ttg.views[0].midway = false)));
+    // It goes back into its pocket.
+    await reloadAfter(() => g((game) => (game.controls.drop('all', { force: true }), game.time.advance(0.5), null)));
     await h.page.goto(`${site.url}?paused=1&update=0`);
     await ready();
     site.release();

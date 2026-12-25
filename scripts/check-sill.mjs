@@ -176,6 +176,49 @@ for (const size of [[1280, 800], [390, 844]]) {
       await g(async (game, name) => (outside([]), game.clock.setTime(12), await look.to(name)), name);
       await h.shot(`sill-${name}${tag}`);
     }
+    // The magnifying glass at its own home: the sun comes from behind everything there, and the hot spot is on him, beside the glass and the hand. Not at night.
+    const sun = await g(async (game) => {
+      game.reset.scene();
+      await look.to('front');
+      game.controls.setMode('right');
+      const { x, y } = game.debug.screenOf('magnifier');
+      game.debug.pointer('move', x, y);
+      game.time.advance(0.5);
+      game.debug.pointer('down', x, y);
+      game.time.advance(0.12);
+      game.debug.pointer('up', x, y);
+      game.time.advance(1);
+      const it = game.objects.get('magnifier');
+      const felt = [];
+      const off = game.events.on('felt', ({ how }) => felt.push(how));
+      const over = game.debug.screenOf('gotchii');
+      const out = { held: game.controls.holding('right')?.id, best: [], beside: Infinity };
+      for (const hour of [8, 12, 15.5, 22.5]) {
+        game.clock.setTime(Math.floor(hour), (hour % 1) * 60);
+        let best = 0;
+        for (const up of [0.1, 0.05, 0]) {
+          game.debug.pointer('move', over.x, over.y - up * innerHeight);
+          game.time.advance(0.8);
+          const { heat, on } = it.shows();
+          if (on !== 'gotchii' || heat < best) continue;
+          best = heat;
+          // From the middle of the glass to the spot, in radii of the glass as they are seen.
+          const [lens, spot] = [it.body.localToWorld(game.camera.position.clone().set(-3.3, 0, 0)), game.world.getObjectByName('sunspot').position];
+          const [a, b] = [game.debug.screenOf(lens.toArray()), game.debug.screenOf(spot.toArray())];
+          const cm = innerHeight / 2 / Math.tan((game.camera.fov * Math.PI) / 360) / lens.distanceTo(game.camera.position);
+          out.beside = Math.min(out.beside, Math.hypot(a.x - b.x, a.y - b.y) / (3.3 * cm));
+        }
+        out.best.push(+best.toFixed(2));
+      }
+      off();
+      out.burnt = felt.includes('burn');
+      game.controls.drop('all', { force: true });
+      game.reset.scene();
+      return out;
+    });
+    assert(sun.held === 'magnifier' && sun.burnt && sun.best.slice(0, 3).every((heat) => heat > 0.45) && sun.best[3] === 0 && sun.beside > 1.05, JSON.stringify(sun));
+    passed(say('the magnifying glass gathers the sun on him, where it is seen'), sun);
+
     // From the desk, too, the rain is behind the panes; and it is saved with its sound.
     const kept = await g(async (game) => {
       await game.scenes.goTo('desk', { fade: 0 });

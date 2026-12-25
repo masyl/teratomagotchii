@@ -740,14 +740,14 @@ async function suite(size) {
         await g(() => (dress.tap('comb'), dress.act(0.2), null));
         await reload();
         const t = await g((game) => {
-          const out = [game.gotchii.hair[0].style, game.gotchii.hair[0].set > 0.9, dress.of('comb').own.save()?.style, dress.of('comb').actionKey];
+          const out = [game.gotchii.hair[0].style, game.gotchii.hair[0].set > 0.9, game.link.state.facts.find((fact) => fact.startsWith('Comb has Style')), dress.of('comb').actionKey];
           game.controls.drop('all');
           game.reset.scene();
           out.push(dress.of('comb').actionKey, game.gotchii.hair[0].style);
           game.gotchii.reset();
           return [...out, game.gotchii.hair[0].style];
         });
-        assert.deepEqual(t, ['spike', true, 'spike', 'action.comb.spike', 'action.comb.part', 'spike', null]);
+        assert.deepEqual(t, ['spike', true, 'Comb has Style "spike".', 'action.comb.spike', 'action.comb.part', 'spike', null]);
         return s;
       });
       await check('comb: the address says the style, until the player does', async () => {

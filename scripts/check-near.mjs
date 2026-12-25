@@ -85,6 +85,8 @@ const install = (game) => {
       game.near.reset();
       if (game.scenes.looking !== 'front') (game.scenes.look('front'), time.advance(1.5));
       const { place = 'desk' } = game.objects.get(id)?.def ?? {};
+      // What was let go at another place lies there since.
+      for (const { id: other } of game.objects.away()) game.objects.lieAt(other, game.objects.homeOf(other));
       if (!game.interactables.get(id)) await play.go({ scissors: 'mirror', comb: 'mirror', markers: 'floor' }[id] ?? place);
       time.advance(0.5);
       play.click(id);

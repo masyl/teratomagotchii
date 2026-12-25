@@ -65,7 +65,7 @@ const tight = () =>
 const unreached = () => {
   const list = [...document.querySelectorAll('#hud .menu')].find((node) => node.checkVisibility());
   if (!list) return ['no menu'];
-  const bad = [...list.querySelectorAll('button, input')].filter((node) => {
+  const bad = [...list.querySelectorAll('button, input')].filter((node) => node.checkVisibility()).filter((node) => {
     node.scrollIntoView({ block: 'nearest' });
     const [r, box] = [node.getBoundingClientRect(), list.getBoundingClientRect()];
     return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left || r.right > box.right;
